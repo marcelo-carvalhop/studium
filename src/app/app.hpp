@@ -1,0 +1,112 @@
+// The application: event loop, panel stack, frame, and the services panels rely on.
+#pragma once
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <vector>
+
+#include "app/commands.hpp"
+#include "app/launcher.hpp"
+#include "app/panel.hpp"
+#include "app/session.hpp"
+#include "app/watcher.hpp"
+#include "term/terminal.hpp"
+
+namespace studium {
+
+enum class Tone { Info, Done, Warn, Error };
+
+class App {
+public:
+    explicit App(Workspace workspace);
+    ~App();
+
+    int run(std::string_view address = {});  // real terminal; returns the exit status
+
+    // Without a terminal: tests, `studium tela`, documentation figures.
+    void resize(int width, int height);
+    void press(const Key& key);
+    const Canvas& frame();
+    void start(std::string_view address = {});
+
+    // ---- services for panels
+    Workspace& workspace() { return workspace_; }
+    bool in_project() const { return session_ != nullptr; }
+    Session& session() { return *session_; }
+    Date today() const { return Moment::now().date; }
+
+    void open(std::unique_ptr<Panel> panel);
+    void replace(std::unique_ptr<Panel> panel);      // instead of the current one
+    void back();
+    void go(std::string_view address);               // "tcc/agenda", "=160", "Notae/x.org"
+    bool execute(std::string_view line);
+    bool execute(const Command& command, const Arguments& arguments);
+    bool view_file(const std::string& path);
+    void finish_command(const Result& result, const std::string& project);             // a command, as typed; false when it failed
+    void ask(std::string text);                      // opens the command line already filled
+    void say(Tone tone, std::string text);
+    void edit(const std::string& relative, int line = 0);  // document of the open project
+    void record(std::string_view message, const std::vector<std::string>& paths);
+    void refresh();                                  // reads the project again and redraws
+    void quit() { running_ = false; }
+
+    // Runs `action` and shows the reason if it fails. Returns whether it worked.
+    bool attempt(const std::function<void()>& action);
+
+    std::string last_error() const { return tone_ == Tone::Error ? message_ : ""; }
+
+    Panel& panel() { return *stack_.back(); }
+    int width() const { return canvas_.width(); }
+    size_t depth() const { return stack_.size(); }
+
+private:
+    void draw();
+    void draw_header(Area screen);
+    void draw_footer(Area screen);
+    void route(const Key& key);
+    bool global(const Key& key);
+    void enter_project(std::string_view id);
+    void leave_project();
+    void go_code(const std::string& number);
+    void go_inside(std::string_view address);
+    void go_nearby(std::string_view address);
+    void load_history();
+    void post(std::function<void()> action);
+    void run_editor(const std::vector<std::string>& argv, const std::string& directory);
+    void apply_settings();
+    void watch();
+
+    Workspace workspace_;
+    std::unique_ptr<Session> session_;
+    std::vector<std::unique_ptr<Panel>> stack_;
+    std::vector<std::unique_ptr<Panel>> retired_;    // destroyed only after the current event
+    Launcher launcher_;
+    Terminal terminal_;
+    Watcher watcher_;
+    Canvas canvas_;
+    ColorMode color_ = ColorMode::TrueColor;
+    bool inherit_background_ = false;
+    bool letters_ = false;
+    bool live_ = false;
+    bool running_ = false;
+    Tone tone_ = Tone::Info;
+    std::string message_;
+    Key last_click_;
+    long long last_click_time_ = 0;
+
+    std::thread worker_;
+    std::thread command_worker_;
+    bool command_busy_ = false;
+    bool loading_ = false;
+    bool load_again_ = false;
+    std::mutex mutex_;
+    std::vector<std::function<void()>> posted_;
+    int wake_[2] = {-1, -1};
+};
+
+Result render_panel(Context& context, const Arguments& arguments);  // studium tela
+
+}  // namespace studium

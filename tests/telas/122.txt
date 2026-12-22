@@ -1,0 +1,30 @@
+  STU122  tcc                              FICHA DA NOTA                     seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  metodo ─────────────────────────────────────────────────────────────────────────────────── ativa
+  Título  . . . . . : Nota de método
+  Tipo  . . . . . . : Nota técnica
+  Formato . . . . . : Org
+  Arquivo . . . . . : Notae/Acervo/metodo.org
+  Etiquetas . . . . : CAN, método
+  Criação . . . . . : 22/03/2027
+  Alterado  . . . . : hoje 13:42
+  Chamada . . . . . : {{notae:metodo}}
+  Estado epistêmico : Não classificada
+
+  VÍNCULOS
+  Bibliotheca . . . :
+  Notas vinculadas  :
+  Vínculos recebidos:
+
+  AGENDA
+  01/04/2027  . . . : Revisar método [prazo] (em 10 dias)
+
+
+
+
+
+
+  S estado; K versão; W lê versão; J decisão. F1: guia.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  s=Ler  F4=Editar  M=Ficha  T=Tarefas  H=Histórico  L=Vincular  A=Agenda
+  tcc   sem histórico                                                                   FICHA tudo

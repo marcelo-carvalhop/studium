@@ -1,0 +1,27 @@
+#+TITLE: {{title}}
+#+AUTHOR: {{author}}
+#+DATE: {{date}}
+#+BIBLIOGRAPHY: {{bibliography}}
+#+STUDIUM_PROJECT: {{project_id}}
+#+STUDIUM_VISIBILITY: private
+
+* Destinatário e finalidade
+
+* Período abrangido
+
+* Objetivos e progresso
+
+* Resultados selecionados
+
+* Limitações que devem acompanhar os resultados
+
+* Próximas atividades
+
+* Referências autorizadas
+
+* Revisão de divulgação
+- [ ] Conteúdo selecionado e conferido.
+- [ ] Dados pessoais, caminhos e metadados revisados.
+- [ ] Fontes e atribuições conferidas.
+
+# Rascunho privado. A exportação seletiva ainda não está implementada.

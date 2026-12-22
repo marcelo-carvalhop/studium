@@ -1,0 +1,1 @@
+/usr/bin/c++ -O2 -Wl,--dependency-file=CMakeFiles/test_notae.dir/link.d CMakeFiles/test_notae.dir/test_notae.cpp.o -o test_notae  ../libstudium_core.a

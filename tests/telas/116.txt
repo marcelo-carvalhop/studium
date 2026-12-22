@@ -1,0 +1,30 @@
+  STU116  tcc                          ESTILOS BIBLIOGRÁFICOS                seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  REPOSITÓRIO CSL ────────────────────────────────────────────────────────────────────────────────
+  Norma           Estilo CSL                                                      Situação
+  ABNT            associacao-brasileira-de-normas-tecnicas                        não instalado
+  APA             apa                                                             não instalado
+  IEEE            ieee                                                            não instalado
+  Vancouver       vancouver                                                       não instalado
+  Chicago         chicago-author-date                                             não instalado
+  SBC             sociedade-brasileira-de-computacao                              importar local
+  ACM             association-for-computing-machinery                             não instalado
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Enter prepara a instalação. Arquivo local: --arquivo.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  Enter=Instalar  x=Exportar  F7=Acima  F8=Abaixo
+  tcc   sem histórico                                                                  ESTILOS 1/7

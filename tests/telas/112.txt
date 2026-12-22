@@ -1,0 +1,30 @@
+  STU112  tcc                           FICHA BIBLIOGRÁFICA                  seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  exemplo ────────────────────────────────────────────────────────────────────────────────── ativa
+  Título  . . . . . : Estudo experimental de CAN FD
+  Tipo  . . . . . . : Artigo
+  Autoria . . . . . : Duarte, Marina
+  Publicação  . . . : 22/03/2027
+  Leitura . . . . . : Não lido
+  DOI . . . . . . . : 10.0000/exemplo
+  Etiquetas . . . . : metodologia, CAN FD
+
+  FONTES
+  Arquivo atual . . : 0001.txt
+  SHA-256 . . . . . : 358289d302cd84a748d91abbbd8e14539fc6aa65d82671ac7d404fe2f0ca9a54
+  Consultas locais  : 0
+  Última consulta . : Nenhuma registrada
+
+  ENSAIOS
+  Ensaios . . . . . : Nenhum
+
+  NOTAS
+  Notas . . . . . . : Nenhuma
+
+
+
+
+  Fonte local não altera a data de acesso à web.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  F4=Editar  s=Fonte  h=Histórico  L=Leitura  I=Completar  O=Acesso aberto
+  tcc   sem histórico                                                                   FICHA tudo

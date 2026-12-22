@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1108 748" width="1108" height="748" role="img">
+<title>Studium, painel STU120</title>
+<style>text{font-family:'IBM Plex Mono','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;font-size:15px;white-space:pre}</style>
+<rect width="1108" height="748" rx="6" fill="#1d2021"/>
+<text x="32.00" y="28.60" textLength="54.00" fill="#928374">STU120</text>
+<text x="104.00" y="28.60" textLength="27.00" fill="#83a598">tcc</text>
+<text x="527.00" y="28.60" textLength="45.00" fill="#fbf1c7" font-weight="600">NOTAE</text>
+<text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
+<text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
+<rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="88.60" textLength="135.00" fill="#fabd2f" font-weight="600">NOTAS DE ESTUDO</text>
+<rect x="176.00" y="83.50" width="828.00" height="1.00" fill="#504945"/>
+<text x="1013.00" y="88.60" textLength="63.00" fill="#928374">8 notas</text>
+<text x="32.00" y="108.60" textLength="54.00" fill="#a89984">Filtro</text>
+<text x="95.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="113.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="131.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="149.00" y="108.60" textLength="9.00" fill="#928374">:</text>
+<text x="167.00" y="108.60" textLength="9.00" fill="#a89984">—</text>
+<text x="32.00" y="128.60" textLength="108.00" fill="#a89984">Visibilidade</text>
+<text x="149.00" y="128.60" textLength="9.00" fill="#928374">:</text>
+<text x="167.00" y="128.60" textLength="153.00" fill="#a89984">inclui arquivadas</text>
+<text x="32.00" y="168.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="168.60" textLength="18.00" fill="#928374">ID</text>
+<text x="239.00" y="168.60" textLength="36.00" fill="#928374">Tipo</text>
+<text x="392.00" y="168.60" textLength="54.00" fill="#928374">Título</text>
+<text x="626.00" y="168.60" textLength="72.00" fill="#928374">Situação</text>
+<text x="734.00" y="168.60" textLength="54.00" fill="#928374">Estado</text>
+<text x="905.00" y="168.60" textLength="81.00" fill="#928374">Etiquetas</text>
+<rect x="32.00" y="174.00" width="1044.00" height="20.00" fill="#3c3836"/>
+<text x="32.00" y="188.60" textLength="18.00" fill="#fabd2f">__</text>
+<text x="68.00" y="188.60" textLength="153.00" fill="#83a598">conferencia-osci…</text>
+<text x="239.00" y="188.60" textLength="108.00" fill="#a89984">Nota técnica</text>
+<text x="392.00" y="188.60" textLength="216.00" fill="#fbf1c7">Conferência do oscilador</text>
+<text x="626.00" y="188.60" textLength="45.00" fill="#a89984">ativa</text>
+<text x="734.00" y="188.60" textLength="126.00" fill="#a89984">Em verificação</text>
+<text x="905.00" y="188.60" textLength="126.00" fill="#a89984">CAN FD, método</text>
+<text x="32.00" y="208.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="208.60" textLength="153.00" fill="#83a598">hipotese-ressinc…</text>
+<text x="239.00" y="208.60" textLength="108.00" fill="#a89984">Nota atômica</text>
+<text x="392.00" y="208.60" textLength="216.00" fill="#ebdbb2">Hipótese de ressincroni…</text>
+<text x="626.00" y="208.60" textLength="45.00" fill="#a89984">ativa</text>
+<text x="734.00" y="208.60" textLength="72.00" fill="#a89984">Hipótese</text>
+<text x="905.00" y="208.60" textLength="117.00" fill="#a89984">sincronização</text>
+<text x="32.00" y="228.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="228.60" textLength="126.00" fill="#83a598">indice-metodos</text>
+<text x="239.00" y="228.60" textLength="99.00" fill="#a89984">Índice vivo</text>
+<text x="392.00" y="228.60" textLength="126.00" fill="#ebdbb2">Métodos CAN FD</text>
+<text x="626.00" y="228.60" textLength="45.00" fill="#a89984">ativa</text>
+<text x="734.00" y="228.60" textLength="144.00" fill="#a89984">Não classificada</text>
+<text x="32.00" y="248.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="248.60" textLength="153.00" fill="#83a598">aguardar-medicao…</text>
+<text x="239.00" y="248.60" textLength="135.00" fill="#a89984">Decisão metodo…</text>
+<text x="392.00" y="248.60" textLength="207.00" fill="#ebdbb2">Aguardar medição antes…</text>
+<text x="626.00" y="248.60" textLength="45.00" fill="#a89984">ativa</text>
+<text x="734.00" y="248.60" textLength="144.00" fill="#a89984">Não classificada</text>
+<text x="32.00" y="268.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="268.60" textLength="153.00" fill="#83a598">diario-2027-03-22</text>
+<text x="239.00" y="268.60" textLength="135.00" fill="#a89984">Diário de pesq…</text>
+<text x="392.00" y="268.60" textLength="216.00" fill="#ebdbb2">Diário de pesquisa — 22…</text>
+<text x="626.00" y="268.60" textLength="45.00" fill="#a89984">ativa</text>
+<text x="734.00" y="268.60" textLength="144.00" fill="#a89984">Não classificada</text>
+<text x="32.00" y="288.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="288.60" textLength="153.00" fill="#83a598">analise-do-proto…</text>
+<text x="239.00" y="288.60" textLength="54.00" fill="#a89984">Ensaio</text>
+<text x="392.00" y="288.60" textLength="180.00" fill="#ebdbb2">Análise do protocolo</text>
+<text x="626.00" y="288.60" textLength="45.00" fill="#a89984">ativa</text>
+<text x="734.00" y="288.60" textLength="144.00" fill="#a89984">Não classificada</text>
+<text x="32.00" y="308.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="308.60" textLength="153.00" fill="#83a598">observacao-exper…</text>
+<text x="239.00" y="308.60" textLength="36.00" fill="#a89984">Nota</text>
+<text x="392.00" y="308.60" textLength="207.00" fill="#ebdbb2">Observação experimental</text>
+<text x="626.00" y="308.60" textLength="45.00" fill="#a89984">ativa</text>
+<text x="734.00" y="308.60" textLength="144.00" fill="#a89984">Não classificada</text>
+<text x="32.00" y="328.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="328.60" textLength="9.00" fill="#83a598">—</text>
+<text x="239.00" y="328.60" textLength="36.00" fill="#a89984">Nota</text>
+<text x="392.00" y="328.60" textLength="216.00" fill="#ebdbb2">Arbitragem e bit stuffi…</text>
+<text x="626.00" y="328.60" textLength="54.00" fill="#a89984">legada</text>
+<text x="734.00" y="328.60" textLength="144.00" fill="#a89984">Não classificada</text>
+<text x="32.00" y="668.60" textLength="342.00" fill="#928374">Notae/Acervo/conferencia-oscilador.org</text>
+<text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
+<text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
+<text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
+<text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
+<text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F2</text>
+<text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="149.00" y="708.60" textLength="36.00" fill="#a89984">Nova</text>
+<text x="203.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="221.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="230.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
+<text x="302.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
+<text x="347.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="356.00" y="708.60" textLength="27.00" fill="#a89984">Ler</text>
+<text x="401.00" y="708.60" textLength="9.00" fill="#ebdbb2">f</text>
+<text x="410.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="419.00" y="708.60" textLength="45.00" fill="#a89984">Ficha</text>
+<text x="482.00" y="708.60" textLength="9.00" fill="#ebdbb2">b</text>
+<text x="491.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="500.00" y="708.60" textLength="63.00" fill="#a89984">Filtrar</text>
+<text x="581.00" y="708.60" textLength="9.00" fill="#ebdbb2">H</text>
+<text x="590.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="599.00" y="708.60" textLength="81.00" fill="#a89984">Histórico</text>
+<text x="698.00" y="708.60" textLength="9.00" fill="#ebdbb2">T</text>
+<text x="707.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="716.00" y="708.60" textLength="63.00" fill="#a89984">Tarefas</text>
+<text x="797.00" y="708.60" textLength="9.00" fill="#ebdbb2">D</text>
+<text x="806.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="815.00" y="708.60" textLength="54.00" fill="#a89984">Diário</text>
+<text x="887.00" y="708.60" textLength="18.00" fill="#ebdbb2">F4</text>
+<text x="905.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="914.00" y="708.60" textLength="54.00" fill="#a89984">Editar</text>
+<rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
+<text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
+<text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
+<text x="149.00" y="728.60" textLength="216.00" fill="#fe8019">1 arquivo não registrado</text>
+<text x="995.00" y="728.60" textLength="81.00" fill="#a89984">NOTAS 1/8</text>
+</svg>

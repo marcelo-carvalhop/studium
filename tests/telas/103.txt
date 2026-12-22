@@ -1,0 +1,30 @@
+  STU103  tcc                             FICHA DO PROJETO                   seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  IDENTIFICAÇÃO ──────────────────────────────────────────────────────────────────────────────────
+  Título  . . . . . . . : IoT sobre CAN FD: sincronização lógica em redes veiculares______________
+  Natureza  . . . . . . : Trabalho de conclusão de curso
+  Área  . . . . . . . . : ________________________________________________
+
+  VÍNCULO ────────────────────────────────────────────────────────────────────────────────────────
+  Instituição . . . . . : Universidade Federal________________________________________
+  Curso ou programa . . : Engenharia Eletrônica_______________________________________
+  Orientação  . . . . . : Prof. Dr. Heitor Valadares______________________
+  Coorientação  . . . . : ________________________________________________
+
+  PESQUISA ───────────────────────────────────────────────────────────────────────────────────────
+  Pergunta  . . . . . . : Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?_
+  Resumo  . . . . . . . : Protocolo de sincronização para sensores veiculares.____________________
+  Palavras-chave  . . . : ____________________________________________________________
+
+  PRAZO E NORMA ──────────────────────────────────────────────────────────────────────────────────
+  Entrega final . . . . : 30/06/2027______  30/06/2027, quarta-feira, 100 dias, 14 semanas
+  Citação . . . . . . . : ABNT
+
+
+
+
+
+  O identificador e o diretório não mudam quando o título muda.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Gravar  Esc=Cancelar
+  tcc   main   1 arquivo não registrado                                                 CAMPO 1/12

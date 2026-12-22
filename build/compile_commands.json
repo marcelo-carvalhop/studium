@@ -1,0 +1,338 @@
+[
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/app/app.cpp.o -c /home/marcelo/develop/studium/src/app/app.cpp",
+  "file": "/home/marcelo/develop/studium/src/app/app.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/app/app.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/app/cli.cpp.o -c /home/marcelo/develop/studium/src/app/cli.cpp",
+  "file": "/home/marcelo/develop/studium/src/app/cli.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/app/cli.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/app/commands.cpp.o -c /home/marcelo/develop/studium/src/app/commands.cpp",
+  "file": "/home/marcelo/develop/studium/src/app/commands.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/app/commands.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/app/editors.cpp.o -c /home/marcelo/develop/studium/src/app/editors.cpp",
+  "file": "/home/marcelo/develop/studium/src/app/editors.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/app/editors.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/app/launcher.cpp.o -c /home/marcelo/develop/studium/src/app/launcher.cpp",
+  "file": "/home/marcelo/develop/studium/src/app/launcher.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/app/launcher.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/app/session.cpp.o -c /home/marcelo/develop/studium/src/app/session.cpp",
+  "file": "/home/marcelo/develop/studium/src/app/session.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/app/session.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/app/watcher.cpp.o -c /home/marcelo/develop/studium/src/app/watcher.cpp",
+  "file": "/home/marcelo/develop/studium/src/app/watcher.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/app/watcher.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/base/csv.cpp.o -c /home/marcelo/develop/studium/src/base/csv.cpp",
+  "file": "/home/marcelo/develop/studium/src/base/csv.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/base/csv.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/base/date.cpp.o -c /home/marcelo/develop/studium/src/base/date.cpp",
+  "file": "/home/marcelo/develop/studium/src/base/date.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/base/date.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/base/files.cpp.o -c /home/marcelo/develop/studium/src/base/files.cpp",
+  "file": "/home/marcelo/develop/studium/src/base/files.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/base/files.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/base/json.cpp.o -c /home/marcelo/develop/studium/src/base/json.cpp",
+  "file": "/home/marcelo/develop/studium/src/base/json.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/base/json.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/base/process.cpp.o -c /home/marcelo/develop/studium/src/base/process.cpp",
+  "file": "/home/marcelo/develop/studium/src/base/process.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/base/process.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/base/text.cpp.o -c /home/marcelo/develop/studium/src/base/text.cpp",
+  "file": "/home/marcelo/develop/studium/src/base/text.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/base/text.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/core/agenda.cpp.o -c /home/marcelo/develop/studium/src/core/agenda.cpp",
+  "file": "/home/marcelo/develop/studium/src/core/agenda.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/core/agenda.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/core/bibliotheca.cpp.o -c /home/marcelo/develop/studium/src/core/bibliotheca.cpp",
+  "file": "/home/marcelo/develop/studium/src/core/bibliotheca.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/core/bibliotheca.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/core/catalog.cpp.o -c /home/marcelo/develop/studium/src/core/catalog.cpp",
+  "file": "/home/marcelo/develop/studium/src/core/catalog.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/core/catalog.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/core/history.cpp.o -c /home/marcelo/develop/studium/src/core/history.cpp",
+  "file": "/home/marcelo/develop/studium/src/core/history.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/core/history.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/core/investigatio.cpp.o -c /home/marcelo/develop/studium/src/core/investigatio.cpp",
+  "file": "/home/marcelo/develop/studium/src/core/investigatio.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/core/investigatio.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/core/manuscript.cpp.o -c /home/marcelo/develop/studium/src/core/manuscript.cpp",
+  "file": "/home/marcelo/develop/studium/src/core/manuscript.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/core/manuscript.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/core/notae.cpp.o -c /home/marcelo/develop/studium/src/core/notae.cpp",
+  "file": "/home/marcelo/develop/studium/src/core/notae.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/core/notae.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/core/scriptorium.cpp.o -c /home/marcelo/develop/studium/src/core/scriptorium.cpp",
+  "file": "/home/marcelo/develop/studium/src/core/scriptorium.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/core/scriptorium.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/core/workspace.cpp.o -c /home/marcelo/develop/studium/src/core/workspace.cpp",
+  "file": "/home/marcelo/develop/studium/src/core/workspace.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/core/workspace.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/_modelo.cpp.o -c /home/marcelo/develop/studium/src/panels/_modelo.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/_modelo.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/_modelo.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/agenda.cpp.o -c /home/marcelo/develop/studium/src/panels/agenda.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/agenda.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/agenda.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/bibliotheca.cpp.o -c /home/marcelo/develop/studium/src/panels/bibliotheca.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/bibliotheca.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/bibliotheca.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/bibliotheca_audit.cpp.o -c /home/marcelo/develop/studium/src/panels/bibliotheca_audit.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/bibliotheca_audit.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/bibliotheca_audit.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/common.cpp.o -c /home/marcelo/develop/studium/src/panels/common.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/common.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/common.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/forms.cpp.o -c /home/marcelo/develop/studium/src/panels/forms.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/forms.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/forms.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/help.cpp.o -c /home/marcelo/develop/studium/src/panels/help.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/help.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/help.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/home.cpp.o -c /home/marcelo/develop/studium/src/panels/home.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/home.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/home.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/investigatio.cpp.o -c /home/marcelo/develop/studium/src/panels/investigatio.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/investigatio.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/investigatio.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/manuscript.cpp.o -c /home/marcelo/develop/studium/src/panels/manuscript.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/manuscript.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/manuscript.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/module.cpp.o -c /home/marcelo/develop/studium/src/panels/module.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/module.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/module.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/notae.cpp.o -c /home/marcelo/develop/studium/src/panels/notae.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/notae.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/notae.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/overview.cpp.o -c /home/marcelo/develop/studium/src/panels/overview.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/overview.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/overview.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/reader.cpp.o -c /home/marcelo/develop/studium/src/panels/reader.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/reader.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/reader.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/scriptorium.cpp.o -c /home/marcelo/develop/studium/src/panels/scriptorium.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/scriptorium.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/scriptorium.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/panels/versions.cpp.o -c /home/marcelo/develop/studium/src/panels/versions.cpp",
+  "file": "/home/marcelo/develop/studium/src/panels/versions.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/panels/versions.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/term/canvas.cpp.o -c /home/marcelo/develop/studium/src/term/canvas.cpp",
+  "file": "/home/marcelo/develop/studium/src/term/canvas.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/term/canvas.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/term/key.cpp.o -c /home/marcelo/develop/studium/src/term/key.cpp",
+  "file": "/home/marcelo/develop/studium/src/term/key.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/term/key.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/term/terminal.cpp.o -c /home/marcelo/develop/studium/src/term/terminal.cpp",
+  "file": "/home/marcelo/develop/studium/src/term/terminal.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/term/terminal.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/ui/form.cpp.o -c /home/marcelo/develop/studium/src/ui/form.cpp",
+  "file": "/home/marcelo/develop/studium/src/ui/form.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/ui/form.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/ui/pager.cpp.o -c /home/marcelo/develop/studium/src/ui/pager.cpp",
+  "file": "/home/marcelo/develop/studium/src/ui/pager.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/ui/pager.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/ui/table.cpp.o -c /home/marcelo/develop/studium/src/ui/table.cpp",
+  "file": "/home/marcelo/develop/studium/src/ui/table.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/ui/table.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/ui/theme.cpp.o -c /home/marcelo/develop/studium/src/ui/theme.cpp",
+  "file": "/home/marcelo/develop/studium/src/ui/theme.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/ui/theme.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/src/ui/widgets.cpp.o -c /home/marcelo/develop/studium/src/ui/widgets.cpp",
+  "file": "/home/marcelo/develop/studium/src/ui/widgets.cpp",
+  "output": "CMakeFiles/studium_core.dir/src/ui/widgets.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -Wall -Wextra -ffunction-sections -fdata-sections -o CMakeFiles/studium_core.dir/generated/embedded.cpp.o -c /home/marcelo/develop/studium/build/generated/embedded.cpp",
+  "file": "/home/marcelo/develop/studium/build/generated/embedded.cpp",
+  "output": "CMakeFiles/studium_core.dir/generated/embedded.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build",
+  "command": "/usr/bin/c++ -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -o CMakeFiles/studium.dir/src/main.cpp.o -c /home/marcelo/develop/studium/src/main.cpp",
+  "file": "/home/marcelo/develop/studium/src/main.cpp",
+  "output": "CMakeFiles/studium.dir/src/main.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build/tests",
+  "command": "/usr/bin/c++ -DSTUDIUM_BINARY=\\\"/home/marcelo/develop/studium/build/studium\\\" -DSTUDIUM_SOURCE=\\\"/home/marcelo/develop/studium\\\" -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -o CMakeFiles/test_base.dir/test_base.cpp.o -c /home/marcelo/develop/studium/tests/test_base.cpp",
+  "file": "/home/marcelo/develop/studium/tests/test_base.cpp",
+  "output": "tests/CMakeFiles/test_base.dir/test_base.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build/tests",
+  "command": "/usr/bin/c++ -DSTUDIUM_BINARY=\\\"/home/marcelo/develop/studium/build/studium\\\" -DSTUDIUM_SOURCE=\\\"/home/marcelo/develop/studium\\\" -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -o CMakeFiles/test_core.dir/test_core.cpp.o -c /home/marcelo/develop/studium/tests/test_core.cpp",
+  "file": "/home/marcelo/develop/studium/tests/test_core.cpp",
+  "output": "tests/CMakeFiles/test_core.dir/test_core.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build/tests",
+  "command": "/usr/bin/c++ -DSTUDIUM_BINARY=\\\"/home/marcelo/develop/studium/build/studium\\\" -DSTUDIUM_SOURCE=\\\"/home/marcelo/develop/studium\\\" -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -o CMakeFiles/test_panels.dir/test_panels.cpp.o -c /home/marcelo/develop/studium/tests/test_panels.cpp",
+  "file": "/home/marcelo/develop/studium/tests/test_panels.cpp",
+  "output": "tests/CMakeFiles/test_panels.dir/test_panels.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build/tests",
+  "command": "/usr/bin/c++ -DSTUDIUM_BINARY=\\\"/home/marcelo/develop/studium/build/studium\\\" -DSTUDIUM_SOURCE=\\\"/home/marcelo/develop/studium\\\" -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -o CMakeFiles/test_design.dir/test_design.cpp.o -c /home/marcelo/develop/studium/tests/test_design.cpp",
+  "file": "/home/marcelo/develop/studium/tests/test_design.cpp",
+  "output": "tests/CMakeFiles/test_design.dir/test_design.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build/tests",
+  "command": "/usr/bin/c++ -DSTUDIUM_BINARY=\\\"/home/marcelo/develop/studium/build/studium\\\" -DSTUDIUM_SOURCE=\\\"/home/marcelo/develop/studium\\\" -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -o CMakeFiles/test_bibliotheca.dir/test_bibliotheca.cpp.o -c /home/marcelo/develop/studium/tests/test_bibliotheca.cpp",
+  "file": "/home/marcelo/develop/studium/tests/test_bibliotheca.cpp",
+  "output": "tests/CMakeFiles/test_bibliotheca.dir/test_bibliotheca.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build/tests",
+  "command": "/usr/bin/c++ -DSTUDIUM_BINARY=\\\"/home/marcelo/develop/studium/build/studium\\\" -DSTUDIUM_SOURCE=\\\"/home/marcelo/develop/studium\\\" -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -o CMakeFiles/test_notae.dir/test_notae.cpp.o -c /home/marcelo/develop/studium/tests/test_notae.cpp",
+  "file": "/home/marcelo/develop/studium/tests/test_notae.cpp",
+  "output": "tests/CMakeFiles/test_notae.dir/test_notae.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build/tests",
+  "command": "/usr/bin/c++ -DSTUDIUM_BINARY=\\\"/home/marcelo/develop/studium/build/studium\\\" -DSTUDIUM_SOURCE=\\\"/home/marcelo/develop/studium\\\" -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -o CMakeFiles/test_scriptorium.dir/test_scriptorium.cpp.o -c /home/marcelo/develop/studium/tests/test_scriptorium.cpp",
+  "file": "/home/marcelo/develop/studium/tests/test_scriptorium.cpp",
+  "output": "tests/CMakeFiles/test_scriptorium.dir/test_scriptorium.cpp.o"
+},
+{
+  "directory": "/home/marcelo/develop/studium/build/tests",
+  "command": "/usr/bin/c++ -DSTUDIUM_BINARY=\\\"/home/marcelo/develop/studium/build/studium\\\" -DSTUDIUM_SOURCE=\\\"/home/marcelo/develop/studium\\\" -DSTUDIUM_VERSION=\\\"0.6.0\\\" -I/home/marcelo/develop/studium/src -I/home/marcelo/develop/studium/build/generated -O2 -std=c++20 -o CMakeFiles/test_investigatio.dir/test_investigatio.cpp.o -c /home/marcelo/develop/studium/tests/test_investigatio.cpp",
+  "file": "/home/marcelo/develop/studium/tests/test_investigatio.cpp",
+  "output": "tests/CMakeFiles/test_investigatio.dir/test_investigatio.cpp.o"
+}
+]

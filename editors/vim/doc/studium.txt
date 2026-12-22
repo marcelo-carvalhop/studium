@@ -1,0 +1,75 @@
+*studium.txt*	Integração do Studium com Vim e Neovim
+
+                                                                *studium*
+Reconhece os documentos de um projeto do Studium e acrescenta, somente neles,
+agenda, busca, referências e registro de versões. Fora de um projeto, nada
+muda no editor. Seus arquivos de configuração não são alterados.
+
+==============================================================================
+COMANDOS                                                    *studium-comandos*
+
+								    *:Studium*
+:Studium		Abre o painel do projeto. Se foi o painel que abriu o
+			editor, grava tudo e volta para ele.
+								  *:StudiumIr*
+:StudiumIr [nome]	Abre um documento ou uma entrada da agenda. Tab
+			completa. Sem nome, mostra a lista.
+								*:StudiumNota*
+:StudiumNota [modelo] {título}
+			Cria um documento e o abre. Modelos: nota, fichamento,
+			hipotese, experimento, texto, revisao, reuniao,
+			progresso.
+							      *:StudiumAgenda*
+:StudiumAgenda [assunto data hora]
+			Agenda uma entrada: >
+				:StudiumAgenda Reunião de orientação 23/12 14h
+<			Sem argumentos, abre a agenda do projeto.
+							       *:StudiumBusca*
+:StudiumBusca {texto}	Procura no projeto e mostra o resultado na janela
+			|quickfix|.
+							      *:StudiumVersao*
+:StudiumVersao [descrição]
+			Grava os arquivos e registra uma versão.
+							     *:StudiumConclui*
+:StudiumConclui		Alterna o título atual entre TODO e DONE, com a data de
+			conclusão.
+								*:StudiumData*
+:StudiumData [data]	Escreve uma data, ou troca a da linha. Aceita 30/06,
+			sexta, +10d, +3s.
+
+==============================================================================
+TECLAS                                                        *studium-teclas*
+
+Valem nos documentos do projeto, depois de <LocalLeader> (por padrão, \):
+
+	si	ir para um documento		sv	registrar versão
+	sn	novo documento			st	concluir ou reabrir
+	sa	agendar				sd	escrever uma data
+	sb	buscar				s+ s-	avançar, recuar a data
+	ss	voltar ao painel
+
+							     *studium-citacao*
+Depois de [cite:@ use CTRL-X CTRL-O para completar com as chaves de
+Bibliotheca/referencias.bib. A procura vale para chave, autoria e título.
+
+==============================================================================
+OPÇÕES                                                        *studium-opcoes*
+
+	g:studium_programa		caminho do executável ("studium")
+	g:studium_sem_mapas		1: não cria as teclas acima
+	g:studium_sem_tema		1: não usa o tema ao abrir pelo painel
+	g:studium_sem_estado		1: mantém a linha de estado do Vim
+	g:studium_sem_avisos		1: não mostra "em 3 dias" ao lado das datas
+	g:studium_sem_ortografia	1: não liga o corretor ortográfico
+
+O tema pode ser usado em qualquer arquivo: >
+	:colorscheme studium
+<
+Para levar o prazo do projeto à sua própria linha de estado, use
+studium#ficha(), que devolve os dados do projeto: >
+	let l:dias = get(studium#ficha(), 'days_left', '')
+<
+ vim:tw=78:ts=8:noet:ft=help:norl:
+
+:StudiumCaptura [texto]   Captura um post-it Notae sem mudar o buffer.
+<LocalLeader>sc          Abre a captura rápida.

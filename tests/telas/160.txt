@@ -1,0 +1,36 @@
+  STU160  tcc                                            AGENDA                                  seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  fev 2027              mar                     abr                    mai                     jun
+  ├────┴─────┴────┴─────┼────┴─◆──┴───●─┴●───┴──◆──┴────┴────┴─────┴───┼┴──◆──┴────┴────┴─────◆┼───┴─────◆────┴────┴─■
+                               10/03    ▲ hoje  Metodologia definida       Experimentos concluídos      Entrega do TCC
+
+  MARÇO 2027 ────────────────────────────     EM ABERTO ─────────────────────────────────────── 8 abertas, 2 atrasadas
+       seg  ter  qua  qui  sex  sáb  dom      Op     Data        Hora   Assunto                       Situação
+  S09   1    2    3▄   4    5    6    7       __  ◆  10/03/2027         Revisão bibliográfica         atrasada 12 dias
+  S10   8    9  ◆10   11   12   13   14       __  ●  19/03/2027         Comprar transceptores         atrasada 3 dias
+  S11  15   16   17   18▄ ●19▂  20   21       __  ○  22/03/2027         Usar o carimbo do controlad…  hoje
+  S12 ○22   23  ●24   25   26   27   28       __  ●  24/03/2027  14:00  Reunião de orientação         em 2 dias
+  S13  29   30   31  ◆ 1    2    3    4       __  ◆  01/04/2027         Metodologia definida          em 10 dias
+                                              __  ◆  07/05/2027         Experimentos concluídos       em 46 dias
+                                              __  ◆  31/05/2027         Primeira versão completa      em 70 dias
+  ABRIL 2027 ────────────────────────────     __  ◆  15/06/2027         Revisão da orientação         em 85 dias
+       seg  ter  qua  qui  sex  sáb  dom      __  ■  30/06/2027         Entrega do TCC                em 100 dias
+  S13  29   30   31  ◆ 1    2    3    4
+  S14   5    6    7    8    9   10   11
+  S15  12   13   14   15   16   17   18
+  S16  19   20   21   22   23   24   25
+  S17  26   27   28   29   30    1    2
+
+
+
+
+
+
+
+  ■ entrega  ◆ marco  ● tarefa  ○ nota  ▅ versões
+
+  22/03/2027, segunda-feira, hoje.  Usar o carimbo do controlador.
+  Comando ===> _______________________________________________________________________________________________________
+  F1=Ajuda  F2=Agendar  F3=Voltar  F4=Editar  Enter=Abrir dia  F6=Versão  F7=Acima  F8=Abaixo  Tab=Zona  o=Todas
+  tcc   main   1 arquivo não registrado                                                               CALENDÁRIO 22/03

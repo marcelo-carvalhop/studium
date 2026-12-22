@@ -1,0 +1,38 @@
+#pragma once
+#include "app/commands.hpp"
+
+namespace studium::notae {
+struct Note {
+    std::string id, path, title, type, format, reference, tags, page, created, diary;
+    std::string epistemic="nao-classificada";
+    bool legacy=false, missing=false, archived=false;
+    long long modified=0;
+    Json data=Json::object();
+};
+struct Event { std::string date, id, title, action; };
+struct Task { Entry entry; std::vector<std::string> notes; };
+const std::vector<std::pair<std::string,std::string>>& types();
+const std::vector<std::pair<std::string,std::string>>& states();
+std::string state_label(std::string_view);
+std::vector<Note> diary_decisions(const Workspace&,const std::string&,const Note&);
+std::vector<Note> index_members(const Workspace&,const std::string&,const Note&);
+std::string mirror_notice(const Workspace&,const std::string&);
+const std::vector<std::pair<std::string,std::string>>& formats();
+std::string type_label(std::string_view);
+std::string format_label(std::string_view);
+std::vector<Note> list(const Workspace&,const std::string&);
+Note get(const Workspace&,const std::string&,std::string_view);
+std::vector<std::string> links(const Note&);
+std::vector<Note> backlinks(const Workspace&,const std::string&,std::string_view);
+std::vector<Task> tasks(const Workspace&,const std::string&,std::string_view id={});
+std::vector<Event> history(const Workspace&,const std::string&,std::string_view id={});
+bool matches(const Note&,const Arguments&);
+Arguments parse_filter(std::string_view);
+std::string marker(std::string_view id);
+std::vector<std::string> agenda_event(const std::string& root,const Entry& e,std::string action);
+std::vector<std::string> note_edited(const std::string& root,const std::string& path);
+// Register the already-created legacy-compatible file from Bibliotheca.
+std::string register_linked(const std::string& root,const std::string& path,
+                            const std::string& title,const std::string& type,const std::string& reference);
+std::vector<Command> commands();
+}

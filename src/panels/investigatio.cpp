@@ -1,0 +1,102 @@
+// Investigatio: persistência e resultados em refresh(); apresentação na grade compartilhada.
+#include "panels/panels.hpp"
+#include "panels/common.hpp"
+#include "core/investigatio.hpp"
+#include "base/text.hpp"
+#include "base/files.hpp"
+#include "ui/form.hpp"
+#include <algorithm>
+#include <cmath>
+namespace studium::panels {
+namespace {
+using namespace investigatio;
+bool run(App& a,std::string_view cmd,std::vector<std::string> w={},std::map<std::string,std::string,std::less<>> opts={}){
+    for(auto& c:studium::commands())if(c.name==cmd)return a.execute(c,Arguments{std::move(w),std::move(opts)});return false;
+}
+Ink state(std::string_view s){return s=="executado"||s=="corroborada"?Ink::Good:s=="falhou"||s=="refutada crítica"?Ink::Alert:s=="em execução"||s=="refutada"?Ink::Warn:Ink::Label;}
+class Catalogue:public Panel{
+    ui::Table ht,et;std::vector<Hypothesis> hs;std::vector<Experiment> es;bool exp=true;std::string summary,results,executed;
+public:
+    Catalogue(App& a):Panel(a){
+        ht.columns={{"Código",8},{"Enunciado",0},{"Objetivo",10,false,1},{"Situação",15}};ht.operations={{'e',"editar"}};
+        et.columns={{"Código",8},{"Título",0},{"Hipótese",9,false,2},{"Prazo",12,false,1},{"Situação",15}};
+        et.operations={{'s',"abrir"},{'e',"editar"},{'x',"executar"},{'v',"registrar versão"},{'d',"retirar",true},{'r',"restaurar",true}};
+        ht.empty="Nenhum objetivo ou hipótese.";et.empty="Nenhum experimento. Tecle n para criar.";refresh();
+    }
+    int code()const override{return 130;}std::string title()const override{return "Investigatio";}
+    std::string status()const override{return (exp?"EXPERIMENTOS ":"HIPÓTESES ")+(exp?et.position():ht.position());}
+    std::string help()const override{return exp?et.pending_text():ht.pending_text();}
+    std::vector<KeyHint> hints()const override{return {{"F1","?","Ajuda"},{"F2","n","Novo"},{"Tab","","Zona"},{"Enter","s","Abrir"},{"F4","e","Editar"},{"x","","Executar"},{"D","","Diário"},{"F3","q","Voltar"}};}
+    std::vector<std::pair<std::string,std::string>> guide()const override{return {{"Tab","alternar objetivos e experimentos"},{"F2 n","criar objetivo, hipótese ou experimento"},{"Enter s","abrir ficha experimental"},{"F4 e","editar script, notebook ou hipóteses"},{"x","executar código local confiável em segundo plano"},{"F6 v","registrar versão"},{"d Enter","retirar sem excluir"},{"r Enter","restaurar"},{"D","abrir diário científico"},{"P","abrir arquivos da área"},{"investigatio hipotese estado","classificar hipótese mediante análise humana"}};}
+    void refresh()override{
+        auto p=app.session().id();hs=hypotheses(app.workspace(),p);es=experiments(app.workspace(),p);ht.rows.clear();et.rows.clear();long o=0,c=0,r=0,b=0,done=0;
+        for(auto& h:hs){if(h.objective_record)++o;else if(h.status=="corroborada")++c;else if(h.status.starts_with("refutada"))++r;else ++b;
+            ht.rows.push_back({{{h.id,Ink::Link},{h.title,Ink::Text},{h.objective,Ink::Link},{h.status,state(h.status)}}});}
+        for(auto& e:es){if(e.status=="executado"&&!e.retired)++done;auto attr=e.retired?kStrike:kPlain;auto s=e.retired?"retirado":e.status;auto date=Date::parse(e.deadline,app.today());
+            et.rows.push_back({{{e.id,Ink::Link,attr},{e.title,Ink::Text,attr},{e.hypothesis,Ink::Link,attr},{e.deadline,date&&*date<app.today()&&!e.retired&&e.status!="executado"?Ink::Alert:Ink::Muted},{s,state(s),attr}}});}
+        summary=text::count(o,"objetivo","objetivos")+" · "+text::count(c+b+r,"hipótese","hipóteses");
+        results=text::count(c,"corroborada","corroboradas")+" · "+text::count(b,"em aberto","em aberto")+" · "+text::count(r,"refutada","refutadas");executed=text::count(done,"experimento executado","experimentos executados");ht.clamp();et.clamp();
+    }
+    void draw(Area a)override{
+        ui::section(a,0,0,a.w(),"INVESTIGAÇÃO CIENTÍFICA E EXPERIMENTOS");ui::field(a,0,1,12,a.w(),"Acervo",summary);ui::field(a,0,2,12,a.w(),"Hipóteses",results);ui::field(a,0,3,12,a.w(),"Execução",executed);
+        int h=std::max(3,(a.h()-6)/2);ui::section(a,0,4,a.w(),"HIPÓTESES E OBJETIVOS",{},!exp);ht.draw(a.sub(0,5,a.w(),h),!exp,[this](int i){ht.cursor=i;exp=false;});
+        ui::section(a,0,5+h,a.w(),"EXPERIMENTOS",text::count(es.size(),"protocolo","protocolos"),exp);et.draw(a.sub(0,6+h,a.w(),std::max(1,a.h()-6-h)),exp,[this](int i){et.cursor=i;exp=true;});
+    }
+    bool key(const Key& k)override{
+        if(k.is(Key::Tab)){exp=!exp;return true;}if(k.is(Key::F2)||k.is(U'n')){app.open(investigatio_new(app));return true;}if(k.is(U'D')){app.open(investigatio_diary(app));return true;}if(k.is(U'P')){app.open(module(app,2,"Investigatio"));return true;}
+        auto& t=exp?et:ht;auto out=t.handle(k.is(Key::F4)?Key::of(U'e'):k.is(Key::F6)?Key::of(U'v'):k);
+        if(!exp){if((out.activated||!out.run.empty())&&!hs.empty())app.edit("Investigatio/hipoteses.org",1);return out.handled;}
+        if(out.activated&&!es.empty()){app.open(investigatio_detail(app,es[t.cursor].id));return true;}
+        std::vector<std::pair<std::string,char>> ops;for(auto [i,c]:out.run)if(i>=0&&i<int(es.size()))ops.emplace_back(es[i].id,c);
+        for(auto& [id,c]:ops){if(c=='s')app.open(investigatio_detail(app,id));else if(c=='e')run(app,"investigatio experimento edita",{id});else if(c=='x')run(app,"investigatio experimento roda",{id});else if(c=='v')run(app,"investigatio experimento versao",{id});else if(c=='d'||c=='r')run(app,c=='d'?"investigatio experimento retira":"investigatio experimento restaura",{id},{{"confirmar","sim"}});}
+        return out.handled;
+    }
+};
+class New:public Panel{
+    ui::Form form;
+public:
+    New(App& a):Panel(a){form.label_width=18;auto field=[&](std::string key,std::string label,std::string help){ui::FormField f;f.key=key;f.label=label;f.help=help;form.fields.push_back(f);};
+        field("title","Título / enunciado","Identifique o registro.");field("type","Natureza","Setas alternam o tipo do registro.");form.fields.back().kind=ui::FormField::Choice;form.fields.back().options={{"experimento","Experimento"},{"hipotese","Hipótese"},{"objetivo","Objetivo"}};
+        field("target","Vínculo","H01 para experimento; O01 para hipótese.");field("baseline","Baseline","Método de comparação ou @chave bibliográfica.");field("seed","Seed","Semente inteira.");field("deadline","Prazo","AAAA-MM-DD; opcional.");field("python","Python","Executável do ambiente.");field("notebook","Entrada","Escolha script ou notebook.");form.fields.back().kind=ui::FormField::Choice;form.fields.back().options={{"script","Script Python"},{"notebook","Notebook Jupyter"}};field("protocol","Protocolo","Descrição inicial do procedimento.");form.set("seed","42");form.set("python","python3");
+    }
+    int code()const override{return 131;}std::string title()const override{return "Investigatio";}bool typing()const override{return true;}
+    std::string status()const override{return "NOVO REGISTRO";}std::string help()const override{return form.error().empty()?form.help():form.error();}
+    std::vector<KeyHint> hints()const override{return {{"F1","?","Ajuda"},{"Ctrl+S","","Criar"},{"Tab","","Campo"},{"F3","q","Voltar"}};}
+    std::vector<std::pair<std::string,std::string>> guide()const override{return {{"Tab","próximo campo"},{"Setas","alternar escolha"},{"Ctrl+S","criar registro"},{"Vínculo","identificador de hipótese ou objetivo existente"},{"F3","cancelar"}};}
+    void draw(Area a)override{ui::section(a,0,0,a.w(),"INVESTIGAÇÃO CIENTÍFICA E EXPERIMENTOS");ui::section(a,0,2,a.w(),"NOVO REGISTRO",{},true);form.draw(a.sub(0,3,a.w(),a.h()-3));}
+    bool key(const Key& k)override{auto e=form.handle(k);if(e==ui::Form::Event::Cancel){app.back();return true;}if(e==ui::Form::Event::Submit){auto t=form.value("type"),title=form.value("title");if(text::trim(title).empty()){form.fail("title","Informe um título ou enunciado.");return true;}std::map<std::string,std::string,std::less<>> opts;if(t=="experimento"){opts={{"hipotese",form.value("target")},{"baseline",form.value("baseline")},{"seed",form.value("seed")},{"prazo",form.value("deadline")},{"python",form.value("python")},{"protocolo",form.value("protocol")}};if(form.value("notebook")=="notebook")opts["jupyter"]="sim";}else if(t=="hipotese")opts["objetivo"]=form.value("target");if(run(app,"investigatio "+t+(t=="hipotese"?" nova":" novo"),{title},opts)&&t!="experimento")app.back();
+        return true;}return e==ui::Form::Event::Handled;}
+};
+class Detail:public Panel{
+    std::string id,msg;Experiment ex;std::vector<Artifact> art;ui::Table stats,files_table;bool artifacts_zone=false;
+public:
+    Detail(App& a,std::string i):Panel(a),id(std::move(i)){stats.columns={{"Métrica",0,false,0,8},{"Média",9,true},{"Desvio",9,true},{"Mediana",8,true,1},{"IQR",7,true,2},{"p-valor",8,true,1},{"Distrib.",10,false,0}};files_table.columns={{"Arquivo",0},{"Tipo",12},{"Tamanho",12,true}};files_table.operations={{'o',"abrir"}};stats.empty="Sem resultados estatísticos.";files_table.empty="Sem artefatos publicados.";refresh();}
+    int code()const override{return 132;}std::string title()const override{return "Investigatio";}
+    std::string status()const override{return artifacts_zone?"ARTEFATOS "+files_table.position():"RESULTADOS "+stats.position();}
+    std::string help()const override{return msg;}
+    std::vector<KeyHint> hints()const override{return {{"F1","?","Ajuda"},{"Tab","","Zona"},{"o","","Abrir artefato"},{"x","","Executar"},{"F4","e","Protocolo"},{"D","","Diário"},{"F3","q","Voltar"}};}
+    std::vector<std::pair<std::string,std::string>> guide()const override{return {{"Tab","alternar resultados e artefatos"},{"o Enter","abrir artefato selecionado"},{"x","executar script ou notebook"},{"e F4","editar protocolo Org"},{"E","editar código"},{"D","abrir diário científico"},{"l","ler protocolo e referências"},{"F3","voltar"}};}
+    void refresh()override{auto p=app.session().id();stats.rows.clear();files_table.rows.clear();msg.clear();if(id.empty()){auto all=experiments(app.workspace(),p);if(all.empty()){msg="Crie um experimento com n no painel geral.";return;}id=all.front().id;}ex=get(app.workspace(),p,id);
+        try{for(auto& m:metrics(app.workspace(),p,ex)){std::string d;if(!m.distribution.empty()){auto [lo,hi]=std::minmax_element(m.distribution.begin(),m.distribution.end());for(size_t i=0;i<std::min<size_t>(12,m.distribution.size());++i){auto v=m.distribution[i*m.distribution.size()/std::min<size_t>(12,m.distribution.size())];d+=glyphs().volume[*hi==*lo?3:std::clamp(int(7*(v-*lo)/(*hi-*lo)),0,7)];}}
+            stats.rows.push_back({{{m.name,Ink::Text},{m.mean,Ink::Record},{m.deviation,Ink::Text},{m.median,Ink::Text},{m.iqr,Ink::Text},{m.pvalue,Ink::Text},{d,Ink::Record}}});}}catch(const std::exception& e){msg=e.what();}
+        art=artifacts(app.workspace(),p,ex);for(auto& f:art)files_table.rows.push_back({{{files::name(f.path),Ink::Link},{f.kind,Ink::Muted},{size_text(f.size),Ink::Muted}}});stats.clamp();files_table.clamp();}
+    void draw(Area a)override{ui::section(a,0,0,a.w(),"INVESTIGAÇÃO CIENTÍFICA E EXPERIMENTOS");ui::field(a,0,1,13,a.w(),id.empty()?"Experimento":id,ex.title);ui::field(a,0,2,13,a.w(),"Hipótese",ex.hypothesis,Ink::Link);ui::field(a,0,3,13,a.w(),"Baseline",ex.baseline,Ink::Cite);ui::field(a,0,4,13,a.w(),"Ambiente",ex.environment+" · Seed "+ex.seed);ui::field(a,0,5,13,a.w(),"Situação",ex.status,state(ex.status));int h=std::max(2,(a.h()-8)/2);ui::section(a,0,6,a.w(),"RESULTADOS",{},!artifacts_zone);stats.draw(a.sub(0,7,a.w(),h),!artifacts_zone,[this](int i){stats.cursor=i;artifacts_zone=false;});ui::section(a,0,7+h,a.w(),"ARTEFATOS",text::count(art.size(),"arquivo","arquivos"),artifacts_zone);files_table.draw(a.sub(0,8+h,a.w(),std::max(1,a.h()-8-h)),artifacts_zone,[this](int i){files_table.cursor=i;artifacts_zone=true;});}
+    bool key(const Key& k)override{if(k.is(Key::Tab)){artifacts_zone=!artifacts_zone;return true;}if(k.is(U'D')){app.open(investigatio_diary(app));return true;}if(id.empty())return false;if(k.is(U'x')){run(app,"investigatio experimento roda",{id});return true;}if(k.is(U'e')||k.is(Key::F4)){app.edit(ex.path,1);return true;}if(k.is(U'E')){run(app,"investigatio experimento edita",{id});return true;}if(k.is(U'l')){app.open(reader(app,ex.path));return true;}auto r=(artifacts_zone?files_table:stats).handle(k);if(artifacts_zone&&(r.activated||!r.run.empty())&&!art.empty())run(app,"investigatio artefato abre",{id,art[files_table.cursor].path});return r.handled;}
+};
+class Journal:public Panel{
+    ui::Pager pager;long n=0;bool exists=false;
+public:
+    Journal(App& a):Panel(a){refresh();}
+    int code()const override{return 135;}std::string title()const override{return "Investigatio";}std::string status()const override{return "DIÁRIO CIENTÍFICO";}
+    std::vector<KeyHint> hints()const override{return {{"F1","?","Ajuda"},{"n","","Registrar"},{"F4","e","Editar"},{"F3","q","Voltar"}};}
+    std::vector<std::pair<std::string,std::string>> guide()const override{return {{"n","registrar observação com vínculo opcional e --anomalia"},{"e F4","editar diário existente"},{"F7 F8","rolar leitura"},{"F3","voltar"}};}
+    void refresh()override{auto p=app.session().id();auto ds=diary(app.workspace(),p);n=ds.size();exists=files::is_file(files::safe(app.session().root,"Investigatio/diario.org"));pager.lines.clear();if(ds.empty())pager.lines.push_back({{"Nenhuma observação. Tecle n para registrar.",{Ink::Muted}}});for(auto& d:ds){pager.lines.push_back({{d.date,{Ink::Strong}},{d.experiment.empty()?"":" · "+d.experiment,{Ink::Link}},{d.anomaly?" · desvio metodológico":" · observação",{d.anomaly?Ink::Warn:Ink::Label}}});for(auto& l:text::lines(d.text)){auto ls=ui::wrap_spans({{l,{Ink::Text}}},std::min(ui::kReadingWidth,std::max(16,app.width()-4)));pager.lines.insert(pager.lines.end(),ls.begin(),ls.end());}pager.lines.push_back({});}}
+    void draw(Area a)override{ui::section(a,0,0,a.w(),"INVESTIGAÇÃO CIENTÍFICA E EXPERIMENTOS");ui::section(a,0,2,a.w(),"DIÁRIO CIENTÍFICO",text::count(n,"registro","registros"),true);pager.draw(a.sub(0,3,std::min(ui::kReadingWidth,a.w()),a.h()-3));}
+    bool key(const Key& k)override{if(k.is(U'n')){app.ask("investigatio diario registra ");return true;}if(k.is(U'e')||k.is(Key::F4)){if(exists)app.edit("Investigatio/diario.org",1);else app.ask("investigatio diario registra ");return true;}return pager.handle(k);}
+};
+}
+Made investigatio_catalogue(App& a){return std::make_unique<Catalogue>(a);}
+Made investigatio_new(App& a){return std::make_unique<New>(a);}
+Made investigatio_detail(App& a,std::string id){return std::make_unique<Detail>(a,std::move(id));}
+Made investigatio_diary(App& a){return std::make_unique<Journal>(a);}
+}

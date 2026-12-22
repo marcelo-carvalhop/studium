@@ -1,0 +1,24 @@
+  STU143  tcc                     SCRIPTORIUM                     22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  REDAÇÃO E MANUSCRITOS ──────────────────────────────────────────────────────
+
+  COMPOSIÇÃO PRINCIPAL ──────────────────────────────────────────── 2 arquivos
+  Op     Ordem  Título                                          Situação
+  __         1  Resultados                                      incluído
+  __         —  Introdução                                      independente
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  i=Incluir  r=Excluir  u/b=Ordenar  Enter=Ler  x=Exportar
+  tcc   sem histórico                                           COMPOSIÇÃO 1/2

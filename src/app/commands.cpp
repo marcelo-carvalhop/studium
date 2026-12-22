@@ -1,0 +1,878 @@
+#include "app/commands.hpp"
+#include "core/bibliotheca.hpp"
+#include "core/notae.hpp"
+#include "core/scriptorium.hpp"
+#include "core/investigatio.hpp"
+
+#include <algorithm>
+#include <cstdlib>
+
+#include "app/app.hpp"
+#include "app/editors.hpp"
+#include "app/session.hpp"
+#include "base/files.hpp"
+#include "base/process.hpp"
+#include "base/text.hpp"
+#include "embedded.hpp"
+
+namespace studium {
+
+std::string Arguments::get(std::string_view name, std::string_view fallback) const {
+    const auto it = options.find(name);
+    return it == options.end() || it->second.empty() ? std::string(fallback) : it->second;
+}
+
+std::string Arguments::word(size_t i, std::string_view fallback) const {
+    return i < words.size() ? words[i] : std::string(fallback);
+}
+
+std::string Arguments::rest(size_t from) const {
+    std::string out;
+    for (size_t i = from; i < words.size(); ++i) out += (out.empty() ? "" : " ") + words[i];
+    return out;
+}
+
+std::string Context::need_project() const {
+    if (!project.empty()) return project;
+    const auto all = workspace.projects();
+    if (all.size() == 1) return all[0].id;
+    std::vector<std::string> ids;
+    for (const Project& p : all) ids.push_back(p.id);
+    if (ids.empty()) throw Error("Nenhum projeto neste espaço. Crie um com: studium projeto novo \"Título\"");
+    throw Error("Informe o projeto com -p. Disponíveis: " + text::join(ids, ", ") + ".");
+}
+
+void record_change(const Context& context, std::string_view message, const std::vector<std::string>& paths) {
+    if (context.workspace.setting("versoes", "automatico") != "automatico" || !History::available()) return;
+    History history(context.workspace.project_path(context.project));
+    if (history.active()) history.record(message, context.workspace.setting("author"), paths);
+}
+
+QuickEntry parse_quick_entry(std::string_view input, Date today) {
+    std::vector<std::string> words;
+    for (std::string& w : text::split(text::trim(input), ' ')) if (!w.empty()) words.push_back(std::move(w));
+    QuickEntry out;
+    const auto drop_links = [&] {
+        while (words.size() > 1) {
+            const std::string w = text::plain(words.back());
+            if (w != "as" && w != "em" && w != "dia" && w != "no" && w != "na" && w != "ate" && w != "para" && w != "-") break;
+            words.pop_back();
+        }
+    };
+    for (int pass = 0; pass < 2; ++pass) {
+        if (!out.time && words.size() > 1) {
+            if (const auto t = parse_time(words.back())) { out.time = t; words.pop_back(); drop_links(); }
+        }
+        if (!out.date) {
+            for (size_t n = std::min<size_t>(5, words.size() > 1 ? words.size() - 1 : 0); n >= 1; --n) {
+                std::string tail;
+                for (size_t i = words.size() - n; i < words.size(); ++i) tail += (tail.empty() ? "" : " ") + words[i];
+                if (const auto d = Date::parse(tail, today)) {
+                    out.date = d;
+                    words.resize(words.size() - n);
+                    drop_links();
+                    break;
+                }
+            }
+        }
+    }
+    out.title = text::join(words, " ");
+    if (text::starts_with(text::plain(out.title), "reuniao")) out.kind = EntryKind::Meeting;
+    return out;
+}
+
+const std::vector<PanelName>& panel_names() {
+    static const std::vector<PanelName> all = {
+        {0, "inicio", "Início", false},
+        {1, "novo-projeto", "Novo projeto", false},
+        {20, "configuracoes", "Configurações", false},
+        {90, "ajuda", "Ajuda", false},
+        {100, "visao-geral", "Visão geral do projeto", true},
+        {103, "ficha", "Ficha do projeto", true},
+        {110, "bibliotheca", "Bibliotheca", true},
+        {111, "referencia-nova", "Nova referência", true},
+        {112, "referencia", "Ficha bibliográfica", true},
+        {113, "referencia-alterar", "Alterar referência", true},
+        {114, "referencia-historico", "Histórico da referência", true},
+        {116, "referencia-estilos", "Estilos bibliográficos", true},
+        {117, "referencia-auditoria", "Auditoria bibliográfica", true},
+        {120, "notae", "Notae", true},
+        {121, "nota-nova", "Nova nota", true},
+        {122, "nota-ficha", "Ficha da nota", true},
+        {123, "nota-alterar", "Alterar ficha da nota", true},
+        {124, "nota-historico", "Histórico do Notae", true},
+        {126, "nota-tarefas", "Agenda do Notae", true},
+        {130, "investigatio", "Investigatio", true},
+        {131,"experimento-novo","Novo registro científico",true},
+        {132,"experimento","Ficha experimental",true},
+        {135,"diario-cientifico","Diário científico",true},
+        {140, "scriptorium", "Scriptorium", true},
+        {141,"secao-nova","Nova seção de manuscrito",true},
+        {142,"bibliotecas-redacao","Bibliotecas de redação",true},
+        {143,"composicao","Composição do manuscrito",true},
+        {146,"exportacao-manuscrito","Exportação do manuscrito",true},
+        {144,"transcricao","Sessão de transcrição",true},
+        {145,"manuscrito","Leitor de manuscrito",true},
+        {150, "memoria", "Memoria", true},
+        {160, "agenda", "Agenda", true},
+        {161, "novo-agendamento", "Novo agendamento", true},
+        {170, "praesentatio", "Praesentatio", true},
+        {180, "versoes", "Versões", true},
+        {190, "busca", "Busca", true},
+    };
+    return all;
+}
+
+std::vector<Target> index_targets(const Workspace& workspace, std::string_view project) {
+    std::vector<Target> out;
+    const auto code = [](int c) { char b[8]; std::snprintf(b, sizeof b, "%03d", c); return std::string(b); };
+    for (const PanelName& p : panel_names()) {
+        if (p.project && project.empty()) continue;
+        std::string detail = "STU" + code(p.code);
+        if (p.code >= 110 && p.code <= 170 && p.code % 10 == 0) detail += "  " + std::string(kModules[static_cast<size_t>(p.code / 10 - 11)].label);
+        out.push_back({"painel", std::string(p.title), detail, (p.project ? std::string(project) + "/" : "=") + (p.project ? std::string(p.word) : code(p.code)), {}, 0});
+    }
+    if (!project.empty()) {
+        const std::string id(project);
+        for (const auto& r : bib::list(workspace,id)) out.push_back({"referência",r.key,r.get("title"),id+"/referencia/"+r.key,{},0});
+        for (const Document& d : workspace.documents(project)) out.push_back({"arquivo", d.title, d.path, id + "/" + d.path, d.path, 0});
+        Agenda agenda(workspace.project_path(project));
+        agenda.load();
+        for (const Entry& e : agenda.entries()) {
+            if (e.done) continue;
+            out.push_back({std::string(kind_label(e.kind)), e.title, e.date.br(), id + "/dia/" + e.date.iso(), e.path, e.line + 1});
+        }
+    }
+    for (const Project& p : workspace.projects()) {
+        if (p.id != project) out.push_back({"projeto", p.title, p.id, p.id, {}, 0});
+    }
+    return out;
+}
+
+namespace {
+
+using Words = std::vector<std::string>;
+
+Result say(std::string message) {
+    Result r;
+    r.message = std::move(message);
+    return r;
+}
+
+Json entry_json(const Entry& e) {
+    Json tags = Json::array();
+    for (const std::string& t : e.tags) tags.push(t);
+    return Json::object().set("id", e.id).set("title", e.title).set("kind", kind_label(e.kind)).set("date", e.date.iso())
+        .set("time", e.time ? format_time(*e.time) : "").set("done", e.done).set("relative", e.path).set("line", e.line + 1)
+        .set("note", e.note).set("tags", tags);
+}
+
+Json project_json(const Context& c, const Project& p) {
+    Agenda agenda(c.workspace.project_path(p.id));
+    agenda.load();
+    Json j = p.json();
+    const Entry* delivery = agenda.delivery();
+    j.set("delivery", delivery ? delivery->date.iso() : "");
+    if (delivery) j.set("days_left", delivery->date - Moment::now().date);
+    j.set("open_entries", agenda.open_count());
+    j.set("late_entries", agenda.late_count(Moment::now().date));
+    j.set("path", c.workspace.project_path(p.id));
+    return j;
+}
+
+Date need_date(std::string_view s, Date today) {
+    if (const auto d = Date::parse(s, today)) return *d;
+    throw Error("Data não reconhecida: " + std::string(s) + ". Exemplos: 30/06/2027, 30 jun, sexta, +10d, +3s");
+}
+
+const Entry& need_entry(const Agenda& agenda, std::string_view id) {
+    if (const Entry* e = agenda.find(id)) return *e;
+    throw Error("Entrada não encontrada: " + std::string(id) + ". Consulte: studium agenda lista");
+}
+
+Agenda open_agenda(const Context& c) {
+    Agenda a(c.workspace.project_path(c.project));
+    a.load();
+    return a;
+}
+
+History open_history(const Context& c) {
+    History h(c.workspace.project_path(c.project));
+    h.load();
+    return h;
+}
+
+// ------------------------------------------------------------------ general
+
+Result cmd_go(Context& c, const Arguments& a) {
+    std::string address = a.rest();
+    if (address.empty()) address = ":";  // no destination: the launcher asks for it
+    else if (!c.interactive) {  // from the shell: which project does the address belong to?
+        const std::string word = text::plain(address);
+        bool known = c.workspace.has_project(address.substr(0, address.find('/')));
+        for (const PanelName& p : panel_names()) {
+            char code[8];
+            std::snprintf(code, sizeof code, "=%03d", p.code);
+            known = known || (!p.project && (word == p.word || address == code));
+        }
+        if (!known) address = c.need_project() + "/" + address;
+    }
+    Result r;
+    r.open = address == ":" && !c.project.empty() && !c.interactive ? c.project + "/:" : address;
+    return r;
+}
+
+Result cmd_init(Context& c, const Arguments& a) {
+    const auto optional = [&](std::string_view name) {
+        return a.has(name) ? std::optional(a.options.find(name)->second) : std::nullopt;
+    };
+    c.workspace.init(optional("autor"), optional("editor"));
+    return say("Espaço de trabalho pronto em " + files::shorten(c.workspace.root()) + ".");
+}
+
+Result cmd_path(Context& c, const Arguments& a) {
+    Result r;
+    std::string id = c.project;
+    if (!a.words.empty()) id = a.words[0];
+    r.text = id.empty() ? c.workspace.root() : c.workspace.project_path(id);
+    return r;
+}
+
+Result cmd_doctor(Context& c, const Arguments&) {
+    Result r;
+    r.heads = {"Verificação", "Situação"};
+    r.rows.push_back({"Studium", std::string(kVersion) + " " + std::string(kRelease)});
+    r.rows.push_back({"Espaço de trabalho", files::shorten(c.workspace.root()) + (c.workspace.initialized() ? "" : " (não iniciado)")});
+    if (c.workspace.initialized()) {
+        std::string editor;
+        try {
+            editor = text::join(c.workspace.editor_command(), " ");
+            if (process::which(c.workspace.editor_command()[0]).empty()) editor += " (não encontrado)";
+        } catch (const Error& e) { editor = e.what(); }
+        r.rows.push_back({"Editor", editor});
+        r.rows.push_back({"Versões", c.workspace.setting("versoes", "automatico")});
+    }
+    const auto tool = [&](const char* name, const char* purpose) {
+        const std::string path = process::which(name);
+        r.rows.push_back({std::string(name), path.empty() ? "ausente (" + std::string(purpose) + ")" : path});
+    };
+    tool("git", "necessário para registrar versões");
+    for (const editors::Status& e : editors::status()) {
+        r.rows.push_back({e.name, e.program.empty() ? "ausente (opcional)"
+                                                    : e.program + (e.installed ? e.current ? ", integração instalada" : ", integração desatualizada"
+                                                                               : ", sem integração")});
+    }
+    tool("pandoc", "opcional, conversão e CSL");
+    tool("curl", "captura web e instalação CSL");
+    tool("sha256sum", "integridade de fontes");
+    tool("xdg-open", "abertura de fontes externas");
+    tool("latexmk", "opcional, composição em LaTeX");
+    r.message = "Nenhum programa foi instalado ou alterado.";
+    return r;
+}
+
+Result cmd_config_show(Context& c, const Arguments&) {
+    Result r;
+    r.json = c.workspace.config();
+    r.text = r.json.dump();
+    r.open = "=020";
+    return r;
+}
+
+Result cmd_config_set(Context& c, const Arguments& a) {
+    static const std::vector<std::pair<std::string_view, std::string_view>> known = {
+        {"autor", "author"}, {"instituicao", "institution"}, {"programa", "programme"}, {"editor", "editor"},
+        {"versoes", "versoes"}, {"rodape", "rodape"}, {"semana", "semana"}, {"cor", "cor"}, {"fundo", "fundo"}, {"mouse", "mouse"}};
+    const std::string key = text::plain(a.word(0));
+    for (const auto& [name, stored] : known) {
+        if (key != name && key != stored) continue;
+        c.workspace.configure(stored, a.rest(1));
+        Result r = say("Configuração gravada: " + std::string(name) + " = " + (a.rest(1).empty() ? "(vazio)" : a.rest(1)) + ".");
+        r.changed = true;
+        return r;
+    }
+    std::vector<std::string> names;
+    for (const auto& [name, stored] : known) names.emplace_back(name);
+    throw Error("Chave desconhecida: " + a.word(0) + ". Use: " + text::join(names, ", ") + ".");
+}
+
+Result cmd_quit(Context&, const Arguments&) {
+    Result r;
+    r.quit = true;
+    return r;
+}
+
+Result cmd_help(Context& c, const Arguments& a) {
+    Result r;
+    r.open = "=090";
+    if (c.interactive) return r;
+    std::string filter = text::plain(a.rest());
+    std::string out;
+    if (filter.empty()) {
+        out = "Studium " + std::string(kVersion) + ", ambiente de pesquisa acadêmica no terminal.\n\n"
+              "Uso: studium [comando] [argumentos] [-p projeto] [--json] [--root diretório]\n"
+              "Sem comando, abre a interface.\n\n";
+    }
+    size_t width = 0;
+    for (const Command& k : commands()) if (k.scope != Scope::Interface) width = std::max(width, static_cast<size_t>(text::width(k.name) + 1 + text::width(k.arguments)));
+    bool any = false;
+    std::string_view group;
+    for (const Command& k : commands()) {
+        if (k.scope == Scope::Interface || k.name.front() == '_') continue;
+        if (!filter.empty() && !text::starts_with(text::plain(k.name), filter)) continue;
+        if (filter.empty() && any && command_group(k) != group) out += "\n";
+        group = command_group(k);
+        any = true;
+        out += "  " + text::pad(std::string(k.name) + " " + std::string(k.arguments), static_cast<int>(width)) + "  " + std::string(k.help) + "\n";
+        if (!filter.empty()) {
+            for (const Option& o : k.options) {
+                out += "      --" + text::pad(std::string(o.name) + " " + std::string(o.value), 26) + std::string(o.help) + "\n";
+            }
+        }
+    }
+    if (!any) throw Error("Comando desconhecido: " + a.rest() + ". Consulte: studium ajuda");
+    if (filter.empty()) out += "\nDetalhes de um comando: studium ajuda agenda nova\n";
+    r.text = out;
+    return r;
+}
+
+Result cmd_index(Context& c, const Arguments&) {
+    Result r;
+    r.heads = {"Tipo", "Nome", "Detalhe", "Endereço"};
+    r.json = Json::array();
+    for (const Target& t : index_targets(c.workspace, c.project)) {
+        r.rows.push_back({t.kind, t.label, t.detail, t.address});
+        r.json.push(Json::object().set("kind", t.kind).set("label", t.label).set("detail", t.detail).set("address", t.address)
+                        .set("file", t.file).set("line", t.line));
+    }
+    return r;
+}
+
+Result cmd_completion(Context&, const Arguments& a) {
+    const std::string shell = a.word(0);
+    const std::string_view script = embedded::find("shell/studium." + shell);
+    if (script.empty()) throw Error("Shell desconhecido: " + shell + ". Use bash, zsh ou fish.");
+    Result r;
+    r.text = std::string(script);
+    return r;
+}
+
+// ------------------------------------------------------------------ project
+
+Result cmd_project_new(Context& c, const Arguments& a) {
+    Draft d;
+    d.title = a.rest();
+    d.id = a.get("id");
+    d.description = a.get("resumo");
+    d.question = a.get("pergunta");
+    d.advisor = a.get("orientacao");
+    d.area = a.get("area");
+    d.keywords = a.get("palavras");
+    d.citation = a.get("norma", "ABNT");
+    d.institution = a.get("instituicao", c.workspace.setting("institution"));
+    d.programme = a.get("programa", c.workspace.setting("programme"));
+    const Date today = Moment::now().date;
+    if (a.has("natureza")) {
+        const Nature* n = find_nature(a.get("natureza"));
+        if (!n) {
+            std::vector<std::string> keys;
+            for (const Nature& k : natures()) keys.emplace_back(k.key);
+            throw Error("Natureza desconhecida: " + a.get("natureza") + ". Use: " + text::join(keys, ", ") + ".");
+        }
+        d.nature = n->key;
+    }
+    if (a.has("inicio")) d.start = need_date(a.get("inicio"), today);
+    if (a.has("entrega")) d.delivery = need_date(a.get("entrega"), today);
+    d.milestones = a.has("marcos");
+    const Project p = c.workspace.create(d);
+    if (!a.has("sem-versoes") && History::available() && c.workspace.setting("versoes", "automatico") == "automatico") {
+        History(c.workspace.project_path(p.id)).start(c.workspace.setting("author"));
+    }
+    Result r = say("Projeto criado: " + p.id + ".");
+    r.text = c.interactive ? "" : c.workspace.project_path(p.id);
+    r.open = p.id;
+    r.changed = true;
+    return r;
+}
+
+Result cmd_project_list(Context& c, const Arguments&) {
+    Result r;
+    r.heads = {"Projeto", "Título", "Estado", "Natureza", "Entrega"};
+    r.json = Json::array();
+    for (const Project& p : c.workspace.projects()) {
+        const Json j = project_json(c, p);
+        const auto delivery = Date::parse(j.str("delivery"), Date{0});
+        r.rows.push_back({p.id, text::printable(p.title), p.status, p.nature, delivery ? delivery->br() : ""});
+        r.json.push(j);
+    }
+    r.open = "=000";
+    return r;
+}
+
+std::string chosen_project(Context& c, const Arguments& a) {
+    return c.project = a.words.empty() ? c.need_project() : c.workspace.project(a.words[0]).id;
+}
+
+Result cmd_project_show(Context& c, const Arguments& a) {
+    Result r;
+    r.json = project_json(c, c.workspace.project(chosen_project(c, a)));
+    r.text = r.json.dump();
+    r.open = c.project;
+    return r;
+}
+
+Result cmd_project_open(Context& c, const Arguments& a) {
+    Result r;
+    r.open = chosen_project(c, a);
+    return r;
+}
+
+Result cmd_project_edit(Context& c, const Arguments& a) {
+    Result r;
+    r.edit = c.workspace.document_path(chosen_project(c, a), "projeto.org");
+    return r;
+}
+
+Result cmd_project_record(Context& c, const Arguments& a) {
+    Result r;
+    r.open = chosen_project(c, a) + "/ficha";
+    return r;
+}
+
+// ------------------------------------------------------------------ documents
+
+// v0.1.1 wrote the project before the other arguments: `note new tcc "Título"`.
+Arguments legacy_project(Context& c, const Arguments& a, size_t minimum) {
+    Arguments out = a;
+    if (!c.interactive && a.words.size() >= minimum && text::slug(a.words[0]) == a.words[0] && c.workspace.has_project(a.words[0])) {
+        c.project = a.words[0];
+        out.words.erase(out.words.begin());
+    }
+    c.project = c.need_project();
+    return out;
+}
+
+Result cmd_note_new(Context& c, const Arguments& raw) {
+    const Arguments a = legacy_project(c, raw, 2);
+    const Document d = c.workspace.new_document(c.project, a.rest(), a.get("modelo", "nota"));
+    record_change(c, files::parent(d.path).substr(0, d.path.find('/')) + ": novo documento, " + d.title, {d.path});
+    Result r = say("Documento criado: " + d.path + ".");
+    r.open = c.project + "/" + d.path;
+    if (a.has("abrir")) r.edit = c.workspace.document_path(c.project, d.path);
+    r.changed = true;
+    return r;
+}
+
+Result cmd_note_list(Context& c, const Arguments& raw) {
+    const Arguments a = legacy_project(c, raw, 1);
+    Result r;
+    r.heads = {"Documento", "Título"};
+    r.json = Json::array();
+    for (const Document& d : c.workspace.documents(c.project, a.get("modulo"))) {
+        r.rows.push_back({d.path, d.title});
+        r.json.push(Json::object().set("project", d.project).set("relative", d.path).set("title", d.title)
+                        .set("size", static_cast<long long>(d.size)).set("modified", d.modified));
+    }
+    r.open = c.project + "/" + a.get("modulo", "notae");
+    return r;
+}
+
+Result cmd_note_open(Context& c, const Arguments& raw) {
+    const Arguments a = legacy_project(c, raw, 2);
+    Result r;
+    r.edit = c.workspace.document_path(c.project, a.word(0));
+    return r;
+}
+
+Result cmd_templates(Context&, const Arguments&) {
+    Result r;
+    r.heads = {"Modelo", "Destino", "Descrição"};
+    for (const Template& t : kTemplates) r.rows.push_back({std::string(t.key), std::string(t.folder), std::string(t.label)});
+    return r;
+}
+
+Result cmd_references(Context& c, const Arguments& raw) {
+    legacy_project(c, raw, 1);
+    Result r;
+    r.heads = {"Chave", "Ano", "Autoria", "Título"};
+    r.json = Json::array();
+    for (const Reference& x : c.workspace.references(c.project)) {
+        r.rows.push_back({x.key, x.year, x.author, x.title});
+        r.json.push(Json::object().set("key", x.key).set("type", x.type).set("author", x.author).set("title", x.title).set("year", x.year));
+    }
+    r.open = c.project + "/bibliotheca";
+    return r;
+}
+
+Result cmd_search(Context& c, const Arguments& a) {
+    const int limit = std::atoi(a.get("limite", "100").c_str());
+    Result r;
+    r.heads = {"Local", "Trecho"};
+    r.json = Json::array();
+    for (const Match& m : c.workspace.search(a.rest(), c.project, limit)) {
+        r.rows.push_back({m.project + "/" + m.path + ":" + std::to_string(m.line), m.excerpt});
+        r.json.push(Json::object().set("project", m.project).set("relative", m.path).set("line", m.line).set("excerpt", m.excerpt));
+    }
+    if (!c.project.empty()) r.open = c.project + "/busca/" + a.rest();
+    return r;
+}
+
+// ------------------------------------------------------------------ agenda
+
+Result cmd_agenda_new(Context& c, const Arguments& raw) {
+    Arguments a = raw;
+    c.project = c.need_project();
+    const Date today = Moment::now().date;
+    const QuickEntry quick = parse_quick_entry(a.rest(), today);
+    if (!quick.date) {
+        const std::string last = a.words.empty() ? "" : a.words.back();
+        if (last.find('/') != std::string::npos && last.find_first_not_of("0123456789/") == std::string::npos) throw Error("Data inexistente: " + last + ".");
+        if (c.interactive) { Result r; r.open = c.project + "/novo-agendamento/" + a.rest(); return r; }
+        throw Error("Informe a data no fim. Exemplo: studium agenda nova \"Reunião de orientação\" 23/12 14h");
+    }
+    NewEntry e;
+    e.title = quick.title;
+    e.date = *quick.date;
+    e.time = quick.time;
+    e.kind = quick.kind;
+    e.note = a.get("obs");
+    for (const auto& [option, kind] : {std::pair{"marco", EntryKind::Milestone}, {"reuniao", EntryKind::Meeting},
+                                       {"nota", EntryKind::Note}, {"entrega", EntryKind::Delivery}}) {
+        if (a.has(option)) e.kind = kind;
+    }
+    open_agenda(c).add(e);
+    record_change(c, "Agenda: " + std::string(kind_label(e.kind)) + ", " + e.title + " (" + e.date.br() + ")", {std::string(Agenda::kFile)});
+    Result r = say("Agendado para " + e.date.br() + (e.time ? " às " + format_time(*e.time) : "") + ": " + e.title + ".");
+    r.open = c.project + "/dia/" + e.date.iso();
+    r.changed = true;
+    return r;
+}
+
+Result cmd_agenda_list(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    const Agenda agenda = open_agenda(c);
+    const Date today = Moment::now().date;
+    Result r;
+    r.heads = {"Id", "Data", "Hora", "Tipo", "Assunto", "Situação"};
+    r.json = Json::array();
+    for (const Entry& e : a.has("todas") ? agenda.entries() : agenda.upcoming(today)) {
+        r.rows.push_back({e.id, e.date.br(), e.time ? format_time(*e.time) : "", std::string(kind_label(e.kind)), e.title, ui::situation(e, today).text});
+        r.json.push(entry_json(e));
+    }
+    r.open = c.project + "/agenda";
+    return r;
+}
+
+Result cmd_agenda_done(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    Agenda agenda = open_agenda(c);
+    const Entry e = need_entry(agenda, a.word(0));
+    agenda.toggle_done(e);
+    auto paths=notae::agenda_event(c.workspace.project_path(c.project),e,std::string(e.done?"Agenda reaberta: ":"Agenda concluída: ")+e.title);paths.push_back(e.path);
+    record_change(c, std::string("Agenda: ") + (e.done ? "reaberta, " : "concluída, ") + e.title, paths);
+    Result r = say((e.done ? "Reaberta: " : "Concluída: ") + e.title + ".");
+    r.changed = true;
+    return r;
+}
+
+Result cmd_agenda_move(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    Agenda agenda = open_agenda(c);
+    const Entry e = need_entry(agenda, a.word(0));
+    // "+7d" counts from the date of the entry, not from today.
+    const std::string where = a.rest(1);
+    const Date date = need_date(where, !where.empty() && (where[0] == '+' || where[0] == '-') ? e.date : Moment::now().date);
+    agenda.move(e, date);
+    auto paths=notae::agenda_event(c.workspace.project_path(c.project),e,"Agenda adiada: "+e.title+", de "+e.date.br()+" para "+date.br());paths.push_back(e.path);
+    record_change(c, "Agenda: " + e.title + ", de " + e.date.br() + " para " + date.br(), paths);
+    Result r = say(e.title + ": nova data, " + date.br() + ".");
+    r.changed = true;
+    return r;
+}
+
+Result cmd_agenda_remove(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    Agenda agenda = open_agenda(c);
+    const Entry e = need_entry(agenda, a.word(0));
+    agenda.remove(e);
+    auto paths=notae::agenda_event(c.workspace.project_path(c.project),e,"Agenda removida: "+e.title);paths.push_back(e.path);
+    record_change(c, "Agenda: removida, " + e.title, paths);
+    Result r = say("Removida: " + e.title + ".");
+    r.changed = true;
+    return r;
+}
+
+Result cmd_agenda_delivery(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    const Date date = need_date(a.rest(), Moment::now().date);
+    const Project p = c.workspace.project(c.project);
+    const Nature* n = find_nature(p.nature);
+    open_agenda(c).set_delivery(date, n ? n->delivery : "Entrega final");
+    record_change(c, "Agenda: entrega final em " + date.br(), {std::string(Agenda::kFile)});
+    Result r = say("Entrega final em " + date.br() + ": " + remaining(date, Moment::now().date) + ".");
+    r.changed = true;
+    return r;
+}
+
+// Used by the editors, so that a date is understood the same way everywhere: `__data "30 jun"` -> <2027-06-30 qua>
+Result cmd_date(Context&, const Arguments& a) {
+    const Date base = a.words.size() > 1 ? need_date(a.words[1], Moment::now().date) : Moment::now().date;
+    const Date d = need_date(a.word(0), base);
+    Result r;
+    r.text = "<" + d.iso() + " " + std::string(weekday_short(d.weekday())) + ">";
+    return r;
+}
+
+// ------------------------------------------------------------------ versions
+
+Result cmd_version_start(Context& c, const Arguments&) {
+    c.project = c.need_project();
+    History h(c.workspace.project_path(c.project));
+    if (h.active()) return say("O projeto " + c.project + " já tem histórico.");
+    h.start(c.workspace.setting("author"));
+    Result r = say("Histórico iniciado para " + c.project + ". Tudo permanece nesta máquina.");
+    r.changed = true;
+    return r;
+}
+
+Result cmd_version_record(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    History h(c.workspace.project_path(c.project));
+    if (!h.active()) h.start(c.workspace.setting("author"));
+    const std::string id = h.record(a.rest(), c.workspace.setting("author"));
+    if (id.empty() && h.skipped().empty()) return say("Nada a registrar: não há alterações desde a última versão.");
+    std::string message = id.empty() ? "Nenhuma versão registrada." : "Versão " + id + " registrada.";
+    if (!h.skipped().empty()) message += " Fora do registro, acima de 20 MB: " + text::join(h.skipped(), ", ") + ".";
+    Result r = say(message);
+    r.changed = true;
+    return r;
+}
+
+Result cmd_version_list(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    const History h = open_history(c);
+    if (!h.active()) throw Error("O projeto " + c.project + " ainda não tem histórico. Execute: studium versao inicia -p " + c.project);
+    Result r;
+    r.heads = {"Versão", "Data", "Hora", "Linhas", "Descrição"};
+    r.json = Json::array();
+    const int limit = std::atoi(a.get("limite", "50").c_str());
+    for (const Version& v : h.versions()) {
+        if (static_cast<int>(r.rows.size()) >= limit) break;
+        r.rows.push_back({v.id, v.when.date.br(), v.when.clock(), "+" + std::to_string(v.added) + " -" + std::to_string(v.removed), v.summary});
+        r.json.push(Json::object().set("id", v.id).set("date", v.when.date.iso()).set("time", v.when.clock()).set("author", v.author)
+                        .set("summary", v.summary).set("added", v.added).set("removed", v.removed));
+    }
+    r.open = c.project + "/versoes";
+    return r;
+}
+
+Result cmd_version_show(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    const History h(c.workspace.project_path(c.project));
+    Result r;
+    r.text = h.diff(a.word(0));
+    r.open = c.project + "/versoes/" + a.word(0);
+    return r;
+}
+
+Result cmd_version_restore(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    History h(c.workspace.project_path(c.project));
+    h.restore(a.word(0), a.rest(1), c.workspace.setting("author"));
+    Result r = say(a.rest(1) + " restaurado da versão " + a.word(0) + ". O estado anterior também ficou registrado.");
+    r.changed = true;
+    return r;
+}
+
+// ------------------------------------------------------------------ editors
+
+Result cmd_editor_status(Context&, const Arguments&) {
+    Result r;
+    r.heads = {"Editor", "Programa", "Integração", "Local"};
+    for (const editors::Status& s : editors::status()) {
+        r.rows.push_back({s.name, s.program.empty() ? "ausente" : s.program,
+                          !s.installed ? "não instalada" : s.current ? "instalada" : "desatualizada", files::shorten(s.directory)});
+    }
+    return r;
+}
+
+Result cmd_editor_install(Context&, const Arguments& a) {
+    Result r;
+    Words names = a.words;
+    if (names.empty() || text::plain(names[0]) == "todos") {
+        names.clear();
+        for (const editors::Status& s : editors::status()) if (!s.program.empty()) names.push_back(s.name);
+        if (names.empty()) throw Error("Nenhum editor compatível encontrado: instale emacs, vim ou neovim.");
+    }
+    for (const std::string& n : names) r.text += editors::install(n) + "\n";
+    r.text += "Seus arquivos de configuração não foram alterados. Para desfazer: studium editor remove todos";
+    return r;
+}
+
+Result cmd_editor_remove(Context&, const Arguments& a) {
+    Result r;
+    Words names = a.words;
+    if (names.empty() || text::plain(names[0]) == "todos") names = {"emacs", "vim", "nvim"};
+    for (const std::string& n : names) r.text += editors::remove(n) + "\n";
+    return r;
+}
+
+Result cmd_editor_set(Context& c, const Arguments& a) {
+    c.workspace.configure("editor", a.rest());
+    Result r = say("Editor definido: " + a.rest() + ".");
+    r.changed = true;
+    return r;
+}
+
+}  // namespace
+
+const std::vector<Command>& commands() {
+    static const std::vector<Command> all = [] {
+    std::vector<Command> registered = {
+        {"ir", "go;abrir", "[endereço]", "Abre um projeto, módulo, documento ou painel", {}, Scope::Everywhere, cmd_go},
+
+        {"projeto novo", "projeto nova;project new", "<título>", "Cria um projeto",
+         {{"id", "", "<id>", "identificador; padrão: derivado do título"},
+          {"natureza", "", "<natureza>", "tcc, iniciacao, monografia, dissertacao, tese, artigo, relatorio, livre"},
+          {"inicio", "", "<data>", "início; padrão: hoje"},
+          {"entrega", "", "<data>", "entrega final"},
+          {"marcos", "", "", "propõe marcos intermediários até a entrega"},
+          {"orientacao", "", "<nome>", "quem orienta"},
+          {"instituicao", "", "<nome>", "instituição"},
+          {"programa", "", "<nome>", "curso ou programa"},
+          {"area", "", "<área>", "área do conhecimento"},
+          {"pergunta", "", "<texto>", "pergunta de pesquisa"},
+          {"resumo", "description", "<texto>", "resumo em uma linha"},
+          {"palavras", "", "<lista>", "palavras-chave"},
+          {"norma", "", "<norma>", "ABNT, IEEE, APA, Vancouver, Chicago"},
+          {"sem-versoes", "", "", "não inicia o histórico"}},
+         Scope::Everywhere, cmd_project_new},
+        {"projeto lista", "project list;projetos", "", "Lista os projetos", {}, Scope::Everywhere, cmd_project_list},
+        {"projeto abre", "projeto abrir", "[projeto]", "Abre o projeto na interface", {}, Scope::Everywhere, cmd_project_open},
+        {"projeto mostra", "project show", "[projeto]", "Mostra os dados do projeto em JSON", {}, Scope::Shell, cmd_project_show},
+        {"projeto edita", "project open", "[projeto]", "Abre projeto.org no editor", {}, Scope::Everywhere, cmd_project_edit},
+        {"projeto ficha", "", "[projeto]", "Altera a ficha: orientação, natureza, pergunta, norma", {}, Scope::Everywhere, cmd_project_record},
+
+        {"nota nova", "note new;nota novo;documento novo", "<título>", "Cria um documento a partir de um modelo",
+         {{"modelo", "template", "<modelo>", "nota, fichamento, hipotese, experimento, texto, revisao, reuniao, progresso"},
+          {"abrir", "open", "", "abre no editor em seguida"}},
+         Scope::Everywhere, cmd_note_new},
+        {"nota lista", "note list;documentos", "", "Lista os documentos do projeto",
+         {{"modulo", "module", "<módulo>", "somente um módulo"}}, Scope::Everywhere, cmd_note_list},
+        {"nota abre", "note open;nota abrir;edita", "<caminho>", "Abre um documento no editor", {}, Scope::Everywhere, cmd_note_open},
+        {"modelos", "templates list;templates", "", "Lista os modelos de documento", {}, Scope::Shell, cmd_templates},
+        {"referencias", "refs", "", "Lista as referências do arquivo BibTeX", {}, Scope::Everywhere, cmd_references},
+        {"busca", "search;buscar", "<expressão>", "Procura um texto nos documentos",
+         {{"limite", "limit", "<n>", "máximo de resultados; padrão: 100"}}, Scope::Everywhere, cmd_search},
+
+        {"agenda nova", "agenda novo;agenda new;agendar", "<assunto> <data> [hora]", "Agenda uma tarefa, reunião, marco ou nota",
+         {{"marco", "", "", "marco do cronograma"},
+          {"reuniao", "", "", "reunião"},
+          {"nota", "", "", "nota em uma data, sem estado de conclusão"},
+          {"entrega", "", "", "entrega final"},
+          {"obs", "", "<texto>", "observação"}},
+         Scope::Everywhere, cmd_agenda_new},
+        {"agenda lista", "agenda list", "", "Lista o que está em aberto",
+         {{"todas", "", "", "inclui as concluídas"}}, Scope::Everywhere, cmd_agenda_list},
+        {"agenda conclui", "agenda concluir;agenda done", "<id>", "Conclui ou reabre uma entrada", {}, Scope::Everywhere, cmd_agenda_done},
+        {"agenda adia", "agenda move;agenda adiar", "<id> <data>", "Muda a data; aceita +7d, +2s", {}, Scope::Everywhere, cmd_agenda_move},
+        {"agenda remove", "agenda remover", "<id>", "Remove uma entrada", {}, Scope::Everywhere, cmd_agenda_remove},
+        {"agenda entrega", "", "<data>", "Define a data da entrega final", {}, Scope::Everywhere, cmd_agenda_delivery},
+
+        {"versao registra", "versao registrar;versao nova;registrar", "[descrição]", "Registra uma versão de tudo que mudou", {}, Scope::Everywhere, cmd_version_record},
+        {"versao lista", "versoes", "", "Lista as versões registradas",
+         {{"limite", "limit", "<n>", "máximo de linhas; padrão: 50"}}, Scope::Everywhere, cmd_version_list},
+        {"versao mostra", "versao ver", "<versão>", "Mostra o que mudou em uma versão", {}, Scope::Everywhere, cmd_version_show},
+        {"versao restaura", "versao restaurar", "<versão> <arquivo>", "Recupera um arquivo de uma versão anterior", {}, Scope::Everywhere, cmd_version_restore},
+        {"versao inicia", "versao iniciar", "", "Inicia o histórico de um projeto existente", {}, Scope::Everywhere, cmd_version_start},
+
+        {"editor estado", "editor", "", "Mostra as integrações com Emacs, Vim e Neovim", {}, Scope::Shell, cmd_editor_status},
+        {"editor instala", "editor instalar", "[emacs|vim|nvim|todos]", "Instala as integrações, sem tocar na sua configuração", {}, Scope::Shell, cmd_editor_install},
+        {"editor remove", "editor remover", "[emacs|vim|nvim|todos]", "Remove as integrações", {}, Scope::Shell, cmd_editor_remove},
+        {"editor define", "config set-editor", "<comando>", "Escolhe o editor, por exemplo \"emacs -nw\"", {}, Scope::Everywhere, cmd_editor_set},
+
+        {"config mostra", "config show;configuracoes;config", "", "Mostra as configurações", {}, Scope::Everywhere, cmd_config_show},
+        {"config define", "config set", "<chave> <valor>", "Altera uma configuração", {}, Scope::Everywhere, cmd_config_set},
+
+        {"iniciar", "init", "", "Prepara o espaço de trabalho; não substitui arquivos",
+         {{"autor", "author", "<nome>", "autor padrão dos documentos"}, {"editor", "", "<comando>", "editor de texto"}},
+         Scope::Shell, cmd_init},
+        {"indice", "", "", "Lista tudo que pode ser aberto por nome", {}, Scope::Shell, cmd_index},
+        {"caminho", "path", "[projeto]", "Mostra o diretório do espaço ou do projeto", {}, Scope::Shell, cmd_path},
+        {"diagnostico", "doctor", "", "Verifica programas e integrações", {}, Scope::Shell, cmd_doctor},
+        {"completar", "", "<bash|zsh|fish>", "Imprime o script que completa comandos com Tab", {}, Scope::Shell, cmd_completion},
+        {"tela", "", "<código>", "Desenha um painel em texto, ANSI ou SVG",
+         {{"tamanho", "size", "<LxA>", "colunas por linhas; padrão: 120x36"},
+          {"formato", "format", "<formato>", "texto, ansi ou svg"},
+          {"teclas", "keys", "<teclas>", "teclas a pressionar antes, separadas por vírgula"}},
+         Scope::Shell, render_panel},
+        {"ajuda", "help", "[comando]", "Explica os comandos", {}, Scope::Everywhere, cmd_help},
+        {"__data", "", "<data> [base]", "", {}, Scope::Shell, cmd_date},
+        {"sair", "quit;q;exit", "", "Encerra o Studium", {}, Scope::Interface, cmd_quit},
+    };
+    auto extra = bib::commands();
+    registered.insert(registered.end(), extra.begin(), extra.end());
+    auto note_commands=notae::commands();registered.insert(registered.end(),note_commands.begin(),note_commands.end());
+    auto inv=investigatio::commands();registered.insert(registered.end(),inv.begin(),inv.end());
+    auto manuscript=scriptorium::manuscript_commands();registered.insert(registered.end(),manuscript.begin(),manuscript.end());
+    auto scr=scriptorium::commands();registered.insert(registered.end(),scr.begin(),scr.end());
+    return registered;
+    }();
+    return all;
+}
+
+std::string_view command_group(const Command& c) {
+    const size_t space = c.name.find(' ');
+    return space == std::string_view::npos ? std::string_view() : c.name.substr(0, space);
+}
+
+const Command* find_command(const std::vector<std::string>& words, size_t& used) {
+    const Command* best = nullptr;
+    used = 0;
+    const auto consider = [&](const Command& c, std::string_view name) {
+        const auto parts = text::split(name, ' ');
+        if (parts.size() > words.size() || parts.size() <= used) return;
+        for (size_t i = 0; i < parts.size(); ++i) if (text::plain(words[i]) != parts[i]) return;
+        best = &c;
+        used = parts.size();
+    };
+    for (const Command& c : commands()) {
+        consider(c, c.name);
+        if (!c.aliases.empty()) for (const std::string& alias : text::split(c.aliases, ';')) consider(c, alias);
+    }
+    return best;
+}
+
+Arguments parse_arguments(const Command& command, const std::vector<std::string>& words) {
+    Arguments out;
+    bool literal = false;
+    for (size_t i = 0; i < words.size(); ++i) {
+        const std::string& w = words[i];
+        if (literal || w.size() < 2 || w[0] != '-' || (w[1] >= '0' && w[1] <= '9')) { out.words.push_back(w); continue; }  // "-3d" is a date
+        if (w == "--") { literal = true; continue; }
+        std::string name = w == "-p" ? "projeto" : text::starts_with(w, "--") ? w.substr(2) : "";
+        std::string value;
+        bool attached = false;
+        if (const size_t eq = name.find('='); eq != std::string::npos) { value = name.substr(eq + 1); name = name.substr(0, eq); attached = true; }
+        name = text::plain(name);
+        if (name == "json") { out.options["json"] = ""; continue; }
+        if (name == "project") name = "projeto";
+        const Option* option = nullptr;
+        for (const Option& o : command.options) if (!name.empty() && (o.name == name || o.alias == name)) option = &o;
+        if (!option && name != "projeto") {
+            throw Error("Opção desconhecida: " + w + ". Consulte: studium ajuda " + std::string(command.name));
+        }
+        const bool takes_value = !option || !option->value.empty();
+        if (takes_value && !attached) {
+            if (i + 1 >= words.size()) throw Error("Falta o valor de " + w + ".");
+            value = words[++i];
+        }
+        out.options[option ? std::string(option->name) : name] = value;
+    }
+    if (command.needs_words() && out.words.empty()) {
+        throw Error("Uso: studium " + std::string(command.name) + " " + std::string(command.arguments));
+    }
+    return out;
+}
+
+}  // namespace studium

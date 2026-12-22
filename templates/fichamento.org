@@ -1,0 +1,24 @@
+#+TITLE: {{title}}
+#+AUTHOR: {{author}}
+#+DATE: {{date}}
+#+BIBLIOGRAPHY: {{bibliography}}
+#+STUDIUM_PROJECT: {{project_id}}
+#+STUDIUM_VISIBILITY: private
+
+* Referência (chave BibTeX, DOI, páginas)
+
+* Problema investigado
+
+* Fundamentação teórica
+
+* Metodologia
+
+* Resultados e evidências
+
+* Limitações e análise crítica
+
+* Aplicação à minha pesquisa
+
+* Questões em aberto
+
+#+PRINT_BIBLIOGRAPHY:

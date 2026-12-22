@@ -1,0 +1,25 @@
+#+TITLE: {{title}}
+#+AUTHOR: {{author}}
+#+DATE: {{date}}
+#+BIBLIOGRAPHY: {{bibliography}}
+#+STUDIUM_PROJECT: {{project_id}}
+#+STUDIUM_VISIBILITY: private
+
+* Identificação
+:PROPERTIES:
+:STATUS: proposta
+:END:
+
+* Problema
+
+* Hipótese falsificável
+
+* Justificativa teórica
+
+* Variáveis e pressupostos
+
+* Critérios de confirmação e refutação
+
+* Experimentos planejados
+
+* Ameaças à validade

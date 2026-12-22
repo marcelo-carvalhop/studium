@@ -1,0 +1,18 @@
+#+TITLE: {{title}}
+#+AUTHOR: {{author}}
+#+DATE: {{date}}
+#+BIBLIOGRAPHY: {{bibliography}}
+#+STUDIUM_PROJECT: {{project_id}}
+#+STUDIUM_VISIBILITY: private
+
+* Contexto
+
+* Conceitos
+
+* Exemplo ou demonstração
+
+* Dúvidas e relações
+
+* O que preciso revisar
+
+* Referências

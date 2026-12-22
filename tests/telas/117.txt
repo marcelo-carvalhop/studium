@@ -1,0 +1,30 @@
+  STU117  tcc                         AUDITORIA BIBLIOGRÁFICA                seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Verificados . . : 0 documentos, 0 citações
+
+  CONSTATAÇÕES ──────────────────────────────────────────────────────────────────────── 1 registro
+  Chave               Categoria      Constatação
+  exemplo             Metadados      Conferir: periódico.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Conferir: periódico.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  Enter=Abrir  r=Atualizar  F7=Acima  F8=Abaixo
+  tcc   sem histórico                                                                AUDITORIA 1/1

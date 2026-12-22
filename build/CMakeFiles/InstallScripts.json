@@ -1,0 +1,8 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/marcelo/develop/studium/build/cmake_install.cmake",
+		"/home/marcelo/develop/studium/build/tests/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

@@ -1,0 +1,17 @@
+#+TITLE: {{title}}
+#+AUTHOR: {{author}}
+#+DATE: {{date}}
+#+BIBLIOGRAPHY: {{bibliography}}
+#+STUDIUM_PROJECT: {{project_id}}
+#+STUDIUM_VISIBILITY: private
+
+* Participantes
+
+* Objetivos da reunião
+
+* Discussão
+
+* Decisões
+
+* Ações
+** TODO Definir responsáveis e prazos

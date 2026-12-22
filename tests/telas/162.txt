@@ -1,0 +1,30 @@
+  STU162  tcc                           19 DE MARÇO DE 2027                  seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Dia . . . . . . : sexta-feira, semana 11          Distância . . . : há 3 dias
+  Até a entrega . : 103 dias                        Registro  . . . : 7 linhas alteradas
+
+  PLANEJADO ──────────────────────────────────────────────────────────────────────────── 1 entrada
+  Op     Hora   Assunto                                                  Tipo     Situação
+  __  ●         Comprar transceptores                                    tarefa   atrasada 3 dias
+
+  REALIZADO ───────────────────────────────────────────────────────────────────────────── 1 versão
+  Versão    Hora   Descrição                                                                Linhas
+  5ebbe2a   17:00  Agenda: compromissos de março                                             +7 −0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Agenda/agenda.org:20
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Agendar  F3=Voltar  F4=Editar  F7=Dia anterior  F8=Próximo dia  Tab=Zona
+  tcc   main   1 arquivo não registrado                                                 AGENDA 1/1

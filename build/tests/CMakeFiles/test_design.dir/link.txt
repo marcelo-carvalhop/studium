@@ -1,0 +1,1 @@
+/usr/bin/c++ -O2 -Wl,--dependency-file=CMakeFiles/test_design.dir/link.d CMakeFiles/test_design.dir/test_design.cpp.o -o test_design  ../libstudium_core.a

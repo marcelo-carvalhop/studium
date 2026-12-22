@@ -1,0 +1,30 @@
+  STU124  tcc                            HISTÓRICO DO NOTAE                  seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  LINHA DO TEMPO ─────────────────────────────────────────────────────────────────────── 3 eventos
+  Data        Hora   Nota                Evento
+  01/04/2027         metodo              Data limite: Revisar método
+  22/03/2027  13:42  metodo              Criação do registro
+  22/03/2027  13:42  metodo              Agendamento: Revisar método para 01/04/2027
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Data limite: Revisar método
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  Enter=Ficha  F7=Acima  F8=Abaixo
+  tcc   sem histórico                                                                  EVENTOS 1/3

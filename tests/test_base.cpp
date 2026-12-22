@@ -1,0 +1,170 @@
+#include "base/date.hpp"
+#include "base/files.hpp"
+#include "base/json.hpp"
+#include "base/process.hpp"
+#include "base/text.hpp"
+#include "check.hpp"
+#include "fixture.hpp"
+#include "term/key.hpp"
+
+using namespace studium;
+
+TEST(largura_e_corte) {
+    EQUAL(text::width("Investigação"), 12);
+    EQUAL(text::width("日本"), 4);
+    EQUAL(text::width("e\xCC\x81"), 1);
+    EQUAL(text::clip("Fundamentação teórica", 10), std::string("Fundament…"));
+    EQUAL(text::clip("curto", 10), std::string("curto"));
+    EQUAL(text::pad("ã", 3), std::string("ã  "));
+    EQUAL(text::pad_left("42", 5), std::string("   42"));
+}
+
+TEST(quebra_de_linha) {
+    const auto lines = text::wrap("a ordem dos eventos não depende de relógio", 12);
+    for (const auto& l : lines) CHECK(text::width(l) <= 12);
+    EQUAL(text::join(lines, " "), std::string("a ordem dos eventos não depende de relógio"));
+    EQUAL(text::wrap("palavramuitolonga", 5).size(), size_t{4});
+}
+
+TEST(utf8_invalido_nao_quebra) {
+    const std::string broken = "ab\xFF\xC3";
+    EQUAL(text::width(broken), 4);
+    CHECK(text::has_control(broken));
+    size_t i = 0;
+    const std::string cut = "\xE2\x82";
+    while (i < cut.size()) text::decode(cut, i);
+    EQUAL(i, cut.size());
+}
+
+TEST(identificadores) {
+    EQUAL(text::slug("TCC — CAN FD"), std::string("tcc-can-fd"));
+    EQUAL(text::slug("Análise de Coração"), std::string("analise-de-coracao"));
+    EQUAL(text::slug("  !!  "), std::string(""));
+    EQUAL(text::slug(std::string(100, 'a')).size(), size_t{64});
+}
+
+TEST(maiusculas_e_busca) {
+    EQUAL(text::upper("Visão geral"), std::string("VISÃO GERAL"));
+    EQUAL(text::fold("SINCRONIZAÇÃO"), std::string("sincronização"));
+    CHECK(text::fuzzy("qualif", "Exame de qualificação") > 600);
+    CHECK(text::fuzzy("QUALIFICACAO", "Exame de qualificação") > 600);
+    CHECK(text::fuzzy("xyz", "Exame de qualificação") < 0);
+    CHECK(text::fuzzy("agenda", "agenda nova") > text::fuzzy("agenda", "Agenda de testes antigos"));
+    EQUAL(text::distance("agneda", "agenda"), 1);
+    EQUAL(text::count(1, "documento", "documentos"), std::string("1 documento"));
+    EQUAL(text::count(3, "documento", "documentos"), std::string("3 documentos"));
+}
+
+TEST(datas_como_se_escreve) {
+    const Date today = Date::from(2026, 12, 21);
+    const std::pair<const char*, const char*> cases[] = {
+        {"30/06/2027", "2027-06-30"}, {"30/06", "2027-06-30"}, {"2027-06-30", "2027-06-30"}, {"30 jun", "2027-06-30"},
+        {"30 de junho de 2027", "2027-06-30"}, {"hoje", "2026-12-21"}, {"amanhã", "2026-12-22"}, {"sexta", "2026-12-25"},
+        {"segunda", "2026-12-28"}, {"+10d", "2026-12-31"}, {"+3s", "2027-01-11"}, {"+2m", "2027-02-21"}, {"+1a", "2027-12-21"},
+        {"31/12", "2026-12-31"}, {"1 março", "2027-03-01"}, {"29/02", "2028-02-29"}};
+    for (const auto& [typed, expected] : cases) {
+        const auto d = Date::parse(typed, today);
+        CHECK(d.has_value());
+        if (d) EQUAL(d->iso(), std::string(expected));
+    }
+    for (const char* wrong : {"", "31/02/2027", "abc", "32/01", "2027-13-01", "+", "+99999999d", "12"}) CHECK(!Date::parse(wrong, today));
+}
+
+TEST(calendario) {
+    EQUAL(Date::from(2026, 12, 21).weekday(), 0);
+    EQUAL(Date::from(2026, 12, 21).iso_week(), 52);
+    EQUAL(Date::from(2026, 12, 31).iso_week(), 53);
+    EQUAL(Date::from(2027, 1, 3).iso_week(), 53);
+    EQUAL(Date::from(2027, 1, 4).iso_week(), 1);
+    EQUAL(Date::from(2027, 1, 31).add_months(1).iso(), std::string("2027-02-28"));
+    EQUAL(Date::from(2027, 6, 30) - Date::from(2026, 12, 21), 191);
+    for (int d = -50000; d < 80000; d += 37) { const Date x{d}; EQUAL(Date::from(x.year(), x.month(), x.day()).days, d); }
+    EQUAL(remaining(Date::from(2027, 6, 30), Date::from(2026, 12, 21)), std::string("191 dias, 27 semanas"));
+    EQUAL(relative(Date::from(2026, 12, 18), Date::from(2026, 12, 21)), std::string("há 3 dias"));
+}
+
+TEST(horas) {
+    EQUAL(parse_time("14h30").value_or(-1), 870);
+    EQUAL(parse_time("9:05").value_or(-1), 545);
+    EQUAL(parse_time("14h").value_or(-1), 840);
+    for (const char* wrong : {"14", "25:00", "14:7", "14h60", "x"}) CHECK(!parse_time(wrong));
+}
+
+TEST(json_preserva_o_que_nao_conhece) {
+    const std::string source = "{\n  \"id\": \"tcc\",\n  \"novo\": [\n    1,\n    true,\n    null\n  ],\n  \"título\": \"a \\\"b\\\" é\"\n}";
+    EQUAL(Json::parse(source).dump(), source);
+    EQUAL(Json::parse("0.00018").text(),std::string("0.00018"));
+    EQUAL(Json::parse("-1.25e-9").dump(0),std::string("-1.25e-9"));
+    THROWS(Json::parse("1e"));THROWS(Json::parse("-."));THROWS(Json::parse("01"));
+    EQUAL(Json::parse("{\"a\":\"\\u00e9\\ud83d\\ude00\"}").str("a"), std::string("é😀"));
+    for (const char* wrong : {"{", "[1,]", "{\"a\" 1}", "\"x", "nul", "{} x"}) THROWS(Json::parse(wrong));
+}
+
+TEST(caminhos_nao_escapam) {
+    fixture::Temporary t;
+    files::make_directories(t.path + "/base/dentro");
+    CHECK(::symlink("/etc", (t.path + "/base/atalho").c_str()) == 0);
+    EQUAL(files::safe(t.path + "/base", "dentro/x.org"), t.path + "/base/dentro/x.org");
+    THROWS(files::safe(t.path + "/base", "../fora"));
+    THROWS(files::safe(t.path + "/base", "dentro/../../fora"));
+    THROWS(files::safe(t.path + "/base", "/etc/passwd"));
+    THROWS(files::safe(t.path + "/base", "atalho/passwd"));
+    EQUAL(files::relative("/a/b/c", "/a/d/e.bib"), std::string("../../d/e.bib"));
+}
+
+TEST(partes_inteiras) {
+    EQUAL(text::fit("100 dias, 14 semanas", 20), std::string("100 dias, 14 semanas"));
+    EQUAL(text::fit("100 dias, 14 semanas", 19), std::string("100 dias"));
+    EQUAL(text::fit("9 abertas, 1 atrasada", 12, true), std::string("1 atrasada"));
+    EQUAL(text::fit("quarta-feira", 5), std::string(""));
+    EQUAL(text::fit("a", -3), std::string(""));
+}
+
+TEST(palavras_digitadas) {
+    const auto join = [](std::string_view s) { return text::join(text::words(s), "|"); };
+    EQUAL(join("agenda nova \"Copo d'água\" 30/06"), std::string("agenda|nova|Copo d'água|30/06"));
+    EQUAL(join("Copo d'água  'dois tres' fim"), std::string("Copo|d'água|dois tres|fim"));
+    EQUAL(join("aspas \"sem fim"), std::string("aspas|\"sem|fim"));
+    EQUAL(join("\"a \\\"b\\\" c\""), std::string("a \"b\" c"));
+    CHECK(text::words("   ").empty());
+}
+
+TEST(comandos_externos_sem_shell) {
+    const auto argv = process::split_command("emacs -nw --eval '(a b)' \"c d\"");
+    EQUAL(argv.size(), size_t{5});
+    EQUAL(argv[3], std::string("(a b)"));
+    THROWS(process::split_command("vim 'aberto"));
+    EQUAL(process::capture({"printf", "%s", "$HOME; ls"}).out, std::string("$HOME; ls"));
+    EQUAL(process::capture({"cat"}, {}, std::string(200000, 'x')).out.size(), size_t{200000});
+    EQUAL(process::capture({"/nao/existe"}).code, 127);
+}
+
+TEST(teclas) {
+    KeyDecoder d;
+    std::vector<Key> k;
+    d.feed("\x1b[A\x1bOP\x1b[15~\x1b[1;5C\x1b[Z\x13\x1bxé\r", k);
+    EQUAL(k.size(), size_t{9});
+    CHECK(k[0].is(Key::Up));
+    CHECK(k[1].is(Key::F1));
+    CHECK(k[2].is(Key::F5));
+    CHECK(k[3].code == Key::Right && k[3].ctrl);
+    CHECK(k[4].code == Key::BackTab);
+    CHECK(k[5].with_ctrl('s'));
+    CHECK(k[6].with_alt('x'));
+    CHECK(k[7].is(U'é'));
+    CHECK(k[8].is(Key::Enter));
+    k.clear();
+    d.feed("\x1b[", k);  // the rest arrives later
+    CHECK(k.empty());
+    d.feed("B", k);
+    CHECK(k.size() == 1 && k[0].is(Key::Down));
+    k.clear();
+    d.feed("\x1b[200~duas\nlinhas\x1b[201~", k);
+    CHECK(k.size() == 1 && k[0].code == Key::Paste);
+    if (!k.empty()) EQUAL(k[0].text, std::string("duas\nlinhas"));
+    k.clear();
+    d.feed("\x1b[<0;11;5M", k);
+    CHECK(k.size() == 1 && k[0].code == Key::Click && k[0].x == 10 && k[0].y == 4);
+}
+
+int main(int argc, char** argv) { return check::run(argc, argv); }

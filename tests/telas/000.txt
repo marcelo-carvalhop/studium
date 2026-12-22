@@ -1,0 +1,30 @@
+  STU000                                      STUDIUM                        seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Autoria . . . . : Marina Duarte                   Editor  . . . . : true
+  Instituição . . : Universidade Federal            Versões . . . . : registro automático
+
+  PROJETOS ────────────────────────────────────────────────────────────────────────────── 2 ativos
+  Op  Projeto        Título                           Entrega     Prazo           Decorrido
+  __  tcc            IoT sobre CAN FD: sincronizaçã…  30/06/2027  100 dias        ━━━━━───────────
+  __  probabilidade  Estudo de probabilidade          —           sem prazo
+
+  PRÓXIMOS COMPROMISSOS ────────────────────────────────────────────────────────────── trinta dias
+     Data        Hora   Projeto        Assunto                                    Situação
+  ◆  10/03/2027         tcc            Revisão bibliográfica                      atrasada 12 dias
+  ●  19/03/2027         tcc            Comprar transceptores                      atrasada 3 dias
+  ○  22/03/2027         tcc            Usar o carimbo do controlador              hoje
+  ●  24/03/2027  14:00  tcc            Reunião de orientação                      em 2 dias
+  ◆  01/04/2027         tcc            Metodologia definida                       em 10 dias
+
+
+
+
+
+
+
+
+
+  Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Novo  Enter=Abrir  F4=Editar  c=Configurações  Tab=Zona  F3=Encerrar
+  Studium 0.6.0   /tmp/studium-teste-XXXXXX/Pesquisa                                  PROJETOS 1/2

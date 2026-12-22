@@ -1,0 +1,23 @@
+#+TITLE: {{title}}
+#+AUTHOR: {{author}}
+#+DATE: {{date}}
+#+BIBLIOGRAPHY: {{bibliography}}
+#+STUDIUM_PROJECT: {{project_id}}
+#+STUDIUM_VISIBILITY: private
+
+* Propósito e público
+
+* Tese ou argumento central
+
+* Desenvolvimento
+
+* Evidências e referências
+
+* Limitações
+
+* Revisão do texto
+- [ ] Argumentos apoiados por evidências.
+- [ ] Referências verificadas.
+- [ ] Coerência e clareza revisadas.
+
+#+PRINT_BIBLIOGRAPHY:

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1108 748" width="1108" height="748" role="img">
+<title>Studium, painel STU182</title>
+<style>text{font-family:'IBM Plex Mono','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;font-size:15px;white-space:pre}</style>
+<rect width="1108" height="748" rx="6" fill="#1d2021"/>
+<text x="32.00" y="28.60" textLength="54.00" fill="#928374">STU182</text>
+<text x="104.00" y="28.60" textLength="27.00" fill="#83a598">tcc</text>
+<text x="527.00" y="28.60" textLength="54.00" fill="#fbf1c7" font-weight="600">VERSÃO</text>
+<text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
+<text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
+<rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="88.60" textLength="450.00" fill="#fbf1c7" font-weight="600">Scriptorium: efeito do período de ressincronização</text>
+<text x="32.00" y="128.60" textLength="90.00" fill="#a89984">Registrada</text>
+<text x="140.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="128.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="128.60" textLength="243.00" fill="#ebdbb2">18/03/2027 22:30, há 4 dias</text>
+<text x="572.00" y="128.60" textLength="54.00" fill="#a89984">Versão</text>
+<text x="644.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="662.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="680.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="698.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="716.00" y="128.60" textLength="9.00" fill="#928374">:</text>
+<text x="734.00" y="128.60" textLength="63.00" fill="#83a598">324c2c9</text>
+<text x="32.00" y="148.60" textLength="63.00" fill="#a89984">Autoria</text>
+<text x="104.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="148.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="148.60" textLength="117.00" fill="#ebdbb2">Marina Duarte</text>
+<text x="572.00" y="148.60" textLength="54.00" fill="#a89984">Linhas</text>
+<text x="644.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="662.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="680.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="698.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="716.00" y="148.60" textLength="9.00" fill="#928374">:</text>
+<text x="734.00" y="148.60" textLength="54.00" fill="#8ec07c">+22 −0</text>
+<text x="32.00" y="188.60" textLength="72.00" fill="#fabd2f" font-weight="600">ARQUIVOS</text>
+<rect x="113.00" y="183.50" width="873.00" height="1.00" fill="#504945"/>
+<text x="995.00" y="188.60" textLength="81.00" fill="#928374">1 arquivo</text>
+<text x="32.00" y="208.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="208.60" textLength="63.00" fill="#928374">Arquivo</text>
+<text x="1022.00" y="208.60" textLength="54.00" fill="#928374">Linhas</text>
+<rect x="32.00" y="214.00" width="1044.00" height="20.00" fill="#3c3836"/>
+<text x="32.00" y="228.60" textLength="18.00" fill="#fabd2f">__</text>
+<text x="68.00" y="228.60" textLength="333.00" fill="#83a598">Scriptorium/fundamentacao-teorica.org</text>
+<text x="1022.00" y="228.60" textLength="54.00" fill="#8ec07c">+22 −0</text>
+<text x="32.00" y="268.60" textLength="72.00" fill="#a89984" font-weight="600">MUDANÇAS</text>
+<rect x="113.00" y="263.50" width="963.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="288.60" textLength="72.00" fill="#928374">linha 34</text>
+<text x="50.00" y="308.60" textLength="342.00" fill="#928374">- O identificador define a prioridade.</text>
+<text x="50.00" y="328.60" textLength="612.00" fill="#928374">- O pior caso ocorre quando todas as mensagens são liberadas juntas.</text>
+<text x="50.00" y="348.60" textLength="648.00" fill="#928374">- A correção de 2007 altera o resultado para barramentos muito ocupados.</text>
+<text x="32.00" y="368.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="368.60" textLength="837.00" fill="#ebdbb2">A ressincronização a cada 10 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="388.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="388.60" textLength="837.00" fill="#ebdbb2">A ressincronização a cada 20 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="408.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="408.60" textLength="837.00" fill="#ebdbb2">A ressincronização a cada 30 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="428.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="428.60" textLength="837.00" fill="#ebdbb2">A ressincronização a cada 40 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="448.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="448.60" textLength="837.00" fill="#ebdbb2">A ressincronização a cada 50 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="468.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="468.60" textLength="837.00" fill="#ebdbb2">A ressincronização a cada 60 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="488.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="488.60" textLength="837.00" fill="#ebdbb2">A ressincronização a cada 70 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="508.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="508.60" textLength="837.00" fill="#ebdbb2">A ressincronização a cada 80 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="528.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="528.60" textLength="837.00" fill="#ebdbb2">A ressincronização a cada 90 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="548.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="548.60" textLength="846.00" fill="#ebdbb2">A ressincronização a cada 100 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="568.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="568.60" textLength="846.00" fill="#ebdbb2">A ressincronização a cada 110 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="588.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="588.60" textLength="846.00" fill="#ebdbb2">A ressincronização a cada 120 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="608.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="608.60" textLength="846.00" fill="#ebdbb2">A ressincronização a cada 130 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="628.60" textLength="9.00" fill="#b8bb26">+</text>
+<text x="50.00" y="628.60" textLength="846.00" fill="#ebdbb2">A ressincronização a cada 140 ms reduz o desvio acumulado, ao custo de ocupação do barramento.</text>
+<text x="32.00" y="668.60" textLength="810.00" fill="#928374">Restaurar traz o arquivo desta versão. O estado atual é registrado antes, e nada se perde.</text>
+<text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
+<text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
+<text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
+<text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
+<text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="149.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
+<text x="221.00" y="708.60" textLength="9.00" fill="#ebdbb2">r</text>
+<text x="230.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="239.00" y="708.60" textLength="153.00" fill="#a89984">Restaurar arquivo</text>
+<text x="410.00" y="708.60" textLength="27.00" fill="#ebdbb2">Tab</text>
+<text x="437.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="446.00" y="708.60" textLength="36.00" fill="#a89984">Zona</text>
+<text x="500.00" y="708.60" textLength="18.00" fill="#ebdbb2">F7</text>
+<text x="518.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="527.00" y="708.60" textLength="45.00" fill="#a89984">Acima</text>
+<text x="590.00" y="708.60" textLength="18.00" fill="#ebdbb2">F8</text>
+<text x="608.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="617.00" y="708.60" textLength="54.00" fill="#a89984">Abaixo</text>
+<rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
+<text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
+<text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
+<text x="149.00" y="728.60" textLength="216.00" fill="#fe8019">1 arquivo não registrado</text>
+<text x="968.00" y="728.60" textLength="108.00" fill="#a89984">ARQUIVOS 1/1</text>
+</svg>

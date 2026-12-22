@@ -1,0 +1,30 @@
+  STU110  tcc                               BIBLIOTHECA                      seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  REFERÊNCIAS ────────────────────────────────────────────────────────────── 0 ativas, 0 retiradas
+  Visibilidade  . : inclui retiradas
+  Filtro  . . . . : —
+
+  Op  Chave               Título                        Ano   Estado     Leitura        Últ. cons.
+      Nenhuma referência. F2 cria um registro com sua fonte.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Op: s fonte, f ficha, e editar, d retirar, r restaurar. b filtra.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  Enter=Ficha  h=Retiradas  b=Filtrar  L=Leitura
+  tcc   main   1 arquivo não registrado                                            REFERÊNCIAS 0/0

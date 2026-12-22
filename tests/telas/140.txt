@@ -1,0 +1,30 @@
+  STU140  tcc                               SCRIPTORIUM                      seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  REDAÇÃO E MANUSCRITOS ──────────────────────────────────────────────────────────────────────────
+  Volume . . . . : 25 palavras · 0 figuras
+  Estimativa . . : A4: 1 folha · B5: 1 folha
+  Transcrição  . : 0 de 7 blocos
+
+  ESTRUTURA DO MANUSCRITO ──────────────────────────────────────────────────────────────── 1 seção
+  Op    Ordem  Seção                Título                   Palavras       A4/B5  Situação
+  __        1  fundamentacao-teor…  Fundamentação teórica          25         1/1  em redação
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Scriptorium/fundamentacao-teorica.org
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Nova  Enter=Ler  c=Transcrever  F4=Editar  F6=Versão  M=Composição  B=Biblioteca
+  tcc   main   1 arquivo não registrado                                                 SEÇÕES 1/1

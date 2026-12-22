@@ -1,0 +1,30 @@
+  STU100  tcc                          VISÃO GERAL DO PROJETO                seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  IoT sobre CAN FD: sincronização lógica em redes veiculares
+  Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
+
+  Natureza  . . . : TCC, ABNT                       Entrega final . : ■ 30/06/2027, quarta-feira
+  Orientação  . . : Prof. Dr. Heitor Valadares      Prazo . . . . . : 100 dias, 14 semanas
+  Instituição . . : Universidade Federal            Acervo  . . . . : 25 palavras
+
+  fev 2027          mar                 abr                mai                 jun
+  ├───┴────┴───┴────┼───┴─◆──┴─●─┴─●──┴─◆─┴────┴───┴────┴──┼┴──◆┴────┴───┴────◆┼──┴────◆───┴────┴■
+                          10/03  ▲ hoje                        07/05                Entrega do TCC
+
+  MARÇO 2027 ────────────────────────────────     AGENDA ────────────────── 8 abertas, 2 atrasadas
+       seg  ter  qua  qui  sex  sáb  dom          Op     Data   Assunto                Situação
+  S09   1    2    3▄   4    5    6    7           __  ◆  10/03  Revisão bibliográfica  atraso 12 d
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  painel    Agenda                                            STU160  Prazos e compromissos
+  painel    Agenda do Notae                                   STU126
+  comando   agenda nova <assunto> <data> [hora]               Agenda uma tarefa, reunião, marco o…
+  comando   agenda adia <id> <data>                           Muda a data; aceita +7d, +2s
+  comando   agenda lista                                      Lista o que está em aberto
+  comando   agenda remove <id>                                Remove uma entrada
+  comando   agenda conclui <id>                               Conclui ou reabre uma entrada
+  comando   agenda entrega <data>                             Define a data da entrega final
+  painel    Novo agendamento                                  STU161
+  Digite parte de um comando, painel, documento, tarefa ou projeto. Tab completa, Enter abre, Esc…
+  Comando ===> age________________________________________________________________________________
+  Enter=Executar  Tab=Completar  ↑↓=Escolher  Esc=Cancelar
+  tcc   main   1 arquivo não registrado                                                    COMANDO

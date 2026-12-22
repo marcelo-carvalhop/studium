@@ -1,0 +1,26 @@
+#+TITLE: {{title}}
+#+AUTHOR: {{author}}
+#+DATE: {{date}}
+#+BIBLIOGRAPHY: {{bibliography}}
+#+STUDIUM_PROJECT: {{project_id}}
+#+STUDIUM_VISIBILITY: private
+
+* Objetivo
+
+* Hipótese associada
+
+* Material e configuração
+- Hardware:
+- Firmware / commit:
+- Software:
+- Condições:
+
+* Procedimento e critérios de aceitação
+
+* Dados brutos (caminhos e unidades)
+
+* Resultados
+
+* Análise e limitações
+
+* Conclusão e próximos testes

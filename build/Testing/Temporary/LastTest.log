@@ -1,0 +1,260 @@
+Start testing: Dec 21 23:23 -03
+----------------------------------------------------------
+1/8 Testing: base
+1/8 Test: base
+Command: "/home/marcelo/develop/studium/build/tests/test_base"
+Directory: /home/marcelo/develop/studium/build/tests
+"base" start time: Dec 21 23:23 -03
+Output:
+----------------------------------------------------------
+ok      largura_e_corte
+ok      quebra_de_linha
+ok      utf8_invalido_nao_quebra
+ok      identificadores
+ok      maiusculas_e_busca
+ok      datas_como_se_escreve
+ok      calendario
+ok      horas
+ok      json_preserva_o_que_nao_conhece
+ok      caminhos_nao_escapam
+ok      partes_inteiras
+ok      palavras_digitadas
+ok      comandos_externos_sem_shell
+ok      teclas
+
+14 testes, 0 com falha
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"base" end time: Dec 21 23:23 -03
+"base" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/8 Testing: core
+2/8 Test: core
+Command: "/home/marcelo/develop/studium/build/tests/test_core"
+Directory: /home/marcelo/develop/studium/build/tests
+"core" start time: Dec 21 23:23 -03
+Output:
+----------------------------------------------------------
+ok      iniciar_preserva_modelos_e_autoria
+ok      espaco_privado
+ok      estrutura_do_projeto
+ok      projeto_repetido_preserva_dados
+ok      modelos_cobrem_os_modulos
+ok      documento_repetido_preserva_dados
+ok      busca_literal
+ok      links_e_caminhos_recusados
+ok      fifo_e_arquivo_grande_nao_sao_lidos
+ok      listagem_sem_ocultos_nem_metadados
+ok      projeto_da_versao_0_1_1
+ok      referencias_bibtex
+ok      contagem_de_palavras
+ok      agenda_reconhece_org
+ok      agenda_altera_somente_o_necessario
+ok      agenda_percebe_mudanca_externa
+ok      marcos_propostos
+ok      entrada_em_uma_linha
+ok      versoes_no_git_local
+ok      restaurar_nao_perde_nada
+ok      versao_parcial_e_arquivo_grande
+
+21 testes, 0 com falha
+<end of output>
+Test time =   0.53 sec
+----------------------------------------------------------
+Test Passed.
+"core" end time: Dec 21 23:23 -03
+"core" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/8 Testing: panels
+3/8 Test: panels
+Command: "/home/marcelo/develop/studium/build/tests/test_panels"
+Directory: /home/marcelo/develop/studium/build/tests
+"panels" start time: Dec 21 23:23 -03
+Output:
+----------------------------------------------------------
+ok      primeira_configuracao
+ok      inicio_e_novo_projeto
+ok      modulos_e_novo_documento
+ok      busca_restrita_ao_projeto
+ok      caminhos_externos_recusados
+ok      calendario_interativo
+ok      agendamento_acompanha_o_assunto
+ok      leitura_rapida
+ok      coluna_de_operacoes
+ok      linha_de_comando
+ok      edicao_externa_vira_versao
+ok      configuracao_preserva_documentos
+ok      ficha_altera_a_entrega_na_agenda
+ok      clique_do_mouse
+ok      teclas_ao_acaso
+ok      referencia_das_telas
+ok      referencia_bibliotheca
+ok      referencia_notae
+ok      referencia_investigatio_scriptorium
+ok      terminal_real
+
+20 testes, 0 com falha
+<end of output>
+Test time =   3.76 sec
+----------------------------------------------------------
+Test Passed.
+"panels" end time: Dec 21 23:23 -03
+"panels" time elapsed: 00:00:03
+----------------------------------------------------------
+
+4/8 Testing: design
+4/8 Test: design
+Command: "/home/marcelo/develop/studium/build/tests/test_design"
+Directory: /home/marcelo/develop/studium/build/tests
+"design" start time: Dec 21 23:23 -03
+Output:
+----------------------------------------------------------
+ok      cor_somente_no_tema
+ok      contraste
+ok      simbolos_com_substituto
+ok      moldura_constante
+ok      cada_fato_uma_vez
+ok      ajuda_inteira_em_80_colunas
+ok      todo_codigo_se_digita
+ok      guias_em_todos_os_paineis
+ok      janela_pequena
+ok      teclas_de_funcao
+ok      texto_da_interface
+ok      gramatica_dos_comandos
+ok      tokens_iguais_nos_editores
+ok      desenho_sem_disco
+        abrir um projeto                      0.38 ms  (limite 10 ms)
+        desenhar a visão geral               0.13 ms  (limite 4 ms)
+        responder a uma tecla                 0.13 ms  (limite 6 ms)
+        tcc/scriptorium                       0.06 ms  (limite 4 ms)
+        tcc/manuscrito                        0.05 ms  (limite 4 ms)
+        tcc/transcricao                       0.05 ms  (limite 4 ms)
+        tcc/investigatio                      0.06 ms  (limite 4 ms)
+        tcc/experimento-novo                  0.07 ms  (limite 4 ms)
+        tcc/experimento                       0.05 ms  (limite 4 ms)
+        tcc/diario-cientifico                 0.05 ms  (limite 4 ms)
+        tcc/bibliotecas-redacao               0.05 ms  (limite 4 ms)
+        tcc/composicao                        0.06 ms  (limite 4 ms)
+        tcc/exportacao-manuscrito             0.06 ms  (limite 4 ms)
+    /home/marcelo/develop/studium/tests/test_design.cpp:315  stat && stat->size < 4'000'000
+FALHOU  orcamento_de_desempenho
+
+15 testes, 1 com falha
+<end of output>
+Test time =   5.88 sec
+----------------------------------------------------------
+Test Failed.
+"design" end time: Dec 21 23:23 -03
+"design" time elapsed: 00:00:05
+----------------------------------------------------------
+
+5/8 Testing: bibliotheca
+5/8 Test: bibliotheca
+Command: "/home/marcelo/develop/studium/build/tests/test_bibliotheca"
+Directory: /home/marcelo/develop/studium/build/tests
+"bibliotheca" start time: Dec 21 23:23 -03
+Output:
+----------------------------------------------------------
+ok      cadastro_fonte_obrigatoria_duplicata_e_integridade
+ok      retirada_restauracao_exportacao_e_versoes
+ok      legado_incorporado_sem_perda
+ok      notas_ensaios_estilos_e_telas
+ok      captura_web_com_curl_simulado
+ok      importacao_bibliotecas_pendentes_e_filtros
+ok      importacao_pandoc_bibtex_e_ris
+ok      doi_extracao_proveniencia_e_falha
+ok      leitura_manual_e_compatibilidade
+ok      identificadores_e_unpaywall_simulados
+ok      auditoria_somente_leitura
+
+11 testes, 0 com falha
+<end of output>
+Test time =   0.16 sec
+----------------------------------------------------------
+Test Passed.
+"bibliotheca" end time: Dec 21 23:23 -03
+"bibliotheca" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/8 Testing: notae
+6/8 Test: notae
+Command: "/home/marcelo/develop/studium/build/tests/test_notae"
+Directory: /home/marcelo/develop/studium/build/tests
+"notae" start time: Dec 21 23:23 -03
+Output:
+----------------------------------------------------------
+ok      catalogo_tipos_etiquetas_e_recuperacao
+ok      legado_sem_perda_e_diario
+ok      agenda_unica_prazos_e_historico
+ok      bibliotheca_citacoes_e_ensaios
+ok      expansao_de_manuscrito_sem_executar_e_sem_sobrescrever
+ok      modelos_de_tabela_formula_codigo_e_citacao_no_manuscrito
+ok      edicao_no_editor_registra_notas
+ok      navegacao_contextual_e_ajuda
+ok      epistemico_integridade_e_politica
+ok      ancora_versao_textual_e_integridade
+ok      snapshots_preservam_versoes_e_nao_polui_catalogo
+ok      espelho_transclusao_e_privacidade
+ok      indice_vivo_e_decisao_diario
+ok      captura_rapida_e_execucao_explicita
+ok      ancoras_pdf_e_midia_parametros_e_versao
+ok      captura_global_preserva_painel_e_aviso_scriptorium
+
+16 testes, 0 com falha
+<end of output>
+Test time =   0.39 sec
+----------------------------------------------------------
+Test Passed.
+"notae" end time: Dec 21 23:23 -03
+"notae" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/8 Testing: scriptorium
+7/8 Test: scriptorium
+Command: "/home/marcelo/develop/studium/build/tests/test_scriptorium"
+Directory: /home/marcelo/develop/studium/build/tests
+"scriptorium" start time: Dec 21 23:23 -03
+Output:
+----------------------------------------------------------
+ok      compilacao_figuras_e_privacidade
+ok      paginacao_persistencia_e_retomada
+ok      ciclo_ausencia_e_retirada
+ok      formulario_ordem_e_ajuda
+ok      bloco_nomeado_longo_e_configuracao
+
+5 testes, 0 com falha
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"scriptorium" end time: Dec 21 23:23 -03
+"scriptorium" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/8 Testing: investigatio
+8/8 Test: investigatio
+Command: "/home/marcelo/develop/studium/build/tests/test_investigatio"
+Directory: /home/marcelo/develop/studium/build/tests
+"investigatio" start time: Dec 21 23:23 -03
+Output:
+----------------------------------------------------------
+ok      protocolo_e_agenda
+ok      execucao_e_transclusao
+ok      execucao_assincrona_real
+ok      composicao_biblioteca_exportacao
+ok      exportacao_csl_citacao
+
+5 testes, 0 com falha
+<end of output>
+Test time =   0.26 sec
+----------------------------------------------------------
+Test Passed.
+"investigatio" end time: Dec 21 23:23 -03
+"investigatio" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 21 23:23 -03

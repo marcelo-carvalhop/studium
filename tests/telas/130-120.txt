@@ -1,0 +1,36 @@
+  STU130  tcc                                         INVESTIGATIO                               seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  INVESTIGAÇÃO CIENTÍFICA E EXPERIMENTOS ─────────────────────────────────────────────────────────────────────────────
+  Acervo  . . : 1 objetivo · 1 hipótese
+  Hipóteses . : 0 corroboradas · 1 em aberto · 0 refutadas
+  Execução  . : 0 experimentos executados
+  HIPÓTESES E OBJETIVOS ──────────────────────────────────────────────────────────────────────────────────────────────
+  Op  Código    Enunciado                                                                  Objetivo    Situação
+  __  O01       Caracterizar desvio                                                                    em planejamento
+  __  H01       O desvio permanece limitado                                                O01         em aberto
+
+
+
+
+
+
+
+
+  EXPERIMENTOS ─────────────────────────────────────────────────────────────────────────────────────────── 1 protocolo
+  Op  Código    Título                                                        Hipótese   Prazo         Situação
+  __  EXP01     Medição CAN FD                                                H01        2027-04-15    planejado
+
+
+
+
+
+
+
+
+
+
+
+  Comando ===> _______________________________________________________________________________________________________
+  F1=Ajuda  F2=Novo  Tab=Zona  Enter=Abrir  F4=Editar  x=Executar  D=Diário  F3=Voltar
+  tcc   sem histórico                                                                                 EXPERIMENTOS 1/1

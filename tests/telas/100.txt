@@ -1,0 +1,30 @@
+  STU100  tcc                          VISÃO GERAL DO PROJETO                seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  IoT sobre CAN FD: sincronização lógica em redes veiculares
+  Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
+
+  Natureza  . . . : TCC, ABNT                       Entrega final . : ■ 30/06/2027, quarta-feira
+  Orientação  . . : Prof. Dr. Heitor Valadares      Prazo . . . . . : 100 dias, 14 semanas
+  Instituição . . : Universidade Federal            Acervo  . . . . : 25 palavras
+
+  fev 2027          mar                 abr                mai                 jun
+  ├───┴────┴───┴────┼───┴─◆──┴─●─┴─●──┴─◆─┴────┴───┴────┴──┼┴──◆┴────┴───┴────◆┼──┴────◆───┴────┴■
+                          10/03  ▲ hoje                        07/05                Entrega do TCC
+
+  MARÇO 2027 ────────────────────────────────     AGENDA ────────────────── 8 abertas, 2 atrasadas
+       seg  ter  qua  qui  sex  sáb  dom          Op     Data   Assunto                Situação
+  S09   1    2    3▄   4    5    6    7           __  ◆  10/03  Revisão bibliográfica  atraso 12 d
+  S10   8    9  ◆10   11   12   13   14           __  ●  19/03  Comprar transceptores  atraso 3 d
+  S11  15   16   17   18▄ ●19▂  20   21           __  ○  22/03  Usar o carimbo do co…  hoje
+  S12 ○22   23  ●24   25   26   27   28           __  ●  24/03  Reunião de orientação  em 2 dias
+  S13  29   30   31  ◆ 1    2    3    4           __  ◆  01/04  Metodologia definida   em 10 dias
+
+  MÓDULOS ────────────────────── 4 documentos     VERSÕES ────────────────────────────── 4 versões
+  1  Bibliotheca     1   5  Memoria         —     Quando        Descrição
+  2  Notae           1   6  Agenda          1     19/03 17:00   Agenda: compromissos de março
+  3  Investigatio    —   7  Praesentatio    —     18/03 22:30   Notae: arbitragem
+  4  Scriptorium     1                            03/03 22:47   Scriptorium: fundamentação teórica
+  22/03/2027, segunda-feira, hoje.  Usar o carimbo do controlador.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Agendar  F3=Fechar  F4=Editar  F5=Calendário  F6=Versão  F9=Buscar  Tab=Zona
+  tcc   main   1 arquivo não registrado                                           CALENDÁRIO 22/03

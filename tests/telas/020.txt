@@ -1,0 +1,30 @@
+  STU020                                   CONFIGURAÇÕES                     seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  AUTORIA ────────────────────────────────────────────────────────────────────────────────────────
+  Autoria . . . . . . . : Marina Duarte___________________________________
+  Instituição . . . . . : Universidade Federal________________________________________
+  Curso ou programa . . : Engenharia Eletrônica_______________________________________
+
+  EDIÇÃO ─────────────────────────────────────────────────────────────────────────────────────────
+  Editor de texto . . . : ________________________________  detecção automática
+  Registro de versões . : automático
+
+  APRESENTAÇÃO ───────────────────────────────────────────────────────────────────────────────────
+  Início da semana  . . : segunda-feira
+  Rodapé  . . . . . . . : F1, F2, F3
+  Cores . . . . . . . . : automático
+  Fundo . . . . . . . . : do Studium
+  Mouse . . . . . . . . : sim
+
+
+
+
+
+
+
+
+
+  Nome que assina os documentos novos.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Gravar  Esc=Cancelar
+  Studium 0.6.0   /tmp/studium-teste-XXXXXX/Pesquisa                                    CAMPO 1/10

@@ -1,0 +1,397 @@
+;;; studium.el --- Pesquisa acadêmica com o Studium  -*- lexical-binding: t; -*-
+
+;; Version: 0.4.1
+;; Package-Requires: ((emacs "27.1"))
+;; Keywords: outlines, bib, calendar
+
+;;; Commentary:
+
+;; Reconhece os documentos de um projeto do Studium e liga, somente neles,
+;; `studium-mode': agenda, busca, citações e registro de versões.
+;; Fora de um projeto, nada muda no Emacs.
+;;
+;; Instalação: studium editor instala emacs
+;; Nenhum arquivo seu é alterado.  Teclas: C-c s ? (veja `studium-prefix').
+
+;;; Code:
+
+(require 'json)
+(require 'subr-x)
+(require 'seq)
+
+(defgroup studium nil
+  "Pesquisa acadêmica com o Studium."
+  :group 'applications
+  :prefix "studium-")
+
+(defcustom studium-program "studium"
+  "Programa do Studium.  Aberto pelo painel, o Emacs usa a variável STUDIUM_BIN."
+  :type 'string)
+
+(defcustom studium-prefix "C-c s"
+  "Prefixo das teclas do Studium, válido somente nos documentos de um projeto."
+  :type 'string)
+
+(defcustom studium-show-deadlines t
+  "Se não for nil, mostra quanto falta ao lado de cada data em aberto."
+  :type 'boolean)
+
+(defcustom studium-use-theme t
+  "Se não for nil, o Emacs aberto pelo painel usa o tema `studium'.
+Um tema que você já tenha escolhido é sempre mantido."
+  :type 'boolean)
+
+(defvar-local studium-project nil "Identificador do projeto deste buffer.")
+(defvar-local studium-root nil "Diretório do espaço de trabalho.")
+(defvar-local studium--record nil "Dados do projeto, como devolvidos por `studium projeto mostra'.")
+
+(defvar org-agenda-files)
+(defvar org-cite-global-bibliography)
+(defvar org-log-done)
+(declare-function org-agenda-run-series "org-agenda" (name series))
+(declare-function org-todo "org" (&optional arg))
+(declare-function org-show-entry "org" ())
+(declare-function term-char-mode "term" ())
+
+;;;; Programa
+
+(defun studium--binary ()
+  "Caminho do programa."
+  (let ((own (getenv "STUDIUM_BIN")))
+    (if (and own (file-executable-p own)) own studium-program)))
+
+(defun studium--call (&rest arguments)
+  "Executa o studium com ARGUMENTS e devolve a saída.  Em erro, mostra o motivo."
+  (unless (executable-find (studium--binary))
+    (user-error "Studium: programa não encontrado; ajuste `studium-program'"))
+  (let ((extra (and studium-project (list "-p" studium-project "--root" studium-root)))
+        (coding-system-for-read 'utf-8)
+        (coding-system-for-write 'utf-8))
+    (with-temp-buffer
+      (let ((status (apply #'call-process (studium--binary) nil t nil (append arguments extra)))
+            (output (string-trim (buffer-string))))
+        (unless (eq status 0) (user-error "%s" output))
+        output))))
+
+(defun studium--json (&rest arguments)
+  "Executa o studium com ARGUMENTS e interpreta a resposta em JSON."
+  (json-parse-string (apply #'studium--call (append arguments '("--json")))
+                     :object-type 'alist :array-type 'list :null-object nil :false-object nil))
+
+;;;; Projeto
+
+(defun studium--locate (file)
+  "Devolve (RAIZ . PROJETO) quando FILE pertence a um projeto."
+  (when (and file (string-match "\\`\\(.*\\)/Proiecta/\\([a-z0-9-]+\\)/" file))
+    (let ((root (match-string 1 file)) (id (match-string 2 file)))
+      (and (file-exists-p (expand-file-name (concat "Proiecta/" id "/project.json") root))
+           (cons root id)))))
+
+(defun studium--require-project ()
+  "Garante que o buffer atual conhece o seu projeto."
+  (unless studium-project
+    (let ((id (getenv "STUDIUM_PROJETO")) (root (getenv "STUDIUM_HOME")))
+      (if (and id root (not (string-empty-p id)))
+          (setq studium-project id studium-root root)
+        (user-error "Este arquivo não pertence a um projeto do Studium")))))
+
+(defun studium-directory ()
+  "Diretório do projeto deste buffer."
+  (studium--require-project)
+  (expand-file-name (concat "Proiecta/" studium-project "/") studium-root))
+
+(defun studium-record ()
+  "Dados do projeto: título, entrega, dias restantes e entradas abertas."
+  (when studium-project
+    (or studium--record
+        (setq studium--record (ignore-errors (studium--json "projeto" "mostra"))))))
+
+(defun studium-mode-line ()
+  "Projeto e prazo, para a linha de modo."
+  (let ((days (alist-get 'days_left (studium-record))))
+    (concat " " studium-project (and days (format " %d %s" days (if (= (abs days) 1) "dia" "dias"))))))
+
+;;;; Navegação
+
+(defun studium--open (item)
+  "Abre ITEM, um destino de `studium indice'."
+  (find-file (expand-file-name (alist-get 'file item) (studium-directory)))
+  (let ((line (or (alist-get 'line item) 0)))
+    (when (> line 0)
+      (goto-char (point-min))
+      (forward-line (1- line))
+      (when (derived-mode-p 'org-mode) (org-show-entry)))))
+
+;;;###autoload
+(defun studium-go ()
+  "Abre um documento ou uma entrada da agenda pelo nome."
+  (interactive)
+  (studium--require-project)
+  (let* ((items (seq-filter (lambda (i) (not (string-empty-p (or (alist-get 'file i) "")))) (studium--json "indice")))
+         (table (mapcar (lambda (i) (cons (alist-get 'label i) i)) items))
+         (annotate (lambda (name)
+                     (let ((i (cdr (assoc name table))))
+                       (concat (propertize " " 'display '(space :align-to 60))
+                               (propertize (format "%-9s %s" (alist-get 'kind i) (alist-get 'detail i)) 'face 'shadow)))))
+         (choice (completing-read "Studium: "
+                                  (lambda (string predicate action)
+                                    (if (eq action 'metadata)
+                                        `(metadata (annotation-function . ,annotate) (category . studium))
+                                      (complete-with-action action table string predicate)))
+                                  nil t)))
+    (studium--open (cdr (assoc choice table)))))
+
+;;;###autoload
+(defun studium-panel ()
+  "Abre o painel.  Se foi o painel que abriu o Emacs, grava tudo e volta para ele."
+  (interactive)
+  (if (not (string-empty-p (or (getenv "STUDIUM_PROJETO") "")))
+      (save-buffers-kill-terminal)
+    (let* ((name "studium") (project studium-project)
+           (buffer (get-buffer (concat "*" name "*"))))
+      (if (and buffer (get-buffer-process buffer))
+          (pop-to-buffer-same-window buffer)
+        (require 'term)
+        (when buffer (kill-buffer buffer))
+        (let ((new (apply #'make-term name (studium--binary) nil (and project (list "-p" project)))))
+          (with-current-buffer new
+            (term-char-mode)
+            (set-process-sentinel (get-buffer-process new)
+                                  (lambda (process _event)
+                                    (when (memq (process-status process) '(exit signal))
+                                      (kill-buffer (process-buffer process))))))
+          (pop-to-buffer-same-window new))))))
+
+;;;; Documentos
+
+(defconst studium-templates '("nota" "fichamento" "hipotese" "experimento" "texto" "revisao" "reuniao" "progresso")
+  "Modelos de documento.")
+
+;;;###autoload
+(defun studium-new-document (template title)
+  "Cria um documento TITLE a partir de TEMPLATE e o abre."
+  (interactive (progn (studium--require-project)
+                      (list (completing-read "Modelo: " studium-templates nil t nil nil "nota")
+                            (read-string "Título: "))))
+  (let ((output (studium--call "nota" "nova" title "--modelo" template)))
+    (when (string-match "Documento criado: \\(.*\\.org\\)" output)
+      (find-file (expand-file-name (match-string 1 output) (studium-directory))))))
+
+;;;###autoload
+(defun studium-search (expression)
+  "Procura EXPRESSION nos documentos do projeto."
+  (interactive "sBuscar no projeto: ")
+  (studium--require-project)
+  (let ((matches (studium--json "busca" expression)) (directory (studium-directory)))
+    (if (null matches) (message "Nenhuma ocorrência de \"%s\"" expression)
+      (with-current-buffer (get-buffer-create "*Studium: busca*")
+        (let ((inhibit-read-only t))
+          (erase-buffer)
+          (setq default-directory directory)
+          (insert (format "Busca: %s\n\n" expression))
+          (dolist (m matches)
+            (insert (format "%s:%d:%s\n" (alist-get 'relative m) (alist-get 'line m) (alist-get 'excerpt m)))))
+        (grep-mode)
+        (goto-char (point-min))
+        (pop-to-buffer (current-buffer))))))
+
+;;;###autoload
+(defun studium-record-version (description)
+  "Grava os documentos do projeto e registra uma versão com DESCRIPTION."
+  (interactive "sDescrição da versão: ")
+  (let ((directory (studium-directory)))
+    (save-some-buffers t (lambda () (and buffer-file-name (string-prefix-p directory (file-truename buffer-file-name)))))
+    (message "%s" (studium--call "versao" "registra" description))))
+
+;;;###autoload
+(defun studium-quick-capture (text)
+  "Registra TEXT como post-it Notae, sem sair do buffer corrente."
+  (interactive "sCaptura Notae: ")
+  (studium--require-project)
+  (unless (string-empty-p (string-trim text))
+    (message "%s" (studium--call "notae" "captura" text "--tipo" "post-it"))))
+
+;;;; Agenda
+
+;;;###autoload
+(defun studium-schedule (entry)
+  "Agenda ENTRY, escrita em uma linha: assunto, data e hora."
+  (interactive "sAgendar (assunto 23/12 14h): ")
+  (studium--require-project)
+  (let ((answer (studium--call "agenda" "nova" entry)))
+    (when-let ((buffer (find-buffer-visiting (expand-file-name "Agenda/agenda.org" (studium-directory)))))
+      (with-current-buffer buffer (unless (buffer-modified-p) (revert-buffer t t t))))
+    (message "%s" answer)))
+
+(defun studium-org-files (&optional all)
+  "Documentos Org do projeto atual ou, com ALL, de todos os projetos."
+  (directory-files-recursively
+   (if all (expand-file-name "Proiecta" studium-root) (studium-directory))
+   "\\`[^.#].*\\.org\\'" nil
+   (lambda (directory) (not (string-prefix-p "." (file-name-nondirectory directory))))))
+
+;;;###autoload
+(defun studium-agenda (all)
+  "Mostra a agenda do Org para o projeto.  Com prefixo ALL, para todos os projetos."
+  (interactive "P")
+  (studium--require-project)
+  (require 'org-agenda)
+  (org-agenda-run-series
+   (if all "Studium" (format "Studium: %s" studium-project))
+   `(((agenda "" ((org-agenda-span 14) (org-agenda-start-day "today") (org-deadline-warning-days 30)))
+      (todo "TODO" ((org-agenda-overriding-header "Em aberto"))))
+     ((org-agenda-files ',(studium-org-files all))))))
+
+(defun studium-toggle-done ()
+  "Conclui ou reabre o título atual, com a data de conclusão."
+  (interactive)
+  (let ((org-log-done 'time)) (org-todo (if (member (org-get-todo-state) '("DONE")) "TODO" "DONE")))
+  (studium-refresh-deadlines))
+(declare-function org-get-todo-state "org" ())
+
+(defconst studium--date-regexp "<\\([0-9]\\{4\\}-[0-9][0-9]-[0-9][0-9]\\)[^>\n]*>")
+
+(defun studium-insert-date (text)
+  "Escreve a data descrita em TEXT, ou troca a que está na linha.
+Aceita 30/06, sexta, +10d."
+  (interactive "sData (30/06, sexta, +10d): ")
+  (let ((stamp (studium--call "__data" text)))
+    (save-excursion
+      (beginning-of-line)
+      (if (re-search-forward studium--date-regexp (line-end-position) t)
+          (replace-match stamp t t)
+        (setq text nil)))
+    (unless text (insert stamp)))
+  (studium-refresh-deadlines))
+
+;;;; Prazos ao lado das datas
+
+(defface studium-deadline '((t :inherit shadow :slant italic)) "Quanto falta para uma data.")
+(defface studium-late '((t :inherit warning :slant italic)) "Data vencida.")
+
+(defun studium--today ()
+  "Dia atual, como número absoluto."
+  (time-to-days (let ((fixed (getenv "STUDIUM_AGORA")))
+                  (if (and fixed (>= (length fixed) 10)) (date-to-time (concat (substring fixed 0 10) "T12:00:00")) (current-time)))))
+
+(defun studium-refresh-deadlines ()
+  "Atualiza a indicação de quanto falta ao lado de cada data em aberto."
+  (when (derived-mode-p 'org-mode)
+    (remove-overlays (point-min) (point-max) 'studium t)
+    (when studium-show-deadlines
+      (save-excursion
+        (save-match-data
+          (goto-char (point-min))
+          (let ((today (studium--today)) (open t))
+            (while (re-search-forward (concat "^\\(\\*+\\) \\(DONE\\)?\\|" studium--date-regexp) nil t)
+              (if (match-beginning 1)
+                  (setq open (not (match-beginning 2)))
+                (when open
+                  (let* ((days (- (time-to-days (date-to-time (concat (match-string 3) "T12:00:00"))) today))
+                         (text (cond ((= days 0) "hoje") ((= days 1) "amanhã")
+                                     ((> days 0) (format "em %d dias" days))
+                                     (t (format "há %d %s" (- days) (if (= days -1) "dia" "dias")))))
+                         (overlay (make-overlay (line-beginning-position) (line-end-position))))
+                    (overlay-put overlay 'studium t)
+                    (overlay-put overlay 'evaporate t)
+                    (overlay-put overlay 'after-string
+                                 (propertize (concat "  " text) 'face (if (< days 0) 'studium-late 'studium-deadline)))))))))))))
+
+;;;; Biblioteca de redação
+
+(defun studium-insert-material ()
+  "Seleciona uma biblioteca e insere a referência no ponto atual, sem gravar o buffer."
+  (interactive)
+  (unless studium-project (user-error "Arquivo fora de um projeto do Studium"))
+  (let* ((type (completing-read "Biblioteca: " '("Citações" "Figuras" "Tabelas" "Fórmulas" "Código" "Textos") nil t))
+         (items (studium--json "scriptorium" "biblioteca" "--tipo" type))
+         (choices (mapcar (lambda (item)
+                            (cons (format "%s — %s" (alist-get 'id item) (alist-get 'titulo item)) item)) items)))
+    (unless choices (user-error "Nenhum material nesta biblioteca"))
+    (let ((item (cdr (assoc (completing-read "Inserir: " choices nil t) choices))))
+      (atomic-change-group (insert (alist-get 'insercao item))))))
+
+;;;; Modo
+
+(defvar studium-command-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map "i" #'studium-go)
+    (define-key map "l" #'studium-insert-material)
+    (define-key map "n" #'studium-new-document)
+    (define-key map "c" #'studium-quick-capture)
+    (define-key map "a" #'studium-schedule)
+    (define-key map "A" #'studium-agenda)
+    (define-key map "b" #'studium-search)
+    (define-key map "v" #'studium-record-version)
+    (define-key map "t" #'studium-toggle-done)
+    (define-key map "d" #'studium-insert-date)
+    (define-key map "s" #'studium-panel)
+    map)
+  "Comandos do Studium, depois de `studium-prefix'.")
+
+(defvar studium-mode-map (make-sparse-keymap) "Teclas de `studium-mode'.")
+
+(defun studium--after-save ()
+  "Atualiza prazos e linha de modo depois de gravar."
+  (setq studium--record nil)
+  (studium-refresh-deadlines))
+
+;;;###autoload
+(define-minor-mode studium-mode
+  "Agenda, busca, citações e versões do Studium neste documento."
+  :lighter (:eval (studium-mode-line))
+  :keymap studium-mode-map
+  (if (not studium-mode)
+      (progn (remove-hook 'after-save-hook #'studium--after-save t)
+             (remove-overlays (point-min) (point-max) 'studium t))
+    (define-key studium-mode-map (kbd studium-prefix) studium-command-map)
+    (add-hook 'after-save-hook #'studium--after-save nil t)
+    (when (derived-mode-p 'org-mode)
+      (setq-local org-log-done 'time)
+      (setq-local org-cite-global-bibliography
+                  (list (expand-file-name "Bibliotheca/referencias.bib" (studium-directory))))
+      (add-hook 'completion-at-point-functions #'studium-complete-citation nil t)
+      (studium-refresh-deadlines))))
+
+(defun studium-complete-citation ()
+  "Completa as chaves do BibTeX depois de [cite:@."
+  (let ((end (point)) (start (save-excursion (skip-chars-backward "A-Za-z0-9_:.-") (point))))
+    (when (and (eq (char-before start) ?@) (save-excursion (re-search-backward "\\[cite[^]\n]*\\=" (line-beginning-position) t)))
+      (let ((references (studium--json "referencias")))
+        (list start end (mapcar (lambda (r) (alist-get 'key r)) references)
+              :exclusive 'no
+              :annotation-function
+              (lambda (key)
+                (let ((r (seq-find (lambda (r) (equal key (alist-get 'key r))) references)))
+                  (format "  %s  %s" (alist-get 'year r) (truncate-string-to-width (or (alist-get 'title r) "") 60)))))))))
+
+;;;###autoload
+(defun studium-maybe-enable ()
+  "Liga `studium-mode' quando o arquivo pertence a um projeto."
+  (when-let ((found (and buffer-file-name
+                         (string-match-p "\\.\\(org\\|bib\\|md\\|txt\\)\\'" buffer-file-name)
+                         (studium--locate (file-truename buffer-file-name)))))
+    (setq studium-root (car found) studium-project (cdr found))
+    (studium-mode 1)))
+
+;;;###autoload
+(define-minor-mode global-studium-mode
+  "Reconhece automaticamente os documentos dos projetos do Studium."
+  :global t
+  (if global-studium-mode
+      (progn (add-hook 'find-file-hook #'studium-maybe-enable)
+             (dolist (buffer (buffer-list)) (with-current-buffer buffer (studium-maybe-enable))))
+    (remove-hook 'find-file-hook #'studium-maybe-enable)))
+
+(defun studium--start ()
+  "Prepara o Emacs aberto pelo painel."
+  (when (and studium-use-theme (null custom-enabled-themes)
+             (not (string-empty-p (or (getenv "STUDIUM_PROJETO") ""))))
+    (load-theme 'studium t)))
+
+(add-to-list 'custom-theme-load-path (file-name-directory (or load-file-name buffer-file-name default-directory)))
+(global-studium-mode 1)
+(if after-init-time (studium--start) (add-hook 'after-init-hook #'studium--start))
+
+(provide 'studium)
+;;; studium.el ends here

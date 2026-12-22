@@ -1,0 +1,48 @@
+  STU100  tcc                                                        VISÃO GERAL DO PROJETO                                              seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  IoT sobre CAN FD: sincronização lógica em redes veiculares
+  Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
+
+  Protocolo de sincronização para sensores veiculares.
+
+  Natureza  . . . : Trabalho de conclusão de curso, ABNT                          Entrega final . : ■ 30/06/2027, quarta-feira
+  Orientação  . . : Prof. Dr. Heitor Valadares                                    Prazo . . . . . : 100 dias, 14 semanas
+  Instituição . . : Universidade Federal, Engenharia Eletrônica                   Acervo  . . . . : 25 palavras
+  Área  . . . . . : —                                                             Palavras-chave  : —
+
+  fev 2027                     mar                             abr                             mai                             jun
+  ├──────┴───────┴──────┴──────┼──────┴─◆─────┴───●──┴─●────┴──◆────┴──────┴──────┴──────┴─────┼─┴───◆──┴──────┴───────┴──────◆┼─────┴──────┴◆──────┴──────┴─■
+                                        10/03        ▲ hoje    Metodologia definida                  Experimentos concluídos  31/05             Entrega do TCC
+
+  MARÇO 2027 ────────────────────────────    ABRIL 2027 ────────────────────────────────     AGENDA ─────────────────────────────────── 8 abertas, 2 atrasadas
+       seg  ter  qua  qui  sex  sáb  dom          seg  ter  qua  qui  sex  sáb  dom          Op     Data        Assunto                       Situação
+  S09   1    2    3▄   4    5    6    7      S13  29   30   31  ◆ 1    2    3    4           __  ◆  10/03/2027  Revisão bibliográfica         atrasada 12 dias
+  S10   8    9  ◆10   11   12   13   14      S14   5    6    7    8    9   10   11           __  ●  19/03/2027  Comprar transceptores         atrasada 3 dias
+  S11  15   16   17   18▄ ●19▂  20   21      S15  12   13   14   15   16   17   18           __  ○  22/03/2027  Usar o carimbo do controlad…  hoje
+  S12 ○22   23  ●24   25   26   27   28      S16  19   20   21   22   23   24   25           __  ●  24/03/2027  Reunião de orientação         em 2 dias
+  S13  29   30   31  ◆ 1    2    3    4      S17  26   27   28   29   30    1    2           __  ◆  01/04/2027  Metodologia definida          em 10 dias
+                                                                                             __  ◆  07/05/2027  Experimentos concluídos       em 46 dias
+
+  MÓDULOS ───────────────────────────────────────────────────────────────── 4 documentos     VERSÕES ─────────────────────────────────────────────── 4 versões
+  1  Bibliotheca/   Fontes e fichamentos                                               1     Versão    Quando        Descrição                          Linhas
+  2  Notae/         Notas de estudo                                                    1     5ebbe2a   19/03 17:00   Agenda: compromissos de março       +7 −0
+  3  Investigatio/  Experimentos e dados                                               —     fbc9503   18/03 22:30   Notae: arbitragem                  +78 −0
+  4  Scriptorium/   Textos em redação                                                  1     5bf0530   03/03 22:47   Scriptorium: fundamentação te…     +47 −0
+  5  Memoria/       Revisão de conceitos                                               —     ac76094   01/02 09:10   Projeto iniciado                   +66 −0
+  6  Agenda/        Prazos e compromissos                                              1
+  7  Praesentatio/  Relatórios e defesa                                                —
+
+  RECENTES ─────────────────────────────────────────────────────────────────────────────
+  Título                                                                        Alterado
+  Agenda — IoT sobre CAN FD: sincronização lógica em redes veiculares        18/03 22:30
+  Relógios lógicos                                                           18/03 22:30
+  referencias                                                                18/03 22:30
+  Arbitragem                                                                 18/03 22:30
+  IoT sobre CAN FD: sincronização lógica em redes veiculares                 18/03 22:30
+  Fundamentação teórica                                                      18/03 22:30
+
+  c conclui, e edita, a adia, d remove. Espaço marca várias linhas.
+  Comando ===> _______________________________________________________________________________________________________________________________________________
+  F1=Ajuda  F2=Agendar  F3=Fechar  F4=Editar  F5=Calendário  F6=Versão  F9=Buscar  Tab=Zona  Enter=Abrir
+  tcc   main   1 arquivo não registrado                                                                                                             AGENDA 1/9

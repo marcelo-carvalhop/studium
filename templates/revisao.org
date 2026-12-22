@@ -1,0 +1,18 @@
+#+TITLE: {{title}}
+#+AUTHOR: {{author}}
+#+DATE: {{date}}
+#+BIBLIOGRAPHY: {{bibliography}}
+#+STUDIUM_PROJECT: {{project_id}}
+#+STUDIUM_VISIBILITY: private
+
+* Conceito
+
+* Questão para evocação ativa
+
+* Resposta
+
+* Aplicação ou exercício
+
+* Erros e dúvidas
+
+* Próxima revisão

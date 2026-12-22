@@ -1,0 +1,30 @@
+  STU110  tcc                               BIBLIOTHECA                      seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  REFERÊNCIAS ─────────────────────────────────────────────────────────────── 1 ativa, 0 retiradas
+  Visibilidade  . : inclui retiradas
+  Filtro  . . . . : —
+
+  Op  Chave               Título                        Ano   Estado     Leitura        Últ. cons.
+  __  exemplo             Estudo experimental de CAN…   2027  ativa      Não lido       —
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Op: s fonte, f ficha, e editar, d retirar, r restaurar. b filtra.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  Enter=Ficha  h=Retiradas  b=Filtrar  L=Leitura
+  tcc   sem histórico                                                              REFERÊNCIAS 1/1

@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1108 748" width="1108" height="748" role="img">
+<title>Studium, painel STU180</title>
+<style>text{font-family:'IBM Plex Mono','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;font-size:15px;white-space:pre}</style>
+<rect width="1108" height="748" rx="6" fill="#1d2021"/>
+<text x="32.00" y="28.60" textLength="54.00" fill="#928374">STU180</text>
+<text x="104.00" y="28.60" textLength="27.00" fill="#83a598">tcc</text>
+<text x="518.00" y="28.60" textLength="63.00" fill="#fbf1c7" font-weight="600">VERSÕES</text>
+<text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
+<text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
+<rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="88.60" textLength="126.00" fill="#a89984" font-weight="600">NÃO REGISTRADO</text>
+<rect x="167.00" y="83.50" width="819.00" height="1.00" fill="#504945"/>
+<text x="995.00" y="88.60" textLength="81.00" fill="#928374">1 arquivo</text>
+<text x="32.00" y="108.60" textLength="72.00" fill="#928374">Situação</text>
+<text x="140.00" y="108.60" textLength="63.00" fill="#928374">Arquivo</text>
+<text x="32.00" y="128.60" textLength="72.00" fill="#fe8019">alterado</text>
+<text x="140.00" y="128.60" textLength="333.00" fill="#ebdbb2">Scriptorium/fundamentacao-teorica.org</text>
+<text x="32.00" y="168.60" textLength="90.00" fill="#fabd2f" font-weight="600">REGISTRADO</text>
+<rect x="131.00" y="163.50" width="846.00" height="1.00" fill="#504945"/>
+<text x="986.00" y="168.60" textLength="90.00" fill="#928374">33 versões</text>
+<text x="32.00" y="188.60" textLength="54.00" fill="#928374">Versão</text>
+<text x="122.00" y="188.60" textLength="54.00" fill="#928374">Quando</text>
+<text x="248.00" y="188.60" textLength="81.00" fill="#928374">Descrição</text>
+<text x="1022.00" y="188.60" textLength="54.00" fill="#928374">Linhas</text>
+<rect x="32.00" y="194.00" width="1044.00" height="20.00" fill="#3c3836"/>
+<text x="32.00" y="208.60" textLength="63.00" fill="#83a598">3470c00</text>
+<text x="122.00" y="208.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="208.60" textLength="540.00" fill="#fbf1c7">Notae: criação de aguardar-medicao-antes-de-comparar-metodos</text>
+<text x="1022.00" y="208.60" textLength="54.00" fill="#8ec07c">+30 −0</text>
+<text x="32.00" y="228.60" textLength="63.00" fill="#83a598">a652ac7</text>
+<text x="122.00" y="228.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="228.60" textLength="288.00" fill="#ebdbb2">Notae: criação de indice-metodos</text>
+<text x="1022.00" y="228.60" textLength="54.00" fill="#8ec07c">+22 −0</text>
+<text x="32.00" y="248.60" textLength="63.00" fill="#83a598">672bb74</text>
+<text x="122.00" y="248.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="248.60" textLength="342.00" fill="#ebdbb2">Notae: versão de conferencia-oscilador</text>
+<text x="1022.00" y="248.60" textLength="54.00" fill="#8ec07c">+15 −1</text>
+<text x="32.00" y="268.60" textLength="63.00" fill="#83a598">42c5172</text>
+<text x="122.00" y="268.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="268.60" textLength="342.00" fill="#ebdbb2">Notae: estado de conferencia-oscilador</text>
+<text x="1031.00" y="268.60" textLength="45.00" fill="#8ec07c">+6 −1</text>
+<text x="32.00" y="288.60" textLength="63.00" fill="#83a598">0deafed</text>
+<text x="122.00" y="288.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="288.60" textLength="378.00" fill="#ebdbb2">Notae: estado de hipotese-ressincronizacao</text>
+<text x="1031.00" y="288.60" textLength="45.00" fill="#8ec07c">+6 −1</text>
+<text x="32.00" y="308.60" textLength="63.00" fill="#83a598">af79d09</text>
+<text x="122.00" y="308.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="308.60" textLength="315.00" fill="#ebdbb2">Notae: criação de diario-2027-03-22</text>
+<text x="1022.00" y="308.60" textLength="54.00" fill="#8ec07c">+28 −0</text>
+<text x="32.00" y="328.60" textLength="63.00" fill="#83a598">fc68830</text>
+<text x="122.00" y="328.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="328.60" textLength="387.00" fill="#ebdbb2">Notae: agendamento de conferencia-oscilador</text>
+<text x="1031.00" y="328.60" textLength="45.00" fill="#8ec07c">+7 −0</text>
+<text x="32.00" y="348.60" textLength="63.00" fill="#83a598">388869d</text>
+<text x="122.00" y="348.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="348.60" textLength="351.00" fill="#ebdbb2">Notae: vínculo de conferencia-oscilador</text>
+<text x="1031.00" y="348.60" textLength="45.00" fill="#8ec07c">+7 −1</text>
+<text x="32.00" y="368.60" textLength="63.00" fill="#83a598">cc9ead2</text>
+<text x="122.00" y="368.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="368.60" textLength="387.00" fill="#ebdbb2">Notae: criação de hipotese-ressincronizacao</text>
+<text x="1022.00" y="368.60" textLength="54.00" fill="#8ec07c">+21 −0</text>
+<text x="32.00" y="388.60" textLength="63.00" fill="#83a598">83b77da</text>
+<text x="122.00" y="388.60" textLength="90.00" fill="#a89984">hoje 11:30</text>
+<text x="248.00" y="388.60" textLength="351.00" fill="#ebdbb2">Notae: criação de conferencia-oscilador</text>
+<text x="1022.00" y="388.60" textLength="54.00" fill="#8ec07c">+21 −0</text>
+<text x="32.00" y="408.60" textLength="63.00" fill="#83a598">3b86d4b</text>
+<text x="122.00" y="408.60" textLength="90.00" fill="#a89984">hoje 11:20</text>
+<text x="248.00" y="408.60" textLength="252.00" fill="#ebdbb2">Notae: tolerância do cristal</text>
+<text x="1031.00" y="408.60" textLength="45.00" fill="#8ec07c">+1 −0</text>
+<text x="32.00" y="428.60" textLength="63.00" fill="#83a598">3b2c227</text>
+<text x="122.00" y="428.60" textLength="99.00" fill="#a89984">19/03 17:00</text>
+<text x="248.00" y="428.60" textLength="441.00" fill="#ebdbb2">Agenda: marco, Submissão ao simpósio (14/05/2027)</text>
+<text x="1031.00" y="428.60" textLength="45.00" fill="#8ec07c">+2 −0</text>
+<text x="32.00" y="448.60" textLength="63.00" fill="#83a598">3044b03</text>
+<text x="122.00" y="448.60" textLength="99.00" fill="#a89984">19/03 17:00</text>
+<text x="248.00" y="448.60" textLength="567.00" fill="#ebdbb2">Agenda: nota, Ideia: usar o carimbo do controlador (22/03/2027)</text>
+<text x="1031.00" y="448.60" textLength="45.00" fill="#8ec07c">+2 −0</text>
+<text x="32.00" y="468.60" textLength="63.00" fill="#83a598">b0ae346</text>
+<text x="122.00" y="468.60" textLength="99.00" fill="#a89984">19/03 17:00</text>
+<text x="248.00" y="468.60" textLength="540.00" fill="#ebdbb2">Agenda: tarefa, Fichamento de Davis et al. 2007 (26/03/2027)</text>
+<text x="1031.00" y="468.60" textLength="45.00" fill="#8ec07c">+2 −0</text>
+<text x="32.00" y="488.60" textLength="63.00" fill="#83a598">fa56210</text>
+<text x="122.00" y="488.60" textLength="99.00" fill="#a89984">19/03 17:00</text>
+<text x="248.00" y="488.60" textLength="522.00" fill="#ebdbb2">Agenda: tarefa, Comprar transceptores TJA1463 (19/03/2027)</text>
+<text x="1031.00" y="488.60" textLength="45.00" fill="#8ec07c">+2 −0</text>
+<text x="32.00" y="508.60" textLength="63.00" fill="#83a598">e24921b</text>
+<text x="122.00" y="508.60" textLength="99.00" fill="#a89984">19/03 17:00</text>
+<text x="248.00" y="508.60" textLength="459.00" fill="#ebdbb2">Agenda: reunião, Reunião de orientação (24/03/2027)</text>
+<text x="1031.00" y="508.60" textLength="45.00" fill="#8ec07c">+3 −0</text>
+<text x="32.00" y="528.60" textLength="63.00" fill="#83a598">324c2c9</text>
+<text x="122.00" y="528.60" textLength="99.00" fill="#a89984">18/03 22:30</text>
+<text x="248.00" y="528.60" textLength="450.00" fill="#ebdbb2">Scriptorium: efeito do período de ressincronização</text>
+<text x="1022.00" y="528.60" textLength="54.00" fill="#8ec07c">+22 −0</text>
+<text x="32.00" y="548.60" textLength="63.00" fill="#83a598">d2c424e</text>
+<text x="122.00" y="548.60" textLength="99.00" fill="#a89984">16/03 19:05</text>
+<text x="248.00" y="548.60" textLength="288.00" fill="#ebdbb2">Notae: observação sobre o desvio</text>
+<text x="1031.00" y="548.60" textLength="45.00" fill="#8ec07c">+1 −0</text>
+<text x="32.00" y="568.60" textLength="63.00" fill="#83a598">f5f1b8a</text>
+<text x="122.00" y="568.60" textLength="99.00" fill="#a89984">11/03 23:20</text>
+<text x="248.00" y="568.60" textLength="360.00" fill="#ebdbb2">Investigatio: primeira série de medições</text>
+<text x="1013.00" y="568.60" textLength="63.00" fill="#8ec07c">+130 −0</text>
+<text x="32.00" y="588.60" textLength="63.00" fill="#83a598">238440d</text>
+<text x="122.00" y="588.60" textLength="99.00" fill="#a89984">10/03 21:15</text>
+<text x="248.00" y="588.60" textLength="540.00" fill="#ebdbb2">Investigatio: novo documento, Medição de desvio com três nós</text>
+<text x="1022.00" y="588.60" textLength="54.00" fill="#8ec07c">+26 −0</text>
+<text x="32.00" y="608.60" textLength="63.00" fill="#83a598">b597f32</text>
+<text x="122.00" y="608.60" textLength="99.00" fill="#a89984">08/03 20:30</text>
+<text x="248.00" y="608.60" textLength="360.00" fill="#ebdbb2">Agenda: concluída, Revisão bibliográfica</text>
+<text x="1031.00" y="608.60" textLength="45.00" fill="#8ec07c">+2 −2</text>
+<text x="32.00" y="628.60" textLength="63.00" fill="#83a598">28c1ce1</text>
+<text x="122.00" y="628.60" textLength="99.00" fill="#a89984">03/03 22:47</text>
+<text x="248.00" y="628.60" textLength="495.00" fill="#ebdbb2">Scriptorium: seção sobre tempo em sistemas distribuídos</text>
+<text x="1022.00" y="628.60" textLength="54.00" fill="#8ec07c">+13 −0</text>
+<text x="32.00" y="668.60" textLength="630.00" fill="#928374">Descreva a versão com F6. Uma boa descrição diz por que o texto mudou.</text>
+<text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
+<text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
+<text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
+<text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
+<text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="149.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
+<text x="221.00" y="708.60" textLength="18.00" fill="#ebdbb2">F6</text>
+<text x="239.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="248.00" y="708.60" textLength="144.00" fill="#a89984">Registrar versão</text>
+<text x="410.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
+<text x="455.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="464.00" y="708.60" textLength="108.00" fill="#a89984">Ver mudanças</text>
+<text x="590.00" y="708.60" textLength="18.00" fill="#ebdbb2">F7</text>
+<text x="608.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="617.00" y="708.60" textLength="45.00" fill="#a89984">Acima</text>
+<text x="680.00" y="708.60" textLength="18.00" fill="#ebdbb2">F8</text>
+<text x="698.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="707.00" y="708.60" textLength="54.00" fill="#a89984">Abaixo</text>
+<rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
+<text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
+<text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
+<text x="149.00" y="728.60" textLength="216.00" fill="#fe8019">1 arquivo não registrado</text>
+<text x="968.00" y="728.60" textLength="108.00" fill="#a89984">VERSÕES 1/33</text>
+</svg>

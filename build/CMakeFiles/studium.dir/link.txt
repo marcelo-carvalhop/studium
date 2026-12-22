@@ -1,0 +1,1 @@
+/usr/bin/c++ -O2 -s -Wl,--gc-sections -static-libstdc++ -static-libgcc -Wl,--dependency-file=CMakeFiles/studium.dir/link.d CMakeFiles/studium.dir/src/main.cpp.o -o studium  libstudium_core.a

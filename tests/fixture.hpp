@@ -1,0 +1,136 @@
+// A workspace in a temporary directory, with a fixed clock: the same input always draws the same screen.
+#pragma once
+#include <fcntl.h>
+#include <sys/stat.h>
+
+#include <cstdlib>
+#include <string>
+
+#include "app/app.hpp"
+#include "app/commands.hpp"
+#include "base/files.hpp"
+#include "base/text.hpp"
+#include "core/agenda.hpp"
+#include "core/history.hpp"
+#include "core/workspace.hpp"
+
+namespace fixture {
+
+using namespace studium;
+
+inline void clock(const std::string& moment) { ::setenv("STUDIUM_AGORA", moment.c_str(), 1); }
+
+struct Temporary {
+    std::string path;
+    Temporary() {
+        char name[] = "/tmp/studium-teste-XXXXXX";
+        path = ::mkdtemp(name);
+        ::setenv("TZ", "UTC+3", 1);
+        ::tzset();
+        ::setenv("GIT_CONFIG_GLOBAL", "/dev/null", 1);
+        ::setenv("GIT_CONFIG_SYSTEM", "/dev/null", 1);
+        ::unsetenv("STUDIUM_HOME");
+        ::unsetenv("STUDIUM_PROJETO");
+        ::setenv("STUDIUM_EDITOR", "true", 1);
+        clock("2027-03-22T13:42");
+    }
+    ~Temporary() { files::remove_tree(path); }
+};
+
+struct Space : Temporary {
+    Workspace ws;
+    Space() : ws(path + "/Pesquisa") { ws.init("Marina Duarte", ""); }
+
+    Project simple(const std::string& id = "tcc", const std::string& title = "TCC — CAN FD") {
+        Draft d;
+        d.title = title;
+        d.id = id;
+        d.description = "Rede heterogênea";
+        return ws.create(d);
+    }
+
+    void touch(const std::string& relative, const std::string& moment) {
+        ::setenv("STUDIUM_AGORA", moment.c_str(), 1);
+        const Moment m = Moment::now();
+        const timespec t{static_cast<time_t>(m.date.days) * 86400 + m.minutes * 60 + 3 * 3600, 0};
+        const timespec both[2] = {t, t};
+        ::utimensat(AT_FDCWD, files::join(ws.root(), relative).c_str(), both, AT_SYMLINK_NOFOLLOW);
+    }
+
+    // The project shown in the reference screens.
+    void complete() {
+        clock("2027-02-01T09:10");
+        ws.configure({{"institution", "Universidade Federal"}, {"programme", "Engenharia Eletrônica"}});
+        Draft d;
+        d.title = "IoT sobre CAN FD: sincronização lógica em redes veiculares";
+        d.id = "tcc";
+        d.nature = "tcc";
+        d.institution = "Universidade Federal";
+        d.programme = "Engenharia Eletrônica";
+        d.advisor = "Prof. Dr. Heitor Valadares";
+        d.question = "Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?";
+        d.description = "Protocolo de sincronização para sensores veiculares.";
+        d.citation = "ABNT";
+        d.delivery = Date::from(2027, 6, 30);
+        d.milestones = true;
+        ws.create(d);
+        const std::string root = ws.project_path("tcc");
+        History history(root);
+        history.start("Marina Duarte");
+        clock("2027-03-03T22:47");
+        ws.new_document("tcc", "Relógios lógicos", "fichamento");
+        ws.new_document("tcc", "Fundamentação teórica", "texto");
+        history.record("Scriptorium: fundamentação teórica", "Marina Duarte");
+        clock("2027-03-18T22:30");
+        ws.new_document("tcc", "Arbitragem", "nota");
+        const std::string note = root + "/Notae/arbitragem.org";
+        std::string text = files::read(note);
+        for (int i = 1; i <= 60; ++i) text += "O identificador " + std::to_string(i) + " define a prioridade no barramento.\n";
+        files::write_atomic(note, text);
+        history.record("Notae: arbitragem", "Marina Duarte");
+        clock("2027-03-19T17:00");
+        Agenda agenda(root);
+        agenda.add({EntryKind::Meeting, "Reunião de orientação", Date::from(2027, 3, 24), 14 * 60, "Levar as medições"});
+        agenda.add({EntryKind::Task, "Comprar transceptores", Date::from(2027, 3, 19), {}, {}});
+        agenda.add({EntryKind::Note, "Usar o carimbo do controlador", Date::from(2027, 3, 22), {}, {}});
+        history.record("Agenda: compromissos de março", "Marina Duarte");
+        files::write_atomic(note, text + "Conferir a tolerância do cristal.\n");
+        clock("2027-01-11T10:00");
+        Draft other;
+        other.title = "Estudo de probabilidade";
+        other.id = "probabilidade";
+        other.nature = "livre";
+        ws.create(other);
+        for (const char* project : {"tcc", "probabilidade"}) for (const Document& document : ws.documents(project)) {
+            touch("Proiecta/" + std::string(project) + "/" + document.path, "2027-03-18T22:30");
+        }
+        for (const char* folder : {"Bibliotheca", "Notae", "Investigatio", "Scriptorium", "Memoria", "Agenda", "Praesentatio", "Bibliotheca/Fichamentos", "Bibliotheca/Anexos"}) {
+            touch(std::string("Proiecta/tcc/") + folder, "2027-03-18T22:30");
+        }
+        clock("2027-03-22T13:42");
+    }
+};
+
+// The interface without a terminal: keys in, text out.
+struct Screen {
+    App app;
+    Screen(Workspace ws, int width, int height, const std::string& address = {}) : app(std::move(ws)) {
+        app.resize(width, height);
+        app.start(address);
+        app.frame();
+    }
+    Screen& press(std::initializer_list<const char*> keys) {
+        for (const char* k : keys) { app.press(Key::parse(k)); app.frame(); }
+        return *this;
+    }
+    Screen& type(std::string_view s) {
+        for (size_t i = 0; i < s.size();) app.press(Key::of(text::decode(s, i)));
+        app.frame();
+        return *this;
+    }
+    std::string text() { return app.frame().text(); }
+    bool shows(std::string_view s) { return text().find(s) != std::string::npos; }
+    int code() { return app.panel().code(); }
+};
+
+}  // namespace fixture

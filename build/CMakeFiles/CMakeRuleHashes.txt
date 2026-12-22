@@ -1,0 +1,2 @@
+# Hashes of file build rules.
+2d9b9fb70b012242465720453dfc374b generated/embedded.cpp

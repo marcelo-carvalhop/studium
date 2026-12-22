@@ -1,0 +1,392 @@
+" Studium para Vim e Neovim. Tudo que depende de dados passa pelo programa studium:
+" datas, busca, agenda e referências têm um só comportamento, no painel, no shell e no editor.
+
+let s:nvim = has('nvim')
+let s:avisos = s:nvim || has('patch-9.0.0067')
+
+function! s:programa() abort
+  if !empty($STUDIUM_BIN) && executable($STUDIUM_BIN) | return $STUDIUM_BIN | endif
+  return get(g:, 'studium_programa', 'studium')
+endfunction
+
+function! s:diz(texto) abort
+  redraw
+  echomsg 'studium: ' . a:texto
+endfunction
+
+function! s:erro(texto) abort
+  redraw
+  echohl ErrorMsg
+  echomsg a:texto =~# '^studium:' ? a:texto : 'studium: ' . a:texto
+  echohl None
+endfunction
+
+" Executa o studium e devolve a saída. Em erro, mostra o motivo e devolve v:null.
+function! studium#executa(...) abort
+  if !executable(s:programa())
+    call s:erro('programa não encontrado. Defina g:studium_programa ou ajuste o PATH.')
+    return v:null
+  endif
+  let l:args = copy(a:000)
+  if exists('b:studium_projeto') | call extend(l:args, ['-p', b:studium_projeto, '--root', b:studium_raiz]) | endif
+  let l:saida = system(join(map([s:programa()] + l:args, 'shellescape(v:val)'), ' '))
+  if v:shell_error
+    call s:erro(trim(l:saida))
+    return v:null
+  endif
+  return l:saida
+endfunction
+
+function! s:json(...) abort
+  let l:saida = call('studium#executa', a:000 + ['--json'])
+  return l:saida is v:null ? [] : json_decode(l:saida)
+endfunction
+
+function! s:pasta() abort
+  return b:studium_raiz . '/Proiecta/' . b:studium_projeto
+endfunction
+
+function! s:exige_projeto() abort
+  if exists('b:studium_projeto') | return 1 | endif
+  if !empty($STUDIUM_PROJETO) && !empty($STUDIUM_HOME)
+    let b:studium_projeto = $STUDIUM_PROJETO
+    let b:studium_raiz = $STUDIUM_HOME
+    return 1
+  endif
+  call s:erro('este arquivo não pertence a um projeto do Studium.')
+  return 0
+endfunction
+
+" ---------------------------------------------------------------- ativação
+
+" Reconhece os arquivos de um projeto. Fora dele, nada muda no editor.
+function! studium#ativar() abort
+  let l:partes = matchlist(expand('%:p'), '^\(.*\)/Proiecta/\([a-z0-9-]\+\)/')
+  if empty(l:partes) || !filereadable(l:partes[1] . '/Proiecta/' . l:partes[2] . '/project.json') | return | endif
+  let b:studium_raiz = l:partes[1]
+  let b:studium_projeto = l:partes[2]
+
+  if &filetype ==# 'org' || expand('%:e') ==# 'org'
+    setlocal omnifunc=studium#completa_citacao
+    setlocal linebreak wrap
+    if exists('+breakindent') | setlocal breakindent | endif
+    setlocal foldmethod=expr foldexpr=studium#dobra(v:lnum) foldlevel=99
+    setlocal comments=fb:-,fb:+,b:#\  commentstring=#\ %s
+    if !get(g:, 'studium_sem_ortografia', 0) && !empty(globpath(&runtimepath, 'spell/pt.utf-8.spl'))
+      setlocal spell spelllang=pt,en
+    endif
+    call studium#prazos()
+  endif
+
+  if !get(g:, 'studium_sem_mapas', 0)
+    nnoremap <silent><buffer> <LocalLeader>si :StudiumIr<CR>
+    nnoremap <silent><buffer> <LocalLeader>sl :StudiumBiblioteca<CR>
+    nnoremap <buffer> <LocalLeader>sn :StudiumNota<Space>
+    nnoremap <buffer> <LocalLeader>sc :StudiumCaptura<Space>
+    nnoremap <buffer> <LocalLeader>sa :StudiumAgenda<Space>
+    nnoremap <buffer> <LocalLeader>sb :StudiumBusca<Space>
+    nnoremap <buffer> <LocalLeader>sv :StudiumVersao<Space>
+    nnoremap <silent><buffer> <LocalLeader>st :StudiumConclui<CR>
+    nnoremap <silent><buffer> <LocalLeader>sd :StudiumData<CR>
+    nnoremap <silent><buffer> <LocalLeader>s+ :<C-U>call studium#desloca(v:count1)<CR>
+    nnoremap <silent><buffer> <LocalLeader>s- :<C-U>call studium#desloca(-v:count1)<CR>
+    nnoremap <silent><buffer> <LocalLeader>ss :Studium<CR>
+  endif
+  " A linha de estado do Studium só aparece para quem não escolheu outra.
+  if empty(&g:statusline) && !get(g:, 'studium_sem_estado', 0)
+    setlocal statusline=%!studium#estado()
+    if &laststatus < 2 | set laststatus=2 | endif
+  endif
+endfunction
+
+" Aberto pelo Studium e sem tema escolhido: usa as cores do Studium.
+function! studium#inicio() abort
+  if empty($STUDIUM_PROJETO) || get(g:, 'studium_sem_tema', 0) || exists('g:colors_name') | return | endif
+  if has('termguicolors') && ($COLORTERM ==# 'truecolor' || $COLORTERM ==# '24bit') | set termguicolors | endif
+  silent! syntax enable
+  silent! colorscheme studium
+endfunction
+
+function! studium#gravado() abort
+  if !exists('b:studium_projeto') | return | endif
+  unlet! b:studium_ficha
+  let s:referencias = {}
+  call studium#prazos()
+endfunction
+
+" ---------------------------------------------------------------- estado
+
+function! studium#ficha() abort
+  if !exists('b:studium_projeto') | return {} | endif
+  if !exists('b:studium_ficha')
+    let l:dados = s:json('projeto', 'mostra')
+    let b:studium_ficha = type(l:dados) == type({}) ? l:dados : {}
+  endif
+  return b:studium_ficha
+endfunction
+
+" Projeto, prazo, arquivo e posição, na ordem do painel.
+function! studium#estado() abort
+  let l:buffer = winbufnr(get(g:, 'statusline_winid', win_getid()))
+  let l:projeto = getbufvar(l:buffer, 'studium_projeto', '')
+  let l:ficha = getbufvar(l:buffer, 'studium_ficha', {})
+  if empty(l:ficha) && l:buffer == bufnr('%') | let l:ficha = studium#ficha() | endif
+  let l:prazo = has_key(l:ficha, 'days_left') ? '   ' . l:ficha.days_left . (abs(l:ficha.days_left) == 1 ? ' dia' : ' dias') : ''
+  return ' ' . l:projeto . l:prazo . '   %t%( %m%r%)%=%l/%L  %p %% '
+endfunction
+
+" ---------------------------------------------------------------- navegação
+
+function! s:destinos() abort
+  return filter(s:json('indice'), 'has_key(v:val, "file") && !empty(v:val.file)')
+endfunction
+
+function! s:abre(destino) abort
+  execute 'edit' fnameescape(s:pasta() . '/' . a:destino.file)
+  if get(a:destino, 'line', 0) > 0
+    call cursor(a:destino.line, 1)
+    normal! zv
+  endif
+endfunction
+
+function! studium#ir(texto) abort
+  if !s:exige_projeto() | return | endif
+  let l:destinos = s:destinos()
+  if empty(l:destinos) | return | endif
+  if !empty(a:texto)
+    let l:exatos = filter(copy(l:destinos), 'v:val.label ==? a:texto')
+    if empty(l:exatos)
+      let l:exatos = exists('*matchfuzzy') ? matchfuzzy(l:destinos, a:texto, {'key': 'label'}) : filter(copy(l:destinos), 'v:val.label =~? "\\V" . escape(a:texto, "\\")')
+    endif
+    if empty(l:exatos) | call s:erro('nada encontrado para "' . a:texto . '".') | return | endif
+    call s:abre(l:exatos[0])
+    return
+  endif
+  if s:nvim
+    call luaeval('require("studium").escolher(_A)', l:destinos)
+    return
+  endif
+  let l:linhas = map(copy(l:destinos), {i, d -> printf('%3d  %-9s %s', i + 1, d.kind, d.label)})
+  let l:n = inputlist(['Abrir (número e Enter):'] + l:linhas)
+  if l:n > 0 && l:n <= len(l:destinos) | call s:abre(l:destinos[l:n - 1]) | endif
+endfunction
+
+function! studium#abre(destino) abort
+  call s:abre(a:destino)
+endfunction
+
+function! studium#completa_ir(inicio, linha, posicao) abort
+  if !s:exige_projeto() | return [] | endif
+  return filter(map(s:destinos(), 'v:val.label'), 'v:val =~? "\\V" . escape(a:inicio, "\\")')
+endfunction
+
+function! studium#painel() abort
+  if !empty($STUDIUM_PROJETO)  " foi o painel que abriu este editor
+    confirm wqall
+    return
+  endif
+  let l:cmd = shellescape(s:programa()) . (exists('b:studium_projeto') ? ' -p ' . shellescape(b:studium_projeto) : '')
+  if s:nvim
+    tabnew
+    call termopen(l:cmd, {'on_exit': {-> execute('silent! bdelete!')}})
+    startinsert
+  elseif has('terminal')
+    execute 'tab terminal ++close' l:cmd
+  else
+    execute '!' . l:cmd
+  endif
+  checktime
+endfunction
+
+" ---------------------------------------------------------------- documentos
+
+let s:modelos = ['nota', 'fichamento', 'hipotese', 'experimento', 'texto', 'revisao', 'reuniao', 'progresso']
+
+function! studium#nota(texto) abort
+  if !s:exige_projeto() | return | endif
+  let l:palavras = split(a:texto)
+  let l:modelo = !empty(l:palavras) && index(s:modelos, l:palavras[0]) >= 0 ? remove(l:palavras, 0) : 'nota'
+  let l:titulo = join(l:palavras)
+  if empty(l:titulo) | let l:titulo = input('Título (' . l:modelo . '): ') | endif
+  if empty(l:titulo) | return | endif
+  let l:saida = studium#executa('nota', 'nova', l:titulo, '--modelo', l:modelo)
+  if l:saida is v:null | return | endif
+  let l:arquivo = matchstr(l:saida, 'Documento criado: \zs.*\.org')
+  call s:abre({'file': l:arquivo})
+endfunction
+
+function! studium#completa_nota(inicio, linha, posicao) abort
+  return len(split(a:linha[:a:posicao], '\s\+', 1)) > 2 ? [] : filter(copy(s:modelos), 'v:val =~# "^" . a:inicio')
+endfunction
+
+function! studium#busca(expressao) abort
+  if !s:exige_projeto() | return | endif
+  let l:itens = map(s:json('busca', a:expressao), {_, m -> {'filename': s:pasta() . '/' . m.relative, 'lnum': m.line, 'text': m.excerpt}})
+  if empty(l:itens) | call s:diz('nenhuma ocorrência de "' . a:expressao . '".') | return | endif
+  call setqflist([], ' ', {'title': 'Studium: ' . a:expressao, 'items': l:itens})
+  copen
+endfunction
+
+function! studium#versao(descricao) abort
+  if !s:exige_projeto() | return | endif
+  silent wall
+  let l:saida = studium#executa('versao', 'registra', a:descricao)
+  if l:saida isnot v:null | call s:diz(trim(l:saida)) | endif
+endfunction
+
+" ---------------------------------------------------------------- agenda
+
+function! studium#agenda(texto) abort
+  if !s:exige_projeto() | return | endif
+  if empty(a:texto) | call s:abre({'file': 'Agenda/agenda.org'}) | return | endif
+  let l:saida = studium#executa('agenda', 'nova', a:texto)
+  if l:saida isnot v:null
+    checktime
+    call s:diz(trim(l:saida))
+  endif
+endfunction
+
+" TODO <-> DONE, com a data de conclusão, no formato do Org.
+function! studium#conclui() abort
+  let l:linha = search('^\*\+ ', 'bcnW')
+  if !l:linha | call s:erro('nenhum título acima do cursor.') | return | endif
+  let l:texto = getline(l:linha)
+  let l:abaixo = getline(l:linha + 1)
+  let l:plano = l:abaixo =~# '^\s*\%(DEADLINE\|SCHEDULED\|CLOSED\):'
+  if l:texto =~# '^\*\+ TODO\>'
+    call setline(l:linha, substitute(l:texto, '\<TODO\>', 'DONE', ''))
+    let l:carimbo = 'CLOSED: [' . s:carimbo(strftime('%Y-%m-%d')) . strftime(' %H:%M') . ']'
+    if l:plano | call setline(l:linha + 1, substitute(l:abaixo, '^\s*', '&' . l:carimbo . ' ', ''))
+    else | call append(l:linha, l:carimbo) | endif
+  elseif l:texto =~# '^\*\+ DONE\>'
+    call setline(l:linha, substitute(l:texto, '\<DONE\>', 'TODO', ''))
+    if l:plano
+      let l:resto = substitute(l:abaixo, 'CLOSED: \[[^]]*\]\s*', '', '')
+      if l:resto =~# '^\s*$' | silent execute (l:linha + 1) . 'delete _' | else | call setline(l:linha + 1, l:resto) | endif
+    endif
+  else
+    call setline(l:linha, substitute(l:texto, '^\*\+ ', '&TODO ', ''))
+  endif
+  call studium#prazos()
+endfunction
+
+function! s:carimbo(iso) abort
+  return a:iso . ' ' . ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][strftime('%w', strptime('%Y-%m-%d', a:iso)) % 7]
+endfunction
+
+let s:data = '<\d\{4}-\d\d-\d\d[^>]*>'
+
+" Escreve uma data, ou troca a que está na linha. Aceita 30/06, sexta, +10d.
+function! studium#data(texto) abort
+  let l:texto = empty(a:texto) ? input('Data (30/06, sexta, +10d): ') : a:texto
+  if empty(l:texto) | return | endif
+  let l:nova = studium#executa('__data', l:texto)
+  if l:nova is v:null | return | endif
+  let l:nova = trim(l:nova)
+  let l:linha = getline('.')
+  if l:linha =~# s:data
+    call setline('.', substitute(l:linha, s:data, l:nova, ''))
+  else
+    let l:coluna = col('.')
+    call setline('.', strpart(l:linha, 0, l:coluna) . (l:linha =~# '\S$' && l:coluna >= strlen(l:linha) ? ' ' : '') . l:nova . strpart(l:linha, l:coluna))
+  endif
+  call studium#prazos()
+endfunction
+
+" Avança ou recua, em dias, a data da linha.
+function! studium#desloca(dias) abort
+  let l:linha = getline('.')
+  let l:atual = matchstr(l:linha, s:data)
+  if empty(l:atual) | call s:erro('nenhuma data nesta linha.') | return | endif
+  let l:base = matchstr(l:atual, '\d\{4}-\d\d-\d\d')
+  let l:nova = studium#executa('__data', printf('%+dd', a:dias), l:base)
+  if l:nova is v:null | return | endif
+  let l:resto = matchstr(l:atual, '^<\S\+\%( [^0-9 +>.-]\+\)\?\zs.*\ze>$')
+  call setline('.', substitute(l:linha, s:data, trim(l:nova)[:-2] . l:resto . '>', ''))
+  call studium#prazos()
+endfunction
+
+" Ao lado de cada prazo em aberto, quanto falta.
+function! studium#prazos() abort
+  if !s:avisos || !exists('b:studium_projeto') || !exists('*strptime') || get(g:, 'studium_sem_avisos', 0) | return | endif
+  if s:nvim
+    if !exists('s:espaco') | let s:espaco = nvim_create_namespace('studium') | endif
+    call nvim_buf_clear_namespace(0, s:espaco, 0, -1)
+  else
+    if empty(prop_type_get('studium_prazo')) | call prop_type_add('studium_prazo', {'highlight': 'StudiumPrazo'}) | endif
+    if empty(prop_type_get('studium_atraso')) | call prop_type_add('studium_atraso', {'highlight': 'StudiumAtraso'}) | endif
+    call prop_remove({'types': ['studium_prazo', 'studium_atraso'], 'all': 1})
+  endif
+  let l:hoje = strptime('%Y-%m-%d', empty($STUDIUM_AGORA) ? strftime('%Y-%m-%d') : $STUDIUM_AGORA[:9])
+  let l:aberta = 1
+  for l:n in range(1, min([line('$'), 5000]))
+    let l:linha = getline(l:n)
+    if l:linha =~# '^\*\+ ' | let l:aberta = l:linha !~# '^\*\+ DONE\>' | endif
+    if !l:aberta || l:linha !~# '<\d\{4}-\d\d-\d\d' | continue | endif
+    let l:data = strptime('%Y-%m-%d', matchstr(l:linha, '<\zs\d\{4}-\d\d-\d\d'))
+    let l:dias = float2nr(round((l:data - l:hoje) / 86400.0))
+    let l:texto = l:dias == 0 ? 'hoje' : l:dias == 1 ? 'amanhã' : l:dias > 0 ? 'em ' . l:dias . ' dias' : 'há ' . -l:dias . (l:dias == -1 ? ' dia' : ' dias')
+    let l:grupo = l:dias < 0 ? 'atraso' : 'prazo'
+    if s:nvim
+      call nvim_buf_set_extmark(0, s:espaco, l:n - 1, 0, {'virt_text': [['  ' . l:texto, l:grupo ==# 'atraso' ? 'StudiumAtraso' : 'StudiumPrazo']], 'virt_text_pos': 'eol'})
+    else
+      call prop_add(l:n, 0, {'type': 'studium_' . l:grupo, 'text': '  ' . l:texto, 'text_align': 'after'})
+    endif
+  endfor
+endfunction
+
+" ---------------------------------------------------------------- texto
+
+function! studium#dobra(linha) abort
+  let l:nivel = strlen(matchstr(getline(a:linha), '^\*\+\ze '))
+  return l:nivel ? '>' . l:nivel : '='
+endfunction
+
+let s:referencias = {}
+
+" Ctrl-X Ctrl-O depois de [cite:@ : chaves de Bibliotheca/referencias.bib.
+function! studium#completa_citacao(procura, base) abort
+  if a:procura
+    let l:antes = strpart(getline('.'), 0, col('.') - 1)
+    let l:arroba = strridx(l:antes, '@')
+    return l:arroba >= 0 && strpart(l:antes, l:arroba) =~# '^@[A-Za-z0-9_:.-]*$' ? l:arroba + 1 : -3
+  endif
+  if !exists('b:studium_projeto') | return [] | endif
+  if !has_key(s:referencias, b:studium_projeto) | let s:referencias[b:studium_projeto] = s:json('referencias') | endif
+  let l:padrao = '\V' . escape(a:base, '\')
+  let l:achadas = filter(copy(s:referencias[b:studium_projeto]), {_, r -> empty(a:base) || r.key =~? l:padrao || r.title =~? l:padrao || r.author =~? l:padrao})
+  return map(l:achadas, {_, r -> {'word': r.key, 'menu': r.year . '  ' . strcharpart(r.title, 0, 60), 'info': r.author . "\n" . r.title}})
+endfunction
+
+highlight default link StudiumPrazo Comment
+highlight default link StudiumAtraso WarningMsg
+
+
+" Captura rápida sem mudar a janela ou o buffer de origem.
+function! studium#captura(texto) abort
+  if !s:exige_projeto() | return | endif
+  let l:texto = empty(a:texto) ? input('Captura Notae: ') : a:texto
+  if empty(trim(l:texto)) | return | endif
+  let l:saida = studium#executa('notae', 'captura', l:texto, '--tipo', 'post-it')
+  if l:saida isnot v:null | call s:diz(trim(l:saida)) | endif
+endfunction
+
+" Insere no buffer atual, e não no arquivo em disco; permite desfazer normalmente.
+function! studium#biblioteca() abort
+  if !s:exige_projeto() | return | endif
+  let l:categorias = ['Citações', 'Figuras', 'Tabelas', 'Fórmulas', 'Código', 'Textos']
+  let l:n = inputlist(['Biblioteca:'] + map(copy(l:categorias), {i, v -> printf('%d  %s', i + 1, v)}))
+  if l:n < 1 || l:n > len(l:categorias) | return | endif
+  let l:itens = s:json('scriptorium', 'biblioteca', '--tipo', l:categorias[l:n-1])
+  if empty(l:itens) | call s:erro('Nenhum material nesta biblioteca.') | return | endif
+  let l:n = inputlist(['Inserir:'] + map(copy(l:itens), {i, v -> printf('%d  %s  %s', i+1, v.id, v.titulo)}))
+  if l:n < 1 || l:n > len(l:itens) | return | endif
+  let l:linha = getline('.')
+  let l:pos = col('.') - 1
+  let l:partes = split(strpart(l:linha, 0, l:pos) . l:itens[l:n-1].insercao . strpart(l:linha, l:pos), "\n", 1)
+  call setline('.', l:partes[0])
+  if len(l:partes)>1
+    undojoin
+    call append(line('.'), l:partes[1:])
+  endif
+endfunction

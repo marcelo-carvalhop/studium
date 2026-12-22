@@ -1,0 +1,30 @@
+  STU126  tcc                             AGENDA DO NOTAE                    seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  ENTRADAS VINCULADAS ────────────────────────────────────────────────────────────────── 1 entrada
+  Visibilidade  . : todas
+
+  Op  Data        Nota               Assunto                                    Situação
+  __  01/04/2027  metodo             Revisar método [prazo]                     em 10 dias
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Agenda: 324cf; notas: metodo
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Tarefa  F3=Voltar  Enter=Abrir dia  c=Concluir  F4=Editar  a=Adiar  f=Ficha
+  tcc   sem histórico                                                                 ENTRADAS 1/1

@@ -1,0 +1,10 @@
+base 1 0.0160077
+core 1 0.526597
+panels 1 3.76007
+design 0 0
+bibliotheca 1 0.15954
+notae 1 0.391421
+scriptorium 1 0.0262773
+investigatio 1 0.262411
+---
+design

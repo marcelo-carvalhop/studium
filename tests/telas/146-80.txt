@@ -1,0 +1,24 @@
+  STU146  tcc                     SCRIPTORIUM                     22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  REDAÇÃO E MANUSCRITOS ──────────────────────────────────────────────────────
+
+  EXPORTAÇÃO DO MANUSCRITO ───────────────────────────────────────────────────
+  Formato . . . . . . : Org                                       ← → 1/7
+  Norma CSL . . . . . : Padrão do projeto
+  Modelo  . . . . . . : ________________________________________
+  Sobrescrever  . . . : não
+
+
+
+
+
+
+
+
+
+
+
+  Selecione com as setas.
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  Ctrl+S=Exportar  Tab=Campo  F3=Voltar
+  tcc   sem histórico                                               EXPORTAÇÃO
