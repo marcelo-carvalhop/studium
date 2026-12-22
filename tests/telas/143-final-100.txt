@@ -1,0 +1,30 @@
+  STU143  tcc                             COMPOSIÇÃO FINAL                   seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Obra  . . . . . : TCC — CAN FD
+  Arquivo único . : Scriptorium/Estrutura/manuscrito.org
+  Volume  . . . . : 1 palavra · 1 texto pronto
+
+  CHAMADAS ────────────────────────────────────────────────────────────────────────────── 2 textos
+  Op   Ordem  Arquivo                 Formato     Título                     Palavras  Estado
+  __       1  resumo.org              resumo      Resumo                            1  em redação
+  __       2  introducao.org          capítulo    Introdução                        —  pronto
+
+  AUDITORIA ───────────────────────────────────────────────────────────────────────────── 2 avisos
+  Op  Nível    Arquivo                 Detalhe
+  __  aviso    resumo.org              Resumo ainda sem texto: a NBR 6028 recomenda de 150 a 500…
+  __  aviso    manuscrito.org          1 texto ainda não está pronto: resumo.
+
+  DISPONÍVEIS ──────────────────────────────────────────────────────────────────────────── 1 texto
+  Op  Arquivo                 Formato     Título                             Palavras  Estado
+  __  conclusao.org           conclusão   Conclusão                                 —  em redação
+
+
+
+
+
+
+
+  Scriptorium/resumo.org
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  F4=Editar  Tab=Zona  u/b=Ordenar  Enter=Ler a obra  x=Exportar  O=Obras
+  tcc   sem histórico                                                                 CHAMADAS 1/2

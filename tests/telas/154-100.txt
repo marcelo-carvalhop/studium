@@ -1,0 +1,30 @@
+  STU154  tcc                            SESSÃO DE REVISÃO                   seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Cartão  . . . . : 1 de 3, exercício               Origem  . . . . : —
+  Revisões  . . . : 1, nenhum lapso                 Última revisão  : 15/03/2027, há 7 dias
+
+  PERGUNTA ───────────────────────────────────────────────────────────────────────────────────────
+  Derive o atraso de propagação
+
+  RESPOSTA ───────────────────────────────────────────────────────────────────────────────────────
+  Espaço mostra a resposta.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Memoria/cartoes.org, linha 11
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Encerrar  F4=Editar  Espaço=Resposta  o=Origem
+  tcc   sem histórico                                                                  REVISÃO 1/3

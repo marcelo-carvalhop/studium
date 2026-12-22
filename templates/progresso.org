@@ -5,6 +5,10 @@
 #+STUDIUM_PROJECT: {{project_id}}
 #+STUDIUM_VISIBILITY: private
 
+# Pauta de comunicação científica. Publica-se só o que esta pauta escreve e o que ela inclui
+# com #+INCLUIR:, depois da auditoria. Comentários como este nunca são publicados.
+# Itens: praesentatio inclui <pacote> H01 | @chave | Investigatio/experimentos/exp01/grafico.svg
+
 * Destinatário e finalidade
 
 * Período abrangido
@@ -17,11 +21,9 @@
 
 * Próximas atividades
 
-* Referências autorizadas
+* Referências
 
-* Revisão de divulgação
+* Revisão de divulgação :noexport:
 - [ ] Conteúdo selecionado e conferido.
 - [ ] Dados pessoais, caminhos e metadados revisados.
 - [ ] Fontes e atribuições conferidas.
-
-# Rascunho privado. A exportação seletiva ainda não está implementada.

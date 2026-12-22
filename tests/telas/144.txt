@@ -1,7 +1,7 @@
-  STU144  tcc                               SCRIPTORIUM                      seg 22/03/2027  13:42
+  STU144  tcc                          SESSÃO DE TRANSCRIÇÃO                 seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  SESSÃO DE TRANSCRIÇÃO ──────────────────────────────────────────────────────────────────────────
-  Seção . . . : Fundamentação teórica
+  Seção . . . . . : Fundamentação teórica
+  Situação  . . . : folha em cópia
 
   FOLHA VIRTUAL ───────────────────────────────────────────────────────────────────── A4 · 1 folha
   │ Propósito e público
@@ -26,5 +26,5 @@
 
   Scriptorium/fundamentacao-teorica.org:8
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  j=Avançar  k=Recuar  v=Concluir folha  m=A4/B5  F4=Editar  o=Figura  F3=Voltar
+  F1=Ajuda  F3=Voltar  F4=Editar  j=Avançar  k=Recuar  v=Concluir folha  m=A4/B5  o=Figura
   tcc                                                     TRANSCRIÇÃO A4 · FOLHA 01/01 · BLOCO 1/7

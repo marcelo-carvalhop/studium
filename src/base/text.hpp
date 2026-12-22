@@ -1,5 +1,7 @@
 // UTF-8 text primitives: width, clipping, wrapping, folding. No locale dependency.
 #pragma once
+#include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -13,7 +15,7 @@ void encode(char32_t c, std::string& out);
 int char_width(char32_t c);  // 0, 1 or 2 terminal columns
 int width(std::string_view s);
 
-std::string clip(std::string_view s, int columns);      // adds "…" when it cuts
+std::string clip(std::string_view s, int columns);  // adds "…" when it cuts
 // "100 dias, 14 semanas" in 10 columns is "100 dias": whole parts leave, words are never cut.
 // Empty when not even one part fits. `keep_last` drops from the left instead.
 std::string fit(std::string_view parts, int columns, bool keep_last = false);
@@ -31,7 +33,7 @@ std::string trim(std::string_view s);
 std::string fold(std::string_view s);   // lower case, accents kept: literal search
 std::string plain(std::string_view s);  // lower case, accents removed: fuzzy search
 std::string upper(std::string_view s);
-std::string slug(std::string_view s);   // "Análise de CAN" -> "analise-de-can"
+std::string slug(std::string_view s);  // "Análise de CAN" -> "analise-de-can"
 
 // Replaces control characters by spaces. Everything shown on screen goes through it.
 std::string printable(std::string_view s);
@@ -43,6 +45,15 @@ std::string join(const std::vector<std::string>& parts, std::string_view separat
 
 // "1 documento", "3 documentos". The interface never writes "item(ns)".
 std::string count(long n, std::string_view singular, std::string_view plural);
+std::string size(std::uintmax_t bytes);  // "1,2 MB": decimal units, as file managers show them
+std::string base64(std::string_view bytes, bool padding = true);
+bool from_base64(std::string_view text, std::string& out);  // false on anything that is not base64
+// "9 abertas, 1 atrasada": the counts that are not zero, in order, joined by ", ". Empty when all are zero.
+struct Tally {
+    long n;
+    std::string_view singular, plural;
+};
+std::string tally(std::initializer_list<Tally> parts);
 
 // Edit distance, for suggestions after a typing mistake.
 int distance(std::string_view a, std::string_view b);

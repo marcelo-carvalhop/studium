@@ -48,7 +48,7 @@
 <text x="122.00" y="248.60" textLength="36.00" fill="#928374">Hora</text>
 <text x="185.00" y="248.60" textLength="81.00" fill="#928374">Descrição</text>
 <text x="1022.00" y="248.60" textLength="54.00" fill="#928374">Linhas</text>
-<text x="32.00" y="268.60" textLength="63.00" fill="#83a598">324c2c9</text>
+<text x="32.00" y="268.60" textLength="63.00" fill="#83a598">29a8987</text>
 <text x="122.00" y="268.60" textLength="45.00" fill="#a89984">22:30</text>
 <text x="185.00" y="268.60" textLength="450.00" fill="#ebdbb2">Scriptorium: efeito do período de ressincronização</text>
 <text x="1022.00" y="268.60" textLength="54.00" fill="#8ec07c">+22 −0</text>
@@ -81,6 +81,6 @@
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
-<text x="149.00" y="728.60" textLength="216.00" fill="#fe8019">1 arquivo não registrado</text>
-<text x="986.00" y="728.60" textLength="90.00" fill="#a89984">AGENDA 0/0</text>
+<text x="149.00" y="728.60" textLength="135.00" fill="#928374">tudo registrado</text>
+<text x="1022.00" y="728.60" textLength="54.00" fill="#a89984">AGENDA</text>
 </svg>

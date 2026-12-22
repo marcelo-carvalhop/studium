@@ -14,20 +14,20 @@ enum class Ink : uint8_t {
     Field,     // field being edited
     Selected,  // current row
     // Neutral inks: nine tenths of any panel
-    Trace,     // hairlines
-    Faint,     // leaders and empty field marks; never carries information
-    Muted,     // metadata: sizes, hashes, hints
-    Label,     // field labels, column heads
-    Text,      // values
-    Strong,    // panel title, project title
+    Trace,   // hairlines
+    Faint,   // leaders and empty field marks; never carries information
+    Muted,   // metadata: sizes, hashes, hints
+    Label,   // field labels, column heads
+    Text,    // values
+    Strong,  // panel title, project title
     // Accents: each one has a single meaning
-    Focus,     // here and now: cursor, active zone, today
-    Link,      // something that opens: identifiers, modules, paths
-    Record,    // what was done: versions, volume of changes
-    Good,      // completed, lines added
-    Warn,      // milestone, deadline approaching
-    Alert,     // final deadline, late, error, lines removed
-    Cite,      // references and citation keys
+    Focus,   // here and now: cursor, active zone, today
+    Link,    // something that opens: identifiers, modules, paths
+    Record,  // what was done: versions, volume of changes
+    Good,    // completed, lines added
+    Warn,    // milestone, deadline approaching
+    Alert,   // final deadline, late, error, lines removed
+    Cite,    // references and citation keys
     Count_
 };
 
@@ -40,7 +40,9 @@ struct Style {
     bool operator==(const Style&) const = default;
 };
 
-struct Rgb { uint8_t r, g, b; };
+struct Rgb {
+    uint8_t r, g, b;
+};
 
 struct Swatch {
     std::string_view token;  // name used in the guide
@@ -54,21 +56,22 @@ std::string_view hex(Ink ink);  // "#fabd2f"
 
 // Symbols. Every one has an ASCII equivalent, used when the terminal cannot draw it.
 struct Glyphs {
-    std::string_view rule;          // hairline
-    std::string_view heavy;         // elapsed part of a gauge
-    std::string_view tick;          // week mark on the ruler
-    std::string_view major;         // month mark on the ruler
-    std::string_view start;         // left end of the ruler
-    std::string_view delivery;      // final deadline
-    std::string_view milestone;     // milestone
-    std::string_view entry;         // task, meeting, event
-    std::string_view note;          // dated note
-    std::string_view today;         // pointer under the ruler
-    std::string_view dot;           // separator between metadata
-    std::string_view dash;          // absent value
+    std::string_view rule;       // hairline
+    std::string_view heavy;      // elapsed part of a gauge
+    std::string_view tick;       // week mark on the ruler
+    std::string_view major;      // month mark on the ruler
+    std::string_view start;      // left end of the ruler
+    std::string_view delivery;   // final deadline
+    std::string_view milestone;  // milestone
+    std::string_view entry;      // task, meeting, event
+    std::string_view note;       // dated note
+    std::string_view today;      // pointer under the ruler
+    std::string_view dot;        // separator between metadata
+    std::string_view dash;       // absent value
     std::string_view minus;
-    std::string_view bar;           // vertical divider
-    std::string_view volume[8];     // amount of change in a day, from little to much
+    std::string_view bar;        // vertical divider
+    std::string_view volume[8];  // amount of change in a day, from little to much
+    std::string_view item;       // mark of an item in a list of running text
 };
 
 const Glyphs& glyphs();

@@ -1,0 +1,36 @@
+  STU171  tcc                                  NOVO PACOTE DE COMUNICAÇÃO                        seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  PACOTE ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Título  . . . . . . . : ____________________________________________________________
+  Destinatário  . . . . : orientador
+  Formato . . . . . . . : Markdown
+  Data prevista . . . . : ____________________
+  Modelo de pauta . . . : Pauta do destinatário
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Obrigatório. Como o documento se chamará: Relatório parcial de progresso.
+  Comando ===> _______________________________________________________________________________________________________
+  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Criar  Esc=Cancelar
+  tcc   sem histórico                                                                                      NOVO PACOTE

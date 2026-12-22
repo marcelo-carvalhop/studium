@@ -2,8 +2,9 @@
 
                                                                 *studium*
 Reconhece os documentos de um projeto do Studium e acrescenta, somente neles,
-agenda, busca, referências e registro de versões. Fora de um projeto, nada
-muda no editor. Seus arquivos de configuração não são alterados.
+agenda, busca, referências e registro de versões. Reconhece também as
+entradas do diário pessoal (Diarium), que ficam fora dos projetos. Fora
+deles, nada muda no editor. Seus arquivos de configuração não são alterados.
 
 ==============================================================================
 COMANDOS                                                    *studium-comandos*
@@ -36,6 +37,29 @@ COMANDOS                                                    *studium-comandos*
 								*:StudiumData*
 :StudiumData [data]	Escreve uma data, ou troca a da linha. Aceita 30/06,
 			sexta, +10d, +3s.
+							     *:StudiumCartao*
+:StudiumCartao [pergunta]
+			Cria um cartão de revisão da Memoria. Pede a resposta;
+			o arquivo aberto fica como origem do cartão, e a
+			sessão de revisão (STU154) o abre com o.
+							   *:StudiumBiblioteca*
+:StudiumBiblioteca	Insere no cursor um material. Num texto do projeto,
+			da biblioteca de redação; numa entrada do diário, uma
+			referência ou nota de qualquer projeto, com a linha
+			#+BIBLIOGRAPHY no cabeçalho quando faltar.
+							      *:StudiumDiario*
+:StudiumDiario [título]	Abre a página de hoje do diário pessoal, criando-a
+			na primeira vez. Com título, cria outra entrada do
+			dia. Vale em qualquer arquivo: o diário não pertence
+			a um projeto e não entra nas versões.
+							      *:StudiumLevar*
+:[intervalo]StudiumLevar
+			Numa entrada do diário, leva a entrada inteira, ou as
+			linhas do intervalo (no modo visual, as marcadas), a
+			uma nota privada de um projeto. A nota guarda a entrada
+			de onde veio; a entrada ganha no cabeçalho a linha
+			#+STUDIUM_LEVADO com a nota que fez. O buffer é
+			gravado antes e relido depois.
 
 ==============================================================================
 TECLAS                                                        *studium-teclas*
@@ -46,7 +70,14 @@ Valem nos documentos do projeto, depois de <LocalLeader> (por padrão, \):
 	sn	novo documento			st	concluir ou reabrir
 	sa	agendar				sd	escrever uma data
 	sb	buscar				s+ s-	avançar, recuar a data
-	ss	voltar ao painel
+	sm	cartão da Memoria		ss	voltar ao painel
+	sl	inserir material		sD	diário de hoje
+
+Numa entrada do diário valem sl, sD, sd e ss, e sL, que leva a entrada,
+ou as linhas marcadas no modo visual, a uma nota de um projeto.
+
+Num texto do projeto, uma linha também cria um cartão, sem copiar nada: >
+	#+MEMORIA: Quem define a prioridade no CAN? :: O identificador.
 
 							     *studium-citacao*
 Depois de [cite:@ use CTRL-X CTRL-O para completar com as chaves de
@@ -56,6 +87,9 @@ Bibliotheca/referencias.bib. A procura vale para chave, autoria e título.
 OPÇÕES                                                        *studium-opcoes*
 
 	g:studium_programa		caminho do executável ("studium")
+	g:studium_manter_copias		1 mantém a cópia de segurança (arquivo~)
+					e o desfazer persistente nos documentos
+					do Studium; por padrão ficam de fora
 	g:studium_sem_mapas		1: não cria as teclas acima
 	g:studium_sem_tema		1: não usa o tema ao abrir pelo painel
 	g:studium_sem_estado		1: mantém a linha de estado do Vim

@@ -1,11 +1,11 @@
-  STU120  tcc                                  NOTAE                         seg 22/03/2027  13:42
+  STU120  tcc                         NOTAE · NOTAS DE ESTUDO                seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  NOTAS DE ESTUDO ───────────────────────────────────────────────────────────────────────── 1 nota
-  Filtro . . . : —
-  Visibilidade : inclui arquivadas
+  NOTAS ─────────────────────────────────────────────────────────────────────────────────── 1 nota
+  Filtro  . . . . : —
+  Visibilidade  . : inclui arquivadas
 
   Op  ID                 Tipo             Título                     Situação    Estado
-  __  metodo             Nota técnica     Nota de método             ativa       Não classificada
+  __  metodo             Nota técnica     Nota de método             ativa       não classificada
 
 
 
@@ -26,5 +26,5 @@
 
   Notae/Acervo/metodo.org
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Nova  F3=Voltar  Enter=Ler  f=Ficha  b=Filtrar  H=Histórico  T=Tarefas  D=Diário
+  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  Enter=Ler  f=Ficha  b=Filtrar  H=Histórico  T=Tarefas
   tcc   sem histórico                                                                    NOTAS 1/1

@@ -1,0 +1,36 @@
+  STU035                                           ENTRADA DO DIÁRIO                             seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Entrada . . . . : página do dia
+  Data  . . . . . : segunda-feira, 22/03/2027 · hoje
+  Formato . . . . : Entrada de diário
+  Etiquetas . . . : —
+
+  TEXTO ────────────────────────────────────────────────────────────────────────────────────────────────── 21 palavras
+  Reli Lamport no trem e pensei no relógio do barramento.
+
+  1  Ideias soltas
+  – O tempo lógico serve ao capítulo dois.
+  (LAMPORT, 1978)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Diarium/2027/2027-03-22.org
+  Comando ===> _______________________________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  F4=Editar  F7=Acima  F8=Abaixo  [=Anterior  ]=Seguinte  M=Materiais  L=Levar
+  Studium 0.11.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                     LEITURA tudo

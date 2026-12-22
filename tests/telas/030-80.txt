@@ -1,0 +1,24 @@
+  STU030                   DIARIUM · ESCRITA PESSOAL              22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  Hoje  . . . . . : segunda-feira, 22/03/2027 · 21 palavras em 2 entradas
+  Neste ano . . . : 21 palavras em 1 dia de escrita
+  Pasta . . . . . : /tmp/studium-teste-XXXXXX/Pesquisa/Diarium
+
+  ENTRADAS ──────────────────────────────────────────────────────── 3 entradas
+  Op  Data        Formato    Título                                   Palavras
+  __  22/03/2027  diário     página do dia                                  21
+  __  22/03/2027  poema      Canção do exílio                                —
+  __  21/03/2027  diário     página do dia                                   —
+
+
+
+
+
+
+
+
+
+  Diarium/2027/2027-03-22.org  1 citação
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  Enter=Ler  E=Escrever hoje
+  Studium 0.11.0   /tmp/studium-teste-XXXXXX/Pesquisa             ENTRADAS 1/3

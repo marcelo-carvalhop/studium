@@ -1,0 +1,30 @@
+  STU140  tcc                     SCRIPTORIUM · TEXTOS EM REDAÇÃO            seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Volume  . . . . : 1 palavra
+  Estimativa  . . : A4: 1 folha, B5: 1 folha
+  Transcrição . . : 0 de 1 bloco
+
+  ESTRUTURA DO MANUSCRITO ─────────────────────────────────────────────────────────────── 3 seções
+  Op    Ordem  Título                              Formato       Palavras       Cópia  Estado
+  __        1  Resumo                              resumo               1           —  em redação
+  __        2  Introdução                          capítulo             —           —  pronto
+  __        3  Conclusão                           conclusão            —           —  em redação
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Scriptorium/resumo.org  Resumo
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  F6=Versão  Enter=Ler  c=Transcrever  M=Composição
+  tcc   sem histórico                                                                   SEÇÕES 1/3

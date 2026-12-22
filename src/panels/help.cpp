@@ -19,9 +19,15 @@ public:
     std::vector<KeyHint> hints() const override {
         return {{"F3", "q", "Voltar"}, {"F7", "", "Acima"}, {"F8", "", "Abaixo"}, {":", ":", "Comando"}};
     }
-    std::vector<std::pair<std::string,std::string>> guide() const override { return {{"F7 F8", "navega pelo guia e registro de comandos"},{"F3", "volta à tela anterior"},{" :", "abre a linha de comando"}}; }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"F7 F8", "navega pelo guia e registro de comandos"},
+                {"F3", "volta à tela anterior"},
+                {" :", "abre a linha de comando"}};
+    }
     std::string status() const override { return "AJUDA " + pager_.position(); }
-    std::string help() const override { return "Studium " + std::string(kVersion) + " " + std::string(kRelease) + ". No shell: studium ajuda"; }
+    std::string help() const override {
+        return "Studium " + std::string(kVersion) + " " + std::string(kRelease) + ". No shell: studium ajuda";
+    }
 
     void draw(Area a) override {
         const bool split = a.w() >= 110;
@@ -29,8 +35,9 @@ public:
         if (width_ != a.w()) {
             width_ = a.w();
             build(left, split ? a.w() - left - 4 : a.w());
-            if (split) { pager_.lines = commands_; }
-            else {
+            if (split) {
+                pager_.lines = commands_;
+            } else {
                 pager_.lines = keys_lines_;
                 pager_.lines.insert(pager_.lines.end(), commands_.begin(), commands_.end());
             }
@@ -49,7 +56,8 @@ public:
 private:
     static void heading(std::vector<ui::Line>& out, const std::string& title, int width) {
         if (!out.empty()) out.emplace_back();
-        out.push_back({{title, {Ink::Label, Ink::Canvas, kBold}}, {" " + text::repeat(glyphs().rule, width - text::width(title) - 1), {Ink::Trace}}});
+        out.push_back({{title, {Ink::Label, Ink::Canvas, kBold}},
+                       {" " + text::repeat(glyphs().rule, width - text::width(title) - 1), {Ink::Trace}}});
     }
     static void pairs(std::vector<ui::Line>& out, const Pairs& items, int width, int first) {
         for (const auto& [name, meaning] : items) {
@@ -70,15 +78,29 @@ private:
             pairs(keys_lines_, keys_, left, 13);
         }
         heading(keys_lines_, "EM QUALQUER TELA", left);
-        pairs(keys_lines_, {{":  M-x", "linha de comando"}, {"M-n", "captura rápida Notae num projeto (fora de campos de edição)"}, {"=160", "vai ao painel de código STU160"}, {"j k  C-n C-p", "próxima linha, linha anterior"},
-                            {"F7 F8", "página acima, página abaixo"}, {"/  F9", "busca no projeto"}, {"0 a 7", "visão geral e módulos"},
-                            {"r", "lê os arquivos de novo"}, {"q  Esc  C-g", "volta"}, {"C-z", "suspende; fg retorna"}}, left, 13);
+        pairs(keys_lines_,
+              {{":  M-x", "linha de comando"},
+               {"M-n", "captura rápida Notae num projeto (fora de campos de edição)"},
+               {"=160", "vai ao painel de código STU160"},
+               {"j k  C-n C-p", "próxima linha, linha anterior"},
+               {"F7 F8", "página acima, página abaixo"},
+               {"/  F9", "busca no projeto"},
+               {"0 a 7", "visão geral e módulos"},
+               {"r", "lê os arquivos de novo"},
+               {"q  Esc  C-g", "volta"},
+               {"C-z", "suspende; fg retorna"}},
+              left, 13);
         heading(keys_lines_, "SINAIS", left);
-        for (const auto& [kind, meaning] : {std::pair{EntryKind::Delivery, "entrega final"}, {EntryKind::Milestone, "marco do cronograma"},
-                                            {EntryKind::Task, "tarefa, reunião ou evento"}, {EntryKind::Note, "nota em uma data"}}) {
-            keys_lines_.push_back({{std::string(ui::kind_glyph(kind)) + text::repeat(" ", 14), {ui::kind_ink(kind)}}, {meaning, {Ink::Label}}});
+        for (const auto& [kind, meaning] : {std::pair{EntryKind::Delivery, "entrega final"},
+                                            {EntryKind::Milestone, "marco do cronograma"},
+                                            {EntryKind::Task, "tarefa, reunião ou evento"},
+                                            {EntryKind::Note, "nota em uma data"}}) {
+            keys_lines_.push_back({{std::string(ui::kind_glyph(kind)) + text::repeat(" ", 14), {ui::kind_ink(kind)}},
+                                   {meaning, {Ink::Label}}});
         }
-        keys_lines_.push_back({{std::string(glyphs().volume[0]) + std::string(glyphs().volume[3]) + std::string(glyphs().volume[7]) + text::repeat(" ", 12), {Ink::Record}},
+        keys_lines_.push_back({{std::string(glyphs().volume[0]) + std::string(glyphs().volume[3]) +
+                                    std::string(glyphs().volume[7]) + text::repeat(" ", 12),
+                                {Ink::Record}},
                                {"volume de mudanças registradas no dia", {Ink::Label}}});
 
         heading(commands_, "COMANDOS", right);
@@ -90,7 +112,8 @@ private:
             entry(c, right);
         }
         heading(commands_, "SOMENTE NO SHELL", right);
-        for (const Command& c : commands()) if (c.scope == Scope::Shell && c.name.front() != '_') entry(c, right);
+        for (const Command& c : commands())
+            if (c.scope == Scope::Shell && c.name.front() != '_') entry(c, right);
     }
 
     void entry(const Command& c, int width) {
@@ -102,7 +125,9 @@ private:
             const int used = static_cast<int>(c.name.size());
             if (i == 0) {
                 const std::string rest = name.size() > c.name.size() ? name.substr(c.name.size()) : "";
-                commands_.push_back({{std::string(c.name), {Ink::Text}}, {text::pad(rest, first - used) + "  ", {Ink::Muted}}, {wrapped[i], {Ink::Label}}});
+                commands_.push_back({{std::string(c.name), {Ink::Text}},
+                                     {text::pad(rest, first - used) + "  ", {Ink::Muted}},
+                                     {wrapped[i], {Ink::Label}}});
             } else {
                 commands_.push_back({{text::repeat(" ", first + 2), {}}, {wrapped[i], {Ink::Label}}});
             }

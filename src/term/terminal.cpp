@@ -65,7 +65,8 @@ ColorMode detect_color(std::string_view preference) {
     if (depth == "truecolor" || depth == "24bit") return ColorMode::TrueColor;
     const std::string_view term = std::getenv("TERM") ? std::getenv("TERM") : "";
     if (term.find("direct") != std::string_view::npos || text::starts_with(term, "xterm-kitty") ||
-        text::starts_with(term, "alacritty") || text::starts_with(term, "foot") || text::starts_with(term, "wezterm")) return ColorMode::TrueColor;
+        text::starts_with(term, "alacritty") || text::starts_with(term, "foot") || text::starts_with(term, "wezterm"))
+        return ColorMode::TrueColor;
     if (term.find("256color") != std::string_view::npos) return ColorMode::Indexed;
     if (term == "dumb" || term.empty()) return ColorMode::Mono;
     return ColorMode::Ansi;
@@ -147,7 +148,8 @@ void Terminal::present(const Canvas& next, ColorMode mode, bool inherit_backgrou
     std::string out = "\x1b[?2026h\x1b[?25l";  // synchronized update: the terminal shows whole frames
     out += body;
     if (next.cursor) {
-        out += "\x1b[" + std::to_string(next.cursor->second + 1) + ";" + std::to_string(next.cursor->first + 1) + "H\x1b[?25h";
+        out += "\x1b[" + std::to_string(next.cursor->second + 1) + ";" + std::to_string(next.cursor->first + 1) +
+               "H\x1b[?25h";
     }
     out += "\x1b[?2026l";
     if (!body.empty() || next.cursor != previous_.cursor) write(out);
@@ -165,9 +167,12 @@ Terminal::Wake Terminal::wait(int timeout_ms, const std::vector<int>& watched) {
         char bytes[64];
         const ssize_t n = ::read(g_pipe[0], bytes, sizeof bytes);
         for (ssize_t i = 0; i < n; ++i) {
-            if (bytes[i] == SIGWINCH) wake.resized = true;
-            else if (bytes[i] == SIGCONT) wake.resumed = true;
-            else wake.terminate = true;
+            if (bytes[i] == SIGWINCH)
+                wake.resized = true;
+            else if (bytes[i] == SIGCONT)
+                wake.resumed = true;
+            else
+                wake.terminate = true;
         }
     }
     if (fds[0].revents & (POLLIN | POLLHUP | POLLERR)) {
@@ -191,7 +196,8 @@ Terminal::Wake Terminal::wait(int timeout_ms, const std::vector<int>& watched) {
             wake.terminate = true;  // the terminal is gone
         }
     }
-    for (size_t i = 2; i < fds.size(); ++i) if (fds[i].revents) wake.ready.push_back(fds[i].fd);
+    for (size_t i = 2; i < fds.size(); ++i)
+        if (fds[i].revents) wake.ready.push_back(fds[i].fd);
     return wake;
 }
 

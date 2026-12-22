@@ -1,0 +1,24 @@
+  STU170  tcc        PRAESENTATIO · COMUNICAÇÃO CIENTÍFICA        22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  Pacotes . . . . : 1 privado
+  Próxima entrega : Relatório parcial, 05/04/2027, em 14 dias
+  Publicações . . : —
+
+  PACOTES ─────────────────────────────────────────────────────────── 1 pacote
+  Op  Pacote                    Destino     Prazo       Estado     Auditoria
+  __  Relatório parcial         orientador  05/04/2027  privado    2 avisos
+
+
+
+
+
+
+
+
+
+
+
+  Praesentatio/relatorio-parcial.org
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  F2=Novo  F3=Voltar  F4=Editar  Enter=Compor
+  tcc   sem histórico                                              PACOTES 1/1

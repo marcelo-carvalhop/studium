@@ -1,16 +1,16 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.6.0, Investigatio e composição de manuscritos.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.11.0, Officia et Nomina: os papéis de cada pessoa no projeto, pela taxonomia CRediT, opcionais, com a declaração de contribuição que as revistas pedem. Da 0.10.0 vêm a cópia do projeto assinada pela chave SSH de quem a exporta e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
-O Studium reúne referências, notas, experimentos, textos, agenda e versões de cada trabalho em arquivos de texto (Org e BibTeX), que continuam legíveis sem o programa. A interface é um terminal institucional, operado pelo teclado. A edição fica com o Emacs, o Vim ou o Neovim. Os arquivos permanecem locais; a captura web, as consultas DOI e a instalação de estilos CSL, quando solicitadas, acessam a rede.
+O Studium reúne referências, notas, experimentos, textos, revisão espaçada, agenda, relatórios e versões de cada trabalho em arquivos de texto (Org e BibTeX), que continuam legíveis sem o programa. Ao lado dos projetos, um diário pessoal cita o que eles guardam. A interface é um terminal institucional, operado pelo teclado. A edição fica com o Emacs, o Vim ou o Neovim. Os arquivos permanecem locais; a captura web, as consultas DOI e a instalação de estilos CSL, quando solicitadas, acessam a rede.
 
-É um só executável, em C++20, sem bibliotecas de interface. Abre em milissegundos e ocupa cerca de 4 MB de memória.
+É um só executável, em C++20, sem bibliotecas de interface. Não tem login: cada usuário do sistema tem o seu `~/Studium`, protegido pelas permissões do próprio sistema, e nada é compartilhado pela rede.
 
 ## Instalação
 
-Requisitos: Linux e um compilador de C++20: GCC 10 ou mais novo, ou Clang 18. O Git é necessário para o registro de versões.
+Requisitos: Linux e um compilador de C++20: GCC 10 ou mais novo, ou Clang 18. O Git é necessário para o registro de versões, e o `ssh-keygen` do OpenSSH 8.0 ou mais novo (pacote `openssh-client`) para assinar e conferir cópias; sem ele, as cópias saem e abrem sem assinatura.
 
 ```bash
 sudo apt install g++ git curl pandoc poppler-utils xdg-utils coreutils  # Mint, Ubuntu, Debian
@@ -22,6 +22,18 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+### Quem vem da versão 0.10.0
+
+Execute `bash install.sh` no diretório novo. Nada muda nos seus arquivos, e nada novo é pedido: os papéis CRediT só existem se você os registrar. Os papéis são eventos da origem do projeto: as versões 0.10.0 e 0.9.0 conservam esses eventos e os levam nas cópias, só não têm a tela dos papéis.
+
+### Quem vem da versão 0.9.0
+
+Execute `bash install.sh` no diretório novo. Nada muda nos seus arquivos. Se você já tem uma chave SSH em `~/.ssh`, as próximas cópias saem assinadas com ela (a Configuração geral mostra qual, e `chave usa nenhuma` desliga); se não tem, as cópias continuam como antes, e a Configuração geral cria a do Studium quando você quiser. Uma cópia assinada pede a 0.10.0 para ser aberta; as sem assinatura continuam abrindo na 0.9.0, e um projeto que passe por uma instância 0.9.0 volta sem perder as chaves da origem.
+
+### Quem vem das versões 0.4 a 0.8
+
+Execute `bash install.sh` no diretório novo e deixe-o atualizar as integrações dos editores: elas trazem os comandos novos (levar um trecho do diário a um projeto) e deixam de fazer cópias de segurança ao lado dos textos do Studium. Nada muda nos seus arquivos ao instalar. Cada projeto ganha a sua origem (`.studium/origem.json`) na primeira mudança registrada, a partir da autoria e da data de criação da ficha, com um evento de adoção; `studium projeto origem -p <projeto>` a registra na hora. Arquivos criados por versões anteriores mantêm as permissões que tinham: `studium espaco verifica` mostra quais estão abertos a outros, e `studium espaco protege` os fecha.
 
 ### Quem vem das versões 0.3.x
 
@@ -58,6 +70,78 @@ Tecle `n` na tela inicial. O painel pergunta título, natureza, instituição, o
 - `Tab` passa para agenda, módulos e versões.
 
 Na agenda, a coluna `Op` recebe a letra da operação: `c` conclui, `e` altera, `a` adia, `d` remove. Remover espera o Enter.
+
+### O diário
+
+`D` na tela inicial abre o Diarium (STU030), e `=030` o abre de qualquer painel, sem fechar o projeto. É escrita livre e pessoal, uma entrada Org por dia em `~/Studium/Diarium/`, fora dos projetos, das versões e das exportações. `E` escreve a página de hoje no seu editor; `n` cria outra entrada do dia, como ensaio, conto ou poema. `M` traz referências e notas de qualquer projeto: a citação entra com a bibliografia do projeto no cabeçalho, para que o Emacs a leia como está, e a leitura (STU035) a mostra por extenso. `A` abre a agenda pessoal (STU036), que tem só o diário: as entradas e as notas para uma data.
+
+![Diarium](docs/telas/stu030-diarium.svg)
+
+```bash
+studium diario hoje --editar
+studium diario nova "Sobre o tempo de Lamport" --formato ensaio --etiquetas "leitura, tempo"
+studium diario insere hoje tcc/@lamport1978time
+studium diario nota nova "Ligar para a editora" 29/03 15h
+```
+
+Em STU030, `b` ou `/` filtra as entradas (`lamport; formato=diario; ano=2027`). Uma ideia que vira trabalho vai para o projeto sem copiar o diário: `L` na leitura leva a entrada, ou uma seção dela, a uma nota privada do projeto (STU033). A nota guarda a entrada de onde veio (`D` na ficha volta a ela) e a entrada guarda a nota que fez (`N` a abre).
+
+```bash
+studium diario busca lamport --etiqueta leitura
+studium diario leva 2027-03-21-sobre-o-tempo-de-lamport.org tcc --tipo ensaio
+studium diario leva hoje tcc --secao "Para lembrar"
+```
+
+Detalhes em [docs/DIARIUM.md](docs/DIARIUM.md).
+
+### Cópia do projeto
+
+O projeto inteiro vai para outra instância do Studium num só arquivo `.studium`: todos os arquivos, até as notas privadas e a agenda, o histórico de versões e a origem. `x` na linha do projeto (ou `X` na visão geral) abre a cópia (STU107); `I` na tela inicial mostra as cópias recebidas (STU008), que se conferem por inteiro antes de virar projeto. Um arquivo alterado, acrescentado ou com um byte diferente é recusado.
+
+A autoria original e a data de criação não se trocam: ficam em `.studium/origem.json`, que só recebe acréscimos (coautorias, exportações, importações) e é conferida contra as versões registradas. O texto se edita à vontade; uma origem alterada à mão é apontada, e a cópia de um projeto assim é recusada. A ficha do projeto mostra a autoria como campo fixo.
+
+```bash
+studium projeto exporta -p tcc                  # ~/Studium/Copias/tcc-2027-03-22.studium
+studium projeto confere tcc-2027-03-22.studium  # tudo conferido, e a impressão digital SHA-256
+studium projeto importa tcc-2027-03-22.studium  # em outra instância; --como dá outro identificador
+studium projeto origem -p tcc
+studium projeto coautoria "Heitor Lima" -p tcc  # acrescenta; nunca retira
+```
+
+Com uma chave SSH (a que você já usa no Git, ou a do Studium, criada com uma tecla na Configuração geral), a cópia sai **assinada**: quem recebe sabe quem a gravou e que nada mudou depois. Assinar não cifra nada e não impede ninguém de abrir, editar ou repassar o projeto; basta enviar o arquivo `.studium`. O Studium nunca vê a senha da chave: o `ssh-keygen` pergunta, ou o agente responde. A primeira cópia de uma chave a torna conhecida (STU026), e uma cópia de outra chave com o mesmo nome é apontada.
+
+```bash
+studium chave mostra                    # a chave que assina e a impressão digital dela
+studium chave cria                      # ~/.ssh/id_ed25519_studium, para quem não tem uma
+studium chaves                          # as conhecidas: a sua e as das cópias recebidas
+```
+
+Formato, conferência, assinatura e o limite da garantia (de quem é uma chave, na primeira vez, se confere pela impressão digital, com a pessoa) em [docs/COPIA.md](docs/COPIA.md).
+
+### Papéis de cada pessoa (CRediT), opcional
+
+A taxonomia CRediT (ANSI/NISO Z39.104-2022) tem 14 papéis que dizem o que cada pessoa fez numa pesquisa: Conceitualização, Metodologia, Investigação, Análise formal, Curadoria de dados, Software, Validação, Visualização, Recursos, Administração do projeto, Supervisão, Aquisição de financiamento e Escrita (esboço original; revisão e edição). Muitas revistas pedem, na submissão de um artigo com mais de uma pessoa, a declaração de contribuição feita com esses papéis. Num trabalho só seu, como um TCC ou uma dissertação, ela não costuma ser pedida, e nada no Studium a exige.
+
+Na ficha do projeto (STU103), Enter em Papéis (CRediT) abre as Contribuições (STU102): cada pessoa da autoria, os papéis dela e a declaração, em português ou em inglês (`t`). Enter numa pessoa marca os papéis (STU108), e a linha de baixo diz o que cada um quer dizer. Cada papel dado ou retirado é um evento da origem, com quem e quando: viaja com a cópia, e uma correção é um evento a mais, nunca um apagamento.
+
+```bash
+studium projeto papeis --lista                                # os 14 papéis, com o que cada um quer dizer
+studium projeto papel "Marina Duarte" conceitualizacao metodologia esboco -p tcc
+studium projeto papel Heitor supervisao revisao -p tcc        # uma parte do nome basta, se for de uma só pessoa
+studium projeto papel "Ana Lima" recursos --colaborador -p tcc  # quem colaborou sem estar na autoria
+studium projeto papeis --declaracao --ingles -p tcc           # o texto para a submissão
+```
+
+### Proteção do espaço
+
+Não há login: o espaço é de um usuário do sistema, e as permissões do sistema o protegem. A pasta é só do dono, e tudo que o Studium (e os programas que ele chama) cria nasce só do dono. Temporários ficam numa área privada e somem com o processo; um erro grave não grava a memória em disco; o Emacs e o Vim não deixam cópias (`arquivo~`) ao lado dos textos. `P` na tela inicial abre STU025, que mostra a permissão do espaço e o que sobrou de editores e de trabalhos interrompidos; `P` fecha o espaço a outros e `L` limpa o que é removível.
+
+```bash
+studium espaco verifica
+studium espaco limpa --confirmar
+```
+
+O que se verificou (sanitizadores, Valgrind, fuzzing dos leitores) e o que está fora do alcance do programa: [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
 ### Teclas
 
@@ -145,6 +229,70 @@ Citações, tabelas, fórmulas e código são trechos de autoria do pesquisador,
 
 Leia [o guia do Notae](docs/NOTAE.md) para os 17 tipos, as opções de vínculo, as instruções de expansão e as limitações.
 
+## Memoria
+
+![Sessão de revisão](docs/telas/stu154-revisao.svg)
+
+Consolidação e revisão espaçada. Tecle `5` no projeto. Cartões são títulos de `Memoria/*.org` marcados com `:cartao:`, `:questao:` ou `:exercicio:`, ou uma linha dentro de qualquer nota, experimento ou texto:
+
+```org
+#+MEMORIA: Quem define a prioridade no barramento CAN? :: O identificador; o menor vence.
+```
+
+`r` abre a sessão de hoje (STU154): Espaço mostra a resposta e a fonte, `1` não lembrado, `2` difícil, `3` bom, `4` fácil, e o intervalo até a próxima revisão segue o FSRS-6. `o` abre a nota de origem para estudar de novo. A sessão inteira vira uma versão. A visão geral e a agenda dizem, na linha de mensagem, quantos cartões há para hoje.
+
+```bash
+studium memoria novo "Qual a taxa do CAN FD?" --resposta "Até 8 Mbit/s na fase de dados" --tipo questao -p tcc
+studium memoria revisa -p tcc
+studium memoria lista --dificeis -p tcc
+```
+
+`memoria ajusta` aproxima os parâmetros do FSRS das suas revisões, de todos os projetos, quando há revisões bastantes e só se a previsão melhora; `memoria gera` cria cartões a partir de um fichamento da Bibliotheca, uma questão por seção (`Qual é o método de Lamport (1978)?`) e um cartão por definição.
+
+Detalhes em [docs/MEMORIA.md](docs/MEMORIA.md).
+
+## Praesentatio
+
+![Composição de um pacote](docs/telas/stu172-composicao.svg)
+
+Comunicação científica: o relatório de progresso para a orientação, a pauta de uma reunião, um relatório técnico, um portfólio. Tecle `7` no projeto. Um pacote é uma pauta Org, escrita por você, e os itens que você escolhe um a um: objetivos e hipóteses, gráficos e tabelas de experimentos executados, seções do Scriptorium, referências. Nunca uma pasta inteira.
+
+Antes de sair do projeto, tudo passa por uma auditoria que bloqueia caminhos da sua máquina (inclusive nos metadados das figuras), notas privadas, especulação, anomalias não tratadas, comentários internos e fontes ausentes. Publicar congela uma versão em `Praesentatio/publicados/<data>-<pacote>/`, somente leitura, com o SHA-256 de cada arquivo, em Markdown, LaTeX (relatório ou Beamer), PDF ou HTML.
+
+```bash
+studium praesentatio novo "Relatório parcial de progresso" --destino orientador --data 05/04/2027 -p tcc
+studium praesentatio inclui relatorio H01 -p tcc
+studium praesentatio inclui relatorio exp01/desvio.svg --legenda "Desvio por intervalo" -p tcc
+studium praesentatio audita relatorio -p tcc
+studium praesentatio promove relatorio -p tcc       # privado → revisão → publicado
+studium praesentatio publica relatorio --formato pdf -p tcc
+```
+
+Com o estilo CSL da norma do projeto instalado (STU116) e o Pandoc, citações e referências saem por esse estilo; sem eles, na forma interna ABNT ou numérica. Modelos de pauta dão a um pacote as seções que uma instituição pede: `praesentatio modelo novo "Defesa de mestrado" --instituicao UFSC`.
+
+Detalhes em [docs/PRAESENTATIO.md](docs/PRAESENTATIO.md).
+
+## Scriptorium
+
+![Composição final](docs/telas/stu143-composicao-final.svg)
+
+Cada texto declara o que é: capítulo de livro, seção de artigo, entrada de diário, ensaio, conto, poema, resumo ou conclusão. O formato dá o esqueleto do arquivo novo (o poema começa num bloco de versos, o resumo traz a linha das palavras-chave), conta o que importa (versos e estrofes, cenas) e diz onde o texto fica na obra. `S` marca o texto como em redação, em revisão ou pronto.
+
+A composição final (STU143, `M` na estrutura) une os textos num arquivo único feito só de chamadas `#+INCLUDE:`, que o Emacs e o Pandoc exportam como está: nada é copiado. A auditoria avisa o que ainda não está pronto, o resumo fora da NBR 6028, o resumo depois do corpo e o texto depois da conclusão.
+
+Um projeto pode ter várias obras sobre os mesmos textos: o capítulo da tese e o artigo que sai dele, cada um com a sua composição e a sua exportação. `O` na composição abre as obras do projeto (STU147); a auditoria confere cada obra pelo que ela é (num artigo, seções; num livro, capítulos).
+
+```bash
+studium scriptorium nova "Canção do exílio" --formato poema -p tcc
+studium scriptorium estado Scriptorium/introducao.org pronto -p tcc
+studium scriptorium composicao intitula "Sincronização lógica em redes CAN FD" -p tcc
+studium scriptorium composicao audita -p tcc
+studium scriptorium composicao nova "Ressincronização em CAN FD" --tipo artigo --de manuscrito -p tcc
+studium scriptorium exportar-manuscrito --formato pdf --obra ressincronizacao-em-can-fd -p tcc
+```
+
+Detalhes em [docs/SCRIPTORIUM.md](docs/SCRIPTORIUM.md).
+
 
 ## Editores
 
@@ -154,7 +302,7 @@ studium editor instala todos       # ou: emacs, vim, nvim
 studium editor remove todos
 ```
 
-Aberto pelo Studium, o editor já vem integrado, mesmo sem instalação. Instalada, a integração funciona também quando você abre um documento por conta própria. Ela só age em arquivos de projetos; nos demais, nada muda.
+Aberto pelo Studium, o editor já vem integrado, mesmo sem instalação. Instalada, a integração funciona também quando você abre um documento por conta própria. Ela só age em arquivos de projetos e nas entradas do diário; nos demais, nada muda.
 
 | Vim e Neovim | Emacs | Ação |
 |---|---|---|
@@ -166,6 +314,9 @@ Aberto pelo Studium, o editor já vem integrado, mesmo sem instalação. Instala
 | `\sv` `:StudiumVersao` | `C-c s v` | Registrar versão |
 | `\st` | `C-c s t` | Concluir ou reabrir |
 | `\sd` | `C-c s d` | Escrever ou trocar uma data |
+| `\sm` `:StudiumCartao` | `C-c s m` | Cartão da Memoria, com o arquivo aberto como origem |
+| `\sl` `:StudiumBiblioteca` | `C-c s l` | Inserir material no cursor; numa entrada do diário, de qualquer projeto |
+| `\sD` `:StudiumDiario` | `C-c s D` | Página de hoje do diário pessoal |
 | `C-x C-o` | `M-TAB` | Completar citação depois de `[cite:@` |
 | `\ss` | `C-c s s` | Voltar ao painel |
 
@@ -185,8 +336,14 @@ Esse diretório é criado na primeira vez que o Studium abre o Emacs sem a integ
 ```text
 Studium/
 ├── .studium/config.json
+├── .studium/memoria_parametros.json   parâmetros do FSRS ajustados às suas revisões
 ├── Templates/                     modelos em Org, editáveis
+│   └── Praesentatio/              modelos de pauta das instituições
 ├── Bibliotheca/referencias.bib    biblioteca compartilhada
+├── Copias/                        cópias .studium gravadas e recebidas
+├── Diarium/                       diário pessoal, fora dos projetos e sem versões
+│   ├── 2027/2027-03-22.org        uma entrada por dia, e outras com título
+│   └── Agenda/agenda.org          notas para uma data: a agenda pessoal
 └── Proiecta/tcc/
     ├── project.json               ficha do projeto
     ├── projeto.org                documento principal
@@ -194,41 +351,58 @@ Studium/
     ├── Notae/                     notas de estudo
     ├── Investigatio/              hipóteses, experimentos e dados
     ├── Scriptorium/               textos em redação
-    ├── Memoria/                   revisão de conceitos
+    │   └── Estrutura/manuscrito.org   composição final: só chamadas aos textos; outras obras ao lado
+    ├── Memoria/                   cartões de revisão, em Org
     ├── Agenda/agenda.org          prazos e compromissos, no formato do Org
-    └── Praesentatio/              relatórios, apresentações e defesa
+    ├── Praesentatio/              pautas e manifestos dos pacotes
+    │   └── publicados/            publicações congeladas, somente leitura
+    └── .studium/                  estado calculado (Memoria, transcrição) e origem.json, a origem do projeto
 ```
 
-**Privacidade.** O Studium não usa a rede. A marca `private` nos documentos é informativa: não é criptografia nem controle de acesso. Não envie o espaço de trabalho inteiro a um repositório público, e mantenha uma cópia de segurança em outro lugar: o histórico local não a substitui.
+**Privacidade.** O Studium não usa a rede sem pedido. O espaço é só do dono, pelas permissões do sistema (STU025 confere). A marca `private` nos documentos é informativa: não é criptografia; o que sai do projeto pela Praesentatio passa pela auditoria, e a cópia do projeto leva tudo, por ser para outra instância. O histórico guarda tudo o que foi registrado: o que não deve ficar tem lugar no Diarium, que não tem versões. A chave SSH e a senha dela ficam com você: o Studium não lê a chave privada nem a senha, e nas cópias vai só a chave pública. Não envie o espaço de trabalho inteiro a um repositório público, e mantenha uma cópia de segurança em outro lugar: o histórico local não a substitui. Mais em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
 ## Configuração
 
-Pela interface (`c` na tela inicial) ou com `studium config define <chave> <valor>`:
+Tudo o que se configura está num só lugar: a **Configuração geral** (STU020), `c` na tela inicial. Ela reúne, por seções, a identidade, a assinatura, a edição, o trabalho, a aparência e o espaço de trabalho; ao lado das configurações, campos de ação fazem o que não é uma configuração (Enter cria a chave do Studium, lista as chaves conhecidas, instala as integrações dos editores, ajusta o FSRS, abre a proteção e as cópias). A tela inicial mostra o essencial: autoria, instituição, editor, versões, a chave que assina e se o espaço é só seu.
 
-| Chave | Valores |
+![Configuração geral](docs/telas/stu020-configuracao.svg)
+
+No shell, a mesma tabela: `studium config mostra` lista tudo, e `studium config define <nome> <valor>` altera.
+
+| Nome | Valores |
 |---|---|
-| `autor`, `instituicao`, `programa` | preenchem os próximos projetos |
+| `autor`, `instituicao`, `programa` | o nome que assina documentos, versões e cópias; preenchem os próximos projetos |
+| `email` | o e-mail do Unpaywall e da chave nova; fica só neste computador |
+| `chave` | `automatica` (a do Studium, ou a padrão do sistema), `nenhuma`, ou o caminho de uma chave SSH |
 | `editor` | `nvim`, `vim`, `"emacs -nw"`; vazio detecta |
 | `versoes` | `automatico`, `manual` |
 | `semana` | `segunda`, `domingo` |
+| `retencao` | `90`, `85`, `95`: a chance de lembrar no dia da revisão da Memoria |
+| `caderno` | `A4`, `B5`: a folha da transcrição, quando o texto não diz |
 | `rodape` | `funcao` (F1, F2), `letras` |
 | `cor` | `auto`, `24bit`, `256`, `16`, `mono` |
 | `fundo` | `studium`, `terminal` (mantém a transparência) |
+| `simbolos` | `auto`, `ascii` |
 | `mouse` | `sim`, `não` |
 
-Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, `STUDIUM_PROJETO`, `NO_COLOR`.
+Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, `STUDIUM_PROJETO`, `STUDIUM_SSH` (a pasta das chaves SSH; `~/.ssh` por padrão), `STUDIUM_UNPAYWALL_EMAIL`, `NO_COLOR`, `STUDIUM_DEPURA=1` (mantém a imagem de memória de um erro grave, para depurar).
 
 ## Alcance desta versão
 
 | Módulo | Disponível |
 |---|---|
 | Bibliotheca | Catálogo versionado, fontes locais e web, histórico, retirada reversível, duplicatas, etiquetas, notas e ensaios vinculados; BibTeX, BibLaTeX, RIS e CSL |
-| Notae | Catálogo, notas tipadas, etiquetas, vínculos, diário, tarefas e chamadas no manuscrito |
+| Notae | Catálogo, notas tipadas, etiquetas, vínculos, diário, tarefas e chamadas no manuscrito; notas vindas do Diarium, com o vínculo de volta |
 | Investigatio | Objetivos, hipóteses, experimentos executáveis, resultados e diário científico |
-| Scriptorium | Redação, composição, biblioteca, transcrição e exportação |
-| Memoria | Modelo de revisão; a repetição espaçada ainda não existe |
+| Scriptorium | Redação por formatos, composição final de chamadas, várias obras por projeto, biblioteca, transcrição e exportação |
+| Memoria | Revisão espaçada FSRS-6, ajustada às revisões da pessoa; cartões de fichamentos |
 | Agenda | Calendário, régua, marcos propostos, tarefas, reuniões e notas em Org |
-| Praesentatio | Rascunhos privados; a exportação seletiva ainda não existe |
+| Praesentatio | Curadoria, auditoria e publicação seletiva em Markdown, LaTeX, PDF e HTML, com CSL e modelos de pauta |
+| Diarium | Diário e agenda pessoais fora dos projetos, busca, materiais dos projetos, trecho levado a um projeto |
+| Cópia e origem | O projeto inteiro numa cópia `.studium`, conferida por inteiro ao importar e assinada pela chave SSH de quem exporta; autoria original e criação imutáveis; chaves conhecidas |
+| Contribuições | Os papéis CRediT de cada pessoa, opcionais, registrados na origem, e a declaração de contribuição em português e em inglês |
+| Configuração | Uma tela e uma tabela para tudo: identidade, assinatura, edição, trabalho, aparência e espaço |
+| Proteção | Espaço só do dono, temporários privados, restos de editores, sem imagem de memória em erro grave |
 
 Fontes não textuais na Bibliotheca são abertas pelo aplicativo associado no sistema (xdg-open); não há leitor PDF interno.
 
@@ -241,9 +415,13 @@ bash tools/demo.sh /tmp/demo build/studium                                # proj
 STUDIUM_AGORA=2027-03-22T13:42 build/studium --root /tmp/demo             # na data da demonstração
 ```
 
+```bash
+bash tools/fuzz.sh                                                        # fuzzing dos leitores (clang)
+```
+
 - [Guia de design](docs/DESIGN.md): leitura obrigatória antes de alterar ou criar telas.
 - [Arquitetura e roteiro](docs/ARCHITECTURE.md).
-- [Instruções para IAs](AGENTS.md).
+- [Segurança, memória e privacidade](docs/SEGURANCA.md) e [cópia do projeto e origem](docs/COPIA.md).
 
 ### Notae 0.4.1: rastreabilidade e rigor
 

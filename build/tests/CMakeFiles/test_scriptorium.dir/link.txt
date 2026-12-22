@@ -1,1 +1,0 @@
-/usr/bin/c++ -O2 -Wl,--dependency-file=CMakeFiles/test_scriptorium.dir/link.d CMakeFiles/test_scriptorium.dir/test_scriptorium.cpp.o -o test_scriptorium  ../libstudium_core.a

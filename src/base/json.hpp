@@ -20,9 +20,28 @@ public:
     Json(std::string v) : kind_(Kind::String), text_(std::move(v)) {}
     Json(std::string_view v) : kind_(Kind::String), text_(v) {}
 
-    static Json number_literal(std::string v) { Json j; j.kind_=Kind::Number; j.text_=std::move(v); return j; } // parser validates JSON grammar
-    static Json array() { Json j; j.kind_ = Kind::Array; return j; }
-    static Json object() { Json j; j.kind_ = Kind::Object; return j; }
+    static Json number_literal(std::string v) {
+        Json j;
+        j.kind_ = Kind::Number;
+        j.text_ = std::move(v);
+        return j;
+    }  // parser validates JSON grammar
+    static Json array() {
+        Json j;
+        j.kind_ = Kind::Array;
+        return j;
+    }
+    static Json object() {
+        Json j;
+        j.kind_ = Kind::Object;
+        return j;
+    }
+    // An object from members whose keys are already unique, in linear time: what the parser builds.
+    static Json object(std::vector<std::pair<std::string, Json>> members) {
+        Json j = object();
+        j.members_ = std::move(members);
+        return j;
+    }
 
     // Throws std::runtime_error with a short reason.
     static Json parse(std::string_view input);

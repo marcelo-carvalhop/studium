@@ -1,0 +1,36 @@
+  STU155  tcc                                      CARTÃO DE REVISÃO                             seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Tipo  . . . . . : exercício
+  Origem  . . . . : —
+  Referência  . . : —
+  Próxima revisão : 17/03/2027, atrasado 5 dias
+  Estabilidade  . : 2,3 dias
+  Dificuldade . . : 2,1 de 10
+  Retenção hoje . : 81 %
+  Revisões  . . . : 1, nenhum lapso
+
+  PERGUNTA ───────────────────────────────────────────────────────────────────────────────────
+  Derive o atraso de propagação
+
+  RESPOSTA ───────────────────────────────────────────────────────────────────────────────────
+  t = d / v
+
+  HISTÓRICO ────────────────────────────────────────────────────────────────────── 1 avaliação
+  15/03/2027  bom           intervalo de 2 dias
+
+
+
+
+
+
+
+
+
+
+
+
+  Memoria/cartoes.org, linha 11
+  Comando ===> _______________________________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  F4=Editar  F7=Acima  F8=Abaixo  r=Revisar  o=Origem
+  tcc   sem histórico                                                                                      CARTÃO tudo

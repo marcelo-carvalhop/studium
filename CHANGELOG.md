@@ -1,5 +1,152 @@
 # Mudanças
 
+## 0.11.0 — Officia et Nomina
+
+Papéis de cada pessoa (CRediT), opcionais:
+
+- Os 14 papéis da taxonomia CRediT (ANSI/NISO Z39.104-2022), com o nome em português (o da tradução que o CRediT lista), o nome em inglês, o identificador do padrão e uma linha que diz o que cada um quer dizer. `projeto papeis --lista` os mostra.
+- `projeto papel <pessoa> <papel>…` registra papéis de uma pessoa da autoria ou da coautoria; `--retira` tira, `--apenas` deixa só os listados, `--colaborador` vale para quem colaborou sem autoria. Uma parte do nome basta quando só uma pessoa a tem, e o papel se escreve sem acento, pelo nome em inglês ou pelo começo ("revisao", "orientacao", "writing-review-editing"); "escrita" pergunta qual das duas.
+- Cada papel dado ou retirado é um evento da origem do projeto (`papel`, `papel retirado`), com quem e quando, numa versão registrada: viaja com a cópia, aparece na importação e em `projeto origem`, e uma correção é um evento a mais. As versões 0.9.0 e 0.10.0 conservam esses eventos.
+- `projeto papeis` lista as pessoas e os papéis; `--declaracao` dá o texto da declaração de contribuição, e `--ingles`, o mesmo em inglês, com os nomes do CRediT. Quem colaborou sem autoria vem por último, à parte.
+- STU102, Contribuições: as pessoas, os papéis e a declaração, em português ou em inglês (`t`). STU108, os papéis de uma pessoa, agrupados (ideia e método, pesquisa, coordenação, escrita), com o que cada um quer dizer na linha de baixo. Na ficha do projeto (STU103), o campo Papéis (CRediT) leva às Contribuições; a ficha continua abrindo no título.
+- Nada é pedido a quem não usar: sem papéis, a ficha diz "nenhum registrado; opcional", e nenhuma outra tela muda.
+
+Pacote:
+
+- Saem `AGENTS.md`, `CLAUDE.md` e os relatórios de verificação das versões passadas. As regras do código que valem para qualquer alteração passam a `docs/ARCHITECTURE.md`; as medidas de desempenho continuam na seção 10 do guia de design.
+
+## 0.10.0 — Sigillum et Ordo
+
+Assinatura das cópias:
+
+- A cópia do projeto sai assinada pela chave SSH de quem exporta, pelo `ssh-keygen` (OpenSSH): a assinatura do manifesto, que traz o SHA-256 de cada arquivo e do histórico, vai dentro do `.studium` (`studium/manifesto.sig`). Assinar não cifra: qualquer pessoa abre, edita e repassa o projeto, e basta enviar o arquivo.
+- A chave que assina entra na origem do projeto (`chaves`, só por acréscimo), numa versão registrada antes da cópia; a exportação registra na origem a impressão digital da chave, ou "sem assinatura".
+- Quem recebe vê a assinatura conferida e como a chave é conhecida ali: a sua, conhecida, nova ou diferente da conhecida para o nome (STU008, `projeto confere`, a importação). A primeira cópia de uma chave a torna conhecida, como o `known_hosts` do SSH; STU026 e `chaves` as listam, `chave esquece` tira uma. Assinatura que não confere, ou de uma chave que não está na origem, é recusada; sem `ssh-keygen`, a cópia abre e diz que a assinatura não foi conferida.
+- Qual chave: a escolhida na Configuração geral, ou a do Studium (`~/.ssh/id_ed25519_studium`), ou a padrão do sistema. Quem não tem cria a do Studium com uma tecla (`chave cria`), com senha opcional. `chave mostra`, `chave usa`.
+- O Studium nunca vê uma senha: o `ssh-keygen` pergunta no terminal, que a interface empresta por um instante, ou o agente responde. Sem terminal, a exportação diz o que fazer.
+- Sem o `ssh-keygen`, ou com um OpenSSH anterior ao 8.0 (que não tem `-Y`), a cópia sai sem assinatura e a recebida abre sem conferir: a exportação nunca falha por isso, e a tela inicial, STU020 e STU107 dizem o motivo. O instalador avisa quando falta o `ssh-keygen`.
+- Cópias assinadas são do formato 2 do manifesto: a 0.9.0 pede para ser atualizada em vez de chamá-las danificadas. As sem assinatura continuam no formato 1, e a 0.9.0 as abre.
+- Na origem, o evento `chave` (nome, impressão digital e tipo) é o registro da chave, e a lista `chaves` traz a chave pública inteira. A 0.9.0, que reescreve a origem sem a lista ao importar, não quebra mais a ida e volta de um projeto: a 0.10.0 lê a chave pelo evento e a próxima cópia assinada repõe a lista, numa versão própria.
+
+Configuração geral:
+
+- STU020 passa a ser a Configuração geral: identidade (com o e-mail), assinatura, edição, trabalho, aparência e espaço de trabalho numa tela, com campos de ação para o que não é configuração (criar a chave, listar as conhecidas, instalar as integrações dos editores, ajustar o FSRS, abrir a proteção e as cópias). `c` aparece no rodapé da tela inicial também em 80 colunas, e a tela inicial mostra a chave que assina e se o espaço é só do dono.
+- Uma tabela única de configurações (`core/settings`): a tela, `config define` e `config mostra` a leem. `config define` valida o valor e aceita a forma escrita ("95 %", "monocromático"); `config mostra` lista tudo com o que cada uma faz.
+- Configurações novas: `email` (o Unpaywall o usa quando `--email` não é dado), `chave`, `retencao` da Memoria (85, 90 ou 95 %), e na tela as que antes só existiam no arquivo, `caderno` e `simbolos`.
+- O formulário ganha o campo de ação (`FormField::Action`), documentado no guia de design.
+
+Correções:
+
+- A mensagem de um manifesto ilegível não repete o ponto final.
+- STU107: a coluna do SHA-256 das cópias gravadas mostra o começo da impressão digital, sem o espaço que a 0.9.0 deixava antes dele (o ponto separador ocupa dois bytes, e a conta era feita à mão).
+- Os testes rodam num HOME próprio, com as variáveis XDG apagadas: uma ação alcançada por teclas ao acaso não instala nada fora da pasta do teste.
+
+## 0.9.0 — Transitus et Origo
+
+Cópia do projeto e origem:
+
+- `projeto exporta` grava o projeto inteiro num arquivo `.studium` (tar com gzip, legível por qualquer `tar`): todos os arquivos, até as notas privadas, a agenda e o diário científico; o histórico de versões (`git bundle`); um manifesto com tamanho, SHA-256, data e versão de criação de cada arquivo. Cópias de editores, temporários e vínculos ficam de fora e são listados. STU107 (`x` em STU000, `X` em STU100).
+- `projeto importa` e `projeto confere` leem a cópia inteira antes de tocar no espaço: nomes, vínculos, tamanhos, SHA-256, arquivos a mais ou a menos, o histórico (`fsck`), a origem contra o próprio histórico, o espaço livre e o identificador (`--como`). Uma recusa não deixa nada para trás. STU008 (`I` em STU000) lista as cópias recebidas.
+- A origem do projeto, `.studium/origem.json` (0400): autoria original e data de criação que nunca mudam, coautorias que só se acrescentam (`projeto coautoria`), eventos de criação, adoção, exportação e importação. Cada versão registrada guarda a origem do momento, e a cadeia é conferida: uma origem alterada à mão é apontada (`projeto origem`, STU107) e a cópia é recusada até que volte a ser a registrada. Projetos anteriores ganham a origem a partir da ficha e do histórico.
+- A ficha do projeto (STU103) mostra autoria original e criação como campos fixos; a visão geral, a autoria no alto. Documentos novos, o `#+AUTHOR` da composição e o `{{autor}}` da Praesentatio usam a autoria do projeto, e não o nome de quem usa a instância; as versões continuam assinadas por quem as faz. A ficha da nota diz quem a criou.
+- A exportação diz a impressão digital SHA-256 da cópia, que a conferência repete: mandada por outro canal, ela prova que a cópia recebida é a que saiu.
+
+Scriptorium, várias obras:
+
+- Um projeto tem várias obras sobre os mesmos textos (`scriptorium composicao nova --tipo artigo --de manuscrito`), cada uma com a sua composição de `#+INCLUDE:` em `Scriptorium/Estrutura/`, o seu título e o seu tipo (`livro`, `artigo`, `texto`). STU147 lista as obras; `O` em STU143. `--obra` em todo comando de composição e na exportação. A auditoria confere cada obra pelo que ela é.
+
+Diarium:
+
+- Busca: `b` ou `/` em STU030 filtra por palavras (sem acento nem caixa) e campos (`etiqueta`, `formato`, `ano`, `de`, `ate`); a lista vira ENCONTRADAS e a leitura rápida desce até a palavra. `diario busca` no shell, com a linha de cada entrada.
+- Trecho levado ao projeto: `diario leva` (STU033, `L` na leitura) faz da entrada, de uma seção ou de linhas uma nota privada do Acervo, com a bibliografia do projeto quando há citação e os blocos fechados. A nota guarda a entrada (`#+STUDIUM_DIARIO`, "Do Diarium" e `D` em STU122) e a entrada guarda a nota (`#+STUDIUM_LEVADO`, "Levada para" e `N` em STU035). Vim e Neovim: `:StudiumLevar`, também com as linhas marcadas; Emacs: `studium-take-to-project` (`C-c s L`), com a região.
+
+Segurança, memória e privacidade:
+
+- Sem login, por decisão: o espaço é de um usuário do sistema, e as permissões do sistema o protegem. Tudo que o Studium e os programas que ele chama criam nasce só do dono (máscara 077; 0600 e 0700). STU025 e `espaco verifica`, `protege` e `limpa` conferem a pasta, fecham o espaço a outros e removem os restos que nada guardam da pessoa (temporários de processos encerrados, cópias de editores); trocas do Vim, travas do Emacs e vínculos ficam, listados. A partida avisa quando a pasta está aberta.
+- Temporários numa área privada (`$XDG_RUNTIME_DIR/studium` ou `~/.cache/studium`), apagados com o processo, também numa exceção; os de um processo que terminou mal são varridos na partida seguinte. A gravação atômica sincroniza também a pasta.
+- Um erro grave não grava a imagem da memória em disco (`STUDIUM_DEPURA=1` permite). O Emacs e o Vim não fazem cópia de segurança nem desfazer persistente nos documentos do Studium (`studium-keep-backups`, `g:studium_manter_copias`); um documento retirado leva consigo as cópias do editor.
+- Tetos para tudo que vem de fora: saída e erros dos programas chamados, colagem no terminal, sequências de escape, cópias (arquivos, nomes, tamanhos, total descomprimido), cache de figuras; a pilha de telas guarda as 48 mais recentes.
+- Fuzzing dos leitores com libFuzzer (`tools/fuzz.sh`): JSON, cópia, manifesto e origem, Org, BibTeX e CSV, datas e filtros, texto, terminal. O leitor de JSON passa a recusar com o erro do programa.
+- Correção, achada pelas teclas ao acaso sob AddressSanitizer: um nome do índice cuja tela não abria (um cartão num projeto sem cartões) fazia a busca recomeçar de si mesma até estourar a pilha.
+- Os testes passam sob AddressSanitizer, UndefinedBehaviorSanitizer e Valgrind. Ver [docs/SEGURANCA.md](docs/SEGURANCA.md).
+
+Desempenho:
+
+- Sai o requisito de tamanho e de abertura instantânea: o C++ está pela eficiência do código. O CMake compila em `-O2`, sem a compilação por tamanho da 0.8.0; o instalador acrescenta a otimização no link. O tamanho do executável é medido e informado, sem limite.
+
+## 0.8.0 — Diarium et Compositio
+
+Diarium, escrita pessoal fora dos projetos:
+
+- STU030 entradas, STU031 nova entrada, STU032 materiais dos projetos, STU035 leitura, STU036 agenda pessoal. `D` e `A` na tela inicial; `=030` de qualquer painel, sem fechar o projeto aberto.
+- Em janelas de 30 linhas ou mais, STU030 mostra abaixo da lista a leitura rápida da entrada da linha, com as citações por extenso. A página de um dia aparece como "página do dia", sem repetir a data.
+- Uma entrada Org por dia em `~/Studium/Diarium/AAAA/`, e outras com título no mesmo dia; formatos de diário, ensaio, conto, poema e texto livre. Pasta só do dono, sem Git: nada do diário entra em versões, exportações ou publicações.
+- Referências e notas de todos os projetos entram numa entrada como Org comum: `[cite:@chave]` com a `#+BIBLIOGRAPHY` do projeto no cabeçalho, trechos de citação em bloco `QUOTE`, notas por link. A leitura escreve as citações por extenso; `C` (`diario completa`) acrescenta as bibliografias das citações escritas à mão.
+- Agenda pessoal só com o diário: as entradas, com a barra do que se escreveu em cada dia, e as notas para uma data em `Diarium/Agenda/agenda.org`.
+- Comandos `diario hoje`, `nova`, `lista`, `mostra`, `edita`, `materiais`, `insere`, `completa`, `retira`, `restaura` e `diario nota nova`, `lista`, `adia`, `remove`.
+- Vim e Neovim: `:StudiumDiario`, e `:StudiumBiblioteca` numa entrada insere material de qualquer projeto. Emacs: `studium-diary` (`C-c s D`) e `studium-insert-material` nas entradas.
+
+Scriptorium, formatos de texto e composição final:
+
+- Formatos declarados no cabeçalho (`#+STUDIUM_FORMATO:`): texto livre, capítulo de livro, seção de artigo, entrada de diário, ensaio, conto, poema, resumo e conclusão. Cada um tem o seu esqueleto, conta o que importa (versos e estrofes, cenas) e tem lugar na obra: sem `--posicao`, o resumo entra no começo, a conclusão no fim e os demais antes da conclusão, na estrutura e na composição.
+- Poemas conservam os versos, citações longas (`QUOTE`) entram quatro colunas e cenas (`-----`) são separadas por `·   ·   ·`, em todos os leitores: STU145, STU035, a leitura rápida das notas e a do diário.
+- Estado do texto (`#+STUDIUM_ESTADO:`): em redação, em revisão, pronto. `S` e `F` em STU140 e STU143; comandos `scriptorium estado`, `formato` e `formatos`; campo Formato em STU141.
+- STU143 passa a ser a composição final: o arquivo único `Scriptorium/Estrutura/manuscrito.org` é feito só de chamadas `#+INCLUDE:` (com `:lines` e `:minlevel`), que o Emacs e o Pandoc exportam como está; resumo e referências saem sem número (`:UNNUMBERED: t`), como pede a NBR 14724. Três zonas, como STU172: chamadas, auditoria e disponíveis. A auditoria avisa textos que não estão prontos, resumo depois do corpo, texto depois da conclusão, mistura de capítulos e seções, resumo fora da NBR 6028:2021 e chamadas desatualizadas.
+- Comandos `scriptorium composicao intitula`, `grava` e `audita`; a lista de links da 0.7.0 continua sendo lida e vira chamadas na primeira mudança.
+
+Memoria:
+
+- `memoria ajusta` aproxima os parâmetros do FSRS-6 das revisões da pessoa, de todos os projetos: as estabilidades iniciais a partir de 8 revisões, os 21 parâmetros a partir de 64, como na implementação de referência, e só quando a previsão melhora. `memoria parametros` e `--padrao`; `A` em STU150, que mostra os parâmetros em uso.
+- `memoria gera` cria cartões a partir de fichamentos: uma questão por seção com texto, um cartão por definição `- termo :: definição`. `M` na ficha bibliográfica (STU112). Linhas `#+MEMORIA:` também valem na Bibliotheca e já sabem a sua referência.
+- Fidelidade ao FSRS-6 de referência: depois de um lapso, a estabilidade fica abaixo de S·e^(−w17·w18); no mesmo dia, ela não cai para bom e fácil.
+
+Praesentatio:
+
+- Citações e referências pelo estilo CSL da norma do projeto (STU116), com `pandoc --citeproc`, em Markdown, LaTeX, Beamer e HTML; a forma interna ABNT ou numérica fica de reserva. STU175 diz qual vale.
+- Modelos de pauta: embutidos (defesa perante banca, qualificação, congresso) e os da instituição em `~/Studium/Templates/Praesentatio/`. Campo Modelo em STU171, que começa pelo modelo da instituição do projeto; `praesentatio modelos`, `modelo novo` (também a partir de um pacote) e `novo --modelo`.
+
+Navegação e seriedade:
+
+- Painéis do espaço de trabalho (STU0xx) sem projeto no cabeçalho e na linha de estado; sobre o Diarium, as teclas do projeto não agem e F3 volta ao painel de origem.
+- Datas do diário olham para trás: `21/03` é o último 21 de março.
+- O Diarium fala como o Notae: etiquetas, e não marcadores; são as do Org (`#+FILETAGS`), e `CAN-FD` vira `CAN_FD`.
+- Correção: um parágrafo com recuo perdia o espaço depois de uma primeira palavra da largura do recuo.
+- O código que roda uma vez por comando é compilado por tamanho, e o que desenha a tela continua em `-O2`, no CMake e no instalador: o executável caiu de 3,9 MB para 2,9 MB com os módulos novos.
+
+## 0.7.0 — Memoria et Praesentatio
+
+Memoria, consolidação e revisão espaçada:
+
+- STU150 cartões, STU151 novo cartão, STU154 sessão de revisão, STU155 cartão com o histórico das avaliações.
+- Cartões em Org: títulos de `Memoria/*.org` marcados com `:cartao:`, `:questao:` ou `:exercicio:`, e linhas `#+MEMORIA:` escritas dentro de Notae, Investigatio e Scriptorium, sem copiar a nota.
+- Agendamento FSRS-6 com os parâmetros publicados e retenção desejada de 90 %. Notas 1 a 4; o cartão não lembrado volta ao fim da sessão. Vinte cartões novos por dia.
+- O estado das revisões fica em `.studium/memoria_estado.json`; uma sessão registra uma única versão.
+- STU100 e STU160 dizem, na linha de mensagem, quantos cartões há para hoje.
+- Comandos `memoria novo`, `revisa`, `lista`, `avalia`, `mostra` e `remove`.
+
+Praesentatio, comunicação científica:
+
+- STU170 pacotes, STU171 novo pacote, STU172 composição e auditoria, STU175 prévia do texto final.
+- Um pacote é uma pauta Org e um manifesto JSON. A data prevista é um prazo da própria pauta: a agenda a mostra e a move.
+- Composição seletiva: objetivos e hipóteses, gráficos e tabelas de experimentos executados, textos e seções do Scriptorium, referências da Bibliotheca. Nunca uma pasta inteira.
+- Auditoria que bloqueia a publicação: caminhos da máquina (no texto e nos metadados das figuras), notas privadas, especulação, `#+ANOMALIA:`, comentários internos, resultados não validados, figuras, citações e referências ausentes.
+- Estados privado, revisão e publicado. Publicação congelada em `Praesentatio/publicados/<data>-<pacote>/`, somente leitura, com manifesto e SHA-256 de cada arquivo, em Markdown, LaTeX (relatório ou Beamer), PDF ou HTML.
+- Comandos `praesentatio novo`, `lista`, `inclui`, `retira`, `audita`, `mostra`, `altera`, `promove`, `reabre`, `publica` e `remove`.
+
+Continuidade, navegação e consistência:
+
+- Uma tabela de painéis (`panel_names()`) serve o lançador, `=código`, `ir`, a ajuda e os testes; `App::build()` cria cada painel, e o subpainel abre sobre a lista do seu módulo.
+- Rodapé em uma ordem só, com F1 e F3 sempre presentes; o título dos módulos diz o que eles guardam e nunca encosta no projeto nem no relógio.
+- Contagens sem zeros, estados em minúsculas, formulários com as mesmas teclas e a mesma largura de rótulo, seções nos textos roláveis iguais às da tela.
+- Sem `std::regex`, `std::filesystem` e streams: os padrões de Org, Markdown e LaTeX são lidos por `src/core/markup`. O executável caiu de 3,96 MB para 2,8 MB antes dos dois módulos novos, e tem 3,4 MB com eles.
+- Formatação uniforme (`.clang-format`, `tools/formata.sh`) e compilação sem avisos. Otimização no link ligada por padrão, no CMake e no instalador: sem ela o executável passaria de 4 MB. `-DSTUDIUM_LTO=OFF` compila mais depressa durante o desenvolvimento.
+
+## 0.6.0 — Investigatio e composição do manuscrito
+
+- Investigatio: objetivos, hipóteses, protocolos, execução Python/Jupyter em subprocesso, registro de reprodução, resultados, diário e prazos.
+- Scriptorium: biblioteca de materiais, criação múltipla, composição independente, leitor principal e exportação em formatos acadêmicos, integração de dados CSV experimentais.
+- Emacs e Vim/Neovim: inserção de materiais no cursor do buffer.
+
 ## 0.5.0 — Scriptorium
 
 - Estrutura do manuscrito, criação de seções, leitor compilado e sessão de transcrição A4/B5.
@@ -75,9 +222,3 @@ Mudanças a observar:
 ## 0.1.1
 
 Versão em Python, com Textual.
-
-## 0.6.0 — Investigatio e composição do manuscrito
-
-- Investigatio: objetivos, hipóteses, protocolos, execução Python/Jupyter em subprocesso, registro de reprodução, resultados, diário e prazos.
-- Scriptorium: biblioteca de materiais, criação múltipla, composição independente, leitor principal e exportação em formatos acadêmicos, integração de dados CSV experimentais.
-- Emacs e Vim/Neovim: inserção de materiais no cursor do buffer.

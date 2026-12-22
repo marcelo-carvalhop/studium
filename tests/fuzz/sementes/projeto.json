@@ -1,0 +1,22 @@
+{
+  "id": "tcc",
+  "title": "IoT sobre CAN FD: sincronização lógica em redes veiculares",
+  "description": "Protocolo de sincronização para sensores veiculares de baixo custo, avaliado em bancada com três nós CAN FD de fabricantes diferentes e injeção de falhas no mestre de tempo.",
+  "created": "2027-02-01T09:10:00-03:00",
+  "status": "ativo",
+  "visibility": "private",
+  "nature": "tcc",
+  "area": "Redes embarcadas",
+  "institution": "Instituto de Engenharia Elétrica",
+  "programme": "Engenharia Eletrônica",
+  "advisor": "Prof. Dr. Heitor Valadares",
+  "co_advisor": "",
+  "question": "Qual é o menor desvio de relógio que uma rede CAN FD heterogênea consegue garantir sob falha de um nó?",
+  "keywords": "CAN FD; sincronização; tolerância a falhas",
+  "citation_style": "ABNT",
+  "start_date": "2027-02-01",
+  "authors": [
+    "Marina Duarte"
+  ],
+  "schema_version": 2
+}

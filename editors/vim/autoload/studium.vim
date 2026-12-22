@@ -28,7 +28,8 @@ function! studium#executa(...) abort
     return v:null
   endif
   let l:args = copy(a:000)
-  if exists('b:studium_projeto') | call extend(l:args, ['-p', b:studium_projeto, '--root', b:studium_raiz]) | endif
+  if exists('b:studium_projeto') | call extend(l:args, ['-p', b:studium_projeto, '--root', b:studium_raiz])
+  elseif exists('b:studium_diario') | call extend(l:args, ['--root', b:studium_raiz]) | endif
   let l:saida = system(join(map([s:programa()] + l:args, 'shellescape(v:val)'), ' '))
   if v:shell_error
     call s:erro(trim(l:saida))
@@ -59,12 +60,55 @@ endfunction
 
 " ---------------------------------------------------------------- ativação
 
-" Reconhece os arquivos de um projeto. Fora dele, nada muda no editor.
+" Nem cópia ao lado do texto (arquivo~) nem desfazer persistente, que fica fora do espaço de trabalho:
+" o histórico do projeto já guarda as versões, e a cópia de uma entrada do diário ficaria lá, com o texto
+" inteiro, depois que a entrada saísse. g:studium_manter_copias = 1 mantém o que o Vim já faz.
+function! s:sem_copias() abort
+  if get(g:, 'studium_manter_copias', 0) | return | endif
+  setlocal noundofile
+  augroup studium_copias
+    autocmd! * <buffer>
+    autocmd BufWritePre <buffer> let b:studium_backup = &backup | set nobackup
+    autocmd BufWritePost <buffer> if exists('b:studium_backup') | let &backup = b:studium_backup | unlet b:studium_backup | endif
+  augroup END
+endfunction
+
+" Uma entrada do Diarium: fora dos projetos, sem versões, com as bibliografias do próprio cabeçalho.
+function! s:ativar_diario() abort
+  let l:partes = matchlist(expand('%:p'), '^\(.*\)/Diarium/\%(\d\{4}/\d\{4}-\d\d-\d\d[a-z0-9-]*\|Agenda/agenda\)\.org$')
+  if empty(l:partes) || !filereadable(l:partes[1] . '/.studium/config.json') | return | endif
+  let b:studium_raiz = l:partes[1]
+  let b:studium_diario = 1
+  call s:sem_copias()
+  setlocal linebreak wrap
+  if exists('+breakindent') | setlocal breakindent | endif
+  setlocal foldmethod=expr foldexpr=studium#dobra(v:lnum) foldlevel=99
+  setlocal comments=fb:-,fb:+,b:#\  commentstring=#\ %s
+  if !get(g:, 'studium_sem_ortografia', 0) && !empty(globpath(&runtimepath, 'spell/pt.utf-8.spl'))
+    setlocal spell spelllang=pt,en
+  endif
+  if !get(g:, 'studium_sem_mapas', 0)
+    nnoremap <silent><buffer> <LocalLeader>sl :StudiumBiblioteca<CR>
+    nnoremap <silent><buffer> <LocalLeader>sD :StudiumDiario<CR>
+    nnoremap <silent><buffer> <LocalLeader>sd :StudiumData<CR>
+    nnoremap <silent><buffer> <LocalLeader>sL :StudiumLevar<CR>
+    xnoremap <silent><buffer> <LocalLeader>sL :StudiumLevar<CR>
+    nnoremap <silent><buffer> <LocalLeader>ss :Studium<CR>
+  endif
+  if empty(&g:statusline) && !get(g:, 'studium_sem_estado', 0)
+    setlocal statusline=\ Diarium\ \ \ %t%(\ %m%r%)%=%l/%L\ \ %p\ %%
+    if &laststatus < 2 | set laststatus=2 | endif
+  endif
+endfunction
+
+" Reconhece os arquivos de um projeto e as entradas do Diarium. Fora deles, nada muda no editor.
 function! studium#ativar() abort
   let l:partes = matchlist(expand('%:p'), '^\(.*\)/Proiecta/\([a-z0-9-]\+\)/')
-  if empty(l:partes) || !filereadable(l:partes[1] . '/Proiecta/' . l:partes[2] . '/project.json') | return | endif
+  if empty(l:partes) | call s:ativar_diario() | return | endif
+  if !filereadable(l:partes[1] . '/Proiecta/' . l:partes[2] . '/project.json') | return | endif
   let b:studium_raiz = l:partes[1]
   let b:studium_projeto = l:partes[2]
+  call s:sem_copias()
 
   if &filetype ==# 'org' || expand('%:e') ==# 'org'
     setlocal omnifunc=studium#completa_citacao
@@ -83,6 +127,7 @@ function! studium#ativar() abort
     nnoremap <silent><buffer> <LocalLeader>sl :StudiumBiblioteca<CR>
     nnoremap <buffer> <LocalLeader>sn :StudiumNota<Space>
     nnoremap <buffer> <LocalLeader>sc :StudiumCaptura<Space>
+    nnoremap <silent><buffer> <LocalLeader>sm :StudiumCartao<CR>
     nnoremap <buffer> <LocalLeader>sa :StudiumAgenda<Space>
     nnoremap <buffer> <LocalLeader>sb :StudiumBusca<Space>
     nnoremap <buffer> <LocalLeader>sv :StudiumVersao<Space>
@@ -371,8 +416,84 @@ function! studium#captura(texto) abort
   if l:saida isnot v:null | call s:diz(trim(l:saida)) | endif
 endfunction
 
+" Cartão da Memoria a partir do que se está lendo: o arquivo aberto vira a origem do cartão.
+function! studium#cartao(pergunta) abort
+  if !s:exige_projeto() | return | endif
+  let l:pergunta = empty(a:pergunta) ? input('Memoria, pergunta: ') : a:pergunta
+  if empty(trim(l:pergunta)) | return | endif
+  let l:resposta = input('Resposta: ')
+  let l:origem = substitute(expand('%:p'), '^' . escape(s:pasta(), '\.') . '/', '', '')
+  let l:saida = studium#executa('memoria', 'novo', l:pergunta, '--resposta', l:resposta, '--origem', l:origem)
+  if l:saida isnot v:null | call s:diz(trim(l:saida)) | endif
+endfunction
+
+" ---------------------------------------------------------------- Diarium
+
+" A página de hoje, criada na primeira vez; com um título, outra entrada do dia.
+function! studium#diario(titulo) abort
+  let l:saida = empty(a:titulo) ? studium#executa('diario', 'hoje', '--json')
+        \ : studium#executa('diario', 'nova', a:titulo, '--json')
+  if l:saida is v:null | return | endif
+  let l:dados = json_decode(l:saida)
+  if type(l:dados) != type({}) || !has_key(l:dados, 'caminho') | call s:erro('o diário não devolveu o arquivo.') | return | endif
+  execute 'edit' fnameescape(l:dados.caminho)
+endfunction
+
+" A linha do cabeçalho que a citação pede, se ainda não estiver nele.
+function! s:cabecalho(linha) abort
+  if empty(a:linha) || search('^\V' . escape(a:linha, '\') . '\$', 'nw') | return | endif
+  let l:fim = 0
+  while l:fim < line('$') && getline(l:fim + 1) =~# '^#+\w\+:' | let l:fim += 1 | endwhile
+  undojoin
+  call append(l:fim, a:linha)
+endfunction
+
+function! s:biblioteca_diario() abort
+  let l:categorias = ['Referências', 'Citações', 'Notas']
+  let l:n = inputlist(['Materiais dos projetos:'] + map(copy(l:categorias), {i, v -> printf('%d  %s', i + 1, v)}))
+  if l:n < 1 || l:n > len(l:categorias) | return | endif
+  let l:todos = s:json('diario', 'materiais')
+  let l:tipo = ['referência', 'citação', ''][l:n - 1]
+  let l:itens = filter(l:todos, {_, m -> empty(l:tipo) ? index(['referência', 'citação'], m.tipo) < 0 : m.tipo ==# l:tipo})
+  if empty(l:itens) | call s:erro('Nenhum material deste tipo nos projetos.') | return | endif
+  let l:n = inputlist(['Inserir:'] + map(copy(l:itens), {i, v -> printf('%d  %s  %s  %s', i + 1, v.projeto, v.titulo, v.detalhe)}))
+  if l:n < 1 || l:n > len(l:itens) | return | endif
+  let l:item = l:itens[l:n - 1]
+  let l:linha = getline('.')
+  let l:pos = col('.') - 1
+  let l:partes = split(strpart(l:linha, 0, l:pos) . l:item.insercao . strpart(l:linha, l:pos), "\n", 1)
+  call setline('.', l:partes[0])
+  if len(l:partes) > 1
+    undojoin
+    call append(line('.'), l:partes[1:])
+  endif
+  call s:cabecalho(get(l:item, 'bibliografia', ''))
+endfunction
+
+" Leva a entrada, ou as linhas marcadas, a uma nota de um projeto. A nota guarda a entrada de onde
+" veio e a entrada ganha no cabeçalho a linha #+STUDIUM_LEVADO; o buffer é gravado antes e relido depois.
+function! studium#levar(inicio, fim, marcado) abort
+  if !exists('b:studium_diario') | call s:erro('isto não é uma entrada do Diarium.') | return | endif
+  let l:projetos = map(s:json('projeto', 'lista'), {_, p -> p.id})
+  if empty(l:projetos) | call s:erro('crie um projeto primeiro.') | return | endif
+  let l:n = inputlist(['Levar ao projeto:'] + map(copy(l:projetos), {i, v -> printf('%d  %s', i + 1, v)}))
+  if l:n < 1 || l:n > len(l:projetos) | return | endif
+  if &modified | silent write | endif
+  let l:entrada = substitute(expand('%:p'), '^\V' . escape(b:studium_raiz, '\') . '/Diarium/', '', '')
+  let l:args = ['diario', 'leva', l:entrada, l:projetos[l:n - 1]]
+  if a:marcado | call extend(l:args, ['--linhas', a:inicio . '-' . a:fim]) | endif
+  let l:saida = call('studium#executa', l:args + ['--json'])
+  if l:saida is v:null | return | endif
+  let l:dados = json_decode(l:saida)
+  let l:vista = winsaveview()
+  silent edit
+  call winrestview(l:vista)
+  call s:diz('levado para ' . l:dados.projeto . ', em ' . l:dados.arquivo)
+endfunction
+
 " Insere no buffer atual, e não no arquivo em disco; permite desfazer normalmente.
 function! studium#biblioteca() abort
+  if exists('b:studium_diario') | call s:biblioteca_diario() | return | endif
   if !s:exige_projeto() | return | endif
   let l:categorias = ['Citações', 'Figuras', 'Tabelas', 'Fórmulas', 'Código', 'Textos']
   let l:n = inputlist(['Biblioteca:'] + map(copy(l:categorias), {i, v -> printf('%d  %s', i + 1, v)}))

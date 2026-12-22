@@ -1,30 +1,30 @@
-  STU020                                   CONFIGURAÇÕES                     seg 22/03/2027  13:42
+  STU020                                 CONFIGURAÇÃO GERAL                  seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  AUTORIA ────────────────────────────────────────────────────────────────────────────────────────
+  IDENTIDADE ─────────────────────────────────────────────────────────────────────────────────────
   Autoria . . . . . . . : Marina Duarte___________________________________
+  E-mail  . . . . . . . : ________________________________________
   Instituição . . . . . : Universidade Federal________________________________________
   Curso ou programa . . : Engenharia Eletrônica_______________________________________
 
+  ASSINATURA ─────────────────────────────────────────────────────────────────────────────────────
+  Chave . . . . . . . . : automática: nenhuma encontrada    cópias sem assinatura; crie uma abaixo
+  Chave do Studium  . . : id_ed25519_studium, ainda não existe em /tmp/studium-teste-XXXXXX/ssh
+  Chaves conhecidas . . : nenhuma ainda
+
   EDIÇÃO ─────────────────────────────────────────────────────────────────────────────────────────
   Editor de texto . . . : ________________________________  detecção automática
+  Integrações . . . . . : Emacs sem integração, Vim sem integração, Neovim sem integração
+
+  TRABALHO ───────────────────────────────────────────────────────────────────────────────────────
   Registro de versões . : automático
+  Início da semana  . . : segunda-feira
+  Retenção da Memoria . : 90 %
+  Folha da transcrição  : A4
+  Parâmetros do FSRS  . : os publicados do FSRS-6, até haver revisões para ajustar
 
   APRESENTAÇÃO ───────────────────────────────────────────────────────────────────────────────────
-  Início da semana  . . : segunda-feira
   Rodapé  . . . . . . . : F1, F2, F3
-  Cores . . . . . . . . : automático
-  Fundo . . . . . . . . : do Studium
-  Mouse . . . . . . . . : sim
-
-
-
-
-
-
-
-
-
-  Nome que assina os documentos novos.
+  Nome que assina os documentos novos, as versões e as cópias.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Gravar  Esc=Cancelar
-  Studium 0.6.0   /tmp/studium-teste-XXXXXX/Pesquisa                                    CAMPO 1/10
+  Studium 0.11.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/21

@@ -16,11 +16,11 @@ namespace studium::ui {
 
 struct Column {
     std::string title;
-    int width = 0;       // 0: shares the remaining space
-    bool right = false;  // numbers and durations
-    int priority = 0;    // the highest ones disappear first when the panel is narrow
-    int minimum = 24;    // flexible columns: optional ones leave before this is squeezed
-    bool hidden = false; // the same table in a panel whose title already says it
+    int width = 0;        // 0: shares the remaining space
+    bool right = false;   // numbers and durations
+    int priority = 0;     // the highest ones disappear first when the panel is narrow
+    int minimum = 24;     // flexible columns: optional ones leave before this is squeezed
+    bool hidden = false;  // the same table in a panel whose title already says it
 };
 
 struct Value {
@@ -51,16 +51,19 @@ public:
 
     struct Outcome {
         bool handled = false;
-        bool activated = false;                    // Enter on the current row
-        std::vector<std::pair<int, char>> run;     // operations to execute: row, letter
+        bool activated = false;                 // Enter on the current row
+        std::vector<std::pair<int, char>> run;  // operations to execute: row, letter
     };
     Outcome handle(const Key& key);
 
     void draw(Area a, bool active, const std::function<void(int)>& on_click = {});
-    void clamp();                                  // after the rows change
-    void clear_pending() { pending_.clear(); marks_.clear(); }
-    std::string pending_text() const;              // "1 operação pendente. Enter executa, Esc desfaz."
-    std::string position() const;                  // "3/48"
+    void clamp();  // after the rows change
+    void clear_pending() {
+        pending_.clear();
+        marks_.clear();
+    }
+    std::string pending_text() const;  // "1 operação pendente. Enter executa, Esc desfaz."
+    std::string position() const;      // "3/48"
 
 private:
     std::map<int, char> pending_;

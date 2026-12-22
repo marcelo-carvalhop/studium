@@ -1,0 +1,36 @@
+{
+  "formato": 1,
+  "projeto": "tcc",
+  "titulo": "IoT sobre CAN FD: sincronização lógica em redes veiculares",
+  "autoria": [
+    "Marina Duarte"
+  ],
+  "criacao": "2027-02-01T09:10:00-03:00",
+  "coautoria": [],
+  "eventos": [
+    {
+      "tipo": "criação",
+      "data": "2027-02-01T09:10:00-03:00",
+      "por": "Marina Duarte",
+      "detalhe": "Studium 0.8.0"
+    },
+    {
+      "tipo": "exportação",
+      "data": "2027-03-22T13:42:00-03:00",
+      "por": "Marina Duarte",
+      "detalhe": "tcc-2027-03-22.studium · SHA-256 42e624713fbbec3d266432f76e243db6e74553dabd4df1f844cb29ce20326bd1"
+    },
+    {
+      "tipo": "exportação",
+      "data": "2027-03-22T13:42:00-03:00",
+      "por": "Marina Duarte",
+      "detalhe": "tcc-2027-03-22.studium · SHA-256 084b1782b24473de30f143535090c9997b4b9e0e90327c9565ba57d7fd383211"
+    },
+    {
+      "tipo": "exportação",
+      "data": "2027-03-22T13:42:00-03:00",
+      "por": "Marina Duarte",
+      "detalhe": "tcc-2027-03-22.studium · SHA-256 6919a6f3ea161af4855cbedaaed586d63e231be22e72316e3a9d9373ac4975ea"
+    }
+  ]
+}

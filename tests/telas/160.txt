@@ -1,4 +1,4 @@
-  STU160  tcc                                            AGENDA                                  seg 22/03/2027  13:42
+  STU160  tcc                                AGENDA · PRAZOS E COMPROMISSOS                      seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
   fev 2027              mar                     abr                    mai                     jun
@@ -32,5 +32,5 @@
 
   22/03/2027, segunda-feira, hoje.  Usar o carimbo do controlador.
   Comando ===> _______________________________________________________________________________________________________
-  F1=Ajuda  F2=Agendar  F3=Voltar  F4=Editar  Enter=Abrir dia  F6=Versão  F7=Acima  F8=Abaixo  Tab=Zona  o=Todas
+  F1=Ajuda  F2=Agendar  F3=Voltar  F4=Editar  F6=Versão  F7=Acima  F8=Abaixo  Enter=Abrir dia  Tab=Zona  o=Todas
   tcc   main   1 arquivo não registrado                                                               CALENDÁRIO 22/03

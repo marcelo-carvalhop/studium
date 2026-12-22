@@ -1,5 +1,7 @@
 // Formatting shared by the panels, so that a date or a size reads the same everywhere.
 #pragma once
+#include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -12,10 +14,21 @@
 
 namespace studium::panels {
 
-std::string when(Moment moment, Date today);   // "hoje 11:20", "ontem 22:03", "18/12 09:12", "03/05/2025"
+// Every form has the same footer and the same guide (docs/DESIGN.md, 6.7); only the verb of Ctrl+S changes.
+inline constexpr int kFormLabel = 22;  // label width of a form
+std::vector<KeyHint> form_hints(std::string_view verb);
+std::vector<std::pair<std::string, std::string>> form_guide(
+    std::string_view save, std::vector<std::pair<std::string, std::string>> extra = {});
+
+// Runs a command of the registry, as if it had been typed: every change made by a panel also exists in the shell.
+// Returns false when it failed; the reason is already on the message line.
+bool run_command(App& app, std::string_view name, std::vector<std::string> words = {},
+                 std::map<std::string, std::string, std::less<>> options = {});
+
+std::string when(Moment moment, Date today);  // "hoje 11:20", "ontem 22:03", "18/12 09:12", "03/05/2025"
 std::string when(long long unix_seconds, Date today);
-std::string number(long n);                    // 4.210
-std::string size_text(uintmax_t bytes);        // 1,2 kB
+std::string number(long n);              // 4.210
+std::string size_text(uintmax_t bytes);  // 1,2 kB
 std::string change_text(int added, int removed);
 
 // Agenda table: the same columns and operations in the overview, the agenda and the day panel.
@@ -30,6 +43,10 @@ void fill_versions(ui::Table& table, const std::vector<Version>& versions, Date 
 
 // The body of a document as STU1m5 shows it, for `width` columns.
 std::vector<ui::Line> document_lines(const std::string& content, std::string_view extension, int width);
+// The same, with each [cite:…] written out: `cite` receives what is inside the brackets after "cite:".
+using CitationText = std::function<std::string(std::string_view)>;
+std::vector<ui::Line> document_lines(const std::string& content, std::string_view extension, int width,
+                                     const CitationText& cite);
 
 bool monday_first(App& app);
 ui::CalendarModel calendar_model(App& app, Date cursor, bool active);

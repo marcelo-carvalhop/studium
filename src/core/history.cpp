@@ -32,8 +32,19 @@ bool History::available() { return !program().empty(); }
 bool History::active() const { return files::exists(files::join(root_, ".git")); }
 
 std::vector<std::string> History::command(std::initializer_list<std::string_view> arguments) const {
-    std::vector<std::string> argv = {program(), "-C", root_, "-c", "core.quotepath=false", "-c", "color.ui=false",
-                                     "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", "-c", "core.fsmonitor=false"};
+    std::vector<std::string> argv = {program(),
+                                     "-C",
+                                     root_,
+                                     "-c",
+                                     "core.quotepath=false",
+                                     "-c",
+                                     "color.ui=false",
+                                     "-c",
+                                     "core.hooksPath=/dev/null",
+                                     "-c",
+                                     "commit.gpgsign=false",
+                                     "-c",
+                                     "core.fsmonitor=false"};
     for (const std::string_view a : arguments) argv.emplace_back(a);
     return argv;
 }
@@ -46,8 +57,9 @@ void History::start(std::string_view author) {
     if (!out.ok()) throw Error("Não foi possível iniciar o histórico: " + first_line(out.err) + ".");
     const std::string ignore = files::join(root_, ".gitignore");
     if (!files::exists(ignore)) {
-        files::write_new(ignore, "# Arquivos temporários de editores e de compilação\n*~\n\\#*\\#\n.\\#*\n*.swp\n*.swo\n"
-                                 ".studium-*\n*.aux\n*.log\n*.synctex.gz\n");
+        files::write_new(ignore,
+                         "# Arquivos temporários de editores e de compilação\n*~\n\\#*\\#\n.\\#*\n*.swp\n*.swo\n"
+                         ".studium-*\n*.aux\n*.log\n*.synctex.gz\n");
     }
     record("Projeto iniciado", author);
 }
@@ -64,15 +76,21 @@ void History::load(int limit) {
 
     const std::string maximum = "-n" + std::to_string(limit);
     const auto log = process::capture(command({"log", maximum, "--no-show-signature", "--no-renames", "--numstat",
-                                               "--format=%x1e%h%x1f%at%x1f%an%x1f%s"}), kQuiet);
+                                               "--format=%x1e%h%x1f%at%x1f%an%x1f%s"}),
+                                      kQuiet);
     if (log.ok()) {
         for (const std::string& record : text::split(log.out, '\x1e')) {
             if (record.empty()) continue;
             const auto lines = text::lines(record);
             const auto fields = text::split(lines[0], '\x1f');
             if (fields.size() < 4) continue;
-            Version v{fields[0], Moment::from_unix(std::atoll(fields[1].c_str())), text::printable(fields[2]),
-                      text::printable(fields[3]), {}, 0, 0};
+            Version v{fields[0],
+                      Moment::from_unix(std::atoll(fields[1].c_str())),
+                      text::printable(fields[2]),
+                      text::printable(fields[3]),
+                      {},
+                      0,
+                      0};
             for (size_t i = 1; i < lines.size(); ++i) {
                 const auto parts = text::split(lines[i], '\t');
                 if (parts.size() < 3) continue;
@@ -108,7 +126,8 @@ void History::load_pending() {
 
 std::vector<Version> History::on(Date day) const {
     std::vector<Version> out;
-    for (const Version& v : versions_) if (v.when.date == day) out.push_back(v);
+    for (const Version& v : versions_)
+        if (v.when.date == day) out.push_back(v);
     return out;
 }
 
@@ -143,7 +162,8 @@ std::string History::commit(std::string_view message, std::string_view author) {
         environment.emplace_back("GIT_COMMITTER_DATE", date);
     }
     const auto out = process::capture(command({"commit", "-q", "--no-verify", "-F", "-"}), environment, message);
-    if (!out.ok()) throw Error("Não foi possível registrar a versão: " + first_line(out.err.empty() ? out.out : out.err) + ".");
+    if (!out.ok())
+        throw Error("Não foi possível registrar a versão: " + first_line(out.err.empty() ? out.out : out.err) + ".");
     return first_line(process::capture(command({"rev-parse", "--short", "HEAD"}), kQuiet).out);
 }
 
@@ -155,28 +175,72 @@ std::string History::record(std::string_view message, std::string_view author, c
     for (const Pending& p : pending_) {
         if (!only.empty() && std::find(only.begin(), only.end(), p.path) == only.end()) continue;
         const auto stat = files::stat(files::join(root_, p.path));
-        if (stat && stat->size > static_cast<uintmax_t>(kLargeFile)) { skipped_.push_back(p.path); continue; }
+        if (stat && stat->size > static_cast<uintmax_t>(kLargeFile)) {
+            skipped_.push_back(p.path);
+            continue;
+        }
         list += p.path + '\0';
     }
     if (list.empty()) return {};
-    const auto add = process::capture(command({"add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"}),
-                                      [] { auto e = kQuiet; e.emplace_back("GIT_LITERAL_PATHSPECS", "1"); return e; }(), list);
+    const auto add = process::capture(
+        command({"add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"}),
+        [] {
+            auto e = kQuiet;
+            e.emplace_back("GIT_LITERAL_PATHSPECS", "1");
+            return e;
+        }(),
+        list);
     if (!add.ok()) throw Error("Não foi possível registrar a versão: " + first_line(add.err) + ".");
     if (process::capture(command({"diff", "--cached", "--quiet"}), kQuiet).code == 0) return {};
     std::string clean = text::trim(message);
-    if (clean.empty()) clean = "Alterações em " + text::count(static_cast<long>(pending_.size()), "arquivo", "arquivos");
+    if (clean.empty())
+        clean = "Alterações em " + text::count(static_cast<long>(pending_.size()), "arquivo", "arquivos");
     const std::string id = commit(clean, author);
     load();
     return id;
 }
 
+std::string History::ask(const std::vector<std::string>& arguments, bool* ok) const {
+    std::vector<std::string> argv = command({});
+    argv.insert(argv.end(), arguments.begin(), arguments.end());
+    const auto out = process::capture(argv, kQuiet, {}, 64u << 20);
+    if (ok) *ok = out.ok() && !out.truncated;
+    return out.ok() ? out.out : std::string();
+}
+
+std::string History::head() const {
+    if (!active()) return {};
+    return first_line(ask({"rev-parse", "--verify", "--quiet", "HEAD"}));
+}
+
+std::vector<std::string> History::roots() const {
+    std::vector<std::string> out;
+    if (!active()) return out;
+    for (const std::string& line : text::lines(ask({"rev-list", "--max-parents=0", "HEAD"})))
+        if (!text::trim(line).empty()) out.push_back(text::trim(line));
+    return out;
+}
+
+long History::count() const {
+    if (!active()) return 0;
+    const std::string n = first_line(ask({"rev-list", "--count", "HEAD"}));
+    long v = 0;
+    for (const char c : n) {
+        if (c < '0' || c > '9') return 0;
+        v = v * 10 + (c - '0');
+    }
+    return v;
+}
+
 std::string History::diff(std::string_view id, std::string_view path) const {
     std::vector<std::string> argv;
-    if (id.empty()) argv = command({"diff", "--no-color", "--no-ext-diff", "HEAD"});
-    else argv = command({"show", "--no-color", "--no-ext-diff", "--format=", id});
+    if (id.empty())
+        argv = command({"diff", "--no-color", "--no-ext-diff", "HEAD"});
+    else
+        argv = command({"show", "--no-color", "--no-ext-diff", "--format=", id});
     argv.emplace_back("--");
     if (!path.empty()) argv.emplace_back(path);
-    return process::capture(argv, kQuiet).out;
+    return process::capture(argv, kQuiet, {}, 32u << 20).out;  // a comparison to read, not a whole data file
 }
 
 void History::restore(std::string_view id, std::string_view path, std::string_view author) {

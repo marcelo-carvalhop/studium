@@ -1,9 +1,8 @@
-  STU146  tcc                     SCRIPTORIUM                     22/03  13:42
+  STU146  tcc               EXPORTAÇÃO DO MANUSCRITO              22/03  13:42
   ────────────────────────────────────────────────────────────────────────────
-  REDAÇÃO E MANUSCRITOS ──────────────────────────────────────────────────────
-
-  EXPORTAÇÃO DO MANUSCRITO ───────────────────────────────────────────────────
-  Formato . . . . . . : Org                                       ← → 1/7
+  FORMATO E DESTINO ──────────────────────────────────────────────────────────
+  Obra  . . . . . . . : TCC — CAN FD                              ← → 1/1
+  Formato . . . . . . : Org
   Norma CSL . . . . . : Padrão do projeto
   Modelo  . . . . . . : ________________________________________
   Sobrescrever  . . . : não
@@ -18,7 +17,8 @@
 
 
 
-  Selecione com as setas.
+
+  A obra exportada: a principal ou outra do projeto.
   Comando ===> _______________________________________________________________
-  F1=Ajuda  Ctrl+S=Exportar  Tab=Campo  F3=Voltar
+  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Exportar  Esc=Cancelar
   tcc   sem histórico                                               EXPORTAÇÃO

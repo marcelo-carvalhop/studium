@@ -1,0 +1,29 @@
+#+TITLE: {{titulo}}
+#+STUDIUM_MODELO: Defesa perante banca
+#+STUDIUM_INSTITUICAO:
+#+STUDIUM_DESTINO: relatorio
+#+STUDIUM_SAIDA: slides-beamer
+# Modelo de pauta do Studium. Para a sua instituição: praesentatio modelo novo "Defesa PPG" --instituicao UFRJ,
+# ou copie este arquivo para ~/Studium/Templates/Praesentatio/ e ajuste as seções às normas do programa.
+# {{titulo}}, {{autor}}, {{instituicao}}, {{programa}}, {{orientacao}} e {{projeto}} são preenchidos na criação.
+
+* Apresentação
+{{autor}}. {{programa}}, {{instituicao}}. Orientação: {{orientacao}}.
+
+* Problema e justificativa
+
+* Objetivos
+
+* Fundamentação teórica
+
+* Método
+
+* Resultados
+
+* Discussão e limitações
+
+* Contribuições
+
+* Trabalhos futuros
+
+* Referências

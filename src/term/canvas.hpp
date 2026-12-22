@@ -40,16 +40,16 @@ public:
     int height() const { return height_; }
 
     int put(int x, int y, std::string_view s, Style style, const Rect& clip);  // column after the text
-    void tint(const Rect& area, Ink background);                              // background only
+    void tint(const Rect& area, Ink background);                               // background only
     Cell& at(int x, int y) { return cells_[static_cast<size_t>(y * width_ + x)]; }
     const Cell& at(int x, int y) const { return cells_[static_cast<size_t>(y * width_ + x)]; }
 
-    std::vector<Hit> hits;                              // mouse targets of this frame, last one wins
-    std::optional<std::pair<int, int>> cursor;          // text cursor, only while typing
+    std::vector<Hit> hits;                      // mouse targets of this frame, last one wins
+    std::optional<std::pair<int, int>> cursor;  // text cursor, only while typing
 
-    std::string text() const;                                          // plain, for tests and other programs
-    std::string ansi(ColorMode mode) const;                            // complete frame, for `studium tela`
-    std::string svg(std::string_view title) const;                     // documentation figures
+    std::string text() const;                       // plain, for tests and other programs
+    std::string ansi(ColorMode mode) const;         // complete frame, for `studium tela`
+    std::string svg(std::string_view title) const;  // documentation figures
     void diff(const Canvas& previous, ColorMode mode, bool clear_background, std::string& out) const;
 
 private:

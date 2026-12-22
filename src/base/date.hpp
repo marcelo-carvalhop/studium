@@ -21,15 +21,15 @@ struct Date {
     int year() const;
     int month() const;
     int day() const;
-    int weekday() const;   // 0 = Monday ... 6 = Sunday
+    int weekday() const;  // 0 = Monday ... 6 = Sunday
     int iso_week() const;
     Date add_months(int n) const;
     Date first_of_month() const;
 
-    std::string iso() const;         // 2026-12-21
-    std::string br() const;          // 21/12/2026
-    std::string br_short() const;    // 21/12
-    std::string text() const;        // 21 dez 2026
+    std::string iso() const;       // 2026-12-21
+    std::string br() const;        // 21/12/2026
+    std::string br_short() const;  // 21/12
+    std::string text() const;      // 21 dez 2026
 
     auto operator<=>(const Date&) const = default;
     Date operator+(int n) const { return {days + n}; }
@@ -52,10 +52,10 @@ std::string iso_now();  // 2026-12-21T13:42:07-03:00
 std::optional<int> parse_time(std::string_view input);
 std::string format_time(int minutes);
 
-std::string_view month_name(int month);        // dezembro
-std::string_view month_short(int month);       // dez
-std::string_view weekday_name(int weekday);    // segunda-feira
-std::string_view weekday_short(int weekday);   // seg
+std::string_view month_name(int month);       // dezembro
+std::string_view month_short(int month);      // dez
+std::string_view weekday_name(int weekday);   // segunda-feira
+std::string_view weekday_short(int weekday);  // seg
 
 // "hoje", "amanhã", "em 12 dias", "há 3 dias".
 std::string relative(Date date, Date today);

@@ -1,4 +1,4 @@
-foreach(name base core panels design bibliotheca notae scriptorium investigatio)
+foreach(name base core panels design bibliotheca notae scriptorium investigatio memoria praesentatio diarium copia)
   add_executable(test_${name} test_${name}.cpp)
   target_link_libraries(test_${name} PRIVATE studium_core)
   target_compile_definitions(test_${name} PRIVATE STUDIUM_SOURCE="${CMAKE_SOURCE_DIR}" STUDIUM_BINARY="$<TARGET_FILE:studium>")
@@ -8,3 +8,4 @@ add_dependencies(test_panels studium)
 add_dependencies(test_design studium)
 
 add_dependencies(test_investigatio studium)
+add_dependencies(test_praesentatio studium)

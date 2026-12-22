@@ -17,6 +17,9 @@
 
 namespace studium {
 
+// The footer: function keys by number, then the panel's keys; F1 and F3 (or Esc) always present.
+std::vector<KeyHint> arranged_hints(std::vector<KeyHint> hints, int width, bool letters, bool panel = true);
+
 enum class Tone { Info, Done, Warn, Error };
 
 class App {
@@ -39,18 +42,19 @@ public:
     Date today() const { return Moment::now().date; }
 
     void open(std::unique_ptr<Panel> panel);
-    void replace(std::unique_ptr<Panel> panel);      // instead of the current one
+    void replace(std::unique_ptr<Panel> panel);  // instead of the current one
     void back();
-    void go(std::string_view address);               // "tcc/agenda", "=160", "Notae/x.org"
+    void go(std::string_view address);  // "tcc/agenda", "=160", "Notae/x.org"
     bool execute(std::string_view line);
     bool execute(const Command& command, const Arguments& arguments);
     bool view_file(const std::string& path);
-    void finish_command(const Result& result, const std::string& project);             // a command, as typed; false when it failed
-    void ask(std::string text);                      // opens the command line already filled
+    void finish_command(const Result& result, const std::string& project);  // a command, as typed; false when it failed
+    void ask(std::string text);                                             // opens the command line already filled
     void say(Tone tone, std::string text);
-    void edit(const std::string& relative, int line = 0);  // document of the open project
+    void edit(const std::string& relative, int line = 0);           // document of the open project
+    void edit_personal(const std::string& relative, int line = 0);  // file of the Diarium, relative to the workspace
     void record(std::string_view message, const std::vector<std::string>& paths);
-    void refresh();                                  // reads the project again and redraws
+    void refresh();  // reads the project again and redraws
     void quit() { running_ = false; }
 
     // Runs `action` and shows the reason if it fails. Returns whether it worked.
@@ -63,6 +67,7 @@ public:
     size_t depth() const { return stack_.size(); }
 
 private:
+    bool guessing_ = false;  // go_nearby() is opening what it found
     void draw();
     void draw_header(Area screen);
     void draw_footer(Area screen);
@@ -71,18 +76,20 @@ private:
     void enter_project(std::string_view id);
     void leave_project();
     void go_code(const std::string& number);
+    std::unique_ptr<Panel> build(int code, const std::string& rest);
     void go_inside(std::string_view address);
     void go_nearby(std::string_view address);
     void load_history();
     void post(std::function<void()> action);
-    void run_editor(const std::vector<std::string>& argv, const std::string& directory);
+    void run_editor(const std::vector<std::string>& argv, const std::string& directory, bool personal = false);
     void apply_settings();
     void watch();
 
     Workspace workspace_;
     std::unique_ptr<Session> session_;
     std::vector<std::unique_ptr<Panel>> stack_;
-    std::vector<std::unique_ptr<Panel>> retired_;    // destroyed only after the current event
+    std::vector<std::unique_ptr<Panel>> retired_;  // destroyed only after the current event
+    static constexpr size_t kDeepest = 48;         // screens kept for F3; the oldest give way
     Launcher launcher_;
     Terminal terminal_;
     Watcher watcher_;

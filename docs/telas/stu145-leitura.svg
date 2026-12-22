@@ -4,18 +4,25 @@
 <rect width="1108" height="748" rx="6" fill="#1d2021"/>
 <text x="32.00" y="28.60" textLength="54.00" fill="#928374">STU145</text>
 <text x="104.00" y="28.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="500.00" y="28.60" textLength="99.00" fill="#fbf1c7" font-weight="600">SCRIPTORIUM</text>
+<text x="464.00" y="28.60" textLength="180.00" fill="#fbf1c7" font-weight="600">LEITOR DE MANUSCRITO</text>
 <text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
 <text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
 <rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="88.60" textLength="189.00" fill="#a89984" font-weight="600">REDAÇÃO E MANUSCRITOS</text>
-<rect x="230.00" y="83.50" width="846.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="108.60" textLength="45.00" fill="#a89984">Seção</text>
-<text x="86.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="32.00" y="88.60" textLength="45.00" fill="#a89984">Seção</text>
+<text x="86.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="88.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="88.60" textLength="189.00" fill="#ebdbb2">Fundamentação teórica</text>
+<text x="32.00" y="108.60" textLength="63.00" fill="#a89984">Formato</text>
 <text x="104.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="108.60" textLength="9.00" fill="#928374">:</text>
-<text x="158.00" y="108.60" textLength="189.00" fill="#ebdbb2">Fundamentação teórica</text>
+<text x="140.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="108.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="108.60" textLength="216.00" fill="#ebdbb2">Texto livre · em redação</text>
 <text x="32.00" y="148.60" textLength="135.00" fill="#fabd2f" font-weight="600">TEXTO COMPILADO</text>
 <rect x="176.00" y="143.50" width="783.00" height="1.00" fill="#504945"/>
 <text x="968.00" y="148.60" textLength="108.00" fill="#928374">489 palavras</text>
@@ -35,33 +42,33 @@
 <text x="257.00" y="548.60" textLength="9.00" fill="#ebdbb2">.</text>
 <text x="50.00" y="568.60" textLength="774.00" fill="#ebdbb2">Basta que cada processo mantenha um contador que respeite a relação /aconteceu antes/.</text>
 <text x="50.00" y="608.60" textLength="243.00" fill="#ebdbb2" font-weight="600">Limites da ordenação lógica</text>
-<text x="32.00" y="668.60" textLength="351.00" fill="#928374">Scriptorium/fundamentacao-teorica.org:8</text>
+<text x="32.00" y="668.60" textLength="351.00" fill="#928374">Scriptorium/fundamentacao-teorica.org:9</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
 <text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
-<text x="122.00" y="708.60" textLength="9.00" fill="#ebdbb2">j</text>
-<text x="131.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="140.00" y="708.60" textLength="126.00" fill="#a89984">Bloco seguinte</text>
-<text x="284.00" y="708.60" textLength="9.00" fill="#ebdbb2">k</text>
-<text x="293.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="302.00" y="708.60" textLength="72.00" fill="#a89984">Anterior</text>
-<text x="392.00" y="708.60" textLength="9.00" fill="#ebdbb2">c</text>
-<text x="401.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="410.00" y="708.60" textLength="99.00" fill="#a89984">Transcrever</text>
-<text x="527.00" y="708.60" textLength="18.00" fill="#ebdbb2">F4</text>
-<text x="545.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="554.00" y="708.60" textLength="54.00" fill="#a89984">Editar</text>
-<text x="626.00" y="708.60" textLength="9.00" fill="#ebdbb2">o</text>
-<text x="635.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="644.00" y="708.60" textLength="54.00" fill="#a89984">Figura</text>
-<text x="716.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="149.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
+<text x="221.00" y="708.60" textLength="18.00" fill="#ebdbb2">F4</text>
+<text x="239.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="248.00" y="708.60" textLength="54.00" fill="#a89984">Editar</text>
+<text x="320.00" y="708.60" textLength="9.00" fill="#ebdbb2">j</text>
+<text x="329.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="338.00" y="708.60" textLength="126.00" fill="#a89984">Bloco seguinte</text>
+<text x="482.00" y="708.60" textLength="9.00" fill="#ebdbb2">k</text>
+<text x="491.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="500.00" y="708.60" textLength="72.00" fill="#a89984">Anterior</text>
+<text x="590.00" y="708.60" textLength="9.00" fill="#ebdbb2">c</text>
+<text x="599.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="608.00" y="708.60" textLength="99.00" fill="#a89984">Transcrever</text>
+<text x="725.00" y="708.60" textLength="9.00" fill="#ebdbb2">o</text>
 <text x="734.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="743.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
+<text x="743.00" y="708.60" textLength="54.00" fill="#a89984">Figura</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
-<text x="149.00" y="728.60" textLength="216.00" fill="#fe8019">1 arquivo não registrado</text>
+<text x="149.00" y="728.60" textLength="135.00" fill="#928374">tudo registrado</text>
 <text x="968.00" y="728.60" textLength="108.00" fill="#a89984">LEITURA 1/12</text>
 </svg>

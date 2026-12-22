@@ -13,16 +13,37 @@ char32_t decode(std::string_view s, size_t& i) {
     int extra = 0;
     char32_t c = 0;
     char32_t minimum = 0;
-    if ((b & 0xE0) == 0xC0) { extra = 1; c = b & 0x1F; minimum = 0x80; }
-    else if ((b & 0xF0) == 0xE0) { extra = 2; c = b & 0x0F; minimum = 0x800; }
-    else if ((b & 0xF8) == 0xF0) { extra = 3; c = b & 0x07; minimum = 0x10000; }
-    else { ++i; return 0xFFFD; }
-    if (i + static_cast<size_t>(extra) >= s.size()) { ++i; return 0xFFFD; }
+    if ((b & 0xE0) == 0xC0) {
+        extra = 1;
+        c = b & 0x1F;
+        minimum = 0x80;
+    } else if ((b & 0xF0) == 0xE0) {
+        extra = 2;
+        c = b & 0x0F;
+        minimum = 0x800;
+    } else if ((b & 0xF8) == 0xF0) {
+        extra = 3;
+        c = b & 0x07;
+        minimum = 0x10000;
+    } else {
+        ++i;
+        return 0xFFFD;
+    }
+    if (i + static_cast<size_t>(extra) >= s.size()) {
+        ++i;
+        return 0xFFFD;
+    }
     for (int k = 1; k <= extra; ++k) {
-        if ((byte(i + static_cast<size_t>(k)) & 0xC0) != 0x80) { ++i; return 0xFFFD; }
+        if ((byte(i + static_cast<size_t>(k)) & 0xC0) != 0x80) {
+            ++i;
+            return 0xFFFD;
+        }
         c = (c << 6) | (byte(i + static_cast<size_t>(k)) & 0x3F);
     }
-    if (c < minimum || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF)) { ++i; return 0xFFFD; }
+    if (c < minimum || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF)) {
+        ++i;
+        return 0xFFFD;
+    }
     i += static_cast<size_t>(extra) + 1;
     return c;
 }
@@ -49,21 +70,22 @@ int char_width(char32_t c) {
     if (c == 0) return 0;
     if (c < 0x20 || (c >= 0x7F && c < 0xA0)) return 0;
     if (c < 0x300) return c == 0xAD ? 0 : 1;
-    struct Range { char32_t from, to; };
+    struct Range {
+        char32_t from, to;
+    };
     static constexpr Range zero[] = {
-        {0x0300, 0x036F}, {0x0483, 0x0489}, {0x0591, 0x05BD}, {0x0610, 0x061A}, {0x064B, 0x065F},
-        {0x06D6, 0x06DC}, {0x0900, 0x0902}, {0x093C, 0x093C}, {0x0941, 0x0948}, {0x0E31, 0x0E31},
-        {0x0E34, 0x0E3A}, {0x1AB0, 0x1AFF}, {0x1DC0, 0x1DFF}, {0x200B, 0x200F}, {0x202A, 0x202E},
-        {0x2060, 0x2064}, {0x20D0, 0x20FF}, {0xFE00, 0xFE0F}, {0xFE20, 0xFE2F}, {0xFEFF, 0xFEFF},
-        {0xE0100, 0xE01EF},
+        {0x0300, 0x036F}, {0x0483, 0x0489}, {0x0591, 0x05BD},   {0x0610, 0x061A}, {0x064B, 0x065F}, {0x06D6, 0x06DC},
+        {0x0900, 0x0902}, {0x093C, 0x093C}, {0x0941, 0x0948},   {0x0E31, 0x0E31}, {0x0E34, 0x0E3A}, {0x1AB0, 0x1AFF},
+        {0x1DC0, 0x1DFF}, {0x200B, 0x200F}, {0x202A, 0x202E},   {0x2060, 0x2064}, {0x20D0, 0x20FF}, {0xFE00, 0xFE0F},
+        {0xFE20, 0xFE2F}, {0xFEFF, 0xFEFF}, {0xE0100, 0xE01EF},
     };
     static constexpr Range wide[] = {
-        {0x1100, 0x115F}, {0x231A, 0x231B}, {0x2329, 0x232A}, {0x23E9, 0x23EC}, {0x25FD, 0x25FE},
-        {0x2614, 0x2615}, {0x2648, 0x2653}, {0x26AA, 0x26AB}, {0x26BD, 0x26BE}, {0x26C4, 0x26C5},
-        {0x2705, 0x2705}, {0x270A, 0x270B}, {0x2728, 0x2728}, {0x274C, 0x274C}, {0x2753, 0x2755},
-        {0x2795, 0x2797}, {0x2B1B, 0x2B1C}, {0x2B50, 0x2B50}, {0x2E80, 0x303E}, {0x3041, 0x33FF},
-        {0x3400, 0x4DBF}, {0x4E00, 0x9FFF}, {0xA000, 0xA4CF}, {0xA960, 0xA97F}, {0xAC00, 0xD7A3},
-        {0xF900, 0xFAFF}, {0xFE30, 0xFE6F}, {0xFF00, 0xFF60}, {0xFFE0, 0xFFE6}, {0x1F300, 0x1F64F},
+        {0x1100, 0x115F},   {0x231A, 0x231B},   {0x2329, 0x232A},   {0x23E9, 0x23EC},   {0x25FD, 0x25FE},
+        {0x2614, 0x2615},   {0x2648, 0x2653},   {0x26AA, 0x26AB},   {0x26BD, 0x26BE},   {0x26C4, 0x26C5},
+        {0x2705, 0x2705},   {0x270A, 0x270B},   {0x2728, 0x2728},   {0x274C, 0x274C},   {0x2753, 0x2755},
+        {0x2795, 0x2797},   {0x2B1B, 0x2B1C},   {0x2B50, 0x2B50},   {0x2E80, 0x303E},   {0x3041, 0x33FF},
+        {0x3400, 0x4DBF},   {0x4E00, 0x9FFF},   {0xA000, 0xA4CF},   {0xA960, 0xA97F},   {0xAC00, 0xD7A3},
+        {0xF900, 0xFAFF},   {0xFE30, 0xFE6F},   {0xFF00, 0xFF60},   {0xFFE0, 0xFFE6},   {0x1F300, 0x1F64F},
         {0x1F680, 0x1F6FF}, {0x1F900, 0x1F9FF}, {0x1FA70, 0x1FAFF}, {0x20000, 0x3FFFD},
     };
     const auto inside = [c](const Range* first, const Range* last) {
@@ -170,16 +192,20 @@ std::vector<std::string> wrap(std::string_view s, int columns) {
             while (k < word.size()) {
                 size_t next = k;
                 const int cw = char_width(decode(word, next));
-                if (part + cw > columns) break;
+                // The first character always goes: one wider than the whole line (a CJK character in one
+                // column) has a line of its own, instead of taking the rest of the word along with it.
+                if (part + cw > columns && k > 0) break;
                 part += cw;
                 k = next;
             }
-            if (k == 0) break;
             out.emplace_back(word.substr(0, k));
             word.remove_prefix(k);
             w = width(word);
         }
-        if (used > 0) { line += ' '; ++used; }
+        if (used > 0) {
+            line += ' ';
+            ++used;
+        }
         line.append(word);
         used += w;
     }
@@ -198,7 +224,9 @@ std::vector<std::string> words(std::string_view line) {
             std::string word;
             size_t k = i + 1;
             while (k < line.size() && line[k] != quote) {
-                if (line[k] == '\\' && quote == '"' && k + 1 < line.size() && (line[k + 1] == '"' || line[k + 1] == '\\')) ++k;
+                if (line[k] == '\\' && quote == '"' && k + 1 < line.size() &&
+                    (line[k + 1] == '"' || line[k + 1] == '\\'))
+                    ++k;
                 word += line[k++];
             }
             if (k < line.size() && (k + 1 == line.size() || line[k + 1] == ' ')) {
@@ -251,9 +279,9 @@ char32_t upper_char(char32_t c) {
 
 // Base letters for lower case Latin characters; empty when there is no ASCII base.
 std::string_view base_letter(char32_t c) {
-    static constexpr std::array<std::string_view, 32> latin1 = {
-        "a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",
-        "d", "n", "o", "o", "o", "o", "o", "", "o", "u", "u", "u", "u", "y", "th", "y"};
+    static constexpr std::array<std::string_view, 32> latin1 = {"a", "a", "a", "a", "a", "a", "ae", "c", "e",  "e", "e",
+                                                                "e", "i", "i", "i", "i", "d", "n",  "o", "o",  "o", "o",
+                                                                "o", "",  "o", "u", "u", "u", "u",  "y", "th", "y"};
     if (c >= 0xE0 && c <= 0xFF) return latin1[c - 0xE0];
     switch (c) {
         case 0xAA: return "a";
@@ -262,32 +290,71 @@ std::string_view base_letter(char32_t c) {
         case 0xB2: return "2";
         case 0xB3: return "3";
         case 0xDF: return "ss";
-        case 0x101: case 0x103: case 0x105: return "a";
-        case 0x107: case 0x109: case 0x10B: case 0x10D: return "c";
-        case 0x10F: case 0x111: return "d";
-        case 0x113: case 0x115: case 0x117: case 0x119: case 0x11B: return "e";
-        case 0x11D: case 0x11F: case 0x121: case 0x123: return "g";
-        case 0x125: case 0x127: return "h";
-        case 0x129: case 0x12B: case 0x12D: case 0x12F: case 0x131: return "i";
+        case 0x101:
+        case 0x103:
+        case 0x105: return "a";
+        case 0x107:
+        case 0x109:
+        case 0x10B:
+        case 0x10D: return "c";
+        case 0x10F:
+        case 0x111: return "d";
+        case 0x113:
+        case 0x115:
+        case 0x117:
+        case 0x119:
+        case 0x11B: return "e";
+        case 0x11D:
+        case 0x11F:
+        case 0x121:
+        case 0x123: return "g";
+        case 0x125:
+        case 0x127: return "h";
+        case 0x129:
+        case 0x12B:
+        case 0x12D:
+        case 0x12F:
+        case 0x131: return "i";
         case 0x135: return "j";
         case 0x137: return "k";
-        case 0x13A: case 0x13C: case 0x13E: case 0x140: case 0x142: return "l";
-        case 0x144: case 0x146: case 0x148: return "n";
-        case 0x14D: case 0x14F: case 0x151: return "o";
+        case 0x13A:
+        case 0x13C:
+        case 0x13E:
+        case 0x140:
+        case 0x142: return "l";
+        case 0x144:
+        case 0x146:
+        case 0x148: return "n";
+        case 0x14D:
+        case 0x14F:
+        case 0x151: return "o";
         case 0x153: return "oe";
-        case 0x155: case 0x157: case 0x159: return "r";
-        case 0x15B: case 0x15D: case 0x15F: case 0x161: return "s";
-        case 0x163: case 0x165: case 0x167: return "t";
-        case 0x169: case 0x16B: case 0x16D: case 0x16F: case 0x171: case 0x173: return "u";
+        case 0x155:
+        case 0x157:
+        case 0x159: return "r";
+        case 0x15B:
+        case 0x15D:
+        case 0x15F:
+        case 0x161: return "s";
+        case 0x163:
+        case 0x165:
+        case 0x167: return "t";
+        case 0x169:
+        case 0x16B:
+        case 0x16D:
+        case 0x16F:
+        case 0x171:
+        case 0x173: return "u";
         case 0x175: return "w";
         case 0x177: return "y";
-        case 0x17A: case 0x17C: case 0x17E: return "z";
+        case 0x17A:
+        case 0x17C:
+        case 0x17E: return "z";
         default: return {};
     }
 }
 
-template <class Map>
-std::string map_chars(std::string_view s, Map map) {
+template <class Map> std::string map_chars(std::string_view s, Map map) {
     std::string out;
     out.reserve(s.size());
     for (size_t i = 0; i < s.size();) map(decode(s, i), out);
@@ -307,10 +374,14 @@ std::string upper(std::string_view s) {
 std::string plain(std::string_view s) {
     return map_chars(s, [](char32_t c, std::string& out) {
         c = lower_char(c);
-        if (c < 0x80) out += static_cast<char>(c);
-        else if (c >= 0x300 && c <= 0x36F) return;  // combining accent of a decomposed letter
-        else if (const std::string_view base = base_letter(c); !base.empty()) out += base;
-        else encode(c, out);
+        if (c < 0x80)
+            out += static_cast<char>(c);
+        else if (c >= 0x300 && c <= 0x36F)
+            return;  // combining accent of a decomposed letter
+        else if (const std::string_view base = base_letter(c); !base.empty())
+            out += base;
+        else
+            encode(c, out);
     });
 }
 
@@ -318,8 +389,10 @@ std::string slug(std::string_view s) {
     std::string out;
     for (const char c : plain(s)) {
         const bool ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
-        if (ok) out += c;
-        else if (!out.empty() && out.back() != '-') out += '-';
+        if (ok)
+            out += c;
+        else if (!out.empty() && out.back() != '-')
+            out += '-';
     }
     if (out.size() > 64) out.resize(64);
     while (!out.empty() && out.back() == '-') out.pop_back();
@@ -330,7 +403,8 @@ bool has_control(std::string_view s) {
     for (size_t i = 0; i < s.size();) {
         const char32_t c = decode(s, i);
         if (c < 0x20 || (c >= 0x7F && c < 0xA0) || c == 0xFFFD || c == 0x2028 || c == 0x2029 ||
-            (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069)) return true;
+            (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069))
+            return true;
     }
     return false;
 }
@@ -339,8 +413,10 @@ std::string printable(std::string_view s) {
     return map_chars(s, [](char32_t c, std::string& out) {
         const bool control = (c < 0x20 && c != '\n' && c != '\t') || (c >= 0x7F && c < 0xA0) ||
                              (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069);
-        if (control) out += ' ';
-        else encode(c, out);
+        if (control)
+            out += ' ';
+        else
+            encode(c, out);
     });
 }
 
@@ -365,8 +441,86 @@ std::string join(const std::vector<std::string>& parts, std::string_view separat
     return out;
 }
 
+std::string base64(std::string_view bytes, bool padding) {
+    static constexpr char kAlphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve((bytes.size() + 2) / 3 * 4);
+    size_t i = 0;
+    for (; i + 2 < bytes.size(); i += 3) {
+        const unsigned v = static_cast<unsigned char>(bytes[i]) << 16 | static_cast<unsigned char>(bytes[i + 1]) << 8 |
+                           static_cast<unsigned char>(bytes[i + 2]);
+        out += kAlphabet[v >> 18 & 63];
+        out += kAlphabet[v >> 12 & 63];
+        out += kAlphabet[v >> 6 & 63];
+        out += kAlphabet[v & 63];
+    }
+    if (const size_t rest = bytes.size() - i; rest) {
+        unsigned v = static_cast<unsigned char>(bytes[i]) << 16;
+        if (rest == 2) v |= static_cast<unsigned char>(bytes[i + 1]) << 8;
+        out += kAlphabet[v >> 18 & 63];
+        out += kAlphabet[v >> 12 & 63];
+        if (rest == 2) out += kAlphabet[v >> 6 & 63];
+        if (padding) out += rest == 2 ? "=" : "==";
+    }
+    return out;
+}
+
+bool from_base64(std::string_view text, std::string& out) {
+    out.clear();
+    unsigned v = 0;
+    int bits = 0;
+    size_t padding = 0;
+    for (const char c : text) {
+        int d;
+        if (c >= 'A' && c <= 'Z')
+            d = c - 'A';
+        else if (c >= 'a' && c <= 'z')
+            d = c - 'a' + 26;
+        else if (c >= '0' && c <= '9')
+            d = c - '0' + 52;
+        else if (c == '+')
+            d = 62;
+        else if (c == '/')
+            d = 63;
+        else if (c == '=') {
+            ++padding;
+            continue;
+        } else
+            return false;
+        if (padding) return false;  // nothing after the padding
+        v = (v << 6 | static_cast<unsigned>(d)) & 0xFFFFFF;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            out += static_cast<char>(v >> bits & 0xFF);
+        }
+    }
+    return padding <= 2 && (text.size() % 4 == 0 || padding == 0);
+}
+
+std::string size(std::uintmax_t bytes) {
+    static constexpr const char* units[] = {"B", "kB", "MB", "GB", "TB"};
+    // Tenths of the unit, in integers: no floating point, and no rounding up to "1000 kB".
+    std::uintmax_t whole = bytes, tenths = 0;
+    int unit = 0;
+    while (whole >= 1000 && unit < 4) {
+        tenths = (whole % 1000) / 100;
+        whole /= 1000;
+        ++unit;
+    }
+    if (unit == 0 || whole >= 100) return std::to_string(whole) + " " + units[unit];
+    return std::to_string(whole) + "," + std::to_string(tenths) + " " + units[unit];
+}
+
 std::string count(long n, std::string_view singular, std::string_view plural) {
     return std::to_string(n) + " " + std::string(n == 1 || n == -1 ? singular : plural);
+}
+
+std::string tally(std::initializer_list<Tally> parts) {
+    std::string out;
+    for (const Tally& t : parts)
+        if (t.n) out += (out.empty() ? "" : ", ") + count(t.n, t.singular, t.plural);
+    return out;
 }
 
 int distance(std::string_view a, std::string_view b) {
@@ -376,7 +530,8 @@ int distance(std::string_view a, std::string_view b) {
         row[0] = static_cast<int>(i);
         for (size_t j = 1; j <= b.size(); ++j) {
             row[j] = std::min({above[j] + 1, row[j - 1] + 1, above[j - 1] + (a[i - 1] != b[j - 1])});
-            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) row[j] = std::min(row[j], twice[j - 2] + 1);
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
+                row[j] = std::min(row[j], twice[j - 2] + 1);
         }
         twice = above;
         above = row;
@@ -402,8 +557,10 @@ int fuzzy(std::string_view needle_raw, std::string_view haystack_raw) {
         if (at == std::string::npos) return -1;
         const bool word = at == 0 || !std::isalnum(static_cast<unsigned char>(hay[at - 1]));
         score += word ? 12 : 2;
-        if (previous != std::string::npos && at == previous + 1) score += 8;
-        else if (previous != std::string::npos) score -= static_cast<int>(std::min<size_t>(at - previous, 10));
+        if (previous != std::string::npos && at == previous + 1)
+            score += 8;
+        else if (previous != std::string::npos)
+            score -= static_cast<int>(std::min<size_t>(at - previous, 10));
         previous = at;
         position = at + 1;
     }

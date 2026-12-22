@@ -1,6 +1,6 @@
   STU100  tcc                          VISÃO GERAL DO PROJETO                seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  IoT sobre CAN FD: sincronização lógica em redes veiculares
+  IoT sobre CAN FD: sincronização lógica em redes veiculares                         Marina Duarte
   Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
 
   Natureza  . . . : TCC, ABNT                       Entrega final . : ■ 30/06/2027, quarta-feira

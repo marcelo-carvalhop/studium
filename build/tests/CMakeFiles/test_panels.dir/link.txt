@@ -1,1 +1,0 @@
-/usr/bin/c++ -O2 -Wl,--dependency-file=CMakeFiles/test_panels.dir/link.d CMakeFiles/test_panels.dir/test_panels.cpp.o -o test_panels  ../libstudium_core.a

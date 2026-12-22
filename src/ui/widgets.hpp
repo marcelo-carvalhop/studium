@@ -18,7 +18,8 @@ inline constexpr int kReadingWidth = 92;  // running text never gets longer line
 
 // AGENDA ─────────────────── 9 abertas, 1 atrasada
 // The count on the right is always neutral: colour marks the item, not how many there are.
-void section(Area& a, int x, int y, int width, std::string_view title, std::string_view count = {}, bool active = false);
+void section(Area& a, int x, int y, int width, std::string_view title, std::string_view count = {},
+             bool active = false);
 
 // Entrega  . . . . : 30/06/2027
 void field(Area& a, int x, int y, int label_width, int width, std::string_view label, std::string_view value,
@@ -32,12 +33,20 @@ void gauge(Area& a, int x, int y, int width, double fraction, Ink ink = Ink::Lab
 std::string_view kind_glyph(EntryKind kind);
 Ink kind_ink(EntryKind kind);
 Ink entry_ink(const Entry& entry, Date today);  // the ink of the kind, unless it is late or finished
-Ink deadline_ink(int days);  // of a whole project: calm, then a warning at 45 days, then red at 14
-struct Situation { std::string text; Ink ink; };
+Ink deadline_ink(int days);                     // of a whole project: calm, then a warning at 45 days, then red at 14
+struct Situation {
+    std::string text;
+    Ink ink;
+};
 Situation situation(const Entry& entry, Date today);  // "em 2 dias", "atrasada 3 dias", "concluída"
 
 // ---- Ruler: the life of the project, from start to delivery, on one graduated line.
-struct RulerMark { Date date; EntryKind kind; std::string label; bool done = false; };
+struct RulerMark {
+    Date date;
+    EntryKind kind;
+    std::string label;
+    bool done = false;
+};
 struct RulerModel {
     Date start, end, today;
     std::vector<RulerMark> marks;
@@ -51,13 +60,13 @@ struct DayMark {
     std::optional<EntryKind> kind;
     bool done = false;
     bool late = false;
-    int lines = 0;      // recorded changes
+    int lines = 0;  // recorded changes
     int versions = 0;
 };
 struct CalendarModel {
     int year = 1970, month = 1;
     Date today, cursor;
-    std::optional<Date> start, end;   // days outside the project fade
+    std::optional<Date> start, end;  // days outside the project fade
     bool active = false;
     bool monday_first = true;
     std::function<DayMark(Date)> mark;
@@ -66,8 +75,8 @@ struct CalendarModel {
 inline constexpr int kCalendarWidth = 39;
 inline constexpr int kCalendarHeight = 7;  // weekday names + 6 weeks
 void calendar(Area a, const CalendarModel& model);
-std::string calendar_title(int year, int month);  // DEZEMBRO 2026
-int volume_level(int lines);                       // 0 (none) to 8
+std::string calendar_title(int year, int month);                           // DEZEMBRO 2026
+int volume_level(int lines);                                               // 0 (none) to 8
 std::optional<Date> calendar_move(const Key& key, Date from, Date today);  // h j k l, arrows, [ ], t
 
 // ---- One line of text, with the Emacs/readline keys.
@@ -77,10 +86,14 @@ public:
     size_t cursor = 0;
     size_t limit = 500;
 
-    void set(std::string value) { text = std::move(value); cursor = text.size(); }
+    void set(std::string value) {
+        text = std::move(value);
+        cursor = text.size();
+    }
     bool handle(const Key& key);
     // Empty positions are shown as "_", like a form field: the length of the answer is visible.
-    void draw(Area& a, int x, int y, int width, bool active, Ink ink = Ink::Strong, std::string_view placeholder = {}) const;
+    void draw(Area& a, int x, int y, int width, bool active, Ink ink = Ink::Strong,
+              std::string_view placeholder = {}) const;
 
 private:
     size_t before(size_t i) const;
@@ -89,7 +102,12 @@ private:
 
 // Splits a height among sections. Sections that do not fit are dropped, the least important first.
 // `priority` 0 is never dropped. `grow` orders who receives the spare lines; by default, the same order.
-struct Slot { int minimum; int ideal; int priority; int grow = -1; };
+struct Slot {
+    int minimum;
+    int ideal;
+    int priority;
+    int grow = -1;
+};
 std::vector<int> distribute(int total, const std::vector<Slot>& slots);
 
 }  // namespace studium::ui

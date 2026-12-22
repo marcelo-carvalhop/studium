@@ -13,6 +13,8 @@ function M.check()
   ok(vim.trim(vim.fn.system({ programa, '--version' })) .. ' em ' .. vim.fn.exepath(programa))
   if vim.b.studium_projeto then
     ok('projeto deste arquivo: ' .. vim.b.studium_projeto)
+  elseif vim.b.studium_diario then
+    ok('entrada do diário pessoal (Diarium), fora dos projetos')
   else
     warn('o arquivo atual não pertence a um projeto do Studium; os comandos ficam inativos nele')
   end

@@ -18,14 +18,14 @@ public:
     void open(std::string text = {});
     void close();
     void handle(const Key& key);
-    void draw(Area screen, int line);        // the line itself and, above it, the candidates
-    std::string hint() const;                // usage of the command being typed
+    void draw(Area screen, int line);  // the line itself and, above it, the candidates
+    std::string hint() const;          // usage of the command being typed
 
 private:
     struct Candidate {
         std::string kind, label, detail;
-        std::string action;                  // command line to execute
-        bool incomplete = false;             // needs arguments: Enter completes instead of running
+        std::string action;       // command line to execute
+        bool incomplete = false;  // needs arguments: Enter completes instead of running
         int score = 0;
     };
     void update();
@@ -38,8 +38,8 @@ private:
     std::vector<Target> targets_;
     std::vector<Candidate> candidates_;
     int selected_ = 0;
-    bool chosen_ = false;                    // the person moved through the list
-    bool completing_ = false;                // the command is known and the list shows its argument
+    bool chosen_ = false;      // the person moved through the list
+    bool completing_ = false;  // the command is known and the list shows its argument
     std::vector<std::string> past_;
     int recall_ = -1;
 };

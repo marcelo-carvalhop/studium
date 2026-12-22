@@ -19,26 +19,39 @@ void Table::clamp() {
 }
 
 std::string Table::position() const {
-    return rows.empty() ? "0/0" : std::to_string(cursor + 1) + "/" + std::to_string(rows.size());
+    return rows.empty() ? ""
+                        : std::to_string(cursor + 1) + "/" + std::to_string(rows.size());  // empty: nothing to point at
 }
 
 std::string Table::pending_text() const {
     if (pending_.empty()) return {};
-    return text::count(static_cast<long>(pending_.size()), "operação pendente", "operações pendentes") + ". Enter executa, Esc desfaz.";
+    return text::count(static_cast<long>(pending_.size()), "operação pendente", "operações pendentes") +
+           ". Enter executa, Esc desfaz.";
 }
 
 Table::Outcome Table::handle(const Key& key) {
     Outcome out;
     const int last = static_cast<int>(rows.size()) - 1;
-    const auto go = [&](int to) { cursor = std::clamp(to, 0, std::max(0, last)); out.handled = true; };
-    if (key.is(Key::Down) || key.is(U'j') || key.with_ctrl('n')) go(cursor + 1);
-    else if (key.is(Key::Up) || key.is(U'k') || key.with_ctrl('p')) go(cursor - 1);
-    else if (key.is(Key::PageDown) || key.is(Key::F8) || key.with_ctrl('v') || key.with_ctrl('d')) go(cursor + std::max(1, page_ - 1));
-    else if (key.is(Key::PageUp) || key.is(Key::F7) || key.with_alt('v') || key.with_ctrl('u')) go(cursor - std::max(1, page_ - 1));
-    else if (key.is(Key::Home) || key.is(U'g')) go(0);
-    else if (key.is(Key::End) || key.is(U'G')) go(last);
-    else if (key.is(Key::WheelDown)) go(cursor + 1);
-    else if (key.is(Key::WheelUp)) go(cursor - 1);
+    const auto go = [&](int to) {
+        cursor = std::clamp(to, 0, std::max(0, last));
+        out.handled = true;
+    };
+    if (key.is(Key::Down) || key.is(U'j') || key.with_ctrl('n'))
+        go(cursor + 1);
+    else if (key.is(Key::Up) || key.is(U'k') || key.with_ctrl('p'))
+        go(cursor - 1);
+    else if (key.is(Key::PageDown) || key.is(Key::F8) || key.with_ctrl('v') || key.with_ctrl('d'))
+        go(cursor + std::max(1, page_ - 1));
+    else if (key.is(Key::PageUp) || key.is(Key::F7) || key.with_alt('v') || key.with_ctrl('u'))
+        go(cursor - std::max(1, page_ - 1));
+    else if (key.is(Key::Home) || key.is(U'g'))
+        go(0);
+    else if (key.is(Key::End) || key.is(U'G'))
+        go(last);
+    else if (key.is(Key::WheelDown))
+        go(cursor + 1);
+    else if (key.is(Key::WheelUp))
+        go(cursor - 1);
     if (out.handled || rows.empty()) return out;
 
     if (key.is(Key::Enter)) {
@@ -106,7 +119,9 @@ void Table::draw(Area a, bool active, const std::function<void(int)>& on_click) 
             if (!shown[i]) continue;
             if (columns[i].width == 0) ++flexible;
             used += (columns[i].width == 0 ? columns[i].minimum : columns[i].width) + kGap;
-            if (columns[i].priority > 0 && (worst < 0 || columns[i].priority > columns[static_cast<size_t>(worst)].priority)) worst = static_cast<int>(i);
+            if (columns[i].priority > 0 &&
+                (worst < 0 || columns[i].priority > columns[static_cast<size_t>(worst)].priority))
+                worst = static_cast<int>(i);
         }
         used -= kGap;
         if (used <= a.w() || worst < 0) break;
@@ -136,8 +151,10 @@ void Table::draw(Area a, bool active, const std::function<void(int)>& on_click) 
     if (!operations.empty()) a.put(0, 0, "Op", {Ink::Muted});
     line(0, [&](size_t i, int x, int width, int y) {
         const std::string title = text::clip(columns[i].title, width);
-        if (columns[i].right) a.put_right(x + width, y, title, {Ink::Muted});
-        else a.put(x, y, title, {Ink::Muted});
+        if (columns[i].right)
+            a.put_right(x + width, y, title, {Ink::Muted});
+        else
+            a.put(x, y, title, {Ink::Muted});
     });
     if (rows.empty()) {
         a.put(left_edge, 1, text::clip(empty, a.w() - left_edge), {Ink::Muted, Ink::Canvas, kItalic});
@@ -176,8 +193,10 @@ void Table::draw(Area a, bool active, const std::function<void(int)>& on_click) 
                 return;
             }
             const std::string shown_text = text::clip(v.text, width);
-            if (columns[i].right) a.put_right(x + width, at, shown_text, style);
-            else a.put(x, at, shown_text, style);
+            if (columns[i].right)
+                a.put_right(x + width, at, shown_text, style);
+            else
+                a.put(x, at, shown_text, style);
             if (!v.mark.empty()) {
                 const size_t found = text::fold(shown_text).find(text::fold(v.mark));
                 if (found != std::string::npos && text::fold(shown_text).size() == shown_text.size()) {

@@ -6,10 +6,10 @@
   Formato . . . . . : Org
   Arquivo . . . . . : Notae/Acervo/metodo.org
   Etiquetas . . . . : CAN, método
-  Criação . . . . . : 22/03/2027
+  Criação . . . . . : 22/03/2027, Marina Duarte
   Alterado  . . . . : hoje 13:42
   Chamada . . . . . : {{notae:metodo}}
-  Estado epistêmico : Não classificada
+  Estado epistêmico : não classificada
 
   VÍNCULOS
   Bibliotheca . . . :
@@ -26,5 +26,5 @@
 
   S estado; K versão; W lê versão; J decisão. F1: guia.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  s=Ler  F4=Editar  M=Ficha  T=Tarefas  H=Histórico  L=Vincular  A=Agenda
+  F1=Ajuda  F3=Voltar  F4=Editar  s=Ler  M=Ficha  T=Tarefas  H=Histórico  L=Vincular  A=Agenda
   tcc   sem histórico                                                                   FICHA tudo

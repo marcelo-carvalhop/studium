@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1108 748" width="1108" height="748" role="img">
+<title>Studium, painel STU008</title>
+<style>text{font-family:'IBM Plex Mono','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;font-size:15px;white-space:pre}</style>
+<rect width="1108" height="748" rx="6" fill="#1d2021"/>
+<text x="32.00" y="28.60" textLength="54.00" fill="#928374">STU008</text>
+<text x="473.00" y="28.60" textLength="162.00" fill="#fbf1c7" font-weight="600">CÓPIAS DE PROJETOS</text>
+<text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
+<text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
+<rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="88.60" textLength="45.00" fill="#a89984">Pasta</text>
+<text x="86.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="88.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="88.60" textLength="306.00" fill="#928374">~/Studium/Copias</text>
+<text x="32.00" y="128.60" textLength="54.00" fill="#fabd2f" font-weight="600">CÓPIAS</text>
+<rect x="95.00" y="123.50" width="909.00" height="1.00" fill="#504945"/>
+<text x="1013.00" y="128.60" textLength="63.00" fill="#928374">1 cópia</text>
+<text x="32.00" y="148.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="148.60" textLength="63.00" fill="#928374">Arquivo</text>
+<text x="320.00" y="148.60" textLength="63.00" fill="#928374">Projeto</text>
+<text x="653.00" y="148.60" textLength="63.00" fill="#928374">Autoria</text>
+<text x="851.00" y="148.60" textLength="81.00" fill="#928374">Exportada</text>
+<text x="959.00" y="148.60" textLength="90.00" fill="#928374">Assinatura</text>
+<rect x="32.00" y="154.00" width="1044.00" height="20.00" fill="#3c3836"/>
+<text x="32.00" y="168.60" textLength="18.00" fill="#fabd2f">__</text>
+<text x="68.00" y="168.60" textLength="198.00" fill="#83a598">tcc-2027-03-22.studium</text>
+<text x="320.00" y="168.60" textLength="315.00" fill="#fbf1c7">IoT sobre CAN FD: sincronização ló…</text>
+<text x="653.00" y="168.60" textLength="117.00" fill="#fbf1c7">Marina Duarte</text>
+<text x="851.00" y="168.60" textLength="90.00" fill="#a89984">22/03/2027</text>
+<text x="959.00" y="168.60" textLength="45.00" fill="#fbf1c7">a sua</text>
+<text x="32.00" y="668.60" textLength="342.00" fill="#928374">tcc já existe aqui: i pede outro nome.</text>
+<text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
+<text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
+<text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
+<text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
+<text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="149.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
+<text x="221.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
+<text x="266.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="275.00" y="708.60" textLength="72.00" fill="#a89984">Importar</text>
+<text x="365.00" y="708.60" textLength="9.00" fill="#ebdbb2">c</text>
+<text x="374.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="383.00" y="708.60" textLength="72.00" fill="#a89984">Conferir</text>
+<rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.11.0</text>
+<text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
+<text x="986.00" y="728.60" textLength="90.00" fill="#a89984">CÓPIAS 1/1</text>
+</svg>

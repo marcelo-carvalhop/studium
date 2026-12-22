@@ -1,0 +1,30 @@
+  STU030                             DIARIUM · ESCRITA PESSOAL               seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Hoje  . . . . . : segunda-feira, 22/03/2027 · 21 palavras em 2 entradas
+  Neste ano . . . : 21 palavras em 1 dia de escrita
+  Pasta . . . . . : /tmp/studium-teste-XXXXXX/Pesquisa/Diarium
+
+  ENTRADAS ──────────────────────────────────────────────────────────────────────────── 3 entradas
+  Op  Data        Formato    Título                                   Palavras  Etiquetas
+  __  22/03/2027  diário     página do dia                                  21
+  __  22/03/2027  poema      Canção do exílio                                —  poesia
+  __  21/03/2027  diário     página do dia                                   —
+
+  LEITURA RÁPIDA ─────────────────────────────────────────────────────────────────────────────────
+  Reli Lamport no trem e pensei no relógio do barramento.
+
+  1  Ideias soltas
+  – O tempo lógico serve ao capítulo dois.
+  (LAMPORT, 1978)
+
+
+
+
+
+
+
+
+  Diarium/2027/2027-03-22.org  1 citação
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  Enter=Ler  E=Escrever hoje  A=Agenda pessoal
+  Studium 0.11.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 ENTRADAS 1/3

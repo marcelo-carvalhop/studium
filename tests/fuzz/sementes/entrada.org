@@ -1,0 +1,11 @@
+#+TITLE: Sobre o tempo de Lamport
+#+DATE: 2027-03-21
+#+STUDIUM_FORMATO: ensaio
+#+FILETAGS: :leitura:tempo:
+#+STUDIUM_VISIBILITY: private
+#+BIBLIOGRAPHY: ../../Proiecta/tcc/Bibliotheca/referencias.bib
+#+STUDIUM_LEVADO: tcc/sobre-o-tempo-de-lamport
+
+O tempo de Lamport não é o tempo do relógio: é a ordem do que pôde causar o quê.
+Isso muda a pergunta do TCC, que deixa de ser quanto o relógio erra e passa a ser quanto a ordem resiste.
+[cite:@lamport1978time]

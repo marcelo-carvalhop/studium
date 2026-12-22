@@ -1,0 +1,24 @@
+  STU151  tcc                NOVO CARTÃO DE REVISÃO               22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  CARTÃO ─────────────────────────────────────────────────────────────────────
+  Tipo  . . . . . . . . : cartão        ← → 1/3
+  Pergunta ou enunciado : ____________________________________________________
+  Resposta ou gabarito  : ____________________________________________________
+  Módulo de origem  . . : nenhum
+  Documento de origem . : ________________________________________
+  Referência  . . . . . : ______________________________
+
+
+
+
+
+
+
+
+
+
+
+  Setas alternam: cartão, questão ou exercício.
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Criar  Esc=Cancelar
+  tcc   sem histórico                                              NOVO CARTÃO

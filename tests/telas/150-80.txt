@@ -1,0 +1,24 @@
+  STU150  tcc      MEMORIA · CONSOLIDAÇÃO E REVISÃO ESPAÇADA      22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  Para hoje . . . : 1 revisão, 2 cartões novos
+  Consolidados  . : —
+  Difíceis  . . . : —
+  Parâmetros  . . : padrão do FSRS-6; A os ajusta às suas revisões
+
+  CARTÕES ────────────────────────────────────────────────────────── 3 cartões
+  Op  Pergunta                                        Situação          Lapsos
+  __  Derive o atraso de propagação                   atrasado 5 dias
+  __  Qual a taxa nominal do CAN clássico?            novo
+  __  O que define a prioridade no barramento?        novo
+
+
+
+
+
+
+
+
+  Memoria/cartoes.org, linha 11
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  F2=Novo  F3=Voltar  F4=Editar  r=Revisar hoje
+  tcc   sem histórico                                              CARTÕES 1/3

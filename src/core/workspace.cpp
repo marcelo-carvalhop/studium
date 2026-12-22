@@ -8,6 +8,7 @@
 #include "base/process.hpp"
 #include "base/text.hpp"
 #include "core/agenda.hpp"
+#include "core/origem.hpp"
 #include "embedded.hpp"
 
 namespace studium {
@@ -53,6 +54,9 @@ Project load_project(const std::string& folder) {
     p.keywords = raw.str("keywords");
     p.citation = raw.str("citation_style");
     p.start = raw.str("start_date");
+    if (const Json* a = raw.find("authors"); a && a->kind() == Json::Kind::Array)
+        for (const Json& name : a->items())
+            if (name.kind() == Json::Kind::String && !name.text().empty()) p.authors.push_back(name.text());
     return p;
 }
 
@@ -64,7 +68,8 @@ std::string expand(std::string_view source, const std::vector<std::pair<std::str
             const size_t end = source.find("}}", i);
             if (end != std::string_view::npos) {
                 const std::string_view key = source.substr(i + 2, end - i - 2);
-                const auto it = std::find_if(values.begin(), values.end(), [&](const auto& v) { return v.first == key; });
+                const auto it =
+                    std::find_if(values.begin(), values.end(), [&](const auto& v) { return v.first == key; });
                 if (it != values.end()) {
                     out += it->second;
                     i = end + 2;
@@ -77,14 +82,17 @@ std::string expand(std::string_view source, const std::vector<std::pair<std::str
     return out;
 }
 
-void walk(const std::string& base, const std::string& relative, const std::function<void(const std::string&, const files::Entry&)>& visit) {
+void walk(const std::string& base, const std::string& relative,
+          const std::function<void(const std::string&, const files::Entry&)>& visit) {
     auto entries = files::list(files::join(base, relative));
     std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) { return a.name < b.name; });
     for (const files::Entry& e : entries) {
         if (e.name.front() == '.' || e.link) continue;
         const std::string path = files::join(relative, e.name);
-        if (e.directory) walk(base, path, visit);
-        else if (e.regular) visit(path, e);
+        if (e.directory)
+            walk(base, path, visit);
+        else if (e.regular)
+            visit(path, e);
     }
 }
 
@@ -103,13 +111,15 @@ std::string single_line(std::string_view value, std::string_view label, size_t m
     size_t length = 0;
     for (size_t i = 0; i < clean.size(); ++length) text::decode(clean, i);
     if (length > maximum) throw Error(std::string(label) + ": use até " + std::to_string(maximum) + " caracteres.");
-    if (text::has_control(clean)) throw Error(std::string(label) + ": use uma única linha, sem caracteres de controle.");
+    if (text::has_control(clean))
+        throw Error(std::string(label) + ": use uma única linha, sem caracteres de controle.");
     return clean;
 }
 
 Date Project::start_date() const {
     if (const auto d = Date::parse(start, Date{0}); d && start.size() == 10) return *d;
-    if (created.size() >= 10) if (const auto d = Date::parse(created.substr(0, 10), Date{0})) return *d;
+    if (created.size() >= 10)
+        if (const auto d = Date::parse(created.substr(0, 10), Date{0})) return *d;
     return Moment::now().date;
 }
 
@@ -118,10 +128,16 @@ Json Project::json() const {
     j.set("id", id).set("title", title).set("description", description).set("created", created);
     j.set("status", status).set("visibility", visibility);
     const std::pair<std::string_view, const std::string*> extended[] = {
-        {"nature", &nature}, {"area", &area}, {"institution", &institution}, {"programme", &programme},
-        {"advisor", &advisor}, {"co_advisor", &co_advisor}, {"question", &question}, {"keywords", &keywords},
-        {"citation_style", &citation}, {"start_date", &start}};
+        {"nature", &nature},       {"area", &area},         {"institution", &institution},
+        {"programme", &programme}, {"advisor", &advisor},   {"co_advisor", &co_advisor},
+        {"question", &question},   {"keywords", &keywords}, {"citation_style", &citation},
+        {"start_date", &start}};
     for (const auto& [key, value] : extended) j.set(key, *value);
+    if (!authors.empty()) {
+        Json names = Json::array();
+        for (const std::string& a : authors) names.push(a);
+        j.set("authors", std::move(names));
+    }
     j.erase("schema_version");
     j.set("schema_version", kProjectSchema);
     return j;
@@ -129,7 +145,8 @@ Json Project::json() const {
 
 Workspace::Workspace(std::string_view root) {
     std::string chosen(root);
-    if (chosen.empty()) if (const char* env = std::getenv("STUDIUM_HOME")) chosen = env;
+    if (chosen.empty())
+        if (const char* env = std::getenv("STUDIUM_HOME")) chosen = env;
     if (chosen.empty()) chosen = "~/Studium";
     root_ = files::expand(chosen);
 }
@@ -139,9 +156,11 @@ std::string Workspace::config_file() const { return files::safe(root_, ".studium
 bool Workspace::initialized() const { return files::is_file(files::join(root_, ".studium/config.json")); }
 
 Json Workspace::config() const {
-    if (!initialized()) throw Error("Espaço de trabalho não iniciado em " + files::shorten(root_) + ". Execute: studium iniciar");
+    if (!initialized())
+        throw Error("Espaço de trabalho não iniciado em " + files::shorten(root_) + ". Execute: studium iniciar");
     Json c = read_json(config_file());
-    if (c.num("schema_version") != kWorkspaceSchema) throw Error("Este espaço de trabalho usa um formato que esta versão não conhece.");
+    if (c.num("schema_version") != kWorkspaceSchema)
+        throw Error("Este espaço de trabalho usa um formato que esta versão não conhece.");
     return c;
 }
 
@@ -154,11 +173,11 @@ std::string Workspace::setting(std::string_view key, std::string_view fallback) 
     }
 }
 
-void Workspace::configure(std::string_view key, std::string_view value) {
+void Workspace::configure(std::string_view key, std::string_view value) const {
     configure({{std::string(key), std::string(value)}});
 }
 
-void Workspace::configure(const std::vector<std::pair<std::string, std::string>>& values) {
+void Workspace::configure(const std::vector<std::pair<std::string, std::string>>& values) const {
     Json c = config();
     for (const auto& [key, value] : values) {
         const std::string clean = single_line(value, key, 300, true);
@@ -172,8 +191,10 @@ void Workspace::init(std::optional<std::string> author, std::optional<std::strin
     if (author) author = single_line(*author, "Autor", 160, true);
     if (editor && !editor->empty()) check_editor(*editor);
     Json c;
-    if (initialized()) c = config();
-    else c.set("schema_version", kWorkspaceSchema).set("created", iso_now()).set("author", "").set("editor", "");
+    if (initialized())
+        c = config();
+    else
+        c.set("schema_version", kWorkspaceSchema).set("created", iso_now()).set("author", "").set("editor", "");
     if (author) c.set("author", *author);
     if (editor) c.set("editor", *editor);
     files::make_directories(root_, 0700);
@@ -184,7 +205,8 @@ void Workspace::init(std::optional<std::string> author, std::optional<std::strin
     if (!files::exists(bib)) files::write_new(bib, "% Biblioteca compartilhada do Studium.\n");
     for (const Template& t : kTemplates) {
         const std::string target = files::safe(root_, "Templates/" + std::string(t.key) + ".org");
-        if (!files::exists(target)) files::write_new(target, embedded::find("templates/" + std::string(t.key) + ".org"));
+        if (!files::exists(target))
+            files::write_new(target, embedded::find("templates/" + std::string(t.key) + ".org"));
     }
     files::write_atomic(config_file(), c.dump() + "\n", 0600);
 }
@@ -192,7 +214,8 @@ void Workspace::init(std::optional<std::string> author, std::optional<std::strin
 std::string Workspace::project_path(std::string_view id) const {
     if (!initialized()) config();
     const std::string path = files::safe(root_, "Proiecta/" + check_id(id));
-    if (!files::is_directory(path)) throw Error("Projeto não encontrado: " + std::string(id) + ". Consulte: studium projeto lista");
+    if (!files::is_directory(path))
+        throw Error("Projeto não encontrado: " + std::string(id) + ". Consulte: studium projeto lista");
     return path;
 }
 
@@ -248,6 +271,7 @@ Project Workspace::create(const Draft& draft) {
     p.question = single_line(draft.question, "Pergunta", 500, true);
     p.keywords = single_line(draft.keywords, "Palavras-chave", 300, true);
     p.citation = draft.citation;
+    if (const std::string me = cfg.str("author"); !me.empty()) p.authors.push_back(me);
     const Date today = Moment::now().date;
     const Date start = draft.start.value_or(today);
     p.start = start.iso();
@@ -260,20 +284,22 @@ Project Workspace::create(const Draft& draft) {
     try {
         for (const Module& m : kModules) files::make_directories(files::join(folder, m.name));
         for (const char* sub : {"Bibliotheca/Fichamentos", "Bibliotheca/Anexos", "Investigatio/Hipoteses",
-                                "Investigatio/Experimentos", "Investigatio/Dados", "Agenda/Reunioes",
-                                "Praesentatio/Rascunhos"}) {
+                                "Investigatio/Experimentos", "Investigatio/Dados", "Agenda/Reunioes"}) {
             files::make_directories(files::join(folder, sub));
         }
         files::write_new(files::join(folder, "Bibliotheca/referencias.bib"), "% Referências deste projeto.\n");
         files::write_new(files::join(folder, "Agenda/agenda.org"),
-                         "#+TITLE: Agenda — " + p.title + "\n#+STUDIUM_VISIBILITY: private\n\n* Planejamento\n* Atividades\n");
-        std::string readme = "#+TITLE: " + p.title + "\n#+AUTHOR: " + cfg.str("author") + "\n#+DATE: " + today.iso() + "\n";
+                         "#+TITLE: Agenda — " + p.title +
+                             "\n#+STUDIUM_VISIBILITY: private\n\n* Planejamento\n* Atividades\n");
+        std::string readme =
+            "#+TITLE: " + p.title + "\n#+AUTHOR: " + cfg.str("author") + "\n#+DATE: " + today.iso() + "\n";
         if (!p.keywords.empty()) readme += "#+KEYWORDS: " + p.keywords + "\n";
         readme += "#+BIBLIOGRAPHY: Bibliotheca/referencias.bib\n#+STUDIUM_VISIBILITY: private\n\n";
         readme += "* Contexto\n" + p.description + "\n\n* Problema\n" + p.question + (p.question.empty() ? "" : "\n");
         readme += "\n* Objetivos\n\n* Fundamentação teórica\n\n* Metodologia\n\n* Próximas atividades\n";
         files::write_new(files::join(folder, "projeto.org"), readme);
         files::write_atomic(files::join(folder, "project.json"), p.json().dump() + "\n", 0600);
+        origem::begin(*this, p);  // who created it and when: never changed afterwards
 
         if (draft.delivery) {
             Agenda agenda(folder);
@@ -283,7 +309,11 @@ Project Workspace::create(const Draft& draft) {
                     agenda.add({EntryKind::Milestone, std::string(title), date, {}, {}});
                 }
             }
-            agenda.add({EntryKind::Delivery, std::string(nature ? nature->delivery : "Entrega final"), *draft.delivery, {}, {}});
+            agenda.add({EntryKind::Delivery,
+                        std::string(nature ? nature->delivery : "Entrega final"),
+                        *draft.delivery,
+                        {},
+                        {}});
         }
     } catch (...) {
         files::remove_tree(folder);  // only the directory reserved by this call
@@ -292,7 +322,7 @@ Project Workspace::create(const Draft& draft) {
     return p;
 }
 
-void Workspace::save(const Project& project) {
+void Workspace::save(const Project& project) const {
     single_line(project.title, "Título");
     single_line(project.description, "Resumo", 500, true);
     const std::string file = files::safe(project_path(project.id), "project.json");
@@ -316,10 +346,14 @@ Document Workspace::new_document(std::string_view id, std::string_view raw_title
     const std::string model = files::safe(root_, "Templates/" + std::string(t->key) + ".org");
     const std::string source = files::read(model);
     if (source.empty()) throw Error("Modelo vazio ou ausente: " + files::shorten(model) + ".");
-    files::write_new(target, expand(source, {
-        {"title", title}, {"date", Moment::now().date.iso()}, {"author", setting("author")},
-        {"project_id", p.id}, {"project_title", p.title},
-        {"bibliography", files::relative(folder, files::join(root, "Bibliotheca/referencias.bib"))}}));
+    files::write_new(
+        target,
+        expand(source, {{"title", title},
+                        {"date", Moment::now().date.iso()},
+                        {"author", setting("author")},
+                        {"project_id", p.id},
+                        {"project_title", p.title},
+                        {"bibliography", files::relative(folder, files::join(root, "Bibliotheca/referencias.bib"))}}));
     const auto stat = files::stat(target);
     return {p.id, relative, title, stat ? stat->size : 0, stat ? stat->modified : 0};
 }
@@ -332,10 +366,12 @@ std::vector<Item> Workspace::list(std::string_view id, std::string_view relative
     for (const files::Entry& e : files::list(folder)) {
         if (e.name.front() == '.' || e.link || !(e.directory || e.regular)) continue;
         if (relative.empty() && e.name == "project.json") continue;  // internal metadata, not research material
-        Item item{files::join(relative, e.name), e.name, {}, e.directory, e.regular && is_text(e.name), e.size, e.modified, 0};
+        Item item{files::join(relative, e.name), e.name, {},         e.directory,
+                  e.regular && is_text(e.name),  e.size, e.modified, 0};
         const std::string full = files::join(folder, e.name);
         if (e.directory) {
-            for (const files::Entry& child : files::list(full)) item.children += child.name.front() != '.' && !child.link;
+            for (const files::Entry& child : files::list(full))
+                item.children += child.name.front() != '.' && !child.link;
         } else if (item.readable) {
             item.title = document_title(full);
         }
@@ -350,7 +386,8 @@ std::vector<Item> Workspace::list(std::string_view id, std::string_view relative
 
 std::string Workspace::document_path(std::string_view id, std::string_view relative) const {
     const std::string target = files::safe(project_path(id), relative);
-    if (!is_text(target) || !files::is_file(target)) throw Error("Documento de texto não encontrado: " + std::string(relative) + ".");
+    if (!is_text(target) || !files::is_file(target))
+        throw Error("Documento de texto não encontrado: " + std::string(relative) + ".");
     return target;
 }
 
@@ -364,9 +401,11 @@ std::vector<Document> Workspace::documents(std::string_view id, std::string_view
     }
     std::vector<Document> out;
     walk(root, start, [&](const std::string& path, const files::Entry& e) {
-        if (is_text(path)) out.push_back({std::string(id), path, document_title(files::join(root, path)), e.size, e.modified});
+        if (is_text(path))
+            out.push_back({std::string(id), path, document_title(files::join(root, path)), e.size, e.modified});
     });
-    std::sort(out.begin(), out.end(), [](const Document& a, const Document& b) { return text::plain(a.path) < text::plain(b.path); });
+    std::sort(out.begin(), out.end(),
+              [](const Document& a, const Document& b) { return text::plain(a.path) < text::plain(b.path); });
     return out;
 }
 
@@ -374,8 +413,10 @@ std::vector<Match> Workspace::search(std::string_view raw_query, std::string_vie
     const std::string needle = text::fold(single_line(raw_query, "Busca", 200));
     if (limit < 1 || limit > 1000) throw Error("Limite de busca: use um número entre 1 e 1000.");
     std::vector<std::string> ids;
-    if (!project_id.empty()) ids.push_back(project(project_id).id);
-    else for (const Project& p : projects()) ids.push_back(p.id);
+    if (!project_id.empty())
+        ids.push_back(project(project_id).id);
+    else
+        for (const Project& p : projects()) ids.push_back(p.id);
     std::vector<Match> out;
     for (const std::string& id : ids) {
         const std::string root = project_path(id);
@@ -396,11 +437,18 @@ std::vector<Match> Workspace::search(std::string_view raw_query, std::string_vie
 }
 
 std::vector<Reference> Workspace::references(std::string_view id) const {
+    return parse_bibtex(files::read(files::join(project_path(id), "Bibliotheca/referencias.bib")));
+}
+
+std::vector<Reference> parse_bibtex(std::string_view source) {
     std::vector<Reference> out;
-    const std::string content = files::read(files::join(project_path(id), "Bibliotheca/referencias.bib"));
+    const std::string content(source);
     size_t i = 0;
     while ((i = content.find('@', i)) != std::string::npos) {
-        if (i > 0 && content[i - 1] != '\n' && content[i - 1] != ' ' && content[i - 1] != '\t') { ++i; continue; }
+        if (i > 0 && content[i - 1] != '\n' && content[i - 1] != ' ' && content[i - 1] != '\t') {
+            ++i;
+            continue;
+        }
         const size_t brace = content.find_first_of("{(", i);
         if (brace == std::string::npos) break;
         Reference r;
@@ -410,11 +458,15 @@ std::vector<Reference> Workspace::references(std::string_view id) const {
         int depth = 0;
         size_t end = brace;
         for (; end < content.size(); ++end) {
-            if (content[end] == '{') ++depth;
-            else if (content[end] == '}' && --depth <= 0) break;
+            if (content[end] == '{')
+                ++depth;
+            else if (content[end] == '}' && --depth <= 0)
+                break;
         }
         i = end == content.size() ? end : end + 1;
-        if (r.type == "comment" || r.type == "string" || r.type == "preamble" || comma == std::string::npos || comma > end) continue;
+        if (r.type == "comment" || r.type == "string" || r.type == "preamble" || comma == std::string::npos ||
+            comma > end)
+            continue;
         r.key = text::trim(std::string_view(content).substr(brace + 1, comma - brace - 1));
         const std::string body = content.substr(comma, end - comma);
         const std::string lower = text::fold(body);
@@ -423,7 +475,9 @@ std::vector<Reference> Workspace::references(std::string_view id) const {
                 const char before = at ? lower[at - 1] : ' ';
                 size_t k = at + name.size();
                 while (k < body.size() && (body[k] == ' ' || body[k] == '\t')) ++k;
-                if ((before != ' ' && before != '\n' && before != '\t' && before != ',') || k >= body.size() || body[k] != '=') continue;
+                if ((before != ' ' && before != '\n' && before != '\t' && before != ',') || k >= body.size() ||
+                    body[k] != '=')
+                    continue;
                 ++k;
                 while (k < body.size() && (body[k] == ' ' || body[k] == '\t' || body[k] == '\n')) ++k;
                 std::string value;
@@ -432,14 +486,22 @@ std::vector<Reference> Workspace::references(std::string_view id) const {
                 if (quoted) ++k;
                 for (; k < body.size(); ++k) {
                     const char c = body[k];
-                    if (c == '{') { ++level; continue; }
-                    if (c == '}') { --level; if (level <= 0 && !quoted) break; continue; }
+                    if (c == '{') {
+                        ++level;
+                        continue;
+                    }
+                    if (c == '}') {
+                        --level;
+                        if (level <= 0 && !quoted) break;
+                        continue;
+                    }
                     if (quoted && c == '"' && level == 0) break;
                     if (!quoted && level == 0 && (c == ',' || c == '\n')) break;
                     value += c == '\n' || c == '\t' ? ' ' : c;
                 }
                 std::string clean;
-                for (const char c : text::trim(value)) if (!(c == ' ' && !clean.empty() && clean.back() == ' ')) clean += c;
+                for (const char c : text::trim(value))
+                    if (!(c == ' ' && !clean.empty() && clean.back() == ' ')) clean += c;
                 return text::printable(clean);
             }
             return {};
@@ -466,7 +528,8 @@ std::vector<std::string> Workspace::editor_command() const {
     for (const char* variable : {"VISUAL", "EDITOR"}) {
         if (const char* value = std::getenv(variable); value && *value) return check_editor(value);
     }
-    for (const std::vector<std::string>& candidate : {std::vector<std::string>{"emacs", "-nw"}, {"nvim"}, {"vim"}, {"nano"}}) {
+    for (const std::vector<std::string>& candidate :
+         {std::vector<std::string>{"emacs", "-nw"}, {"nvim"}, {"vim"}, {"nano"}}) {
         if (!process::which(candidate[0]).empty()) return candidate;
     }
     throw Error("Nenhum editor encontrado. Defina um com: studium editor define \"nvim\"");
@@ -499,11 +562,15 @@ long count_words(std::string_view s) {
         if (t.empty()) continue;
         if (t[0] == '#' || t[0] == ':') {
             const std::string lower = text::fold(t.substr(0, 12));
-            if (text::starts_with(lower, "#+begin_src") || text::starts_with(lower, "#+begin_exam")) block = true;
-            else if (text::starts_with(lower, "#+end_")) block = false;
+            if (text::starts_with(lower, "#+begin_src") || text::starts_with(lower, "#+begin_exam"))
+                block = true;
+            else if (text::starts_with(lower, "#+end_"))
+                block = false;
             continue;
         }
-        if (block || text::starts_with(t, "DEADLINE:") || text::starts_with(t, "SCHEDULED:") || text::starts_with(t, "CLOSED:")) continue;
+        if (block || text::starts_with(t, "DEADLINE:") || text::starts_with(t, "SCHEDULED:") ||
+            text::starts_with(t, "CLOSED:"))
+            continue;
         bool inside = false;
         for (size_t i = 0; i < t.size();) {
             const unsigned char byte = static_cast<unsigned char>(t[i]);

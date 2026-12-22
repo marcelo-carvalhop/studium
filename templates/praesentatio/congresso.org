@@ -1,0 +1,18 @@
+#+TITLE: {{titulo}}
+#+STUDIUM_MODELO: Comunicação em congresso
+#+STUDIUM_INSTITUICAO:
+#+STUDIUM_DESTINO: relatorio
+#+STUDIUM_SAIDA: slides-beamer
+# Modelo de pauta do Studium: apresentação oral curta, uma seção por bloco de slides.
+
+* Introdução
+
+* Objetivo
+
+* Método
+
+* Resultados
+
+* Conclusão
+
+* Referências

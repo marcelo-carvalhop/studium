@@ -10,6 +10,15 @@ version="$(sed -n 's/^project(studium VERSION \([0-9.]*\).*/\1/p' "$source_dir/C
 mkdir -p "$out/obj"
 sh "$source_dir/tools/embed.sh" "$source_dir" "$out/generated"
 flags=(-std=c++20 -O2 -ffunction-sections -fdata-sections -pthread "-DSTUDIUM_VERSION=\"$version\"" "-I$source_dir/src" "-I$out/generated")
+# Link-time optimization with GCC: a little faster code for the executable people run. STUDIUM_LTO=0 turns it off.
+lto=()
+if [[ "${STUDIUM_LTO:-1}" != 0 ]] && "$cxx" --version 2>/dev/null | grep -qi "gcc\|g++\|free software"; then lto=(-flto=auto); fi
+flags+=("${lto[@]}")
+# Objects of other flags are not mixed with these.
+if [[ "$(cat "$out/obj/.flags" 2>/dev/null)" != "${flags[*]}" ]]; then
+    rm -f "$out"/obj/*.o
+    echo "${flags[*]}" > "$out/obj/.flags"
+fi
 compile() {  # recompiles only what changed
     local cpp=$1 object
     object="$out/obj/$(echo "${cpp#"$source_dir"/}" | tr '/' '_').o"
@@ -25,7 +34,7 @@ while IFS= read -r cpp; do
     while (( $(jobs -rp | wc -l) >= jobs )); do wait -n || exit 1; done
 done < <(find "$source_dir/src" "$out/generated" -name '*.cpp' ! -name '_*' | sort)
 for pid in "${pids[@]}"; do wait "$pid" || exit 1; done
-link=(-pthread)
+link=(-pthread "${lto[@]}")
 if [[ "$(uname)" == Linux ]]; then link+=(-Wl,--gc-sections -static-libstdc++ -static-libgcc -s); fi
 "$cxx" "$out"/obj/*.o "${link[@]}" -o "$out/studium"
 echo "$out/studium"

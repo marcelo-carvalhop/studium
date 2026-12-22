@@ -2,6 +2,7 @@
   ────────────────────────────────────────────────────────────────────────────────────────────────
   Autoria . . . . : Marina Duarte                   Editor  . . . . : true
   Instituição . . : Universidade Federal            Versões . . . . : registro automático
+  Assinatura  . . : nenhuma chave                   Espaço  . . . . : só do dono
 
   PROJETOS ────────────────────────────────────────────────────────────────────────────── 2 ativos
   Op  Projeto        Título                           Entrega     Prazo           Decorrido
@@ -23,8 +24,7 @@
 
 
 
-
   Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Novo  Enter=Abrir  F4=Editar  c=Configurações  Tab=Zona  F3=Encerrar
-  Studium 0.6.0   /tmp/studium-teste-XXXXXX/Pesquisa                                  PROJETOS 1/2
+  F1=Ajuda  F2=Novo  F3=Encerrar  F4=Editar  Enter=Abrir  c=Configuração  D=Diário
+  Studium 0.11.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 PROJETOS 1/2

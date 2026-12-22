@@ -6,10 +6,10 @@
 
   REGISTRADO ─────────────────────────────────────────────────────────────────────────── 4 versões
   Versão    Quando        Descrição                                                         Linhas
-  5ebbe2a   19/03 17:00   Agenda: compromissos de março                                      +7 −0
-  fbc9503   18/03 22:30   Notae: arbitragem                                                 +78 −0
-  5bf0530   03/03 22:47   Scriptorium: fundamentação teórica                                +47 −0
-  ac76094   01/02 09:10   Projeto iniciado                                                  +66 −0
+  d9bd157   19/03 17:00   Agenda: compromissos de março                                      +7 −0
+  5007a20   18/03 22:30   Notae: arbitragem                                                 +78 −0
+  d890477   03/03 22:47   Scriptorium: fundamentação teórica                                +47 −0
+  90cd9f2   01/02 09:10   Projeto iniciado                                                  +87 −0
 
 
 
@@ -26,5 +26,5 @@
 
   Descreva a versão com F6. Uma boa descrição diz por que o texto mudou.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F6=Registrar versão  Enter=Ver mudanças  F7=Acima  F8=Abaixo
+  F1=Ajuda  F3=Voltar  F6=Registrar versão  F7=Acima  F8=Abaixo  Enter=Ver mudanças
   tcc   main   1 arquivo não registrado                                                VERSÕES 1/4

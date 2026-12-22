@@ -1,0 +1,36 @@
+  STU175  tcc                                     PRÉVIA DA PUBLICAÇÃO                           seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Pacote  . . . . : Relatório parcial                         Formato . . . . : Markdown
+  Auditoria . . . : 2 avisos                                  Estado  . . . . : privado
+  Citações  . . . : ABNT, forma interna: STU116 instala o estilo CSL
+
+  TEXTO FINAL ──────────────────────────────────────────────────────────────────────────────────────────── 13 palavras
+  Relatório parcial
+
+  1 Objetivos e progresso
+
+  H01. O desvio permanece limitado. Situação: em aberto.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Texto limpo, sem comentários nem regiões privadas. Figuras: nenhuma.
+  Comando ===> _______________________________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  F4=Editar pauta  F7=Acima  F8=Abaixo  c=Promover
+  tcc   sem histórico                                                                                      PRÉVIA tudo

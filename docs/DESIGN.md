@@ -1,10 +1,10 @@
 # Guia de design do Studium
 
-Versão 1, atualizada para o Studium 0.4.0. Vale para toda tela, comando, mensagem e integração do projeto, escritos por pessoas ou por IAs.
+Versão 2, atualizada para o Studium 0.8.0. Vale para toda tela, comando, mensagem e integração do projeto, escritos por pessoas ou por IAs.
 
 ![Visão geral do projeto](telas/stu100-visao-geral.svg)
 
-**Como usar.** Leia as seções 1 a 5 antes de desenhar qualquer coisa. Para criar uma sub-aplicação, siga a seção 9, que tem o passo a passo. Antes de entregar, passe pela seção 13. Quando este guia não responder a uma dúvida, a tela STU100 e o arquivo `src/panels/_modelo.cpp` são a referência.
+**Como usar.** Leia as seções 1 a 5 antes de desenhar qualquer coisa. Para criar uma sub-aplicação, siga a seção 9, que tem o passo a passo. Antes de entregar, passe pela seção 13. Quando este guia não responder a uma dúvida, a tela STU100, o arquivo `src/panels/_modelo.cpp` e os painéis de `src/panels/memoria.cpp` e `src/panels/praesentatio.cpp` são a referência.
 
 **O que tem força de regra.** "Sempre" e "nunca" são regras. As que podem ser verificadas por programa estão em `tests/test_design.cpp`, e o teste cita a seção que protege. Para mudar uma regra, mude o guia, o código e o teste na mesma alteração.
 
@@ -114,7 +114,7 @@ O contraste é medido sobre `tela`. `fio` e `tenue` não chegam ao mínimo de le
 1. **Nove décimos da tela em tinta neutra.** Ao olhar de longe, a tela é cinza e creme, com poucos pontos de cor.
 2. **Uma cor, um significado.** Se um elemento novo não cabe em nenhum significado da tabela, ele é neutro. Não se cria cor para distinguir módulos.
 3. **Amarelo é aqui e agora:** a zona ativa, a coluna `Op` da linha atual, o cursor, o dia de hoje. Nada mais. Uma tecla no rodapé não é foco.
-4. **Vermelho é o que não espera:** a entrega final, o que atrasou, o que falhou. A cor fica no item, nunca na contagem: no título da agenda, "1 atrasada" é neutro; na linha, "atrasada 3 dias" é vermelho.
+4. **Vermelho é o que não espera:** a entrega final, o prazo que atrasou, o que falhou, a operação destrutiva pendente e o que vazaria numa publicação (os achados críticos da auditoria da Praesentatio). A cor fica no item, nunca na contagem: no título da agenda, "1 atrasada" é neutro; na linha, "atrasada 3 dias" é vermelho.
 5. **Cor nunca informa sozinha.** Atraso é vermelho e também está escrito: "atrasada 3 dias". A tela em preto e branco precisa continuar completa.
 6. **Cor viva como fundo, só no calendário:** cursor (amarelo) e dia da entrega (vermelho). Nas demais telas, o fundo é uma das quatro superfícies.
 7. **À esquerda o plano, à direita o registro.** Laranja, azul e vermelho falam do que está previsto; verde-água fala do que foi feito. Vale dentro de cada dia do calendário e na tela STU162 (Planejado, Realizado).
@@ -130,6 +130,10 @@ O contraste é medido sobre `tela`. `fio` e `tenue` não chegam ao mínimo de le
 | Entrega final, em qualquer data | `em 100 dias` | `Alert` |
 | Prazo do projeto (STU000, STU100) | `100 dias` | `Text`; a 45 dias, `Warn`; a 14, `Alert` |
 | Concluída | `concluída` | `Good`, com o restante da linha em `Muted` |
+| Revisão da Memoria vencida | `atrasado 3 dias` | `Warn`: atraso de revisão não é prazo |
+| Revisão da Memoria de hoje | `hoje` | `Focus` |
+| Pacote da Praesentatio | `privado`, `revisão`, `publicado` | `Muted`, `Warn`, `Good` |
+| Achado da auditoria | `crítico`, `aviso` | `Alert`, `Warn` |
 | Não registrado | `1 arquivo não registrado` | `Warn` |
 | Ausente | `—` | `Faint` |
 
@@ -156,6 +160,7 @@ O conjunto é fechado. Cada sinal tem um substituto ASCII da mesma largura, usad
 | `·` | `-` | Separador entre metadados | `dot` |
 | `—` | `-` | Valor ausente | `dash` |
 | `−` | `-` | Linhas removidas | `minus` |
+| `–` | `-` | Item de lista no texto corrido (leitor, prévia) | `item` |
 
 Regras:
 
@@ -193,6 +198,8 @@ linha h-1    tcc   main   1 arquivo não registrado                        CALEN
 | Comando | `Comando ===>` | `Muted`; ativo, seta em `Focus` |
 | Teclas | `F1=Ajuda`, nesta grafia, separadas por dois espaços | tecla em `Text`, rótulo em `Label` |
 | Estado | Projeto, ramo, trabalho não registrado; à direita, zona e posição | sobre `faixa` |
+
+Um painel do espaço de trabalho (STU0xx: início, configurações, Diarium, ajuda) não mostra projeto no cabeçalho nem na linha de estado, mesmo aberto sobre um projeto: a linha de estado diz `Studium` e a versão, e a pasta do espaço de trabalho. Sobre um painel do Diarium, as teclas do projeto (F5, F6, F9, `0` a `7`, Alt+n) não agem; F3 volta ao painel do projeto em que se estava.
 
 ### 5.2 Medidas
 
@@ -343,12 +350,15 @@ Use-a onde o tempo do projeto inteiro importa: STU001, STU100, STU160. Não a us
 - O erro aparece ao lado do campo, em `Alert`, e o cursor vai até ele.
 - Pergunte pouco. Só o indispensável é obrigatório, e o texto de ajuda diz isso.
 - O texto de ajuda de um campo cabe inteiro em 80 colunas: no máximo 76 caracteres.
+- Um dado que não se altera ali entra como campo fixo (`FormField::Fixed`): aparece na mesma grade, em texto comum, e o cursor passa por cima. É o caso da autoria original e da data de criação na ficha do projeto (STU103): ficam à vista, e só a coautoria se acrescenta, por comando.
+- O que se muda por uma ação, e não por uma resposta, entra como campo de ação (`FormField::Action`): mostra o estado, recebe o cursor como os outros, e Enter faz o que o verbo ao lado diz (`Enter cria`, `Enter abre`). É assim que a Configuração geral (STU020) reúne, num só lugar, o que não é uma configuração: a chave, as integrações, os parâmetros do FSRS, a proteção e as cópias. Ctrl+S continua gravando de qualquer campo.
+- Toda configuração do espaço é uma linha da tabela de `core/settings`: a tela, `config define` e `config mostra` leem a mesma tabela, e uma configuração nova entra ali, com o nome, o rótulo, a seção, as opções e a ajuda.
 
 ### 6.8 Texto rolável: `ui::Pager`
 
 Leitor, ajuda e comparação de versões. Títulos numerados como em um trabalho acadêmico (1, 1.1), no máximo 92 colunas, citações em `Cite`.
 
-`ui::field_lines` compõe campos roláveis com a mesma coluna de líderes e valores usada em `ui::field`; a linha seguinte conserva o recuo. É usado na ficha bibliográfica.
+`ui::field_lines` compõe campos roláveis com a mesma coluna de líderes e valores usada em `ui::field`; a linha seguinte conserva o recuo. `ui::section_line` é a seção dentro do texto rolável, com o mesmo título, fio e contagem de `ui::section`. Usados na ficha bibliográfica (STU112), no cartão (STU155) e na prévia (STU175).
 
 ### 6.9 Lançador
 
@@ -400,7 +410,9 @@ No shell, o erro vai para a saída de erro com o prefixo `studium:` e código de
 
 ### 7.4 Nomes
 
-Os módulos têm nome latino, que é também o diretório no disco: Bibliotheca, Notae, Investigatio, Scriptorium, Memoria, Agenda, Praesentatio. **O nome latino nunca aparece sem dizer o que contém**, em português, na mesma linha ou na primeira seção da tela. Não crie outros termos em latim: comandos, seções e mensagens são em português.
+Os módulos têm nome latino, que é também o diretório no disco: Bibliotheca, Notae, Investigatio, Scriptorium, Memoria, Agenda, Praesentatio, e, fora dos projetos, o Diarium. **O nome latino nunca aparece sem dizer o que contém**, em português, na mesma linha ou na primeira seção da tela (`DIARIUM · ESCRITA PESSOAL`). Não crie outros termos em latim: comandos, seções e mensagens são em português.
+
+O que cada módulo contém está em `kModules` (`src/core/catalog.hpp`): o rótulo, de até 22 colunas, vai para a lista de STU100; a descrição longa, quando existe, vai para o título do painel do módulo. O cabeçalho usa a descrição longa se ela couber entre o projeto e o relógio, depois o rótulo, depois só o nome: `MEMORIA · CONSOLIDAÇÃO E REVISÃO ESPAÇADA`, `PRAESENTATIO · COMUNICAÇÃO CIENTÍFICA`.
 
 | Use | Não use |
 |---|---|
@@ -412,6 +424,10 @@ Os módulos têm nome latino, que é também o diretório no disco: Bibliotheca,
 | painel | tela modal, view, página |
 | espaço de trabalho | workspace |
 | ficha | metadados, settings do projeto |
+| formato do texto (capítulo, poema, resumo) | gênero, tipo de documento |
+| em redação, em revisão, pronto | draft, WIP, final |
+| composição final, chamada | build, master, include |
+| entrada do diário, página do dia | post, journal |
 
 ---
 
@@ -443,6 +459,7 @@ As teclas de função têm o mesmo significado em todos os painéis. Cada uma te
 
 - F7 e F8 percorrem o que a zona mostra em páginas: linhas em uma tabela, meses no calendário, dias em STU162.
 - Um painel pode acrescentar letras. **Nunca** pode mudar o significado das que estão acima.
+- A exceção é a sessão de trabalho (função 4), que toma as teclas do seu ritmo enquanto dura: em STU144, Espaço e `j` avançam e `v` conclui a folha; em STU154, Espaço mostra a resposta e `1` a `4` avaliam. O rodapé mostra essas teclas enquanto valem, e F3 encerra a sessão.
 - O rodapé mostra só o que funciona agora, com F1 e F3 (ou Esc) sempre presentes.
 - Em um campo de texto, letras escrevem. Valem as teclas de edição do Emacs: `C-a`, `C-e`, `C-w`, `C-k`, `C-u`, `M-b`, `M-f`.
 
@@ -464,8 +481,10 @@ A coluna `Op` vem do ISPF e substitui os menus e as janelas de confirmação.
 | `f` | ficha | não |
 | `r` | restaurar | sim |
 | `d` | remover | sim |
+| `i` | incluir, em STU172 | não |
+| `p` | prévia, em STU170 | não |
 
-Reaproveite estas letras antes de inventar outras.
+Reaproveite estas letras antes de inventar outras. Na Praesentatio, `c` promove o pacote (privado, revisão, publicado): é o "concluir" daquele painel. Em STU172, `d` retira um item do pacote; o item continua no seu módulo.
 
 ### 8.3 Códigos dos painéis
 
@@ -473,8 +492,9 @@ Todo painel tem um endereço de três algarismos. Ele aparece no alto da tela, n
 
 ```text
 STU 1 6 2
-    │ │ └─ função: 0 lista, 1 criar, 2 detalhe, 3 alterar, 4 sessão de trabalho, 5 leitura
-    │ └─── área: no projeto, 0 visão geral, 1 a 7 módulos, 8 versões, 9 busca
+    │ │ └─ função: 0 lista, 1 criar, 2 detalhe, 3 alterar, 4 sessão de trabalho, 5 leitura, 6 agenda
+    │ └─── área: no projeto, 0 visão geral, 1 a 7 módulos, 8 versões, 9 busca;
+    │            no espaço de trabalho, 0 início e cópias, 2 configurações e proteção, 3 Diarium, 9 ajuda
     └───── contexto: 0 espaço de trabalho, 1 projeto
 ```
 
@@ -482,24 +502,68 @@ STU 1 6 2
 |---|---|---|---|
 | STU000 | Início | STU110 a STU170 | Módulos 1 a 7 |
 | STU001 | Novo projeto | STU1m1 | Novo documento do módulo m |
-| STU020 | Configurações | STU1m5 | Leitura de um documento do módulo m |
-| STU021 | Primeira configuração | STU160 | Agenda |
-| STU090 | Ajuda | STU161, STU163 | Novo agendamento, alterar |
-| STU100 | Visão geral | STU162 | Um dia |
-| STU103 | Ficha do projeto | STU180, STU182 | Versões, uma versão |
-| STU105 | Leitura de projeto.org | STU190 | Busca |
+| STU008 | Cópias de projetos recebidas | STU1m5 | Leitura de um documento do módulo m |
+| STU020 | Configuração geral | STU160 | Agenda |
+| STU021 | Primeira configuração | STU161, STU163 | Novo agendamento, alterar |
+| STU025 | Proteção do espaço | STU162 | Um dia |
+| STU026 | Chaves conhecidas | | |
+| STU030 | Diarium | STU031, STU032, STU033 | Nova entrada, materiais dos projetos, levar ao projeto |
+| STU035 | Entrada do diário | STU036 | Agenda pessoal |
+| STU090 | Ajuda | STU180, STU182 | Versões, uma versão |
+| STU100 | Visão geral | STU190 | Busca |
+| STU102 | Contribuições (papéis CRediT) | STU103 | Ficha do projeto |
+| STU105 | Leitura de projeto.org | STU107 | Cópia do projeto |
+| STU108 | Papéis de uma pessoa | | |
 
 Todo código que aparece no alto da tela pode ser digitado. Quando o painel mostra uma só coisa, abre a mais natural: `=162`, o dia de hoje; `=182`, a versão mais recente; `=145`, o texto alterado por último em Scriptorium.
 
-A Bibliotheca utiliza STU110 (catálogo), STU111 (cadastro), STU112 (ficha), STU113 (alteração), STU114 (histórico), STU115 (leitura textual da fonte, já existente) e STU116 (estilos CSL) e STU117 (auditoria). O código da ficha/alteração/histórico sem chave abre o primeiro registro aplicável. Na versão 0.3.1, STU110 mantém a tabela e o filtro em uma linha: `b` permite condições separadas por ponto e vírgula; `D` importa DOI, `i` importa biblioteca e `p` importa PDF. STU112 usa `D` para completar campos e `p` para extrair do PDF associado. `g` e `G` continuam navegando. Na 0.3.2, `I` importa/completa por identificador exato, `L` define leitura manual, `A` abre STU117 e `O`/`U` na ficha consultam/abrem localização de acesso aberto. STU117 utiliza a mesma Table, campos e seção, sem alteração automática de dados. Todos os painéis possuem guia contextual. Os estados “sem fonte” e “retirada” são textuais; o campo de última consulta pode sair em larguras reduzidas, mas a ficha conserva os dados.
+Cada módulo ocupa a sua dezena. O código sem identificador abre o mais natural: `=112`, o primeiro registro; `=155`, o cartão avaliado por último; `=172` e `=175`, o pacote alterado por último; `=035`, a página de hoje, ou a entrada mais recente.
 
-Investigatio: STU130 painel geral, STU131 novo objetivo/hipótese/experimento, STU132 ficha experimental e STU135 diário científico.
+| Módulo | Painéis |
+|---|---|
+| Bibliotheca | STU110 catálogo, STU111 cadastro, STU112 ficha, STU113 alteração, STU114 histórico, STU115 leitura da fonte, STU116 estilos CSL, STU117 auditoria |
+| Notae | STU120 catálogo, STU121 nova nota, STU122 ficha, STU123 alteração, STU124 linha do tempo, STU125 leitura, STU126 agenda da nota |
+| Investigatio | STU130 painel geral, STU131 novo registro, STU132 ficha experimental, STU135 diário científico |
+| Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 composição final, STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto |
+| Memoria | STU150 cartões, STU151 novo cartão, STU154 sessão de revisão, STU155 cartão |
+| Agenda | STU160 agenda, STU161 novo agendamento, STU162 um dia, STU163 alteração |
+| Praesentatio | STU170 pacotes, STU171 novo pacote, STU172 composição e auditoria, STU175 prévia |
+| Diarium (fora dos projetos) | STU030 entradas, STU031 nova entrada, STU032 materiais dos projetos, STU033 levar ao projeto, STU035 leitura, STU036 agenda pessoal |
 
-Scriptorium: STU140 arquivos de redação, STU141 nova seção, STU142 bibliotecas de materiais, STU143 composição principal, STU144 sessão de transcrição, STU145 leitura compilada e STU146 exportação. Por especificação desta sessão, Espaço e j avançam blocos; k recua; v conclui a folha (F6 mantém registro de versão); colchetes percorrem folhas; m alterna o formato. No leitor, c inicia transcrição no bloco ativo. Estas operações contextuais não alteram as demais telas.
+Todo endereço está em `panel_names()` (`src/app/commands.cpp`), com a palavra de `ir` e o painel que fica embaixo (`below`, a lista do módulo); `App::build()` cria o painel. O lançador, `=código`, a ajuda e os testes leem a mesma tabela.
 
-Uma sub-aplicação nova ocupa a dezena do seu módulo. A sessão de revisão da Memoria, por exemplo, será STU154.
+### 8.4 Teclas próprias dos módulos
 
-### 8.4 Linguagem de comandos
+Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas são ações raras, que pedem atenção.
+
+| Painel | Teclas |
+|---|---|
+| STU000 | `c` configuração geral (STU020); `D` Diarium; `A` agenda pessoal; `I` cópias recebidas (STU008); `P` proteção do espaço (STU025); `x` na linha, cópia do projeto (STU107) |
+| STU020 | Enter num campo de ação faz o que ele diz: cria a chave do Studium, lista as chaves conhecidas (STU026), instala as integrações, ajusta o FSRS, abre a proteção e as cópias |
+| STU026 | `d` esquece a chave (a linha de comando mostra `chave esquece … --confirmar`; Enter confirma); `c` configuração geral |
+| STU008 | `i` (Enter) confere e importa a cópia; `c` só confere |
+| STU025 | `P` tira de outros toda permissão; `L` remove os restos removíveis (a linha de comando mostra `espaco limpa --confirmar`; Enter confirma) |
+| STU030 | `E` escreve a página de hoje; `M` materiais dos projetos; `A` agenda pessoal; `t` a entrada de hoje; `b` e `/` filtram (Enter aplica, Esc limpa) |
+| STU035 | `[` `]` entrada anterior e seguinte; `M` insere material; `C` completa as bibliografias do cabeçalho; `L` leva a entrada a um projeto (STU033); `N` abre a nota que veio dela |
+| STU100 | `X` cópia do projeto (STU107) |
+| STU107 | Enter e Ctrl+S gravam a cópia; `I` cópias recebidas |
+| STU036 | `E` escreve a página do dia selecionado; `n` nota para uma data |
+| STU110 | `b` filtro; `D` importa por DOI; `i` importa biblioteca; `p` importa PDF; `I` identificador exato; `L` leitura; `A` auditoria (STU117); `h` mostra retiradas |
+| STU112 | `D` completa campos; `p` extrai do PDF; `O`, `U` acesso aberto; `V` notas; `n` nota; `a` ensaio; `o` pasta da referência; `M` cartões dos fichamentos |
+| STU120, STU122 | `S` estado; `B`, `E` âncora e evidência; `K`, `W` versão; `J` decisão; `X`, `O` execução e resultado; `I` índice vivo; `P` arquivos; `D` (STU122) a entrada do Diarium de onde a nota veio; Alt+n captura em qualquer painel |
+| STU130, STU132 | `x` executa; `D` diário; `P` arquivos; `E` código; `l` leitura do protocolo |
+| STU140 | `S` estado do texto; `F` formato; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos |
+| STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` formato; `T` título da obra; `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147) |
+| STU147 | `n` (F2) nova obra; Enter abre a composição da obra; `s` composição; `e` exportação; `d` retira a obra (a principal não sai) |
+| STU144 | Espaço e `j` avançam; `k` recua; `v` conclui a folha; `[` `]` folhas; `m` A4 ou B5 |
+| STU145 | `c` transcreve a partir do bloco; `x` exporta; `B` insere material antes do bloco |
+| STU150 | `r` revisa os cartões de hoje; Enter revisa a partir do cartão da linha; `A` ajusta o FSRS às revisões |
+| STU154 | Espaço mostra a resposta; `1` a `4` avaliam; `o` abre a origem |
+| STU155 | `r` revisa o cartão agora; `o` abre a origem |
+| STU172 | Tab alterna itens, auditoria e disponíveis; `p` prévia; `c` promove; F4 edita a pauta |
+| STU175 | `c` promove |
+
+### 8.5 Linguagem de comandos
 
 A mesma frase funciona no shell e na linha de comando:
 
@@ -512,7 +576,7 @@ Comando ===> agenda nova Reunião de orientação 23/12 14h
 - Sem acento e sem maiúscula nos nomes. Nos argumentos, acento é bem-vindo.
 - Opções longas em português (`--entrega 30/06/2027`). A única curta é `-p`, de projeto.
 - Toda listagem aceita `--json`. No terminal ela sai alinhada; em um pipe, separada por tabulação e sem cabeçalho.
-- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. A Bibliotheca registra seus comandos por `bib::commands()`, incorporados ao mesmo registro; não há segundo interpretador. A partir daí ele aparece sozinho no lançador, na ajuda e no completar do bash, zsh e fish.
+- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. Os módulos registram os seus (`bib::commands()`, `notae::commands()`, `investigatio::commands()`, `scriptorium::commands()`, `memoria::commands()`, `praesentatio::commands()`, `diarium::commands()`, `copia::commands()`, `espaco::commands()`) no mesmo registro; não há segundo interpretador. A partir daí ele aparece sozinho no lançador, na ajuda e no completar do bash, zsh e fish.
 - Os nomes em inglês da versão 0.1.1 (`project new`, `note list`, `search`) são sinônimos permanentes. Não os remova.
 
 ---
@@ -536,13 +600,13 @@ O caminho completo, do arquivo vazio ao teste. O modelo comentado é `src/panels
    | `hints()`, `guide()` | O que posso fazer? Rodapé e ajuda |
    | `status()`, `help()` | Onde está o cursor e o que ele significa? |
 
-6. **Toda alteração de dados é um comando.** Crie-o em `src/app/commands.cpp` e chame-o do painel com `app.execute("…")`. Assim ele existe também no shell, no lançador e nos editores. Um formulário, que já tem os valores separados, chama a mesma função de `src/core` que o comando usa e registra com `app.record()`.
+6. **Toda alteração de dados é um comando.** Crie-o no `commands()` do módulo e chame-o do painel com `run_command(app, "memoria avalia", {id, "3"})` (`src/panels/common.hpp`). Assim ele existe também no shell, no lançador e nos editores, e a falha aparece na linha de mensagem sem código a mais no painel.
 7. **Registre a versão.** Depois de gravar, `record_change(context, "Módulo: o que mudou", {arquivos})`. A mensagem começa pelo módulo.
-8. **Dê um endereço ao painel** em `panel_names()` e abra-o em `App::go_inside()`.
-9. **Guarde os dados em texto.** Org para o que a pessoa lê, BibTeX para referências, JSON só para identificação e configuração. Se a pessoa não puder ler o arquivo sem o Studium, o formato está errado.
-10. **Teste.** Acrescente a tela a `referencia_das_telas` em `tests/test_panels.cpp`, gere a referência e **leia o arquivo gerado**. Acrescente o endereço a `kAddresses` em `tests/test_design.cpp`.
+8. **Dê um endereço ao painel** em `panel_names()`, com `below` apontando a lista do módulo, e crie-o em `App::build()`.
+9. **Guarde os dados em texto.** Org para o que a pessoa lê e escreve (notas, cartões, pautas), BibTeX para referências, JSON só para identificação, configuração, estado calculado (`memoria_estado.json`) e manifestos. Se a pessoa não puder ler o arquivo sem o Studium, o formato está errado.
+10. **Teste.** Acrescente a tela a uma referência de `tests/test_panels.cpp`, em 80×24, 100×30 e 120×36 com `NO_COLOR=1`, gere-a (`ATUALIZAR=1 build/tests/test_panels referencia`) e **leia o arquivo gerado**. Acrescente o endereço a `kAddresses` e o código a `todo_codigo_se_digita` em `tests/test_design.cpp`, e o painel ao `orcamento_de_desempenho`.
 
-Um corpo típico, em ordem: título ou ficha (até 4 linhas), uma linha em branco, seção principal com tabela, e no máximo mais uma seção.
+Um corpo típico, em ordem: ficha (até 3 linhas), uma linha em branco, seção principal com tabela, e no máximo mais uma seção. Painéis completos para consultar: `src/panels/memoria.cpp` (lista, formulário, sessão e leitura) e `src/panels/praesentatio.cpp` (três zonas com Tab).
 
 ```cpp
 void draw(Area a) override {
@@ -564,23 +628,29 @@ studium tela 100 -p tcc --teclas "tab,j,d"          # depois de algumas teclas
 
 ## 10. Desempenho
 
-Eficiência é requisito. Os limites abaixo são testados (`orcamento_de_desempenho`), e ultrapassá-los reprova a alteração.
+O C++ está aqui pela eficiência do código, não por um número de bytes. O que se testa é o que a pessoa sente: desenhar uma tela e responder a uma tecla (`orcamento_de_desempenho`). Abrir um projeto tem só um limite de sanidade, contra um custo que cresça por engano; o tamanho do executável é medido e informado, sem limite. Desde a 0.9.0 nenhum dos dois é requisito.
 
-| Medida | Limite no teste | Medido em 0.2.0 |
-|---|---|---|
-| Abrir um projeto | 10 ms | 0,2 ms |
-| Desenhar a visão geral, 120×36 | 4 ms | 0,1 ms |
-| Responder a uma tecla | 6 ms | 0,1 ms |
-| Tamanho do executável | 4 MB | 1,7 MB |
+| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 |
+|---|---|---|---|---|---|---|
+| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms |
+| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms |
+| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms |
+| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB |
 
-Medido em uma máquina virtual de dois núcleos. Do lado de fora, em um terminal, a primeira tela aparece em 3 a 5 ms, uma tecla é respondida em até 1 ms e o programa ocupa 4 MB. A versão em Python levava 240 ms, 13 ms e 35 MB. Parado, o Studium acorda uma vez por minuto, para o relógio.
+Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio.
 
 Regras:
 
 - `draw()` não lê arquivos, não executa programas e não ordena listas grandes. Isso é trabalho de `refresh()`. O teste `desenho_sem_disco` confere.
 - O que pode demorar (Git) roda em segundo plano; a tela aparece antes e se completa depois. Enquanto isso, a tela diz "lendo versões". Sem barra de progresso.
 - Só as células que mudaram são enviadas ao terminal. Não escreva direto na saída.
-- Nenhuma dependência nova sem necessidade demonstrada. Hoje são: compilador de C++20 e, para versões, o Git.
+- Nada cresce sem limite: leituras de arquivo têm teto (`files::kMaxText`), os leitores de JSON e de cópias limitam profundidade, quantidade e tamanho, e os caches em memória têm tamanho máximo. Um custo quadrático sobre o texto da pessoa é um defeito, mesmo que hoje seja rápido.
+- Nenhuma dependência nova sem necessidade demonstrada. Hoje são: compilador de C++20, o Git para versões e o `gzip` para a cópia do projeto, presente em toda distribuição Linux. LaTeX, `rsvg-convert`, Pandoc e Python são opcionais e só são chamados quando a pessoa pede o que depende deles.
+- Sem `std::regex`, `std::filesystem` nem streams no programa: um só modo de ler e gravar arquivos, por `files::`, que recusa vínculos simbólicos e grava de modo atômico; e nenhum padrão que recorra sobre o texto da pessoa até estourar a pilha. Os padrões de Org, Markdown e LaTeX estão em `src/core/markup`. O teste `codigo_enxuto_e_legivel` confere.
+- A revisão espaçada e a auditoria da Praesentatio são calculadas em `refresh()`; `draw()` só lê o resultado.
+- O CMake compila em `-O2`, sem otimização no link, para que os testes compilem depressa; o instalador (`tools/build.sh`) acrescenta a otimização no link ao executável que a pessoa usa. `-DSTUDIUM_LTO=ON` e `STUDIUM_LTO=0` invertem cada um.
+- Memória: nenhum `new` nem `delete` à mão; cada recurso do sistema (descritor, pasta temporária, processo filho) tem um dono que o libera também numa exceção (`files::Temporary`, o `Reaper` de `process::filter`). Os testes passam sob AddressSanitizer, UndefinedBehaviorSanitizer e Valgrind, e os leitores do que vem de fora (JSON, cópias, Org, BibTeX, datas, terminal) passam por fuzzing (`tools/fuzz.sh`). Ver [SEGURANCA.md](SEGURANCA.md).
 - Sem consulta periódica ao disco. As mudanças chegam por `inotify`.
 
 ---
@@ -605,7 +675,8 @@ O Studium não edita texto: chama o Emacs, o Vim ou o Neovim. O editor aberto po
 - Fora de um projeto, nenhuma tecla, cor ou opção do editor muda.
 - Nunca se edita um arquivo de configuração da pessoa. A integração vive no diretório de pacotes de cada editor, e removê-la é apagar um diretório.
 - Data, busca, agenda e referências passam sempre pelo programa `studium`. Não reimplemente uma regra em Vimscript, Lua ou Lisp.
-- As letras são as mesmas nos três, depois do prefixo (`\s` no Vim e Neovim, `C-c s` no Emacs): `i` ir, `n` nota, `c` capturar post-it, `a` agendar, `b` buscar, `v` versão, `t` concluir, `d` data, `s` voltar ao painel.
+- As letras são as mesmas nos três, depois do prefixo (`\s` no Vim e Neovim, `C-c s` no Emacs): `i` ir, `n` nota, `c` capturar post-it, `m` cartão da Memoria, `a` agendar, `b` buscar, `v` versão, `t` concluir, `d` data, `l` inserir material, `D` diário de hoje, `s` voltar ao painel.
+- Uma entrada do Diarium é reconhecida pelo caminho (`Diarium/AAAA/AAAA-MM-DD….org`) e não pertence a projeto nenhum: valem `l`, `D`, `d` e `s`, a linha de estado diz `Diarium`, e o editor aberto para ela não recebe `STUDIUM_PROJETO`.
 
 ---
 
@@ -621,12 +692,13 @@ for t in 80x24 100x30 120x36; do build/studium tela <código> -p <projeto> --tam
 
 - [ ] Li a tela gerada em texto nos três tamanhos, linha por linha.
 - [ ] A tela responde a uma pergunta, e a resposta está na metade de cima.
-- [ ] Amarelo só na zona ativa, no cursor e em hoje. Vermelho só na entrega final e no que atrasou ou falhou.
+- [ ] Amarelo só na zona ativa, no cursor e em hoje. Vermelho só na entrega final, no prazo que atrasou, no que falhou, na operação destrutiva pendente e no achado crítico da auditoria.
 - [ ] Nenhuma contagem, estado ou metadado aparece duas vezes na tela.
 - [ ] Sem cor (`NO_COLOR=1`), a tela continua completa.
 - [ ] Todo número tem unidade e toda quantidade está flexionada.
 - [ ] O estado vazio diz o fato e o próximo passo.
 - [ ] Toda ação do painel existe também como comando.
+- [ ] Nada sai do projeto (exportação, publicação) sem passar pela limpeza e pela auditoria que o módulo já tem.
 - [ ] Nenhuma tecla da seção 8.1 mudou de significado.
 - [ ] Nada foi desenhado à mão que já exista em `src/ui`.
 - [ ] Os testes passam. Se uma tela de referência mudou, a mudança era a intenção, e a referência foi atualizada na mesma alteração.
@@ -639,7 +711,7 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 
 | Decisão | Motivo |
 |---|---|
-| C++20 sem bibliotecas de interface | Partida e resposta imediatas, um só arquivo executável, controle total de cada célula |
+| C++20 sem bibliotecas de interface | Eficiência do código, um só arquivo executável, controle total de cada célula |
 | Fundo `#1d2021` em vez de `#282828` | Mesma paleta, tela mais escura; o texto discreto passa a ter contraste suficiente (4,5) |
 | Semana começando na segunda-feira | A numeração das semanas segue a ISO 8601 e o fim de semana fica junto. Quem preferir usa `config define semana domingo` |
 | A agenda é `Agenda/agenda.org` | Uma só fonte: o calendário, o org-agenda e qualquer editor leem e gravam as mesmas linhas |
@@ -648,11 +720,37 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | Autoria das versões: a do Git, se existir | Quem já usa Git mantém sua identidade |
 | Confirmação na coluna `Op`, e não em janela | A pessoa vê sobre o que está decidindo, e pode decidir sobre várias linhas de uma vez |
 | Comandos em português, com os nomes da 0.1.1 mantidos | A interface tem uma só língua, e nenhum script antigo quebra |
+| FSRS-6 com os parâmetros publicados e retenção de 90 % | É o algoritmo aberto mais estudado; os parâmetros padrão valem sem histórico de quem revisa, até `memoria ajusta` |
+| Revisão atrasada em laranja, não em vermelho | Esquecer uma revisão não é perder um prazo; o vermelho perderia o sentido |
+| Cartões em Org, estado em JSON | A pessoa escreve e lê os cartões; o estado é cálculo do programa e muda a cada avaliação |
+| Uma versão por sessão de revisão | O histórico mostra o trabalho do dia sem cinquenta versões de uma linha |
+| A data de um pacote fica na pauta | A agenda já lê todos os `.org`: a data aparece no calendário e muda de lá sem segunda cópia |
+| Publicação em pasta nova, somente leitura, com SHA-256 | O que foi enviado ao orientador não muda depois; uma nova edição é outra pasta |
+| A auditoria bloqueia, não corrige | Apagar um caminho ou uma nota em silêncio mudaria o texto da pessoa sem que ela visse |
+| O Diarium fica fora dos projetos e sem Git | Um diário é de quem escreve: não entra em versões, exportações nem publicações, e o que se apaga dele não fica guardado |
+| O diário cita pelos arquivos do próprio projeto | `#+BIBLIOGRAPHY` e links relativos: o Emacs lê a entrada como está, e nenhuma cópia das referências envelhece |
+| A composição final é um arquivo de `#+INCLUDE:` | Só chamadas: nenhum texto é copiado, e o Emacs e o Pandoc exportam o arquivo como ele está |
+| Formato e estado são linhas do cabeçalho | O texto continua sendo Org comum; nenhum exportador publica `#+STUDIUM_…`, e o editor mostra o que o Studium lê |
+| O FSRS se ajusta ao histórico de todos os projetos, e só quando prevê melhor | A memória é de uma pessoa; um ajuste que piora a previsão nunca muda o agendamento |
+| Citações da Praesentatio pelo CSL do projeto, com a forma interna de reserva | O estilo instalado vale também na comunicação; sem o Pandoc, a publicação não para |
+| A cópia assinada pela chave SSH da pessoa | Assinar não cifra nem impede ninguém de abrir, editar ou repassar: prova quem exportou e que nada mudou depois. A chave SSH é a que a pessoa já tem (a do Git e do GitHub), sem servidor; quem não tem cria a do Studium com uma tecla. O `ssh-keygen` assina e confere; o Studium nunca vê a senha |
+| Chaves conhecidas pelo primeiro uso | Como o `known_hosts` do SSH: a primeira cópia de uma chave a torna conhecida pelo nome com que assinou, e outra chave para o mesmo nome é dita, nunca escondida. Um nome não é uma identidade; a impressão digital, conferida uma vez com a pessoa, é |
+| Assinatura que não confere é recusada; sem assinatura, abre | Uma assinatura quebrada quer dizer manifesto alterado depois de assinado, o que a rastreabilidade não admite. Uma cópia sem assinatura, ou num computador sem `ssh-keygen`, abre como antes e diz isso |
+| Papéis CRediT opcionais, como eventos da origem | Nada os pede: a ficha abre no título, como antes, e os papéis estão a um Enter. Cada papel dado ou retirado é um evento, com quem e quando, que viaja com a cópia e que as versões anteriores conservam; os papéis em vigor se leem dos eventos. Os nomes em português são os da tradução que o CRediT lista, e a declaração sai também em inglês, com os nomes do padrão |
+| Uma tabela de configurações | A Configuração geral, `config define` e `config mostra` leem a mesma tabela: nada configurável fica perdido numa tela, e cada configuração diz para que serve |
+| Sem login | O Studium serve a um usuário do sistema por vez, no `~/Studium` dele, sem rede nem compartilhamento. Quem protege o espaço é o próprio sistema: a pasta é 0700, tudo nasce 0600 e 0700 (máscara 077), e STU025 confere. Uma senha do programa protegeria menos que isso e esqueceria-se mais |
+| A cópia do projeto leva tudo, até as notas privadas | Ela vai de um Studium a outro da mesma pessoa ou de quem continua o trabalho; a Praesentatio é que escolhe o que sai para outros. A tela da cópia diz isso antes de gravar |
+| A origem é só acréscimo, e confere-se pelo histórico | Autoria original e data de criação não mudam: `origem.json` só ganha eventos e coautorias, e cada versão registrada guarda a origem daquele momento. Uma origem alterada à mão é apontada, e a cópia de um projeto assim é recusada. Sem assinatura digital, é evidência de alteração, não impossibilidade: a impressão digital SHA-256 da cópia, mandada por outro canal, completa a garantia |
+| Coautoria se acrescenta e nunca se retira | Retirar um nome seria trocar a autoria; acrescentar é reconhecer quem chegou depois |
+| A identidade das versões é a de cada instância | Quem continua o projeto em outro Studium assina as versões que faz; as anteriores ficam com quem as fez |
+| Várias obras sobre os mesmos textos | Um artigo e o capítulo da tese saem das mesmas seções, cada um com a sua composição de `#+INCLUDE:`; nenhum texto é copiado |
+| O trecho levado do diário nasce privado | A escrita pessoal só chega a uma publicação por decisão explícita na ficha da nota |
+| Editores sem cópia ao lado do texto | `arquivo~` guardaria o texto inteiro de uma entrada retirada; o histórico do projeto já guarda as versões. `studium-keep-backups` e `g:studium_manter_copias` devolvem o comportamento do editor |
 
 ### Notae
 
-STU120 apresenta o catálogo do projeto, com leitura rápida somente em largura suficiente e o navegador de arquivos preservado em `P`. STU121 e STU123 são formulários de registro e alteração de ficha, com Ctrl+S. STU122 é a ficha somente de leitura, STU124 a linha do tempo, STU125 o leitor existente e STU126 a agenda de entradas vinculadas. O filtro segue a sintaxe da Bibliotheca. Operações destrutivas não excluem notas: d e r arquivam/restauram com confirmação; o estado arquivado é visualmente riscado e também textual. Os atalhos N/V nas fichas bibliográficas e entradas de agenda criam/consultam notas ligadas. Todos os painéis têm F1 contextual, barra de comando e navegação por teclado.
-
-### Notae: rastreabilidade e transclusão (0.4.1)
-
-O estado epistêmico é textual e separado do arquivamento; nenhuma cor é a única indicação de certeza. STU120 mantém a tabela de notas e exibe o estado na coluna quando há espaço e na linha de informação da nota selecionada. STU122 mantém o pager, incluindo evidência, estado efetivo, índice vivo, decisões, versões e resultados conforme aplicável. Ações específicas usam a linha de comando, a partir de S (estado), B/E (âncora/evidência), K/W (versão), J (decisão), X/O (execução/resultado). I cria índice vivo no catálogo. Alt+n prepara uma captura na barra de comandos de qualquer painel de projeto, fora de campos ativos, sem trocar o painel. O guia F1 e o registro de comandos documentam as ações; não são usados diálogos modais. O leitor indica blocos de código com as tintas semânticas existentes. Na tela Scriptorium, a linha de informação avisa sobre espelhos desatualizados ao atualizar o painel; a verificação detalhada e a sincronização são comandos explícitos. Nenhum arquivo é lido nem programa executado dentro de draw().
+- STU120 é o catálogo do projeto, com leitura rápida quando há largura e o navegador de arquivos em `P`. STU121 e STU123 são formulários (Ctrl+S); STU122, a ficha somente de leitura; STU124, a linha do tempo; STU126, a agenda das entradas vinculadas. O filtro segue a sintaxe da Bibliotheca.
+- Operações destrutivas não excluem notas: `d` e `r` arquivam e restauram, com confirmação; a nota arquivada aparece riscada e também escrita.
+- O estado epistêmico (não classificada, hipótese, em verificação, confirmado, refutado, especulação) é texto, separado do arquivamento; nenhuma cor é a única indicação de certeza.
+- Ações específicas passam pela linha de comando (8.4); não há diálogo. Alt+n prepara uma captura em qualquer painel do projeto, fora de campos ativos.
+- O leitor mostra os blocos de código com as tintas da paleta. A verificação de espelhos do Scriptorium e a sincronização são comandos explícitos; a tela só avisa.

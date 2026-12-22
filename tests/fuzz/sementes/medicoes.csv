@@ -1,0 +1,4 @@
+tempo_ms;tensao_v;observacao
+0;3,30;"início; com separador"
+10;3,28;
+20;3,31;"aspas ""duplas"""

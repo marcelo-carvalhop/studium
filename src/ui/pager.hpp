@@ -20,6 +20,9 @@ std::vector<Line> wrap_spans(const Line& paragraph, int width, int indent = 0);
 // A labelled, wrapping field with the same leaders used by ui::field.
 std::vector<Line> field_lines(std::string_view label, std::string_view value, int width, int label_width = 18);
 
+// ui::section as a line of scrolling text: the same title, rule and neutral count.
+Line section_line(std::string_view title, std::string_view count, int width);
+
 class Pager {
 public:
     std::vector<Line> lines;

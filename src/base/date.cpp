@@ -12,16 +12,18 @@ namespace studium {
 
 namespace {
 
-constexpr std::array<std::string_view, 12> kMonths = {
-    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"};
-constexpr std::array<std::string_view, 12> kMonthsShort = {
-    "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"};
-constexpr std::array<std::string_view, 7> kWeekdays = {
-    "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"};
+constexpr std::array<std::string_view, 12> kMonths = {"janeiro",  "fevereiro", "março",    "abril",
+                                                      "maio",     "junho",     "julho",    "agosto",
+                                                      "setembro", "outubro",   "novembro", "dezembro"};
+constexpr std::array<std::string_view, 12> kMonthsShort = {"jan", "fev", "mar", "abr", "mai", "jun",
+                                                           "jul", "ago", "set", "out", "nov", "dez"};
+constexpr std::array<std::string_view, 7> kWeekdays = {"segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
+                                                       "sexta-feira",   "sábado",      "domingo"};
 constexpr std::array<std::string_view, 7> kWeekdaysShort = {"seg", "ter", "qua", "qui", "sex", "sáb", "dom"};
 
-struct Civil { int y, m, d; };
+struct Civil {
+    int y, m, d;
+};
 
 // Howard Hinnant's civil calendar algorithms.
 int days_from_civil(int y, int m, int d) {
@@ -238,7 +240,10 @@ std::optional<int> parse_time(std::string_view input) {
     size_t i = 0;
     int h = 0;
     int digits = 0;
-    while (i < s.size() && s[i] >= '0' && s[i] <= '9' && digits < 2) { h = h * 10 + (s[i++] - '0'); ++digits; }
+    while (i < s.size() && s[i] >= '0' && s[i] <= '9' && digits < 2) {
+        h = h * 10 + (s[i++] - '0');
+        ++digits;
+    }
     if (digits == 0 || h > 23) return std::nullopt;
     int m = 0;
     if (i < s.size()) {

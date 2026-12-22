@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1108 748" width="1108" height="748" role="img">
+<title>Studium, painel STU172</title>
+<style>text{font-family:'IBM Plex Mono','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;font-size:15px;white-space:pre}</style>
+<rect width="1108" height="748" rx="6" fill="#1d2021"/>
+<text x="32.00" y="28.60" textLength="54.00" fill="#928374">STU172</text>
+<text x="104.00" y="28.60" textLength="27.00" fill="#83a598">tcc</text>
+<text x="464.00" y="28.60" textLength="180.00" fill="#fbf1c7" font-weight="600">COMPOSIÇÃO DO PACOTE</text>
+<text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
+<text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
+<rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="88.60" textLength="54.00" fill="#a89984">Pacote</text>
+<text x="104.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="88.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="88.60" textLength="225.00" fill="#fbf1c7">Pauta da reunião de abril</text>
+<text x="572.00" y="88.60" textLength="54.00" fill="#a89984">Estado</text>
+<text x="644.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="662.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="680.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="698.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="716.00" y="88.60" textLength="9.00" fill="#928374">:</text>
+<text x="734.00" y="88.60" textLength="63.00" fill="#928374">privado</text>
+<text x="32.00" y="108.60" textLength="63.00" fill="#a89984">Destino</text>
+<text x="104.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="108.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="108.60" textLength="207.00" fill="#ebdbb2">reunião; Beamer, slides</text>
+<text x="572.00" y="108.60" textLength="45.00" fill="#a89984">Prazo</text>
+<text x="626.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="644.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="662.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="680.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="698.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="716.00" y="108.60" textLength="9.00" fill="#928374">:</text>
+<text x="734.00" y="108.60" textLength="198.00" fill="#a89984">08/04/2027, em 17 dias</text>
+<text x="32.00" y="148.60" textLength="135.00" fill="#fabd2f" font-weight="600">ITENS DO PACOTE</text>
+<rect x="176.00" y="143.50" width="828.00" height="1.00" fill="#504945"/>
+<text x="1013.00" y="148.60" textLength="63.00" fill="#928374">2 itens</text>
+<text x="32.00" y="168.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="168.60" textLength="36.00" fill="#928374">Tipo</text>
+<text x="176.00" y="168.60" textLength="36.00" fill="#928374">Item</text>
+<text x="824.00" y="168.60" textLength="63.00" fill="#928374">Arquivo</text>
+<rect x="32.00" y="174.00" width="1044.00" height="20.00" fill="#3c3836"/>
+<text x="32.00" y="188.60" textLength="18.00" fill="#fabd2f">__</text>
+<text x="68.00" y="188.60" textLength="72.00" fill="#a89984">hipótese</text>
+<text x="176.00" y="188.60" textLength="531.00" fill="#fbf1c7">H01 O desvio permanece abaixo de 2 µs com mestre redundante</text>
+<text x="824.00" y="188.60" textLength="117.00" fill="#83a598">hipoteses.org</text>
+<text x="32.00" y="208.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="208.60" textLength="36.00" fill="#a89984">nota</text>
+<text x="176.00" y="208.60" textLength="225.00" fill="#ebdbb2">hipotese-ressincronizacao</text>
+<text x="824.00" y="208.60" textLength="252.00" fill="#83a598">hipotese-ressincronizacao.md</text>
+<text x="32.00" y="248.60" textLength="81.00" fill="#a89984" font-weight="600">AUDITORIA</text>
+<rect x="122.00" y="243.50" width="774.00" height="1.00" fill="#504945"/>
+<text x="905.00" y="248.60" textLength="171.00" fill="#928374">1 crítico, 3 avisos</text>
+<text x="32.00" y="268.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="268.60" textLength="45.00" fill="#928374">Nível</text>
+<text x="149.00" y="268.60" textLength="81.00" fill="#928374">Categoria</text>
+<text x="347.00" y="268.60" textLength="63.00" fill="#928374">Detalhe</text>
+<text x="842.00" y="268.60" textLength="45.00" fill="#928374">Local</text>
+<text x="32.00" y="288.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="288.60" textLength="63.00" fill="#fb4934">crítico</text>
+<text x="149.00" y="288.60" textLength="108.00" fill="#a89984">nota privada</text>
+<text x="347.00" y="288.60" textLength="477.00" fill="#ebdbb2">Notae/Acervo/hipotese-ressincronizacao.md é uma nota…</text>
+<text x="842.00" y="288.60" textLength="234.00" fill="#83a598">hipotese-ressincronizacao…</text>
+<text x="32.00" y="308.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="308.60" textLength="45.00" fill="#fe8019">aviso</text>
+<text x="149.00" y="308.60" textLength="72.00" fill="#a89984">hipótese</text>
+<text x="347.00" y="308.60" textLength="477.00" fill="#ebdbb2">Notae/Acervo/hipotese-ressincronizacao.md está class…</text>
+<text x="842.00" y="308.60" textLength="234.00" fill="#83a598">hipotese-ressincronizacao…</text>
+<text x="32.00" y="328.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="328.60" textLength="45.00" fill="#fe8019">aviso</text>
+<text x="149.00" y="328.60" textLength="162.00" fill="#a89984">hipótese em aberto</text>
+<text x="347.00" y="328.60" textLength="477.00" fill="#ebdbb2">H01 ainda não foi testada: apresente-a como hipótese…</text>
+<text x="842.00" y="328.60" textLength="144.00" fill="#83a598">hipoteses.org:10</text>
+<text x="32.00" y="348.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="348.60" textLength="45.00" fill="#fe8019">aviso</text>
+<text x="149.00" y="348.60" textLength="117.00" fill="#a89984">seções vazias</text>
+<text x="347.00" y="348.60" textLength="477.00" fill="#ebdbb2">Resultados selecionados; Questões para discussão; En…</text>
+<text x="842.00" y="348.60" textLength="234.00" fill="#83a598">pauta-da-reuniao-de-abril…</text>
+<text x="32.00" y="388.60" textLength="99.00" fill="#a89984" font-weight="600">DISPONÍVEIS</text>
+<rect x="140.00" y="383.50" width="855.00" height="1.00" fill="#504945"/>
+<text x="1004.00" y="388.60" textLength="72.00" fill="#928374">20 itens</text>
+<text x="32.00" y="408.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="408.60" textLength="36.00" fill="#928374">Tipo</text>
+<text x="176.00" y="408.60" textLength="36.00" fill="#928374">Item</text>
+<text x="824.00" y="408.60" textLength="63.00" fill="#928374">Arquivo</text>
+<text x="32.00" y="428.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="428.60" textLength="72.00" fill="#a89984">objetivo</text>
+<text x="176.00" y="428.60" textLength="414.00" fill="#ebdbb2">O01 Caracterizar o desvio de relógio em CAN FD</text>
+<text x="824.00" y="428.60" textLength="117.00" fill="#83a598">hipoteses.org</text>
+<text x="32.00" y="448.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="448.60" textLength="54.00" fill="#a89984">figura</text>
+<text x="176.00" y="448.60" textLength="144.00" fill="#ebdbb2">EXP01 desvio.svg</text>
+<text x="824.00" y="448.60" textLength="81.00" fill="#83a598">exp01.org</text>
+<text x="32.00" y="468.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="468.60" textLength="54.00" fill="#a89984">tabela</text>
+<text x="176.00" y="468.60" textLength="198.00" fill="#ebdbb2">EXP01 estatisticas.csv</text>
+<text x="824.00" y="468.60" textLength="81.00" fill="#83a598">exp01.org</text>
+<text x="32.00" y="488.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="488.60" textLength="54.00" fill="#a89984">trecho</text>
+<text x="176.00" y="488.60" textLength="81.00" fill="#ebdbb2">Conclusão</text>
+<text x="824.00" y="488.60" textLength="117.00" fill="#83a598">conclusao.org</text>
+<text x="32.00" y="508.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="508.60" textLength="54.00" fill="#a89984">trecho</text>
+<text x="176.00" y="508.60" textLength="189.00" fill="#ebdbb2">Fundamentação teórica</text>
+<text x="824.00" y="508.60" textLength="225.00" fill="#83a598">fundamentacao-teorica.org</text>
+<text x="32.00" y="528.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="528.60" textLength="54.00" fill="#a89984">trecho</text>
+<text x="176.00" y="528.60" textLength="171.00" fill="#ebdbb2">Propósito e público</text>
+<text x="824.00" y="528.60" textLength="225.00" fill="#83a598">fundamentacao-teorica.org</text>
+<text x="32.00" y="548.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="548.60" textLength="54.00" fill="#a89984">trecho</text>
+<text x="176.00" y="548.60" textLength="225.00" fill="#ebdbb2">Tese ou argumento central</text>
+<text x="824.00" y="548.60" textLength="225.00" fill="#83a598">fundamentacao-teorica.org</text>
+<text x="32.00" y="568.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="568.60" textLength="54.00" fill="#a89984">trecho</text>
+<text x="176.00" y="568.60" textLength="135.00" fill="#ebdbb2">Desenvolvimento</text>
+<text x="824.00" y="568.60" textLength="225.00" fill="#83a598">fundamentacao-teorica.org</text>
+<text x="32.00" y="588.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="588.60" textLength="54.00" fill="#a89984">trecho</text>
+<text x="176.00" y="588.60" textLength="216.00" fill="#ebdbb2">Evidências e referências</text>
+<text x="824.00" y="588.60" textLength="225.00" fill="#83a598">fundamentacao-teorica.org</text>
+<text x="32.00" y="608.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="608.60" textLength="54.00" fill="#a89984">trecho</text>
+<text x="176.00" y="608.60" textLength="90.00" fill="#ebdbb2">Limitações</text>
+<text x="824.00" y="608.60" textLength="225.00" fill="#83a598">fundamentacao-teorica.org</text>
+<text x="32.00" y="628.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="628.60" textLength="54.00" fill="#a89984">trecho</text>
+<text x="176.00" y="628.60" textLength="144.00" fill="#ebdbb2">Revisão do texto</text>
+<text x="824.00" y="628.60" textLength="225.00" fill="#83a598">fundamentacao-teorica.org</text>
+<text x="32.00" y="668.60" textLength="279.00" fill="#928374">Investigatio/hipoteses.org::H01</text>
+<text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
+<text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
+<text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
+<text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
+<text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="149.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
+<text x="221.00" y="708.60" textLength="18.00" fill="#ebdbb2">F4</text>
+<text x="239.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="248.00" y="708.60" textLength="108.00" fill="#a89984">Editar pauta</text>
+<text x="374.00" y="708.60" textLength="27.00" fill="#ebdbb2">Tab</text>
+<text x="401.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="410.00" y="708.60" textLength="36.00" fill="#a89984">Zona</text>
+<text x="464.00" y="708.60" textLength="9.00" fill="#ebdbb2">p</text>
+<text x="473.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="482.00" y="708.60" textLength="54.00" fill="#a89984">Prévia</text>
+<text x="554.00" y="708.60" textLength="9.00" fill="#ebdbb2">c</text>
+<text x="563.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="572.00" y="708.60" textLength="72.00" fill="#a89984">Promover</text>
+<text x="662.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
+<text x="707.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="716.00" y="708.60" textLength="45.00" fill="#a89984">Abrir</text>
+<rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
+<text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
+<text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
+<text x="149.00" y="728.60" textLength="135.00" fill="#928374">tudo registrado</text>
+<text x="995.00" y="728.60" textLength="81.00" fill="#a89984">ITENS 1/2</text>
+</svg>

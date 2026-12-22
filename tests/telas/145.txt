@@ -1,7 +1,7 @@
-  STU145  tcc                               SCRIPTORIUM                      seg 22/03/2027  13:42
+  STU145  tcc                           LEITOR DE MANUSCRITO                 seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  REDAÇÃO E MANUSCRITOS ──────────────────────────────────────────────────────────────────────────
-  Seção . . . : Fundamentação teórica
+  Seção . . . . . : Fundamentação teórica
+  Formato . . . . : Texto livre · em redação
 
   TEXTO COMPILADO ──────────────────────────────────────────────────────────────────── 25 palavras
   │ Propósito e público
@@ -26,5 +26,5 @@
 
   Scriptorium/fundamentacao-teorica.org:8
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  j=Bloco seguinte  k=Anterior  c=Transcrever  F4=Editar  o=Figura  F3=Voltar
+  F1=Ajuda  F3=Voltar  F4=Editar  j=Bloco seguinte  k=Anterior  c=Transcrever  o=Figura
   tcc   main   1 arquivo não registrado                                                LEITURA 1/7

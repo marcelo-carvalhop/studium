@@ -1,13 +1,30 @@
 # Arquitetura e roteiro
 
-Studium 0.4.0, Notae.
+Studium 0.11.0, Officia et Nomina.
 
 ## Princípios
 
-- **Arquivos são a fonte de verdade.** Org para o que a pessoa lê e escreve, BibTeX para referências, JSON só para identificação e configuração. O programa não guarda segunda cópia de nada; o que ele calcula, recalcula a partir dos arquivos.
+- **Arquivos são a fonte de verdade.** Org para o que a pessoa lê e escreve (notas, cartões, pautas), BibTeX para referências, JSON só para identificação, configuração, estado calculado e manifestos. O programa não guarda segunda cópia de nada; o que ele calcula, recalcula a partir dos arquivos.
 - **Uma linguagem de comandos.** Interface, shell e editores executam os mesmos comandos, definidos em um só lugar.
-- **Local.** Nenhum código de rede.
-- **Sem dependências de interface.** Compilador de C++20 e, para versões, o programa `git`.
+- **Local.** A rede só é usada a pedido (DOI, acesso aberto, estilos CSL). Nada sai do projeto sem a pessoa escolher, e o que sai pela Praesentatio passa por auditoria.
+- **Sem dependências de interface.** Compilador de C++20 e, para versões, o programa `git`; `gzip`, para a cópia do projeto.
+- **Sem login.** Cada usuário do sistema tem o seu espaço, e as permissões do sistema o protegem (abaixo).
+
+## Regras do código
+
+Valem para qualquer alteração. As das telas, das teclas e dos textos estão no [guia de design](DESIGN.md); estas são as do código.
+
+- Sem `std::regex`, `std::filesystem` e streams em `src`: os padrões de texto estão em `src/core/markup`, os arquivos em `base/files`.
+- Nenhum `new` nem `delete` à mão: cada recurso tem um dono que o libera também numa exceção.
+- Nenhuma biblioteca nova. O que vem de fora é programa chamado com argumentos (`git`, `gzip`, `ssh-keygen`), nunca por um shell.
+- Os arquivos da pessoa são dela: altere só as linhas necessárias, preserve o que não conhece e nunca siga links simbólicos. Formato e estado de um texto se leem e se escrevem por `core/genres`.
+- Toda alteração de dados é um comando (o `commands()` do módulo, registrado em `src/app/commands.cpp`), e a versão é registrada por `record_change()`.
+- Autoria e datas de criação não mudam: a origem do projeto só recebe acréscimos, por `core/origem`.
+- Temporários nascem na área privada (`files::Temporary`) e somem em toda saída; tudo o que o Studium cria é 0600 ou 0700; nada que venha de fora cresce na memória sem teto (`files::kMaxText`, os limites de `process::capture`, de `tar::Limits` e do JSON). Um leitor novo de dados de fora ganha um alvo em `tests/fuzz`.
+- Nenhuma senha passa pelo Studium: um programa que pergunta uma roda por `process::with_terminal`, que empresta o terminal.
+- Uma configuração nova é uma linha da tabela de `core/settings`, e a Configuração geral, `config define` e `config mostra` a mostram sozinhos.
+- O Diarium não pertence a projeto nenhum: nada dele entra em versões, exportações, publicações ou na sessão de um projeto.
+- Comandos, teclas e códigos de painel existentes não se renomeiam nem se removem.
 
 ## Camadas
 
@@ -25,13 +42,30 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | Arquivo | Papel |
 |---|---|
 | `core/workspace` | Criação, leitura e busca. Caminhos sempre verificados por `files::safe` |
+| `core/markup` | Os padrões de Org, Markdown e LaTeX (citações, figuras, vínculos para notas, etiquetas, DOI), lidos à mão em tempo linear. O Studium não usa `std::regex` |
+| `core/genres` | Formatos de texto (capítulo, seção de artigo, diário, ensaio, conto, poema, resumo, conclusão) e estado (em redação, em revisão, pronto): o cabeçalho de um texto, lido e alterado linha a linha, e a conferência do resumo pela NBR 6028 |
+| `core/diarium` | O diário pessoal em `Diarium/`, fora dos projetos: entradas por data, materiais de todos os projetos, citações pelas bibliografias do cabeçalho, agenda pessoal |
+| `core/fsrs` | O modelo FSRS-6 em números e o ajuste dos 21 parâmetros às revisões de uma pessoa (derivadas exatas em modo direto, Adam, penalidade L2); sem arquivo e sem relógio |
+| `core/memoria` | Cartões em Org, agendamento FSRS-6 com os parâmetros da pessoa, estado em `.studium/memoria_estado.json`, cartões gerados de fichamentos |
+| `core/praesentatio` | Pacotes, modelos de pauta, composição seletiva, auditoria, escrita em Markdown, LaTeX e HTML, citações pelo CSL do projeto (Pandoc), publicação congelada |
+| `core/scriptorium`, `core/manuscript` | Compilação dos textos (versos, citações longas, cenas), transcrição, bibliotecas de redação, a composição final como arquivo de `#+INCLUDE:` e a sua auditoria |
 | `core/agenda` | Lê datas de todo `.org` do projeto; altera só as linhas envolvidas |
 | `core/history` | Chama o Git com argumentos, sem shell, sem ganchos e sem paginador |
+| `core/origem` | A origem do projeto em `.studium/origem.json`: autoria original, data de criação, coautorias e eventos, só por acréscimo; conferida contra a cadeia de versões registradas |
+| `core/copia` | A cópia do projeto inteiro (`.studium`): tar com gzip, manifesto com o SHA-256 de cada arquivo, histórico em pacote do Git; a conferência e a importação, que verificam tudo antes de tocar no espaço |
+| `core/assinatura` | A assinatura das cópias com a chave SSH da pessoa, pelo `ssh-keygen` (`-Y sign` e `-Y verify`, uso `studium`); as chaves encontradas, a chave do Studium, as chaves conhecidas e como uma chave é conhecida. Nenhuma senha passa por ele |
+| `core/credito` | Os 14 papéis do CRediT (identificador, nome em português e em inglês, o que cada um quer dizer), os papéis em vigor de cada pessoa, lidos dos eventos da origem, a declaração de contribuição e os comandos `projeto papel` e `projeto papeis` |
+| `core/settings` | A tabela das configurações do espaço: nome, chave guardada, rótulo, seção, opções e ajuda. A Configuração geral, `config define` e `config mostra` a leem |
+| `core/espaco` | A proteção do espaço: permissões, temporários de processos encerrados, cópias de editores, trocas, travas e vínculos; sem seguir vínculos e sem remover o que guarda algo da pessoa |
 | `app/commands` | O registro de comandos: nome, sinônimos, argumentos, ajuda e função |
 | `app/app` | Laço de eventos, pilha de painéis, moldura |
-| `app/session` | O projeto aberto, carregado uma vez e compartilhado pelos painéis |
+| `app/session` | O projeto aberto, carregado uma vez e compartilhado pelos painéis; inclui os cartões e o resumo do dia da Memoria |
 | `app/editors` | Instala as integrações e monta a linha de comando do editor |
 | `ui/theme` | Os tokens de cor e os sinais |
+| `base/sha256` | SHA-256 para os manifestos de publicação e da cópia, também por partes, sem programa externo |
+| `base/tar` | Escrita e leitura de tar ustar e pax, em fluxo: a leitura recusa vínculos, dispositivos, nomes que saem da cópia, repetidos e tamanhos além dos limites |
+| `base/process` | Programas por `posix_spawn`, sem shell; `filter` passa um fluxo por um programa (o `gzip`) em memória limitada; `restrict_self` fixa a máscara 077 e desliga a imagem de memória em erro grave; `with_terminal` empresta o terminal a um programa que pergunta uma senha (a interface sai da tela e volta) |
+| `base/files` | Leitura com teto, gravação atômica (com `fsync` da pasta), remoção por descritores sem seguir vínculos, e `Temporary`, a área temporária privada que se apaga sozinha |
 
 Modelos, integrações de editor e scripts de shell são embutidos no executável por `tools/embed.sh`.
 
@@ -69,6 +103,28 @@ A data da entrega existe só aqui. Títulos com data em outros documentos Org do
 
 **Versões.** Um repositório Git por projeto, em `Proiecta/<id>/.git`. Se o projeto já for um repositório seu, o Studium usa o que existe.
 
+**Memoria.** Cartões são títulos de `Memoria/*.org` com `:cartao:`, `:questao:` ou `:exercicio:`, e linhas `#+MEMORIA:` em Notae, Investigatio e Scriptorium. O estado de cada cartão (estabilidade, dificuldade, próxima revisão, histórico) fica em `.studium/memoria_estado.json`, chaveado pelo identificador do cartão. Formato em [docs/MEMORIA.md](MEMORIA.md).
+
+**Formato e estado de um texto.** Duas linhas do cabeçalho, `#+STUDIUM_FORMATO:` e `#+STUDIUM_ESTADO:`, lidas no bloco de palavras-chave que abre o arquivo. Sem elas, o texto é livre e está em redação. Um comando que as muda reescreve só a linha, ou a acrescenta logo depois de `#+TITLE:`.
+
+**Composição final.** `Scriptorium/Estrutura/manuscrito.org` tem o título da obra e uma chamada por texto: `* Título` seguido de `#+INCLUDE: "../texto.org" :lines "N-" :minlevel 2`, em que `N` é a primeira linha depois do cabeçalho do texto. A lista de links da 0.7.0 continua sendo lida e vira chamadas na primeira mudança. Cada obra além da principal é outro arquivo da mesma pasta, `Scriptorium/Estrutura/<obra>.org`, com `#+STUDIUM_OBRA: artigo` (ou `livro`, `texto`) no cabeçalho; as retiradas vão para `Scriptorium/Estrutura/Retiradas/`.
+
+**Origem.** `.studium/origem.json`, somente leitura (0400), formato 1: `projeto`, `titulo`, `autoria` (os nomes originais), `criacao`, `coautoria` (nome, data, quem acrescentou), `chaves` (as que assinaram cópias: nome, chave pública, impressão digital, data; um complemento dos eventos `chave`, que são o registro e que a 0.9.0 conserva) e `eventos` (entre eles `papel` e `papel retirado`, os papéis CRediT: "Supervisão (supervision): Heitor Lima") (criação, adoção, exportação, importação, coautoria; tipo, data, quem e detalhe). Só cresce. `project.json` repete a autoria, para leitura; a origem é que vale. Formato e regras em [docs/COPIA.md](COPIA.md).
+
+**Cópia do projeto.** `~/Studium/Copias/<id>-<data>.studium`: tar (ustar com pax) comprimido por gzip. Primeiro `studium/manifesto.json` (formato `studium-copia`, versão 1, ou 2 quando assinada: quem e quando exportou, a origem, o histórico, cada arquivo com tamanho, SHA-256, data e a versão que o trouxe, e `assinatura`: nome, chave pública e impressão digital), depois `studium/manifesto.sig` (a assinatura SSH do manifesto, quando há), `studium/historico.bundle` (`git bundle --all`) e os arquivos do projeto em `projeto/`. Lê-se com qualquer `tar`.
+
+**Chaves conhecidas.** `~/Studium/.studium/chaves.json` (0600), formato 1: para cada chave, o nome com que assinou, a chave pública, a impressão digital, desde quando é conhecida, de onde veio e se é da própria pessoa.
+
+**Configuração.** `~/Studium/.studium/config.json` (0600): as chaves da tabela de `core/settings` (`author`, `email`, `institution`, `programme`, `chave`, `editor`, `versoes`, `semana`, `retencao`, `caderno`, `rodape`, `cor`, `fundo`, `simbolos`, `mouse`).
+
+**Diarium.** `<espaço de trabalho>/Diarium/AAAA/AAAA-MM-DD[-nome].org`, pasta 0700, sem Git. As citações usam `#+BIBLIOGRAPHY:` com o caminho relativo da bibliografia de cada projeto; as notas, links relativos. As notas para uma data ficam em `Diarium/Agenda/agenda.org`, no formato das agendas.
+
+**Parâmetros do FSRS.** `<espaço de trabalho>/.studium/memoria_parametros.json`: os 21 valores, o modo do ajuste (`iniciais` ou `completo`), a data, as revisões usadas e a perda e a calibração antes e depois. Valem para todos os projetos; sem o arquivo, ou se ele não pode ser lido, os publicados.
+
+**Modelos de pauta.** Embutidos em `templates/praesentatio/`; os da pessoa em `<espaço de trabalho>/Templates/Praesentatio/<nome>.org`, com `#+STUDIUM_MODELO`, `#+STUDIUM_INSTITUICAO`, `#+STUDIUM_DESTINO` e `#+STUDIUM_SAIDA` no cabeçalho.
+
+**Praesentatio.** `Praesentatio/<pacote>.org` é a pauta; `Praesentatio/<pacote>.json`, o manifesto (destino, formato, estado, itens, publicações, histórico de estados). O prazo do pacote é um título `:praesentatio:` da pauta, e por isso a agenda o lê e o move. Publicações ficam em `Praesentatio/publicados/<AAAA-MM-DD>-<pacote>/`, somente leitura, com `manifesto.json` e o SHA-256 de cada arquivo; a agenda e a Memoria não leem essa pasta. Formato em [docs/PRAESENTATIO.md](PRAESENTATIO.md).
+
 ## Segurança e integridade
 
 - Caminhos absolutos, `..` e links simbólicos são recusados.
@@ -77,20 +133,22 @@ A data da entrega existe só aqui. Títulos com data em outros documentos Org do
 - Antes de alterar a agenda, o título é conferido de novo. Se o arquivo mudou por fora de forma ambígua, a operação é recusada.
 - Restaurar uma versão registra antes o estado atual.
 - O leitor não executa código e não segue vínculos.
+- Sem login: o espaço é de um usuário do sistema. A pasta é 0700, e tudo que o Studium e os seus programas criam nasce 0600 ou 0700 (máscara 077). Um erro grave não grava imagem da memória em disco. Temporários vivem numa área privada (`$XDG_RUNTIME_DIR/studium`, ou `~/.cache/studium`) e somem com o processo, também numa exceção; os de um processo que terminou mal são varridos na partida seguinte.
+- A autoria original e a data de criação não se trocam: a origem só recebe acréscimos e é conferida contra as versões registradas; uma cópia cuja origem não bate com o próprio histórico é recusada.
+- Com uma chave SSH, a cópia sai assinada; uma assinatura que não confere é recusada, e uma chave diferente da conhecida para um nome é dita. O Studium nunca vê uma senha: o `ssh-keygen` pergunta no terminal, ou o agente responde.
 
-Não há criptografia, controle de acesso nem proteção contra dois programas gravando o mesmo arquivo no mesmo instante. `private` não é uma fronteira de segurança.
+Não há criptografia, nem proteção contra dois programas gravando o mesmo arquivo no mesmo instante. `private` não é uma fronteira de segurança: é o que a Praesentatio e a exportação deixam de fora. O que se verificou, e como, está em [docs/SEGURANCA.md](SEGURANCA.md).
 
 ## Praesentatio
 
-Todo relatório é, hoje, um rascunho local, que pode conter material sensível e referências internas. Proposta para a exportação:
+A proposta da 0.2.0 está implementada na 0.7.0:
 
-1. Selecionar manualmente resultados, figuras, trechos e referências a compartilhar.
-2. Produzir uma versão independente e sanitizada, com lista explícita dos arquivos autorizados.
-3. Mostrar a prévia do que será entregue e pedir aprovação.
-4. Exportar só a seleção para PDF, HTML ou Markdown, em diretório fora da árvore privada.
-5. Conferir referências internas, anexos, caminhos absolutos e metadados. Nenhuma publicação automática.
+1. A pessoa seleciona os itens um a um: objetivos e hipóteses, gráficos e tabelas de experimentos executados, textos e seções do Scriptorium, referências. Pastas são recusadas.
+2. A composição limpa a pauta e cada trecho com a mesma limpeza da exportação do Notae (`notae::publishable`): comentários, regiões privadas, gavetas de propriedades, palavras-chave internas, etiquetas de título e vínculos para notas não passam. Subárvores `:noexport:` e o título de prazo também não.
+3. A auditoria procura caminhos da máquina (no texto e nos bytes das figuras), notas privadas, especulação, `#+ANOMALIA:`, comentários internos, resultados não validados e fontes ausentes. Achados críticos bloqueiam a promoção e a publicação; nada é corrigido em silêncio.
+4. STU175 mostra o texto final antes; a publicação é uma pasta nova, somente leitura, com manifesto e SHA-256. Nada é publicado automaticamente, e nada publicado é reescrito.
 
-O modelo futuro precisa impedir cópias acidentais, oferecer revisão humana e testar a exclusão de conteúdo não autorizado.
+O PDF é compilado com `latexmk` ou `pdflatex`, sem `--shell-escape`, numa pasta temporária apagada no fim; uma falha não deixa publicação pela metade.
 
 ## Roteiro proposto
 
@@ -99,11 +157,15 @@ O modelo futuro precisa impedir cópias acidentais, oferecer revisão humana e t
 | 0.1 Fundamentum | Espaço de trabalho, modelos, comandos e interface. Concluída |
 | 0.2 Fundamentum | Interface em C++, guia de design, agenda, versões, editores. Concluída |
 | 0.3 Bibliotheca | Metadados por DOI, anexos, leitor de PDF externo |
-| 0.4 Notae | Catálogo, registros, diário, tarefas, vínculos e reutilização textual. Esta versão |
-| Próxima: Investigatio | Diário científico, evidências, protocolos, reprodução |
-| Scriptorium | Escrita estruturada, LaTeX e Pandoc, PDF |
-| Praesentatio | Curadoria, revisão e exportação seletiva auditável |
-| Memoria | Revisão espaçada, vínculos entre estudo e pesquisa |
+| 0.4 Notae | Catálogo, registros, diário, tarefas, vínculos e reutilização textual. Concluída |
+| 0.5 Scriptorium | Escrita estruturada, transcrição, composição. Concluída |
+| 0.6 Investigatio | Objetivos, hipóteses, protocolos, execução e reprodução. Concluída |
+| 0.7 Memoria et Praesentatio | Revisão espaçada; curadoria, auditoria e publicação seletiva. Concluída |
+| 0.8 Diarium et Compositio | Diário e agenda pessoais fora dos projetos; formatos de texto e composição final de chamadas; FSRS ajustado à pessoa; cartões de fichamentos; CSL e modelos de pauta na Praesentatio. Concluída |
+| 0.9 Transitus et Origo | Cópia do projeto inteiro para outra instância, com histórico e origem imutável; várias obras por projeto; busca no diário e trecho levado a um projeto; proteção do espaço, fuzzing e verificação de memória. Concluída |
+| 0.10 Sigillum et Ordo | Cópia assinada pela chave SSH da pessoa, chaves na origem e chaves conhecidas; a Configuração geral reunida numa tabela, com a retenção da Memoria e o e-mail. Concluída |
+| 0.11 Officia et Nomina | Papéis CRediT de cada pessoa, opcionais, como eventos da origem, e a declaração de contribuição em português e em inglês; o pacote só com o necessário. Esta versão |
+| Próxima | Versões assinadas pela mesma chave; os papéis por obra, quando um artigo e a tese do mesmo projeto dividem o trabalho de outro modo; cópia do diário para a própria pessoa; comparação entre duas cópias do mesmo projeto |
 
 As fases são uma proposta, não um calendário. Se a busca direta deixar de bastar, uma base SQLite poderá servir de índice, sempre reconstruível a partir dos arquivos.
 

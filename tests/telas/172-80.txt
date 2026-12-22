@@ -1,0 +1,24 @@
+  STU172  tcc                 COMPOSIÇÃO DO PACOTE                22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  Pacote  . . . . : Relatório parcial
+  Estado  . . . . : privado
+  Destino . . . . : orientador; Markdown
+
+  ITENS DO PACOTE ───────────────────────────────────────────────────── 1 item
+  Op  Tipo        Item                            Arquivo
+  __  hipótese    H01 O desvio permanece limita…  hipoteses.org
+
+  AUDITORIA ───────────────────────────────────────────────────────── 2 avisos
+  Op  Nível    Categoria             Detalhe
+  __  aviso    hipótese em aberto    H01 ainda não foi testada: apresente-a c…
+  __  aviso    seções vazias         Destinatário e finalidade; Período abran…
+
+  DISPONÍVEIS ───────────────────────────────────────────────────────── 1 item
+  Op  Tipo        Item                            Arquivo
+  __  objetivo    O01 Caracterizar o desvio       hipoteses.org
+
+
+  Investigatio/hipoteses.org::H01
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  F3=Voltar  F4=Editar pauta  Tab=Zona  p=Prévia  c=Promover
+  tcc   sem histórico                                                ITENS 1/1

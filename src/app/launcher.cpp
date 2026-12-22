@@ -18,7 +18,10 @@ std::string history_file(const Workspace& w) { return files::join(w.root(), ".st
 std::string quoted(const std::string& s) {
     if (s.find_first_of(" \"'\\") == std::string::npos) return s;
     std::string out = "\"";
-    for (const char c : s) { if (c == '"' || c == '\\') out += '\\'; out += c; }
+    for (const char c : s) {
+        if (c == '"' || c == '\\') out += '\\';
+        out += c;
+    }
     return out + "\"";
 }
 
@@ -56,17 +59,22 @@ void Launcher::update() {
         // The command is known: offer values for its first argument.
         const std::string name = text::join({words.begin(), words.begin() + static_cast<long>(used)}, " ");
         const std::string partial = text::join({words.begin() + static_cast<long>(used), words.end()}, " ");
-        const auto offer = [&](std::string kind, std::string label, std::string detail, const std::string& value, bool more) {
+        const auto offer = [&](std::string kind, std::string label, std::string detail, const std::string& value,
+                               bool more) {
             const int score = std::max(text::fuzzy(partial, label), text::fuzzy(partial, detail));
-            if (score >= 0) candidates_.push_back({std::move(kind), std::move(label), std::move(detail), name + " " + quoted(value), more, score});
+            if (score >= 0)
+                candidates_.push_back(
+                    {std::move(kind), std::move(label), std::move(detail), name + " " + quoted(value), more, score});
         };
         const std::string_view first = command->arguments.substr(0, command->arguments.find(' '));
         if (first == "<id>" && app_.in_project()) {
             for (const Entry& e : app_.session().agenda.entries()) {
-                if (!e.done && words.size() <= used + 1) offer(std::string(kind_label(e.kind)), e.title, e.date.br(), e.id, command->arguments != first);
+                if (!e.done && words.size() <= used + 1)
+                    offer(std::string(kind_label(e.kind)), e.title, e.date.br(), e.id, command->arguments != first);
             }
         } else if (first == "<caminho>" && app_.in_project()) {
-            for (const Target& t : targets_) if (t.kind == "arquivo") offer(t.kind, t.label, t.detail, t.detail, false);
+            for (const Target& t : targets_)
+                if (t.kind == "arquivo") offer(t.kind, t.label, t.detail, t.detail, false);
         } else if (first == "[projeto]") {
             for (const Project& p : app_.workspace().projects()) offer("projeto", p.title, p.id, p.id, false);
         } else if (first == "[endereço]") {
@@ -85,31 +93,41 @@ void Launcher::update() {
         if (typed.empty()) {
             // Before anything is typed: what the person was probably about to open.
             int score = 100;
-            const auto suggest = [&](std::string kind, std::string label, std::string detail, const std::string& address) {
-                candidates_.push_back({std::move(kind), std::move(label), std::move(detail), "ir " + quoted(address), false, score--});
+            const auto suggest = [&](std::string kind, std::string label, std::string detail,
+                                     const std::string& address) {
+                candidates_.push_back(
+                    {std::move(kind), std::move(label), std::move(detail), "ir " + quoted(address), false, score--});
             };
             if (app_.in_project()) {
                 const Session& s = app_.session();
-                for (size_t i = 0; i < std::min<size_t>(3, s.documents.size()); ++i) suggest("arquivo", s.documents[i].title, s.documents[i].path, s.id() + "/" + s.documents[i].path);
+                for (size_t i = 0; i < std::min<size_t>(3, s.documents.size()); ++i)
+                    suggest("arquivo", s.documents[i].title, s.documents[i].path, s.id() + "/" + s.documents[i].path);
                 const auto next = s.agenda.upcoming(app_.today());
                 for (size_t i = 0; i < std::min<size_t>(2, next.size()); ++i) {
-                    suggest(std::string(kind_label(next[i].kind)), next[i].title, ui::situation(next[i], app_.today()).text, s.id() + "/dia/" + next[i].date.iso());
+                    suggest(std::string(kind_label(next[i].kind)), next[i].title,
+                            ui::situation(next[i], app_.today()).text, s.id() + "/dia/" + next[i].date.iso());
                 }
             } else {
-                for (const Target& t : targets_) if (t.kind == "projeto") suggest(t.kind, t.label, t.detail, t.address);
+                for (const Target& t : targets_)
+                    if (t.kind == "projeto") suggest(t.kind, t.label, t.detail, t.address);
             }
         } else {
             for (const Target& t : targets_) {
                 const int by_label = text::fuzzy(typed, t.label), by_detail = text::fuzzy(typed, t.detail);
                 const int score = std::max(by_label, by_detail - 100) + (t.kind == "painel" ? 450 : 0);
-                if (std::max(by_label, by_detail) >= 0) candidates_.push_back({t.kind, t.label, t.detail, "ir " + quoted(t.address), false, score});
+                if (std::max(by_label, by_detail) >= 0)
+                    candidates_.push_back({t.kind, t.label, t.detail, "ir " + quoted(t.address), false, score});
             }
             // A weak match is noise when there are strong ones.
-            const auto best = std::max_element(candidates_.begin(), candidates_.end(), [](const Candidate& a, const Candidate& b) { return a.score < b.score; });
-            if (best != candidates_.end() && best->score > 600) std::erase_if(candidates_, [](const Candidate& c) { return c.score < 400; });
+            const auto best =
+                std::max_element(candidates_.begin(), candidates_.end(),
+                                 [](const Candidate& a, const Candidate& b) { return a.score < b.score; });
+            if (best != candidates_.end() && best->score > 600)
+                std::erase_if(candidates_, [](const Candidate& c) { return c.score < 400; });
         }
     }
-    std::stable_sort(candidates_.begin(), candidates_.end(), [](const Candidate& a, const Candidate& b) { return a.score > b.score; });
+    std::stable_sort(candidates_.begin(), candidates_.end(),
+                     [](const Candidate& a, const Candidate& b) { return a.score > b.score; });
     if (candidates_.size() > 60) candidates_.resize(60);
 }
 
@@ -133,11 +151,22 @@ void Launcher::accept(const Candidate& c) {
 }
 
 void Launcher::handle(const Key& key) {
-    if (key.is(Key::Escape) || key.with_ctrl('g') || key.with_ctrl('c') || key.is(Key::F3)) { close(); return; }
+    if (key.is(Key::Escape) || key.with_ctrl('g') || key.with_ctrl('c') || key.is(Key::F3)) {
+        close();
+        return;
+    }
     const int last = static_cast<int>(candidates_.size()) - 1;
-    if (key.is(Key::Down) || key.with_ctrl('n')) { selected_ = std::min(selected_ + 1, std::max(0, last)); chosen_ = true; return; }
+    if (key.is(Key::Down) || key.with_ctrl('n')) {
+        selected_ = std::min(selected_ + 1, std::max(0, last));
+        chosen_ = true;
+        return;
+    }
     if (key.is(Key::Up) || key.with_ctrl('p')) {
-        if (selected_ > 0) { --selected_; chosen_ = true; return; }
+        if (selected_ > 0) {
+            --selected_;
+            chosen_ = true;
+            return;
+        }
         if (!chosen_ && !past_.empty()) {  // from the first line upwards: previous commands
             recall_ = recall_ < 0 ? static_cast<int>(past_.size()) - 1 : std::max(0, recall_ - 1);
             edit_.set(past_[static_cast<size_t>(recall_)]);
@@ -154,17 +183,24 @@ void Launcher::handle(const Key& key) {
         update();
         return;
     }
-    if (key.is(Key::Backspace) && edit_.text.empty()) { close(); return; }
+    if (key.is(Key::Backspace) && edit_.text.empty()) {
+        close();
+        return;
+    }
     if (key.is(Key::Enter)) {
         const std::string typed = text::trim(edit_.text);
-        if (typed.empty() && !chosen_) { close(); return; }
+        if (typed.empty() && !chosen_) {
+            close();
+            return;
+        }
         if (!chosen_) {
             size_t used = 0;
             const std::vector<std::string> words = text::words(typed);
             const Command* command = words.empty() ? nullptr : find_command(words, used);
             const bool ready = command && (words.size() > used || !command->needs_words());
             // "agenda conclui comprar": the argument is part of a name, and the list shows which one.
-            const bool exact = std::any_of(candidates_.begin(), candidates_.end(), [&](const Candidate& c) { return c.action == typed; });
+            const bool exact = std::any_of(candidates_.begin(), candidates_.end(),
+                                           [&](const Candidate& c) { return c.action == typed; });
             const bool by_name = completing_ && words.size() > used && !candidates_.empty() && !exact;
             if (typed.front() == '=' || (ready && !by_name)) {
                 close();
@@ -173,21 +209,29 @@ void Launcher::handle(const Key& key) {
                 return;
             }
         }
-        if (!candidates_.empty()) { accept(Candidate(candidates_[static_cast<size_t>(selected_)])); return; }
+        if (!candidates_.empty()) {
+            accept(Candidate(candidates_[static_cast<size_t>(selected_)]));
+            return;
+        }
         close();
         app_.say(Tone::Error, "Nada encontrado para “" + typed + "”. Tecle : e comece a digitar para ver as opções.");
         return;
     }
-    if (edit_.handle(key)) { recall_ = -1; update(); }
+    if (edit_.handle(key)) {
+        recall_ = -1;
+        update();
+    }
 }
 
 std::string Launcher::hint() const {
     const std::vector<std::string> words = text::words(edit_.text);
     size_t used = 0;
     const Command* c = words.empty() ? nullptr : find_command(words, used);
-    if (!c) return "Digite parte de um comando, painel, documento, tarefa ou projeto. Tab completa, Enter abre, Esc cancela.";
+    if (!c)
+        return "Digite parte de um comando, painel, documento, tarefa ou projeto. Tab completa, Enter abre, Esc cancela.";
     std::string out = std::string(c->name) + " " + std::string(c->arguments);
-    for (const Option& o : c->options) out += " [--" + std::string(o.name) + (o.value.empty() ? "" : " " + std::string(o.value)) + "]";
+    for (const Option& o : c->options)
+        out += " [--" + std::string(o.name) + (o.value.empty() ? "" : " " + std::string(o.value)) + "]";
     return out;
 }
 
@@ -196,7 +240,10 @@ void Launcher::draw(Area screen, int line) {
     int x = screen.put(2, line, "Comando ", {active_ ? Ink::Text : Ink::Muted});
     x = screen.put(x, line, "===>", {active_ ? Ink::Focus : Ink::Muted, Ink::Canvas, active_ ? kBold : kPlain}) + 1;
     edit_.draw(screen, x, line, width - x + 2, active_, Ink::Strong);
-    if (!active_) { screen.hit(2, line, width, 1, [this] { open(); }); return; }
+    if (!active_) {
+        screen.hit(2, line, width, 1, [this] { open(); });
+        return;
+    }
 
     const size_t shown = std::min({candidates_.size(), kMaximum, static_cast<size_t>(std::max(0, line - 4))});
     if (shown == 0) return;
@@ -213,7 +260,8 @@ void Launcher::draw(Area screen, int line) {
         screen.put(0, y, text::repeat(" ", screen.w()), {Ink::Text, background});
         screen.put(2, y, text::pad(c.kind, 9), {current ? Ink::Label : Ink::Muted, background});
         screen.put(12, y, text::clip(c.label, label_width), {current ? Ink::Strong : Ink::Text, background});
-        screen.put(12 + label_width + 2, y, text::clip(c.detail, width - label_width - 12), {current ? Ink::Label : Ink::Muted, background});
+        screen.put(12 + label_width + 2, y, text::clip(c.detail, width - label_width - 12),
+                   {current ? Ink::Label : Ink::Muted, background});
         screen.hit(0, y, screen.w(), 1, [this, index = first + i] { accept(Candidate(candidates_[index])); });
     }
 }

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1108 748" width="1108" height="748" role="img">
+<title>Studium, painel STU030</title>
+<style>text{font-family:'IBM Plex Mono','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;font-size:15px;white-space:pre}</style>
+<rect width="1108" height="748" rx="6" fill="#1d2021"/>
+<text x="32.00" y="28.60" textLength="54.00" fill="#928374">STU030</text>
+<text x="437.00" y="28.60" textLength="225.00" fill="#fbf1c7" font-weight="600">DIARIUM · ESCRITA PESSOAL</text>
+<text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
+<text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
+<rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="88.60" textLength="36.00" fill="#a89984">Hoje</text>
+<text x="86.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="88.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="88.60" textLength="477.00" fill="#ebdbb2">segunda-feira, 22/03/2027 · 43 palavras em 2 entradas</text>
+<text x="32.00" y="108.60" textLength="81.00" fill="#a89984">Neste ano</text>
+<text x="122.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="108.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="108.60" textLength="297.00" fill="#ebdbb2">111 palavras em 3 dias de escrita</text>
+<text x="32.00" y="128.60" textLength="54.00" fill="#a89984">Filtro</text>
+<text x="104.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="128.60" textLength="9.00" fill="#928374">:</text>
+<text x="194.00" y="128.60" textLength="63.00" fill="#ebdbb2">lamport</text>
+<text x="32.00" y="168.60" textLength="99.00" fill="#fabd2f" font-weight="600">ENCONTRADAS</text>
+<rect x="140.00" y="163.50" width="846.00" height="1.00" fill="#504945"/>
+<text x="995.00" y="168.60" textLength="81.00" fill="#928374">1 entrada</text>
+<text x="32.00" y="188.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="188.60" textLength="36.00" fill="#928374">Data</text>
+<text x="176.00" y="188.60" textLength="63.00" fill="#928374">Formato</text>
+<text x="275.00" y="188.60" textLength="54.00" fill="#928374">Título</text>
+<text x="824.00" y="188.60" textLength="72.00" fill="#928374">Palavras</text>
+<text x="914.00" y="188.60" textLength="81.00" fill="#928374">Etiquetas</text>
+<rect x="32.00" y="194.00" width="1044.00" height="20.00" fill="#3c3836"/>
+<text x="32.00" y="208.60" textLength="18.00" fill="#fabd2f">__</text>
+<text x="68.00" y="208.60" textLength="90.00" fill="#fbf1c7">21/03/2027</text>
+<text x="176.00" y="208.60" textLength="54.00" fill="#a89984">ensaio</text>
+<text x="275.00" y="208.60" textLength="216.00" fill="#fbf1c7">Sobre o tempo de Lamport</text>
+<text x="878.00" y="208.60" textLength="18.00" fill="#fbf1c7">43</text>
+<text x="914.00" y="208.60" textLength="126.00" fill="#a89984">leitura, tempo</text>
+<text x="32.00" y="288.60" textLength="126.00" fill="#a89984" font-weight="600">LEITURA RÁPIDA</text>
+<rect x="167.00" y="283.50" width="909.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="308.60" textLength="828.00" fill="#ebdbb2">O tempo de Lamport não é o tempo do relógio: é a ordem do que pôde causar o quê. Isso muda a</text>
+<text x="32.00" y="328.60" textLength="756.00" fill="#ebdbb2">pergunta do TCC, que deixa de ser quanto o relógio erra e passa a ser quanto a ordem</text>
+<text x="32.00" y="348.60" textLength="72.00" fill="#ebdbb2">resiste.</text>
+<text x="113.00" y="348.60" textLength="135.00" fill="#d3869b">(LAMPORT, 1978)</text>
+<text x="32.00" y="668.60" textLength="684.00" fill="#928374">O tempo de Lamport não é o tempo do relógio: é a ordem do que pôde causar o…</text>
+<text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
+<text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
+<text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
+<text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
+<text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F2</text>
+<text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="149.00" y="708.60" textLength="36.00" fill="#a89984">Nova</text>
+<text x="203.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="221.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="230.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
+<text x="302.00" y="708.60" textLength="18.00" fill="#ebdbb2">F4</text>
+<text x="320.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="329.00" y="708.60" textLength="54.00" fill="#a89984">Editar</text>
+<text x="401.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
+<text x="446.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="455.00" y="708.60" textLength="27.00" fill="#a89984">Ler</text>
+<text x="500.00" y="708.60" textLength="9.00" fill="#ebdbb2">E</text>
+<text x="509.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="518.00" y="708.60" textLength="117.00" fill="#a89984">Escrever hoje</text>
+<text x="653.00" y="708.60" textLength="9.00" fill="#ebdbb2">A</text>
+<text x="662.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="671.00" y="708.60" textLength="126.00" fill="#a89984">Agenda pessoal</text>
+<text x="815.00" y="708.60" textLength="9.00" fill="#ebdbb2">M</text>
+<text x="824.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="833.00" y="708.60" textLength="81.00" fill="#a89984">Materiais</text>
+<rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.11.0</text>
+<text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
+<text x="968.00" y="728.60" textLength="108.00" fill="#a89984">ENTRADAS 1/1</text>
+</svg>

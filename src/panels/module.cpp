@@ -27,18 +27,26 @@ public:
     std::string title() const override { return std::string(info().name); }
 
     std::vector<KeyHint> hints() const override {
-        std::vector<KeyHint> out = {{"F1", "?", "Ajuda"}, {"F2", "n", "Novo"}, {"F3", "q", "Voltar"}, {"F4", "e", "Editar"}, {"Enter", "", "Abrir"},
-                                    {"F6", "v", "Versão"}, {"F7", "", "Acima"}, {"F8", "", "Abaixo"}, {"F9", "/", "Buscar"}};
+        std::vector<KeyHint> out = {{"F1", "?", "Ajuda"},  {"F2", "n", "Novo"},    {"F3", "q", "Voltar"},
+                                    {"F4", "e", "Editar"}, {"Enter", "", "Abrir"}, {"F6", "v", "Versão"},
+                                    {"F7", "", "Acima"},   {"F8", "", "Abaixo"},   {"F9", "/", "Buscar"}};
         if (has_references()) out.insert(out.begin() + 5, {"Tab", "", "Zona"});
         return out;
     }
 
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"Enter", "lê o documento ou abre o diretório"}, {"e  F4", "abre no editor"}, {"n  F2", "cria um documento a partir de um modelo"},
-                {"Alt+n","captura nota sem sair do módulo"},{"notae verifica","verifica espelhos; notae sincroniza atualiza a cópia sem tocar no original"},{"u  Backspace", "sobe um diretório"}, {"Tab", "alterna entre documentos e referências, na Bibliotheca"}};
+        return {{"Enter", "lê o documento ou abre o diretório"},
+                {"e  F4", "abre no editor"},
+                {"n  F2", "cria um documento a partir de um modelo"},
+                {"Alt+n", "captura nota sem sair do módulo"},
+                {"notae verifica", "verifica espelhos; notae sincroniza atualiza a cópia sem tocar no original"},
+                {"u  Backspace", "sobe um diretório"},
+                {"Tab", "alterna entre documentos e referências, na Bibliotheca"}};
     }
 
-    std::string status() const override { return zone_ == 0 ? "DOCUMENTOS " + table_.position() : "REFERÊNCIAS " + references_.position(); }
+    std::string status() const override {
+        return zone_ == 0 ? "DOCUMENTOS " + table_.position() : "REFERÊNCIAS " + references_.position();
+    }
 
     std::string help() const override {
         if (!mirror_warning_.empty()) return mirror_warning_;
@@ -53,14 +61,17 @@ public:
     void refresh() override {
         const std::string kept = items_.empty() ? "" : items_[static_cast<size_t>(table_.cursor)].path;
         items_ = app.workspace().list(app.session().id(), folder_);
-        mirror_warning_=text::starts_with(folder_,"Scriptorium")?notae::mirror_notice(app.workspace(),app.session().id()):"";
-        for (size_t i = 0; i < items_.size(); ++i) if (items_[i].path == kept) table_.cursor = static_cast<int>(i);
+        mirror_warning_ =
+            text::starts_with(folder_, "Scriptorium") ? notae::mirror_notice(app.workspace(), app.session().id()) : "";
+        for (size_t i = 0; i < items_.size(); ++i)
+            if (items_[i].path == kept) table_.cursor = static_cast<int>(i);
         fill();
         load_preview();
         if (has_references()) {
             references_.rows.clear();
             for (const Reference& r : app.workspace().references(app.session().id())) {
-                references_.rows.push_back({{{r.key, Ink::Cite}, {r.year, Ink::Label}, {r.author, Ink::Label}, {r.title, Ink::Text}}});
+                references_.rows.push_back(
+                    {{{r.key, Ink::Cite}, {r.year, Ink::Label}, {r.author, Ink::Label}, {r.title, Ink::Text}}});
             }
             references_.clamp();
         }
@@ -68,44 +79,70 @@ public:
 
     void draw(Area a) override {
         const bool split = has_references();
-        const auto heights = ui::distribute(a.h(), {{5, split ? static_cast<int>(items_.size()) + 2 : 200, 0}, {split ? 6 : 0, split ? 200 : 0, 1}});
+        const auto heights = ui::distribute(
+            a.h(), {{5, split ? static_cast<int>(items_.size()) + 2 : 200, 0}, {split ? 6 : 0, split ? 200 : 0, 1}});
         const bool preview = a.w() >= 130 && !split;
         const int width = preview ? a.w() * 11 / 20 : a.w();
         table_.columns[1].hidden = preview;  // the title needs the room, and the path is on the message line
-        const std::string place = folder_ == info().name ? text::upper(info().label) : text::upper(folder_.substr(info().name.size() + 1));
+        const std::string place =
+            folder_ == info().name ? text::upper(info().label) : text::upper(folder_.substr(info().name.size() + 1));
         int files = 0, folders = 0;
         for (const Item& i : items_) ++(i.directory ? folders : files);
         std::vector<std::string> aside;
         if (folders) aside.push_back(text::count(folders, "diretório", "diretórios"));
         if (files) aside.push_back(text::count(files, "arquivo", "arquivos"));
         ui::section(a, 0, 0, width, place, text::join(aside, ", "), zone_ == 0);
-        table_.draw(a.sub(0, 1, width, heights[0] - 1), zone_ == 0, [this](int row) { zone_ = 0; table_.cursor = row; load_preview(); });
+        table_.draw(a.sub(0, 1, width, heights[0] - 1), zone_ == 0, [this](int row) {
+            zone_ = 0;
+            table_.cursor = row;
+            load_preview();
+        });
         if (preview) draw_preview(a.sub(width + 4, 0, a.w() - width - 4, a.h()));
         if (heights[1] >= 4) {
             const int y = heights[0] + 1;
-            ui::section(a, 0, y, a.w(), "REGISTROS BIBTEX", text::count(static_cast<long>(references_.rows.size()), "registro", "registros"), zone_ == 1);
-            references_.draw(a.sub(0, y + 1, a.w(), a.h() - y - 1), zone_ == 1, [this](int row) { zone_ = 1; references_.cursor = row; });
+            ui::section(a, 0, y, a.w(), "REGISTROS BIBTEX",
+                        text::count(static_cast<long>(references_.rows.size()), "registro", "registros"), zone_ == 1);
+            references_.draw(a.sub(0, y + 1, a.w(), a.h() - y - 1), zone_ == 1, [this](int row) {
+                zone_ = 1;
+                references_.cursor = row;
+            });
         }
     }
 
     bool key(const Key& k) override {
-        if (k.is(Key::F2) || k.is(U'n') || k.is(U'a')) { app.open(new_document(app, index_)); return true; }  // a, o: letters of v0.1.1
+        if (k.is(Key::F2) || k.is(U'n') || k.is(U'a')) {
+            app.open(new_document(app, index_));
+            return true;
+        }  // a, o: letters of v0.1.1
         if (k.is(U'u') || k.is(Key::Backspace)) {
             const std::string up = files::parent(folder_);
-            if (up.empty()) { app.back(); return true; }
+            if (up.empty()) {
+                app.back();
+                return true;
+            }
             const std::string from = folder_;
             folder_ = up;
             items_.clear();
             refresh();
-            for (size_t i = 0; i < items_.size(); ++i) if (items_[i].path == from) table_.cursor = static_cast<int>(i);
+            for (size_t i = 0; i < items_.size(); ++i)
+                if (items_[i].path == from) table_.cursor = static_cast<int>(i);
             return true;
         }
-        if (has_references() && (k.is(Key::Tab) || k.code == Key::BackTab)) { zone_ = 1 - zone_; return true; }
+        if (has_references() && (k.is(Key::Tab) || k.code == Key::BackTab)) {
+            zone_ = 1 - zone_;
+            return true;
+        }
         if (zone_ == 1) {
-            if (k.is(Key::F4) || k.is(U'e')) { app.edit("Bibliotheca/referencias.bib"); return true; }
+            if (k.is(Key::F4) || k.is(U'e')) {
+                app.edit("Bibliotheca/referencias.bib");
+                return true;
+            }
             return references_.handle(k).handled;
         }
-        if (k.is(Key::F4) && !items_.empty()) { edit(table_.cursor); return true; }
+        if (k.is(Key::F4) && !items_.empty()) {
+            edit(table_.cursor);
+            return true;
+        }
         const int before = table_.cursor;
         const auto r = table_.handle(k.is(U'o') ? Key::of(Key::Enter) : k);
         if (table_.cursor != before) load_preview();
@@ -128,17 +165,25 @@ private:
         table_.rows.clear();
         for (const Item& i : items_) {
             const char state = s.history_ready && s.history.active() ? s.history.state(i.path) : '-';
-            const ui::Value record = state == '-' ? ui::Value{"", Ink::Muted} : state == 0 ? ui::Value{"registrado", Ink::Muted}
-                                     : state == 'A' ? ui::Value{"novo", Ink::Warn} : ui::Value{"alterado", Ink::Warn};
+            const ui::Value record = state == '-'   ? ui::Value{"", Ink::Muted}
+                                     : state == 0   ? ui::Value{"registrado", Ink::Muted}
+                                     : state == 'A' ? ui::Value{"novo", Ink::Warn}
+                                                    : ui::Value{"alterado", Ink::Warn};
             if (i.directory) {
-                table_.rows.push_back({{{i.name + "/", Ink::Link}, {"", Ink::Muted}, {when(i.modified, today), Ink::Muted},
-                                        {i.children ? text::count(i.children, "item", "itens") : "vazio", Ink::Muted}, state == 0 ? ui::Value{"", Ink::Muted} : record}});
+                table_.rows.push_back({{{i.name + "/", Ink::Link},
+                                        {"", Ink::Muted},
+                                        {when(i.modified, today), Ink::Muted},
+                                        {i.children ? text::count(i.children, "item", "itens") : "vazio", Ink::Muted},
+                                        state == 0 ? ui::Value{"", Ink::Muted} : record}});
                 continue;
             }
             std::string measure = size_text(i.size);
             if (writing() && i.readable) measure = number(count_words(files::read(files::join(s.root, i.path))));
-            table_.rows.push_back({{{i.readable ? i.title : i.name, i.readable ? Ink::Text : Ink::Muted}, {i.name, Ink::Muted}, {when(i.modified, today), Ink::Label},
-                                    {measure, Ink::Label}, record}});
+            table_.rows.push_back({{{i.readable ? i.title : i.name, i.readable ? Ink::Text : Ink::Muted},
+                                    {i.name, Ink::Muted},
+                                    {when(i.modified, today), Ink::Label},
+                                    {measure, Ink::Label},
+                                    record}});
         }
         table_.clamp();
     }
@@ -161,8 +206,11 @@ private:
             const Item& item = items_[static_cast<size_t>(table_.cursor)];
             preview_width_ = a.w();
             preview_.offset = 0;
-            preview_.lines = document_lines(preview_text_, files::extension(item.name), std::min(a.w(), ui::kReadingWidth));
-            const char* reason = item.directory ? "Enter abre o diretório." : !item.readable ? "O Studium não abre este tipo de arquivo." : "Documento sem texto. Tecle e para escrever.";
+            preview_.lines =
+                document_lines(preview_text_, files::extension(item.name), std::min(a.w(), ui::kReadingWidth));
+            const char* reason = item.directory   ? "Enter abre o diretório."
+                                 : !item.readable ? "O Studium não abre este tipo de arquivo."
+                                                  : "Documento sem texto. Tecle e para escrever.";
             if (preview_.lines.empty()) preview_.lines = {{{reason, {Ink::Muted, Ink::Canvas, kItalic}}}};
         }
         preview_.draw(a.sub(0, 1, a.w(), a.h() - 1));
@@ -202,6 +250,8 @@ private:
 
 }  // namespace
 
-Made module(App& app, int index, std::string folder) { return std::make_unique<ModulePanel>(app, index, std::move(folder)); }
+Made module(App& app, int index, std::string folder) {
+    return std::make_unique<ModulePanel>(app, index, std::move(folder));
+}
 
 }  // namespace studium::panels

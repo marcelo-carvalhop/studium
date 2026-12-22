@@ -12,7 +12,11 @@ put() { mkdir -p "$(dirname "$P/$1")"; cat > "$P/$1"; }
 s() { "$bin" "$@" >/dev/null; }
 
 at 2027-02-01T09:10
+# A chave SSH de demonstração fica ao lado do espaço, nunca na ~/.ssh de quem roda o script.
+export STUDIUM_SSH="$(dirname "$root")/ssh-demonstracao"
 s iniciar --autor "Marina Duarte" --editor "nvim"
+s config define email "marina@exemplo.org"
+s chave cria --sem-senha
 s config define instituicao "Instituto de Engenharia Elétrica"
 s config define programa "Engenharia Eletrônica"
 s projeto novo "IoT sobre CAN FD: sincronização lógica em redes veiculares" --id tcc --natureza tcc --entrega 30/06/2027 --marcos \
@@ -105,6 +109,171 @@ s notae estado conferencia-oscilador em-verificacao --motivo "Aguardando mediç�
 s notae versao salva conferencia-oscilador "Procedimento inicial" -p tcc
 s notae indice "Métodos CAN FD" --id indice-metodos --filtro "etiqueta=CAN FD; estado=em-verificacao" -p tcc
 s notae decisao "Aguardar medição antes de comparar métodos" --escolha revisar --motivo "Falta medir tolerância do cristal" --data 2027-03-22 --evidencia conferencia-oscilador -p tcc
+# Investigatio: um objetivo, uma hipótese e um experimento executado, com os seus resultados.
+at 2027-03-12T20:10
+s investigatio objetivo novo "Caracterizar o desvio de relógio em CAN FD" -p tcc
+s investigatio hipotese nova "O desvio permanece abaixo de 2 µs com mestre redundante" --objetivo O01 -p tcc
+s investigatio experimento novo "Medição com três nós" --hipotese H01 --seed 42 -p tcc
+put Investigatio/experimentos/exp01/entrada.csv <<'CSV'
+valor
+1.21
+1.34
+1.18
+1.52
+1.29
+1.41
+1.37
+1.25
+CSV
+if command -v python3 >/dev/null; then
+  s investigatio experimento roda EXP01 --aguardar -p tcc || true
+fi
+put Investigatio/experimentos/exp01/desvio.svg <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240">
+<rect width="480" height="240" fill="#fbf8f0"/>
+<path d="M40 20V200H460" fill="none" stroke="#7c6f64"/>
+<polyline points="40,60 100,96 160,118 220,140 280,152 340,166 400,170 460,174" fill="none" stroke="#076678" stroke-width="3"/>
+<text x="44" y="16" font-family="serif" font-size="12" fill="#3c3836">desvio (µs)</text>
+<text x="380" y="220" font-family="serif" font-size="12" fill="#3c3836">intervalo (ms)</text>
+</svg>
+SVG
+s versao registra "Investigatio: medição com três nós" -p tcc
+# Memoria: cartões em Memoria/cartoes.org e um cartão escrito dentro de uma nota.
+at 2027-03-15T19:00
+s memoria novo "Qual a taxa nominal do CAN clássico?" --resposta "Até 1 Mbit/s, em redes de até 40 m." --origem Notae/Acervo/conferencia-oscilador.org -p tcc
+s memoria novo "Que bit do quadro CAN FD comuta a taxa de dados?" --resposta "O BRS (bit rate switch), no início da fase de dados." --tipo questao --ref davis2007controller -p tcc
+s memoria novo "Derive o pior tempo de resposta de uma mensagem CAN" --resposta "R = J + w + C, com w obtido por iteração até convergir." --tipo exercicio --ref tindell1995calculating -p tcc
+s memoria novo "O que define a prioridade no barramento CAN?" --resposta "O identificador: o menor valor vence a arbitragem." -p tcc
+s memoria novo "Por que a ordem parcial de Lamport não basta para o controle?" --resposta "O atuador precisa de um instante, não apenas de uma sequência." --ref lamport1978time -p tcc
+cat >> "$P/Notae/Acervo/conferencia-oscilador.org" <<'ORG'
+
+#+MEMORIA: Qual a tolerância típica de um cristal de 16 MHz? :: ±50 ppm; o CAN FD a 5 Mbit/s exige bem menos.
+ORG
+ids=($("$bin" memoria lista -p tcc | cut -f1))
+s memoria avalia "${ids[0]}" 3 -p tcc
+s memoria avalia "${ids[1]}" 3 -p tcc
+s memoria avalia "${ids[2]}" 1 -p tcc
+s memoria avalia "${ids[2]}" 2 -p tcc
+at 2027-03-17T20:30
+s memoria avalia "${ids[0]}" 3 -p tcc
+s memoria avalia "${ids[2]}" 1 -p tcc
+s memoria avalia "${ids[2]}" 3 -p tcc
+at 2027-03-19T21:00
+s memoria avalia "${ids[2]}" 1 -p tcc
+s memoria avalia "${ids[2]}" 3 -p tcc
+s versao registra "Memoria: revisões da semana" -p tcc
+# Praesentatio: um relatório para a orientação e a pauta de uma reunião, com itens escolhidos um a um.
+at 2027-03-21T16:00
+s praesentatio novo "Relatório parcial de progresso" --destino orientador --data 05/04/2027 -p tcc
+for item in H01 O01 "Scriptorium/fundamentacao-teorica.org::O tempo em sistemas distribuídos" @lamport1978time @tindell1995calculating @davis2007controller; do
+  s praesentatio inclui relatorio-parcial-de-progresso "$item" -p tcc
+done
+s praesentatio inclui relatorio-parcial-de-progresso exp01/desvio.svg --legenda "Desvio de relógio por intervalo de ressincronização" -p tcc
+[[ -f "$P/Investigatio/experimentos/exp01/estatisticas.csv" ]] && s praesentatio inclui relatorio-parcial-de-progresso Investigatio/experimentos/exp01/estatisticas.csv --legenda "Estatísticas da medição" -p tcc
+python3 - "$P/Praesentatio/relatorio-parcial-de-progresso.org" <<'PY' 2>/dev/null || true
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+for heading, body in [
+    ("* Destinatário e finalidade\n", "Prof. Dr. Heitor Valadares, para a reunião de acompanhamento de abril.\n"),
+    ("* Período abrangido\n", "De 1º de fevereiro a 21 de março de 2027.\n"),
+    ("* Limitações que devem acompanhar os resultados\n",
+     "- Três nós apenas; a rede do veículo terá doze.\n- O carimbo de tempo é o do controlador, sem relógio de referência externo.\n"),
+    ("* Próximas atividades\n", "1. Repetir a medição com seis nós.\n2. Comparar com o mestre único [cite:@davis2007controller].\n"),
+]:
+    s = s.replace(heading, heading + body, 1)
+open(p, "w", encoding="utf-8").write(s)
+PY
+s praesentatio novo "Pauta da reunião de abril" --destino reuniao --formato slides-beamer --data 08/04/2027 -p tcc
+s praesentatio inclui pauta-da-reuniao-de-abril H01 -p tcc
+s praesentatio inclui pauta-da-reuniao-de-abril Notae/Acervo/hipotese-ressincronizacao.md -p tcc
+s versao registra "Praesentatio: pacotes de abril" -p tcc
+# Scriptorium: textos com forma declarada e a composição final, um arquivo único de chamadas.
+at 2027-03-20T21:00
+# O formato decide o lugar: o resumo abre a obra, a conclusão a fecha; a introdução vem depois do resumo.
+s scriptorium nova "Resumo" --formato resumo -p tcc
+s scriptorium nova "Introdução" --formato capitulo --posicao 2 -p tcc
+s scriptorium nova "Conclusão" --formato conclusao -p tcc
+python3 - "$P/Scriptorium/resumo.org" "$P/Scriptorium/introducao.org" <<'PY' 2>/dev/null || true
+import sys
+resumo, intro = sys.argv[1], sys.argv[2]
+s = open(resumo, encoding="utf-8").read()
+words = ("Este trabalho apresenta um protocolo de sincronização de relógios para redes CAN FD heterogêneas, "
+         "avaliado em bancada com três nós de fabricantes diferentes e injeção de falhas no mestre de tempo. ") * 8
+s = s.replace("\n\n\n\nPalavras-chave: .", "\n\n" + words.strip() + "\n\nPalavras-chave: CAN FD; sincronização; tolerância a falhas.")
+open(resumo, "w", encoding="utf-8").write(s)
+with open(intro, "a", encoding="utf-8") as f:
+    f.write("Redes veiculares dependem de um tempo comum entre controladores de fabricantes diferentes.\n\n"
+            "* Motivação\nUm desvio de poucos microssegundos basta para desordenar eventos de frenagem.\n")
+PY
+s scriptorium estado Scriptorium/resumo.org pronto -p tcc
+s scriptorium estado Scriptorium/introducao.org revisao -p tcc
+s scriptorium composicao intitula "Sincronização lógica em redes CAN FD" -p tcc
+s versao registra "Scriptorium: composição final" -p tcc
+# Bibliotheca: um fichamento com seções preenchidas, de onde a Memoria gera cartões.
+at 2027-03-20T22:10
+cat >> "$P/Bibliotheca/Fichamentos/relogios-logicos-segundo-lamport.org" <<'ORG'
+
+[cite:@lamport1978time]
+ORG
+python3 - "$P/Bibliotheca/Fichamentos/relogios-logicos-segundo-lamport.org" <<'PY' 2>/dev/null || true
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+for heading, body in [
+    ("* Problema investigado\n", "Ordenar eventos num sistema distribuído sem um relógio global.\n"),
+    ("* Metodologia\n", "Definição formal da relação aconteceu antes e de relógios lógicos por processo.\n\n"
+     "- relógio lógico :: contador local que cresce a cada evento e respeita a ordem causal\n"),
+]:
+    s = s.replace(heading, heading + body, 1)
+open(p, "w", encoding="utf-8").write(s)
+PY
+s memoria gera Bibliotheca/Fichamentos/relogios-logicos-segundo-lamport.org -p tcc
+s versao registra "Memoria: cartões do fichamento de Lamport" -p tcc
+# Praesentatio: um modelo de pauta da instituição.
+s praesentatio modelo novo "Defesa de TCC" --instituicao "Instituto de Engenharia Elétrica" --formato beamer
+# Diarium: escrita pessoal, fora dos projetos, que cita o que os projetos guardam.
+at 2027-03-18T23:10
+s diario hoje
+cat >> "$root/Diarium/2027/2027-03-18.org" <<'ORG'
+A medição de hoje falhou duas vezes antes de dar certo. O cristal parece mais sensível ao calor do que diz a folha de dados.
+ORG
+at 2027-03-21T22:40
+s diario nova "Sobre o tempo de Lamport" --formato ensaio --etiquetas "leitura, tempo"
+cat >> "$root/Diarium/2027/2027-03-21-sobre-o-tempo-de-lamport.org" <<'ORG'
+O tempo de Lamport não é o tempo do relógio: é a ordem do que pôde causar o quê.
+Isso muda a pergunta do TCC, que deixa de ser quanto o relógio erra e passa a ser quanto a ordem resiste.
+ORG
+s diario insere 2027-03-21-sobre-o-tempo-de-lamport.org tcc/@lamport1978time
+at 2027-03-22T07:30
+s diario hoje
+cat >> "$root/Diarium/2027/2027-03-22.org" <<'ORG'
+Reunião na quarta. Levar as medições e a dúvida sobre o cristal.
+
+* Para lembrar
+- Pedir à orientação a placa com o TJA1463.
+ORG
+s diario nova "Barramento" --formato poema --etiquetas poesia
+python3 - "$root/Diarium/2027/2027-03-22-barramento.org" <<'PY' 2>/dev/null || true
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read().replace("#+BEGIN_VERSE\n\n#+END_VERSE",
+    "#+BEGIN_VERSE\nQuem fala primeiro no fio\né quem tem o menor nome;\n\no resto espera, em silêncio,\nque a vez lhe chegue.\n#+END_VERSE")
+open(p, "w", encoding="utf-8").write(s)
+PY
+s diario nota nova "Devolver o livro de Tanenbaum" 26/03
+s diario nota nova "Ligar para a editora" 29/03 15h
+# 0.9.0: o trecho do diário vira nota do projeto, com o vínculo nos dois sentidos; um artigo sai dos mesmos textos.
+at 2027-03-22T08:05
+s diario leva 2027-03-21-sobre-o-tempo-de-lamport.org tcc --tipo ensaio
+s diario leva 2027-03-22.org tcc --secao "Para lembrar"
+at 2027-03-22T09:40
+s scriptorium composicao nova "Ressincronização em CAN FD: um estudo em bancada" --tipo artigo --de manuscrito -p tcc
+s projeto coautoria "Prof. Dr. Heitor Valadares" -p tcc
+# 0.11.0: os papéis CRediT de cada um, para a declaração de contribuição do artigo.
+at 2027-03-22T09:45
+s projeto papel "Marina Duarte" conceitualizacao metodologia investigacao software esboco -p tcc
+s projeto papel "Prof. Dr. Heitor Valadares" supervisao validacao revisao -p tcc
 at 2027-02-15T10:00
 s projeto novo "Tolerância a falhas em barramentos de campo" --id artigo-falhas --natureza artigo --entrega 16/04/2027 --marcos --norma IEEE
 at 2027-01-11T10:00
@@ -118,3 +287,6 @@ for project in "$root"/Proiecta/*/; do
       newest="$(git log -1 --format=%ct -- "$folder")"; touch -d "@${newest:-$(git log --reverse --format=%ct | head -1)}" "$folder"; done )
 done
 touch -d "2027-03-22 13:05" "$root/Proiecta/tcc/Scriptorium/fundamentacao-teorica.org"
+# A cópia do projeto, gravada por último e assinada pela chave de Marina: ela leva o histórico com as datas acima.
+at 2027-03-22T13:40
+s projeto exporta -p tcc

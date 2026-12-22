@@ -9,6 +9,7 @@
 #include "app/app.hpp"
 #include "app/commands.hpp"
 #include "base/files.hpp"
+#include "base/process.hpp"
 #include "base/text.hpp"
 #include "core/agenda.hpp"
 #include "core/history.hpp"
@@ -32,6 +33,18 @@ struct Temporary {
         ::unsetenv("STUDIUM_HOME");
         ::unsetenv("STUDIUM_PROJETO");
         ::setenv("STUDIUM_EDITOR", "true", 1);
+        // No key of whoever runs the tests: the keys of a test are made in its own folder, when it wants them.
+        ::setenv("STUDIUM_SSH", (path + "/ssh").c_str(), 1);
+        ::unsetenv("SSH_AUTH_SOCK");
+        // And no terminal is ever lent: a test that reaches a passphrase prompt finds none, as a script would.
+        process::lend_terminal([](const std::vector<std::string>&, std::string_view) { return -1; });
+        // A home of its own: an action reached on the Configuração geral installs the integrations of the
+        // editors, and they go here, never into the home of whoever runs the tests. Temporary areas follow it.
+        const std::string home = path + "/casa";
+        ::mkdir(home.c_str(), 0700);
+        ::setenv("HOME", home.c_str(), 1);
+        for (const char* xdg : {"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"})
+            ::unsetenv(xdg);
         clock("2027-03-22T13:42");
     }
     ~Temporary() { files::remove_tree(path); }
@@ -85,12 +98,14 @@ struct Space : Temporary {
         ws.new_document("tcc", "Arbitragem", "nota");
         const std::string note = root + "/Notae/arbitragem.org";
         std::string text = files::read(note);
-        for (int i = 1; i <= 60; ++i) text += "O identificador " + std::to_string(i) + " define a prioridade no barramento.\n";
+        for (int i = 1; i <= 60; ++i)
+            text += "O identificador " + std::to_string(i) + " define a prioridade no barramento.\n";
         files::write_atomic(note, text);
         history.record("Notae: arbitragem", "Marina Duarte");
         clock("2027-03-19T17:00");
         Agenda agenda(root);
-        agenda.add({EntryKind::Meeting, "Reunião de orientação", Date::from(2027, 3, 24), 14 * 60, "Levar as medições"});
+        agenda.add(
+            {EntryKind::Meeting, "Reunião de orientação", Date::from(2027, 3, 24), 14 * 60, "Levar as medições"});
         agenda.add({EntryKind::Task, "Comprar transceptores", Date::from(2027, 3, 19), {}, {}});
         agenda.add({EntryKind::Note, "Usar o carimbo do controlador", Date::from(2027, 3, 22), {}, {}});
         history.record("Agenda: compromissos de março", "Marina Duarte");
@@ -101,10 +116,12 @@ struct Space : Temporary {
         other.id = "probabilidade";
         other.nature = "livre";
         ws.create(other);
-        for (const char* project : {"tcc", "probabilidade"}) for (const Document& document : ws.documents(project)) {
-            touch("Proiecta/" + std::string(project) + "/" + document.path, "2027-03-18T22:30");
-        }
-        for (const char* folder : {"Bibliotheca", "Notae", "Investigatio", "Scriptorium", "Memoria", "Agenda", "Praesentatio", "Bibliotheca/Fichamentos", "Bibliotheca/Anexos"}) {
+        for (const char* project : {"tcc", "probabilidade"})
+            for (const Document& document : ws.documents(project)) {
+                touch("Proiecta/" + std::string(project) + "/" + document.path, "2027-03-18T22:30");
+            }
+        for (const char* folder : {"Bibliotheca", "Notae", "Investigatio", "Scriptorium", "Memoria", "Agenda",
+                                   "Praesentatio", "Bibliotheca/Fichamentos", "Bibliotheca/Anexos"}) {
             touch(std::string("Proiecta/tcc/") + folder, "2027-03-18T22:30");
         }
         clock("2027-03-22T13:42");
@@ -120,7 +137,10 @@ struct Screen {
         app.frame();
     }
     Screen& press(std::initializer_list<const char*> keys) {
-        for (const char* k : keys) { app.press(Key::parse(k)); app.frame(); }
+        for (const char* k : keys) {
+            app.press(Key::parse(k));
+            app.frame();
+        }
         return *this;
     }
     Screen& type(std::string_view s) {

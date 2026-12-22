@@ -36,10 +36,12 @@ Key::Code final_letter(char c) {
 
 Key::Code tilde_number(int n) {
     switch (n) {
-        case 1: case 7: return Key::Home;
+        case 1:
+        case 7: return Key::Home;
         case 2: return Key::Insert;
         case 3: return Key::Delete;
-        case 4: case 8: return Key::End;
+        case 4:
+        case 8: return Key::End;
         case 5: return Key::PageUp;
         case 6: return Key::PageDown;
         case 11: return Key::F1;
@@ -64,16 +66,36 @@ Key Key::parse(std::string_view name) {
     Key key;
     std::string rest(name);
     while (true) {
-        if (text::starts_with(rest, "ctrl+")) { key.ctrl = true; rest = rest.substr(5); }
-        else if (text::starts_with(rest, "alt+")) { key.alt = true; rest = rest.substr(4); }
-        else if (text::starts_with(rest, "shift+")) { key.shift = true; rest = rest.substr(6); }
-        else break;
+        if (text::starts_with(rest, "ctrl+")) {
+            key.ctrl = true;
+            rest = rest.substr(5);
+        } else if (text::starts_with(rest, "alt+")) {
+            key.alt = true;
+            rest = rest.substr(4);
+        } else if (text::starts_with(rest, "shift+")) {
+            key.shift = true;
+            rest = rest.substr(6);
+        } else
+            break;
     }
-    static const std::array<std::pair<std::string_view, Code>, 18> names = {{
-        {"enter", Enter}, {"tab", Tab}, {"backtab", BackTab}, {"esc", Escape}, {"backspace", Backspace},
-        {"delete", Delete}, {"insert", Insert}, {"up", Up}, {"down", Down}, {"left", Left}, {"right", Right},
-        {"home", Home}, {"end", End}, {"pageup", PageUp}, {"pagedown", PageDown}, {"wheelup", WheelUp},
-        {"wheeldown", WheelDown}, {"space", Char}}};
+    static const std::array<std::pair<std::string_view, Code>, 18> names = {{{"enter", Enter},
+                                                                             {"tab", Tab},
+                                                                             {"backtab", BackTab},
+                                                                             {"esc", Escape},
+                                                                             {"backspace", Backspace},
+                                                                             {"delete", Delete},
+                                                                             {"insert", Insert},
+                                                                             {"up", Up},
+                                                                             {"down", Down},
+                                                                             {"left", Left},
+                                                                             {"right", Right},
+                                                                             {"home", Home},
+                                                                             {"end", End},
+                                                                             {"pageup", PageUp},
+                                                                             {"pagedown", PageDown},
+                                                                             {"wheelup", WheelUp},
+                                                                             {"wheeldown", WheelDown},
+                                                                             {"space", Char}}};
     for (const auto& [label, code] : names) {
         if (rest == label) {
             key.code = code;
@@ -83,7 +105,10 @@ Key Key::parse(std::string_view name) {
     }
     if (rest.size() >= 2 && rest[0] == 'F' && rest[1] >= '1' && rest[1] <= '9') {
         const int n = std::atoi(rest.c_str() + 1);
-        if (n >= 1 && n <= 12) { key.code = static_cast<Code>(F1 + n - 1); return key; }
+        if (n >= 1 && n <= 12) {
+            key.code = static_cast<Code>(F1 + n - 1);
+            return key;
+        }
     }
     if (!rest.empty()) {
         size_t i = 0;
@@ -103,7 +128,11 @@ size_t KeyDecoder::consume(std::string_view s, Key& key, bool flush) const {
         }
         const char second = s[1];
         if (second == 'O') {
-            if (s.size() < 3) { if (!flush) return 0; key.code = Key::Escape; return 1; }
+            if (s.size() < 3) {
+                if (!flush) return 0;
+                key.code = Key::Escape;
+                return 1;
+            }
             key.code = s[2] == 'M' ? Key::Enter : final_letter(s[2]);
             return 3;
         }
@@ -113,9 +142,13 @@ size_t KeyDecoder::consume(std::string_view s, Key& key, bool flush) const {
                 if (s[3] >= 'A' && s[3] <= 'E') key.code = static_cast<Key::Code>(Key::F1 + (s[3] - 'A'));
                 return 4;
             }
+            // Parameters and intermediates (0x20 to 0x3F), then the final byte (0x40 to 0x7E). Anything else, or
+            // a sequence longer than any terminal sends, is dropped: a stray byte cannot hold the input back.
             size_t end = 2;
-            while (end < s.size() && !(s[end] >= 0x40 && s[end] <= 0x7E)) ++end;
+            while (end < s.size() && s[end] >= 0x20 && s[end] <= 0x3F && end < kLongestSequence) ++end;
+            if (end >= kLongestSequence) return end;
             if (end >= s.size()) return flush ? s.size() : 0;
+            if (!(s[end] >= 0x40 && s[end] <= 0x7E)) return end;
             const std::string_view body = s.substr(2, end - 2);
             const char final = s[end];
             if (!body.empty() && body[0] == '<' && (final == 'M' || final == 'm')) {  // SGR mouse
@@ -126,8 +159,10 @@ size_t KeyDecoder::consume(std::string_view s, Key& key, bool flush) const {
                     key.y = std::atoi(parts[2].c_str()) - 1;
                     key.shift = button & 4;
                     key.ctrl = false;
-                    if ((button & 64) && final == 'M') key.code = (button & 3) == 0 ? Key::WheelUp : (button & 3) == 1 ? Key::WheelDown : Key::None;
-                    else if (final == 'M' && (button & 0x23) == 0) key.code = Key::Click;
+                    if ((button & 64) && final == 'M')
+                        key.code = (button & 3) == 0 ? Key::WheelUp : (button & 3) == 1 ? Key::WheelDown : Key::None;
+                    else if (final == 'M' && (button & 0x23) == 0)
+                        key.code = Key::Click;
                 }
                 return end + 1;
             }
@@ -135,8 +170,10 @@ size_t KeyDecoder::consume(std::string_view s, Key& key, bool flush) const {
             const int first = parts.empty() ? 0 : std::atoi(parts[0].c_str());
             if (parts.size() > 1) modifiers(key, std::atoi(parts[1].c_str()));
             if (final == '~') {
-                if (first == 200) key.code = Key::Paste;
-                else key.code = tilde_number(first);
+                if (first == 200)
+                    key.code = Key::Paste;
+                else
+                    key.code = tilde_number(first);
             } else if (final == 'u' && first > 0) {  // CSI u
                 key.code = first == 13 ? Key::Enter : first == 9 ? Key::Tab : first == 27 ? Key::Escape : Key::Char;
                 key.ch = static_cast<char32_t>(first);
@@ -146,7 +183,10 @@ size_t KeyDecoder::consume(std::string_view s, Key& key, bool flush) const {
             }
             return end + 1;
         }
-        if (second == 0x1B) { key.code = Key::Escape; return 1; }
+        if (second == 0x1B) {
+            key.code = Key::Escape;
+            return 1;
+        }
         Key inner;  // Alt + key arrives as ESC key
         const size_t used = consume(s.substr(1), inner, flush);
         if (used == 0) return 0;
@@ -154,9 +194,18 @@ size_t KeyDecoder::consume(std::string_view s, Key& key, bool flush) const {
         key.alt = true;
         return used + 1;
     }
-    if (b == '\r' || b == '\n') { key.code = Key::Enter; return 1; }
-    if (b == '\t') { key.code = Key::Tab; return 1; }
-    if (b == 0x7F || b == 0x08) { key.code = Key::Backspace; return 1; }
+    if (b == '\r' || b == '\n') {
+        key.code = Key::Enter;
+        return 1;
+    }
+    if (b == '\t') {
+        key.code = Key::Tab;
+        return 1;
+    }
+    if (b == 0x7F || b == 0x08) {
+        key.code = Key::Backspace;
+        return 1;
+    }
     if (b < 0x20) {
         key.code = Key::Char;
         key.ctrl = true;
@@ -173,6 +222,9 @@ size_t KeyDecoder::consume(std::string_view s, Key& key, bool flush) const {
 
 void KeyDecoder::feed(std::string_view bytes, std::vector<Key>& out, bool flush) {
     buffer_ += bytes;
+    const auto keep = [this](std::string_view piece) {  // a paste is text for a field: bounded, the rest dropped
+        if (pasted_.size() < kLongestPaste) pasted_ += piece.substr(0, kLongestPaste - pasted_.size());
+    };
     size_t used = 0;
     while (used < buffer_.size()) {
         const std::string_view rest = std::string_view(buffer_).substr(used);
@@ -180,12 +232,12 @@ void KeyDecoder::feed(std::string_view bytes, std::vector<Key>& out, bool flush)
             const size_t end = rest.find("\x1b[201~");
             if (end == std::string_view::npos) {
                 if (rest.size() > 6) {  // keep a possible partial terminator
-                    pasted_ += rest.substr(0, rest.size() - 6);
+                    keep(rest.substr(0, rest.size() - 6));
                     used += rest.size() - 6;
                 }
                 break;
             }
-            pasted_ += rest.substr(0, end);
+            keep(rest.substr(0, end));
             used += end + 6;
             pasting_ = false;
             Key key = Key::of(Key::Paste);
@@ -198,7 +250,10 @@ void KeyDecoder::feed(std::string_view bytes, std::vector<Key>& out, bool flush)
         const size_t n = consume(rest, key, flush);
         if (n == 0) break;
         used += n;
-        if (key.code == Key::Paste) { pasting_ = true; continue; }
+        if (key.code == Key::Paste) {
+            pasting_ = true;
+            continue;
+        }
         if (key.code != Key::None) out.push_back(std::move(key));
     }
     buffer_.erase(0, used);

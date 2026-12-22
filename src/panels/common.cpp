@@ -4,6 +4,28 @@
 
 namespace studium::panels {
 
+std::vector<KeyHint> form_hints(std::string_view verb) {
+    return {{"F1", "?", "Ajuda"},
+            {"Enter", "", "Avançar"},
+            {"Tab", "", "Próximo campo"},
+            {"Ctrl+S", "", std::string(verb)},
+            {"Esc", "", "Cancelar"}};
+}
+
+std::vector<std::pair<std::string, std::string>> form_guide(std::string_view save,
+                                                            std::vector<std::pair<std::string, std::string>> extra) {
+    std::vector<std::pair<std::string, std::string>> out = {
+        {"Enter", "avança; no último campo, grava"},
+        {"Tab  Shift+Tab", "próximo campo, campo anterior"},
+        {"← →", "muda a opção"},
+        {"Ctrl+S", std::string(save)},
+        {"Esc", "sai sem gravar"},
+        {"Ctrl+A Ctrl+E", "início e fim do campo"},
+        {"Ctrl+W Ctrl+K", "apaga a palavra anterior; apaga até o fim"}};
+    out.insert(out.end(), extra.begin(), extra.end());
+    return out;
+}
+
 std::string when(Moment m, Date today) {
     if (m.date == today) return "hoje " + m.clock();
     if (m.date == today - 1) return "ontem " + m.clock();
@@ -19,17 +41,7 @@ std::string number(long n) {
     return (n < 0 ? "-" : "") + s;
 }
 
-std::string size_text(uintmax_t bytes) {
-    static constexpr const char* units[] = {"B", "kB", "MB", "GB"};
-    double value = static_cast<double>(bytes);
-    int unit = 0;
-    while (value >= 1000 && unit < 3) { value /= 1000; ++unit; }
-    char out[32];
-    std::snprintf(out, sizeof out, unit == 0 || value >= 100 ? "%.0f %s" : "%.1f %s", value, units[unit]);
-    std::string s = out;
-    if (const size_t dot = s.find('.'); dot != std::string::npos) s[dot] = ',';
-    return s;
-}
+std::string size_text(uintmax_t bytes) { return text::size(bytes); }
 
 std::string change_text(int added, int removed) {
     return "+" + std::to_string(added) + " " + std::string(glyphs().minus) + std::to_string(removed);
@@ -37,7 +49,9 @@ std::string change_text(int added, int removed) {
 
 ui::Table entry_table() {
     ui::Table t;
-    t.columns = {{"", 1}, {"Data", 10}, {"Hora", 5, false, 4}, {"Assunto", 0, false, 0, 26}, {"Tipo", 7, false, 5}, {"Situação", 16}};
+    t.columns = {
+        {"", 1},         {"Data", 10}, {"Hora", 5, false, 4}, {"Assunto", 0, false, 0, 26}, {"Tipo", 7, false, 5},
+        {"Situação", 16}};
     t.operations = {{'c', "concluir"}, {'e', "editar"}, {'a', "adiar"}, {'d', "remover", true}};
     t.empty = "Nada agendado. Tecle n para agendar.";
     return t;
@@ -78,13 +92,23 @@ void run_entry_operations(App& app, const std::vector<Entry>& entries, const std
     std::string failure;
     int done = 0;
     for (const auto& [id, op] : targets) {
-        if (op == 'a') { app.ask("agenda adia " + id + " +7d"); return; }
-        if (op == 'e') { app.go("editar/" + id); return; }
-        if (app.execute((op == 'c' ? "agenda conclui " : "agenda remove ") + id)) ++done;
-        else if (failure.empty()) failure = app.last_error();
+        if (op == 'a') {
+            app.ask("agenda adia " + id + " +7d");
+            return;
+        }
+        if (op == 'e') {
+            app.go("editar/" + id);
+            return;
+        }
+        if (app.execute((op == 'c' ? "agenda conclui " : "agenda remove ") + id))
+            ++done;
+        else if (failure.empty())
+            failure = app.last_error();
     }
-    if (!failure.empty()) app.say(Tone::Error, failure);
-    else if (done > 1) app.say(Tone::Done, text::count(done, "operação executada", "operações executadas") + ".");
+    if (!failure.empty())
+        app.say(Tone::Error, failure);
+    else if (done > 1)
+        app.say(Tone::Done, text::count(done, "operação executada", "operações executadas") + ".");
 }
 
 ui::Table version_table() {
@@ -97,7 +121,9 @@ ui::Table version_table() {
 void fill_versions(ui::Table& table, const std::vector<Version>& versions, Date today) {
     table.rows.clear();
     for (const Version& v : versions) {
-        table.rows.push_back({{{v.id, Ink::Link}, {when(v.when, today), Ink::Label}, {v.summary, Ink::Text},
+        table.rows.push_back({{{v.id, Ink::Link},
+                               {when(v.when, today), Ink::Label},
+                               {v.summary, Ink::Text},
                                {change_text(v.added, v.removed), Ink::Record}}});
     }
     table.clamp();
@@ -120,12 +146,25 @@ ui::CalendarModel calendar_model(App& app, Date cursor, bool active) {
     return m;
 }
 
+bool run_command(App& app, std::string_view name, std::vector<std::string> words,
+                 std::map<std::string, std::string, std::less<>> options) {
+    for (const Command& c : commands())
+        if (c.name == name) return app.execute(c, Arguments{std::move(words), std::move(options)});
+    app.say(Tone::Error, "Comando desconhecido: " + std::string(name) + ".");
+    return false;
+}
+
 std::string day_summary(const Session& s, Date day, Date today) {
     std::string out = day.br() + ", " + std::string(weekday_name(day.weekday())) + ", " + relative(day, today) + ".";
+    // Reviews of the day, as a fact: no call to action (docs/DESIGN.md, 1).
+    if (day == today && s.review.today())
+        out += " Memoria: " + text::count(s.review.today(), "cartão", "cartões") + " para hoje.";
     std::vector<std::string> parts;
     for (const Entry& e : s.agenda.on(day)) parts.push_back((e.time ? format_time(*e.time) + " " : "") + e.title);
     const ui::DayMark mark = s.mark(day);
-    if (mark.versions) parts.push_back(text::count(mark.versions, "versão", "versões") + ", " + text::count(mark.lines, "linha alterada", "linhas alteradas"));
+    if (mark.versions)
+        parts.push_back(text::count(mark.versions, "versão", "versões") + ", " +
+                        text::count(mark.lines, "linha alterada", "linhas alteradas"));
     if (!parts.empty()) out += "  " + text::join(parts, "; ") + ".";
     return out;
 }

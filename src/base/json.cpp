@@ -3,6 +3,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
+#include <unordered_map>
+
+#include "base/error.hpp"
 
 #include "base/text.hpp"
 
@@ -23,7 +26,7 @@ public:
 
 private:
     [[noreturn]] void fail(const char* why) const {
-        throw std::runtime_error(std::string("JSON inválido na posição ") + std::to_string(i_) + ": " + why);
+        throw Error(std::string("JSON inválido na posição ") + std::to_string(i_) + ": " + why);
     }
     void skip() {
         while (i_ < s_.size() && (s_[i_] == ' ' || s_[i_] == '\n' || s_[i_] == '\t' || s_[i_] == '\r')) ++i_;
@@ -42,30 +45,52 @@ private:
             case '{': return parse_object(depth);
             case '[': return parse_array(depth);
             case '"': return Json(parse_string());
-            case 't': if (literal("true")) return Json(true); break;
-            case 'f': if (literal("false")) return Json(false); break;
-            case 'n': if (literal("null")) return Json(); break;
+            case 't':
+                if (literal("true")) return Json(true);
+                break;
+            case 'f':
+                if (literal("false")) return Json(false);
+                break;
+            case 'n':
+                if (literal("null")) return Json();
+                break;
             default: return parse_number();
         }
         fail("valor desconhecido");
     }
 
+    // Linear in the number of keys: a repeated key keeps its first place and its last value, as set() would,
+    // without searching the members once per key (a crafted file with many keys would take minutes).
     Json parse_object(int depth) {
-        Json out = Json::object();
+        std::vector<std::pair<std::string, Json>> members;
+        std::unordered_map<std::string, size_t> index;
         ++i_;
         skip();
-        if (peek() == '}') { ++i_; return out; }
+        if (peek() == '}') {
+            ++i_;
+            return Json::object();
+        }
         while (true) {
             skip();
             if (peek() != '"') fail("chave esperada");
-            const std::string key = parse_string();
+            std::string key = parse_string();
             skip();
             if (peek() != ':') fail("':' esperado");
             ++i_;
-            out.set(key, parse_value(depth + 1));
+            Json value = parse_value(depth + 1);
+            if (const auto [it, fresh] = index.try_emplace(key, members.size()); fresh)
+                members.emplace_back(std::move(key), std::move(value));
+            else
+                members[it->second].second = std::move(value);
             skip();
-            if (peek() == ',') { ++i_; continue; }
-            if (peek() == '}') { ++i_; return out; }
+            if (peek() == ',') {
+                ++i_;
+                continue;
+            }
+            if (peek() == '}') {
+                ++i_;
+                return Json::object(std::move(members));
+            }
             fail("',' ou '}' esperado");
         }
     }
@@ -74,12 +99,21 @@ private:
         Json out = Json::array();
         ++i_;
         skip();
-        if (peek() == ']') { ++i_; return out; }
+        if (peek() == ']') {
+            ++i_;
+            return out;
+        }
         while (true) {
             out.push(parse_value(depth + 1));
             skip();
-            if (peek() == ',') { ++i_; continue; }
-            if (peek() == ']') { ++i_; return out; }
+            if (peek() == ',') {
+                ++i_;
+                continue;
+            }
+            if (peek() == ']') {
+                ++i_;
+                return out;
+            }
             fail("',' ou ']' esperado");
         }
     }
@@ -90,10 +124,14 @@ private:
         for (int k = 0; k < 4; ++k) {
             const char c = s_[i_++];
             v <<= 4;
-            if (c >= '0' && c <= '9') v |= static_cast<unsigned>(c - '0');
-            else if (c >= 'a' && c <= 'f') v |= static_cast<unsigned>(c - 'a' + 10);
-            else if (c >= 'A' && c <= 'F') v |= static_cast<unsigned>(c - 'A' + 10);
-            else fail("escape inválido");
+            if (c >= '0' && c <= '9')
+                v |= static_cast<unsigned>(c - '0');
+            else if (c >= 'a' && c <= 'f')
+                v |= static_cast<unsigned>(c - 'a' + 10);
+            else if (c >= 'A' && c <= 'F')
+                v |= static_cast<unsigned>(c - 'A' + 10);
+            else
+                fail("escape inválido");
         }
         return v;
     }
@@ -106,7 +144,10 @@ private:
             const char c = s_[i_++];
             if (c == '"') return out;
             if (static_cast<unsigned char>(c) < 0x20) fail("controle em texto");
-            if (c != '\\') { out += c; continue; }
+            if (c != '\\') {
+                out += c;
+                continue;
+            }
             if (i_ >= s_.size()) fail("escape incompleto");
             switch (s_[i_++]) {
                 case '"': out += '"'; break;
@@ -134,14 +175,26 @@ private:
     }
 
     Json parse_number() {
-        const size_t start=i_;
-        if(peek()=='-')++i_;
-        auto digit=[&]{return i_<s_.size()&&s_[i_]>='0'&&s_[i_]<='9';};
-        if(!digit())fail("valor desconhecido");
-        if(s_[i_]=='0')++i_;else while(digit())++i_;
-        if(peek()=='.'){++i_;if(!digit())fail("fração inválida");while(digit())++i_;}
-        if(peek()=='e'||peek()=='E'){++i_;if(peek()=='+'||peek()=='-')++i_;if(!digit())fail("expoente inválido");while(digit())++i_;}
-        return Json::number_literal(std::string(s_.substr(start,i_-start)));
+        const size_t start = i_;
+        if (peek() == '-') ++i_;
+        auto digit = [&] { return i_ < s_.size() && s_[i_] >= '0' && s_[i_] <= '9'; };
+        if (!digit()) fail("valor desconhecido");
+        if (s_[i_] == '0')
+            ++i_;
+        else
+            while (digit()) ++i_;
+        if (peek() == '.') {
+            ++i_;
+            if (!digit()) fail("fração inválida");
+            while (digit()) ++i_;
+        }
+        if (peek() == 'e' || peek() == 'E') {
+            ++i_;
+            if (peek() == '+' || peek() == '-') ++i_;
+            if (!digit()) fail("expoente inválido");
+            while (digit()) ++i_;
+        }
+        return Json::number_literal(std::string(s_.substr(start, i_ - start)));
     }
 
     std::string_view s_;
@@ -175,7 +228,8 @@ void quote(std::string_view s, std::string& out) {
 Json Json::parse(std::string_view input) { return Parser(input).document(); }
 
 const Json* Json::find(std::string_view key) const {
-    for (const auto& [name, value] : members_) if (name == key) return &value;
+    for (const auto& [name, value] : members_)
+        if (name == key) return &value;
     return nullptr;
 }
 
@@ -197,7 +251,10 @@ bool Json::flag(std::string_view key, bool fallback) const {
 Json& Json::set(std::string_view key, Json value) {
     kind_ = Kind::Object;
     for (auto& [name, existing] : members_) {
-        if (name == key) { existing = std::move(value); return *this; }
+        if (name == key) {
+            existing = std::move(value);
+            return *this;
+        }
     }
     members_.emplace_back(std::string(key), std::move(value));
     return *this;
@@ -205,7 +262,10 @@ Json& Json::set(std::string_view key, Json value) {
 
 void Json::erase(std::string_view key) {
     for (size_t i = 0; i < members_.size(); ++i) {
-        if (members_[i].first == key) { members_.erase(members_.begin() + static_cast<long>(i)); return; }
+        if (members_[i].first == key) {
+            members_.erase(members_.begin() + static_cast<long>(i));
+            return;
+        }
     }
 }
 
@@ -221,7 +281,10 @@ void Json::write(std::string& out, int indent, int depth) const {
         case Kind::Number: out += text_; return;
         case Kind::String: quote(text_, out); return;
         case Kind::Array:
-            if (items_.empty()) { out += "[]"; return; }
+            if (items_.empty()) {
+                out += "[]";
+                return;
+            }
             out += '[';
             for (size_t i = 0; i < items_.size(); ++i) {
                 if (i) out += indent > 0 ? "," : ", ";
@@ -232,7 +295,10 @@ void Json::write(std::string& out, int indent, int depth) const {
             out += ']';
             return;
         case Kind::Object:
-            if (members_.empty()) { out += "{}"; return; }
+            if (members_.empty()) {
+                out += "{}";
+                return;
+            }
             out += '{';
             for (size_t i = 0; i < members_.size(); ++i) {
                 if (i) out += indent > 0 ? "," : ", ";

@@ -17,7 +17,7 @@ struct FileChange {
 };
 
 struct Version {
-    std::string id;         // short hash
+    std::string id;  // short hash
     Moment when;
     std::string author;
     std::string summary;
@@ -26,14 +26,14 @@ struct Version {
     int removed = 0;
 };
 
-struct Pending {            // work not recorded yet
+struct Pending {  // work not recorded yet
     std::string path;
-    char state = 'M';       // M modified, A new, D removed
+    char state = 'M';  // M modified, A new, D removed
 };
 
 struct DayActivity {
     int versions = 0;
-    int lines = 0;          // added + removed
+    int lines = 0;  // added + removed
 };
 
 class History {
@@ -42,10 +42,10 @@ public:
 
     explicit History(std::string project_root) : root_(std::move(project_root)) {}
 
-    static bool available();           // Git is installed
-    bool active() const;               // this project has its own repository
+    static bool available();  // Git is installed
+    bool active() const;      // this project has its own repository
     void start(std::string_view author);
-    void load(int limit = 1000);       // versions and pending changes
+    void load(int limit = 1000);  // versions and pending changes
 
     const std::vector<Version>& versions() const { return versions_; }
     const std::vector<Pending>& pending() const { return pending_; }
@@ -57,10 +57,16 @@ public:
     // Records everything that changed, or only the given paths. Returns the new id, or "" when there was
     // nothing to record.
     std::string record(std::string_view message, std::string_view author, const std::vector<std::string>& only = {});
-    std::string diff(std::string_view id, std::string_view path = {}) const;       // "" as id: pending changes
+    std::string diff(std::string_view id, std::string_view path = {}) const;  // "" as id: pending changes
     void restore(std::string_view id, std::string_view path, std::string_view author);
 
     const std::vector<std::string>& skipped() const { return skipped_; }  // large files left out of the last record
+
+    // Any other question to Git, with the same quiet environment: the output, or "" when it failed.
+    std::string ask(const std::vector<std::string>& arguments, bool* ok = nullptr) const;
+    std::string head() const;                // full id of the last version, "" without versions
+    std::vector<std::string> roots() const;  // full ids of the first versions
+    long count() const;                      // versions up to the last one
 
 private:
     std::vector<std::string> command(std::initializer_list<std::string_view> arguments) const;

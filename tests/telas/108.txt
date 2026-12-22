@@ -1,0 +1,24 @@
+  STU108  tcc               PAPÉIS DE MARINA DUARTE               22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  IDEIA E MÉTODO ─────────────────────────────────────────────────────────────
+  Conceitualização  . . . . . : não    ← → 1/2
+  Metodologia . . . . . . . . : não
+
+  PESQUISA ───────────────────────────────────────────────────────────────────
+  Curadoria de dados  . . . . : não
+  Análise formal  . . . . . . : não
+  Investigação  . . . . . . . : não
+  Recursos  . . . . . . . . . : não
+  Software  . . . . . . . . . : não
+  Validação . . . . . . . . . : não
+  Visualização  . . . . . . . : não
+
+  COORDENAÇÃO ────────────────────────────────────────────────────────────────
+  Aquisição de financiamento  : não
+  Administração do projeto  . : não
+  Supervisão  . . . . . . . . : não
+
+  Ideias; formular ou fazer evoluir os objetivos gerais da pesquisa.
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Gravar  Esc=Cancelar
+  tcc   main   1 arquivo não registrado                             CAMPO 1/14

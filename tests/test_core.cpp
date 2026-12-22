@@ -1,7 +1,12 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <set>
+
 #include "app/session.hpp"
+#include "core/espaco.hpp"
+#include "core/memoria.hpp"
+#include "core/settings.hpp"
 #include "base/text.hpp"
 #include "check.hpp"
 #include "fixture.hpp"
@@ -22,9 +27,164 @@ TEST(iniciar_preserva_modelos_e_autoria) {
 
 TEST(espaco_privado) {
     Space s;
-    struct stat st{};
+    struct stat st {};
     ::stat(s.ws.root().c_str(), &st);
     EQUAL(st.st_mode & 0777, 0700u);
+}
+
+// Without login, the permissions of the system keep the workspace its owner's; what editors and interrupted
+// work leave behind is listed, and only what holds nothing of the person goes.
+TEST(protecao_e_restos_do_espaco) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.root();
+    const std::string notes = s.ws.project_path("tcc") + "/Notae";
+    // What Studium makes is the owner's alone, whatever the umask of the shell that called it.
+    const mode_t before = ::umask(022);
+    files::write_atomic(notes + "/nova.org", "texto\n");
+    files::make_directories(notes + "/Nova/Pasta");
+    ::umask(before);
+    struct stat st {};
+    ::stat((notes + "/nova.org").c_str(), &st);
+    EQUAL(st.st_mode & 0777, 0600u);
+    ::stat((notes + "/Nova/Pasta").c_str(), &st);
+    EQUAL(st.st_mode & 0777, 0700u);
+
+    files::write_atomic(notes + "/ideia.org", "a ideia\n");
+    files::write_atomic(notes + "/ideia.org~", "a ideia, antes\n");             // backup of an editor
+    files::write_atomic(notes + "/#perdida.org#", "de um arquivo que saiu\n");  // auto-save of a file now gone
+    files::write_atomic(notes + "/.ideia.org.swp", "b0VIM 9.0");                // swap of a Vim, maybe open
+    files::make_directories(notes + "/.studium-tmp-999999-abcdef");             // a process that is gone
+    files::write_atomic(notes + "/.studium-tmp-999999-abcdef/meio", "metade");
+    files::make_directories(notes + "/.studium-tmp-" + std::to_string(::getpid()) + "-vivo");  // this one
+    CHECK(::symlink("/etc/passwd", (notes + "/senhas").c_str()) == 0);
+    ::chmod(root.c_str(), 0755);
+    ::chmod((notes + "/ideia.org").c_str(), 0644);
+
+    espaco::Report r = espaco::survey(s.ws);
+    CHECK(r.exposed());
+    CHECK(r.open >= 1);  // ideia.org; what Studium made is private already
+    EQUAL(r.leftovers.size(), size_t{6});
+    EQUAL(r.removable(), size_t{3});
+    const auto kind_of = [&](const std::string& tail) {
+        for (const espaco::Leftover& l : r.leftovers)
+            if (l.path.size() >= tail.size() && l.path.substr(l.path.size() - tail.size()) == tail) return l;
+        return espaco::Leftover{espaco::Kind::Link, "ausente"};
+    };
+    CHECK(kind_of("ideia.org~").kind == espaco::Kind::Backup && kind_of("ideia.org~").removable);
+    CHECK(kind_of("#perdida.org#").kind == espaco::Kind::AutoSave && kind_of("#perdida.org#").removable);
+    CHECK(kind_of(".ideia.org.swp").kind == espaco::Kind::Swap && !kind_of(".ideia.org.swp").removable);
+    CHECK(kind_of("-abcdef").kind == espaco::Kind::Temporary && kind_of("-abcdef").removable);
+    CHECK(kind_of("-vivo").kind == espaco::Kind::Temporary && !kind_of("-vivo").removable);
+    CHECK(kind_of("senhas").kind == espaco::Kind::Link);
+    CHECK(kind_of("senhas").note.find("/etc/passwd") != std::string::npos);
+    // The history keeps its own house: nothing in .git is a leftover.
+    for (const espaco::Leftover& l : r.leftovers) CHECK(l.path.find(".git/") == std::string::npos);
+
+    // Without --confirmar, nothing goes.
+    Context c{s.ws, "", false};
+    Result listed;
+    for (const Command& cmd : commands())
+        if (cmd.name == "espaco limpa") listed = cmd.run(c, Arguments{{}, {}});
+    EQUAL(listed.rows.size(), size_t{3});
+    CHECK(files::is_file(notes + "/ideia.org~"));
+
+    const auto gone = espaco::clean(s.ws);
+    EQUAL(gone.size(), size_t{3});
+    CHECK(!files::exists(notes + "/ideia.org~"));
+    CHECK(!files::exists(notes + "/#perdida.org#"));
+    CHECK(!files::exists(notes + "/.studium-tmp-999999-abcdef"));
+    CHECK(files::is_file(notes + "/.ideia.org.swp"));
+    CHECK(files::is_directory(notes + "/.studium-tmp-" + std::to_string(::getpid()) + "-vivo"));
+    CHECK(files::is_file(notes + "/ideia.org"));
+    CHECK(files::is_file("/etc/passwd"));  // a link is never followed, and never removed
+
+    CHECK(espaco::protect(s.ws) >= 2);
+    r = espaco::survey(s.ws);
+    CHECK(!r.exposed());
+    EQUAL(r.open, size_t{0});
+    ::stat((notes + "/ideia.org").c_str(), &st);
+    EQUAL(st.st_mode & 0777, 0600u);
+    ::lstat("/etc/passwd", &st);
+    CHECK((st.st_mode & 0004) != 0);  // what the link points to is not touched
+
+    // A document that is retired takes the copies of its editor along.
+    files::write_atomic(notes + "/sai.org", "x\n");
+    files::write_atomic(notes + "/sai.org~", "x\n");
+    files::write_atomic(notes + "/#sai.org#", "x\n");
+    EQUAL(espaco::drop_companions(notes + "/sai.org"), size_t{2});
+    CHECK(files::is_file(notes + "/sai.org"));
+}
+
+// One table of settings: the screen, config define and config mostra read the same thing.
+TEST(configuracao_geral_numa_tabela) {
+    Space s;
+    Context c{s.ws, "", false};
+    const auto run = [&](std::string_view name, std::vector<std::string> words) {
+        for (const Command& cmd : commands())
+            if (cmd.name == name) return cmd.run(c, Arguments{std::move(words), {}});
+        throw Error("Comando ausente");
+    };
+    // Every setting has a name, a place and a help line that fits a screen of 80 columns.
+    std::set<std::string_view> names;
+    for (const settings::Setting& st : settings::all()) {
+        CHECK(names.insert(st.name).second);
+        CHECK(!st.label.empty() && !st.section.empty());
+        CHECK(text::width(st.help) <= 76);
+        CHECK(st.kind == settings::Kind::Text || !st.options.empty());
+    }
+    // Choices take what people type: accents, case, "95 %" and "95%".
+    run("config define", {"retencao", "95%"});
+    EQUAL(s.ws.setting("retencao"), std::string("95"));
+    run("config define", {"Retenção da Memoria", "85 %"});
+    EQUAL(s.ws.setting("retencao"), std::string("85"));
+    run("config define", {"cor", "Monocromático"});
+    EQUAL(s.ws.setting("cor"), std::string("mono"));
+    run("config define", {"mouse", "nao"});
+    EQUAL(s.ws.setting("mouse"), std::string("não"));
+    bool refused = false;
+    try {
+        run("config define", {"cor", "rosa"});
+    } catch (const Error& e) {
+        refused = std::string(e.what()).find("use auto, 24bit") != std::string::npos;
+    }
+    CHECK(refused);
+    refused = false;
+    try {
+        run("config define", {"email", "marina"});
+    } catch (const Error&) {
+        refused = true;
+    }
+    CHECK(refused);
+    run("config define", {"email", "marina@ufsc.br"});
+    EQUAL(s.ws.setting("email"), std::string("marina@ufsc.br"));
+    refused = false;
+    try {
+        run("config define", {"chave", s.path + "/nao-existe"});
+    } catch (const Error& e) {
+        refused = std::string(e.what()).find("não há uma chave SSH") != std::string::npos;
+    }
+    CHECK(refused);
+    run("config define", {"chave", "nenhuma"});
+    EQUAL(s.ws.setting("chave"), std::string("nenhuma"));
+    run("config define", {"chave", "automática"});
+    EQUAL(s.ws.setting("chave"), std::string(""));
+    // config mostra lists them all, in the order of the screen.
+    const Result shown = run("config mostra", {});
+    EQUAL(shown.rows.size(), settings::all().size());
+    EQUAL(shown.rows.front()[0], std::string("autor"));
+    // The retention changes the interval Memoria gives: a higher chance of recall, sooner reviews.
+    const auto second_interval = [](const memoria::Parameters& p) {
+        const memoria::State first = memoria::schedule(memoria::State{}, 3, Date::from(2027, 3, 22), p);
+        const memoria::State second = memoria::schedule(first, 3, *first.due, p);
+        return *second.due - *first.due;
+    };
+    run("config define", {"retencao", "90"});
+    const int at90 = second_interval(memoria::parameters(s.ws.root()));
+    run("config define", {"retencao", "95"});
+    const memoria::Parameters p95 = memoria::parameters(s.ws.root());
+    EQUAL(p95.retention, 0.95);
+    CHECK(second_interval(p95) < at90);
 }
 
 TEST(estrutura_do_projeto) {
@@ -58,7 +218,8 @@ TEST(modelos_cobrem_os_modulos) {
         CHECK(content.find("{{title}}") == std::string::npos);
     }
     const Document trick = s.ws.new_document("tcc", "{{author}} no título", "nota");
-    CHECK(files::read(s.ws.document_path("tcc", trick.path)).find("#+TITLE: {{author}} no título") != std::string::npos);
+    CHECK(files::read(s.ws.document_path("tcc", trick.path)).find("#+TITLE: {{author}} no título") !=
+          std::string::npos);
 }
 
 TEST(documento_repetido_preserva_dados) {
@@ -77,7 +238,10 @@ TEST(busca_literal) {
     files::write_atomic(s.ws.document_path("tcc", d.path), "primeira\nSincronização [CAN]\nSINCRONIZAÇÃO [CAN]\n");
     const auto found = s.ws.search("sincronização [can]");
     EQUAL(found.size(), size_t{2});
-    if (found.size() == 2) { EQUAL(found[0].line, 2); EQUAL(found[1].line, 3); }
+    if (found.size() == 2) {
+        EQUAL(found[0].line, 2);
+        EQUAL(found[1].line, 3);
+    }
     EQUAL(s.ws.search("[CAN]", "tcc", 1).size(), size_t{1});
     CHECK(s.ws.search("sincronizacao").empty());
     THROWS(s.ws.search(""));
@@ -123,8 +287,10 @@ TEST(projeto_da_versao_0_1_1) {
     Space s;
     s.simple();
     const std::string file = s.ws.project_path("tcc") + "/project.json";
-    files::write_atomic(file, "{\n  \"id\": \"tcc\",\n  \"title\": \"Antigo\",\n  \"description\": \"\",\n  \"created\": \"2026-01-05T10:00:00-03:00\",\n"
-                              "  \"status\": \"ativo\",\n  \"visibility\": \"private\",\n  \"schema_version\": 1\n}\n");
+    files::write_atomic(
+        file,
+        "{\n  \"id\": \"tcc\",\n  \"title\": \"Antigo\",\n  \"description\": \"\",\n  \"created\": \"2026-01-05T10:00:00-03:00\",\n"
+        "  \"status\": \"ativo\",\n  \"visibility\": \"private\",\n  \"schema_version\": 1\n}\n");
     Project p = s.ws.project("tcc");
     EQUAL(p.schema, 1);
     EQUAL(p.start_date().iso(), std::string("2026-01-05"));
@@ -139,7 +305,8 @@ TEST(projeto_da_versao_0_1_1) {
 TEST(referencias_bibtex) {
     Space s;
     s.simple();
-    files::write_atomic(s.ws.project_path("tcc") + "/Bibliotheca/referencias.bib",
+    files::write_atomic(
+        s.ws.project_path("tcc") + "/Bibliotheca/referencias.bib",
         "% comentário com e@mail\n@string{acm = {ACM}}\n@article{lamport1978time,\n  author = {Leslie Lamport},\n"
         "  booktitle = {Errado},\n  title = {Time, {Clocks} and\n   Ordering},\n  year = 1978\n}\n@book{sem-ano, title=\"Outro\"}\n");
     const auto refs = s.ws.references("tcc");
@@ -153,7 +320,10 @@ TEST(referencias_bibtex) {
 }
 
 TEST(contagem_de_palavras) {
-    EQUAL(count_words("#+TITLE: Não conta\n* Um título\nDuas palavras.\n#+begin_src c\nint x;\n#+end_src\nmais — três-hifens aqui\n"), 7L);
+    EQUAL(
+        count_words(
+            "#+TITLE: Não conta\n* Um título\nDuas palavras.\n#+begin_src c\nint x;\n#+end_src\nmais — três-hifens aqui\n"),
+        7L);
 }
 
 // ---------------------------------------------------------------- agenda
@@ -162,7 +332,8 @@ TEST(agenda_reconhece_org) {
     const auto e = parse_org_entries(
         "#+TODO: FAZER ESPERA | FEITO\n* Plano\n** FAZER [#A] Entregar :entrega:\nDEADLINE: <2027-06-30 qua> SCHEDULED: <2027-06-01>\n"
         "** FEITO Ler\n   SCHEDULED: <2027-01-05 ter 09:00-10:30 +1w>\n** Congresso <2027-05-14 sex>\n** Sem data\ntexto\n"
-        "#+begin_example\n** TODO Exemplo\n<2027-01-01>\n#+end_example\n", "Agenda/agenda.org");
+        "#+begin_example\n** TODO Exemplo\n<2027-01-01>\n#+end_example\n",
+        "Agenda/agenda.org");
     EQUAL(e.size(), size_t{3});
     if (e.size() != 3) return;
     EQUAL(e[0].title, std::string("Entregar"));
@@ -178,8 +349,9 @@ TEST(agenda_altera_somente_o_necessario) {
     Space s;
     s.simple();
     const std::string root = s.ws.project_path("tcc");
-    const std::string original = "#+TITLE: Agenda\n# comentário meu\n\n* Planejamento\n** TODO Ler artigo   :leitura:\n   SCHEDULED: <2027-04-01 qui 14:00 +1w>\n"
-                                 "   :PROPERTIES:\n   :EFFORT: 2h\n   :END:\n   Uma observação minha.\n* Atividades\nTexto livre.\n";
+    const std::string original =
+        "#+TITLE: Agenda\n# comentário meu\n\n* Planejamento\n** TODO Ler artigo   :leitura:\n   SCHEDULED: <2027-04-01 qui 14:00 +1w>\n"
+        "   :PROPERTIES:\n   :EFFORT: 2h\n   :END:\n   Uma observação minha.\n* Atividades\nTexto livre.\n";
     files::write_atomic(root + "/Agenda/agenda.org", original);
     Agenda a(root);
     a.load();
@@ -192,7 +364,9 @@ TEST(agenda_altera_somente_o_necessario) {
     EQUAL(files::read(root + "/Agenda/agenda.org"), expected);
 
     a.toggle_done(a.entries()[0]);
-    CHECK(files::read(root + "/Agenda/agenda.org").find("** DONE Ler artigo   :leitura:\n   CLOSED: [2027-03-22 seg 13:42] SCHEDULED:") != std::string::npos);
+    CHECK(files::read(root + "/Agenda/agenda.org")
+              .find("** DONE Ler artigo   :leitura:\n   CLOSED: [2027-03-22 seg 13:42] SCHEDULED:") !=
+          std::string::npos);
     a.toggle_done(a.entries()[0]);
     EQUAL(files::read(root + "/Agenda/agenda.org"), expected);
 

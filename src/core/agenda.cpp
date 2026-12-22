@@ -103,11 +103,13 @@ Heading parse_heading(std::string_view line, const Keywords& keywords) {
         h.keyword = first;
         rest = text::trim(std::string_view(rest).substr(first.size()));
     }
-    if (rest.size() > 4 && rest[0] == '[' && rest[1] == '#' && rest[3] == ']') rest = text::trim(std::string_view(rest).substr(4));
+    if (rest.size() > 4 && rest[0] == '[' && rest[1] == '#' && rest[3] == ']')
+        rest = text::trim(std::string_view(rest).substr(4));
     const size_t space = rest.find_last_of(' ');
     const std::string last = space == std::string::npos ? rest : rest.substr(space + 1);
     if (valid_tags(last)) {
-        for (const std::string& tag : text::split(last, ':')) if (!tag.empty()) h.tags.push_back(tag);
+        for (const std::string& tag : text::split(last, ':'))
+            if (!tag.empty()) h.tags.push_back(tag);
         rest = space == std::string::npos ? std::string() : text::trim(std::string_view(rest).substr(0, space));
     }
     h.title = rest;
@@ -120,22 +122,37 @@ Keywords file_keywords(const std::vector<std::string>& lines) {
     for (const std::string& line : lines) {
         const std::string lower = text::fold(line.substr(0, 12));
         size_t skip = 0;
-        if (text::starts_with(lower, "#+todo:")) skip = 7;
-        else if (text::starts_with(lower, "#+seq_todo:")) skip = 11;
-        else continue;
-        if (!custom) { k.open.clear(); k.done.clear(); custom = true; }
+        if (text::starts_with(lower, "#+todo:"))
+            skip = 7;
+        else if (text::starts_with(lower, "#+seq_todo:"))
+            skip = 11;
+        else
+            continue;
+        if (!custom) {
+            k.open.clear();
+            k.done.clear();
+            custom = true;
+        }
         const std::string rest = line.substr(skip);
         const bool bar = rest.find('|') != std::string::npos;
         std::vector<std::string> words;
         bool after = false;
         for (std::string word : text::split(rest, ' ')) {
-            if (word == "|") { after = true; continue; }
+            if (word == "|") {
+                after = true;
+                continue;
+            }
             word = word.substr(0, word.find('('));
             if (word.empty()) continue;
-            if (after) k.done.insert(word);
-            else words.push_back(word);
+            if (after)
+                k.done.insert(word);
+            else
+                words.push_back(word);
         }
-        if (!bar && !words.empty()) { k.done.insert(words.back()); words.pop_back(); }  // Org rule: the last one is "done"
+        if (!bar && !words.empty()) {
+            k.done.insert(words.back());
+            words.pop_back();
+        }  // Org rule: the last one is "done"
         k.open.insert(words.begin(), words.end());
     }
     return k;
@@ -223,26 +240,39 @@ std::vector<Entry> parse_org_entries(std::string_view content, std::string_view 
         for (size_t k = i + 1; k < lines.size() && heading_level(lines[k]) == 0; ++k) {
             const std::string t = text::trim(lines[k]);
             if (t.empty()) continue;
-            if (t == ":END:") { drawer = false; continue; }
-            if (t.size() > 2 && t.front() == ':' && t.back() == ':' && t.find(' ') == std::string::npos) { drawer = true; continue; }
+            if (t == ":END:") {
+                drawer = false;
+                continue;
+            }
+            if (t.size() > 2 && t.front() == ':' && t.back() == ':' && t.find(' ') == std::string::npos) {
+                drawer = true;
+                continue;
+            }
             if (drawer) continue;
             // A dedicated Org file link belongs to the heading, not to its changing date/hash.
-            if (text::starts_with(t,"[[file:") && t.size()>2 && t.substr(t.size()-2)=="]]") {
-                const auto sep=t.rfind("][Notae: ");
-                if(sep!=std::string::npos) {
-                    auto id=t.substr(sep+9,t.size()-sep-11);
-                    if(!id.empty()&&id.size()<=100&&id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_")==std::string::npos&&
-                       std::find(linked_notes.begin(),linked_notes.end(),id)==linked_notes.end())linked_notes.push_back(id);
+            if (text::starts_with(t, "[[file:") && t.size() > 2 && t.substr(t.size() - 2) == "]]") {
+                const auto sep = t.rfind("][Notae: ");
+                if (sep != std::string::npos) {
+                    auto id = t.substr(sep + 9, t.size() - sep - 11);
+                    if (!id.empty() && id.size() <= 100 &&
+                        id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_") == std::string::npos &&
+                        std::find(linked_notes.begin(), linked_notes.end(), id) == linked_notes.end())
+                        linked_notes.push_back(id);
                 }
             }
             const bool plan = planning(lines[k]);
             if (!stamp) {
                 // DEADLINE prevails over SCHEDULED when both are on the planning line.
                 size_t from = 0;
-                if (plan) if (const size_t at = lines[k].find("DEADLINE:"); at != std::string::npos) from = at;
-                if (const auto s = find_stamp(lines[k], from)) { stamp = s; stamp_line = k; }
+                if (plan)
+                    if (const size_t at = lines[k].find("DEADLINE:"); at != std::string::npos) from = at;
+                if (const auto s = find_stamp(lines[k], from)) {
+                    stamp = s;
+                    stamp_line = k;
+                }
             }
-            if (!plan && note.empty() && t.front() != '#' && !(find_stamp(t) && t.size() < 34)) note = text::printable(t);
+            if (!plan && note.empty() && t.front() != '#' && !(find_stamp(t) && t.size() < 34))
+                note = text::printable(t);
         }
         if (!stamp) continue;
 
@@ -258,11 +288,12 @@ std::vector<Entry> parse_org_entries(std::string_view content, std::string_view 
         e.kind = classify(h);
         e.date = stamp->date;
         e.time = stamp->time;
-        e.deadline = stamp_line!=i && lines[stamp_line].find("DEADLINE:")!=std::string::npos;
+        e.deadline = stamp_line != i && lines[stamp_line].find("DEADLINE:") != std::string::npos;
         e.note = note;
         e.note_links = std::move(linked_notes);
         std::string title = h.title;
-        if (const auto inside = find_stamp(title)) title = text::trim(title.substr(0, inside->begin) + title.substr(inside->end));
+        if (const auto inside = find_stamp(title))
+            title = text::trim(title.substr(0, inside->begin) + title.substr(inside->end));
         e.title = text::printable(title.empty() ? "(sem título)" : title);
         const std::string base = e.title + e.date.iso();
         e.id = make_id(path, e.title, e.date, seen[base]++);
@@ -277,7 +308,13 @@ void Agenda::load() {
         for (const files::Entry& e : files::list(files::join(root_, relative))) {
             if (e.name.front() == '.' || e.link) continue;
             const std::string path = files::join(relative, e.name);
-            if (e.directory) { if(path!="Scriptorium/Exportacoes"&&path!="Notae/Versoes"&&path!="Notae/Resultados"&&!(path.starts_with("Investigatio/experimentos/")&&e.name=="execucoes"))visit(path); continue; }
+            if (e.directory) {
+                if (path != "Scriptorium/Exportacoes" && path != "Notae/Versoes" && path != "Notae/Resultados" &&
+                    path != "Praesentatio/publicados" && e.name != "Retiradas" &&
+                    !(path.starts_with("Investigatio/experimentos/") && e.name == "execucoes"))
+                    visit(path);
+                continue;
+            }
             if (!e.regular || files::extension(e.name) != ".org") continue;
             auto found = parse_org_entries(files::read(files::join(root_, path)), path);
             std::move(found.begin(), found.end(), std::back_inserter(entries_));
@@ -294,14 +331,17 @@ void Agenda::load() {
 
 std::vector<Entry> Agenda::on(Date day) const {
     std::vector<Entry> out;
-    for (const Entry& e : entries_) if (e.date == day) out.push_back(e);
+    for (const Entry& e : entries_)
+        if (e.date == day) out.push_back(e);
     return out;
 }
 
 std::vector<Entry> Agenda::upcoming(Date from) const {
     std::vector<Entry> out;
-    for (const Entry& e : entries_) if (e.late(from)) out.push_back(e);
-    for (const Entry& e : entries_) if (!e.done && e.date >= from) out.push_back(e);
+    for (const Entry& e : entries_)
+        if (e.late(from)) out.push_back(e);
+    for (const Entry& e : entries_)
+        if (!e.done && e.date >= from) out.push_back(e);
     return out;
 }
 
@@ -319,7 +359,8 @@ const Entry* Agenda::find(std::string_view id) const {
 
 const Entry* Agenda::delivery() const {
     const Entry* found = nullptr;
-    for (const Entry& e : entries_) if (e.kind == EntryKind::Delivery) found = &e;  // the last one is the final deadline
+    for (const Entry& e : entries_)
+        if (e.kind == EntryKind::Delivery) found = &e;  // the last one is the final deadline
     return found;
 }
 
@@ -328,7 +369,8 @@ int Agenda::open_count() const {
 }
 
 int Agenda::late_count(Date today) const {
-    return static_cast<int>(std::count_if(entries_.begin(), entries_.end(), [&](const Entry& e) { return e.late(today); }));
+    return static_cast<int>(
+        std::count_if(entries_.begin(), entries_.end(), [&](const Entry& e) { return e.late(today); }));
 }
 
 void Agenda::store(const std::string& path, const std::vector<std::string>& lines) {
@@ -339,11 +381,17 @@ void Agenda::store(const std::string& path, const std::vector<std::string>& line
 std::vector<std::string> Agenda::open_for_edit(const Entry& entry, int& line) const {
     std::vector<std::string> lines = keep_lines(files::read(files::safe(root_, entry.path)));
     const size_t expected = static_cast<size_t>(entry.line);
-    if (expected < lines.size() && lines[expected] == entry.heading) { line = entry.line; return lines; }
+    if (expected < lines.size() && lines[expected] == entry.heading) {
+        line = entry.line;
+        return lines;
+    }
     // The file changed outside Studium: accept only an unambiguous match.
     int matches = 0;
     for (size_t i = 0; i < lines.size(); ++i) {
-        if (lines[i] == entry.heading) { ++matches; line = static_cast<int>(i); }
+        if (lines[i] == entry.heading) {
+            ++matches;
+            line = static_cast<int>(i);
+        }
     }
     if (matches != 1) throw Error("A agenda mudou fora do Studium. Atualize com r e repita a operação.");
     return lines;
@@ -365,7 +413,10 @@ void Agenda::add(const NewEntry& entry) {
     bool inside = false;
     for (size_t i = 0; i < lines.size(); ++i) {
         if (heading_level(lines[i]) != 1) continue;
-        if (inside) { at = i; break; }
+        if (inside) {
+            at = i;
+            break;
+        }
         inside = text::plain(text::trim(std::string_view(lines[i]).substr(1))) == "planejamento";
     }
     if (!inside) {
@@ -382,43 +433,51 @@ void Agenda::add(const NewEntry& entry) {
     if (const std::string_view tag = kind_tag(entry.kind); !tag.empty()) heading += " :" + std::string(tag) + ":";
     std::vector<std::string> block = {heading};
     const std::string stamp = write_stamp(entry.date, entry.time);
-    if (entry.kind == EntryKind::Delivery || entry.kind == EntryKind::Milestone || (entry.kind==EntryKind::Task&&entry.deadline)) block.push_back("DEADLINE: " + stamp);
-    else if (entry.kind == EntryKind::Task) block.push_back("SCHEDULED: " + stamp);
-    else block.push_back(stamp);
+    if (entry.kind == EntryKind::Delivery || entry.kind == EntryKind::Milestone ||
+        (entry.kind == EntryKind::Task && entry.deadline))
+        block.push_back("DEADLINE: " + stamp);
+    else if (entry.kind == EntryKind::Task)
+        block.push_back("SCHEDULED: " + stamp);
+    else
+        block.push_back(stamp);
     if (const std::string note = text::trim(entry.note); !note.empty()) block.push_back(note);
     lines.insert(lines.begin() + static_cast<long>(at), block.begin(), block.end());
     if (!lines.back().empty()) lines.emplace_back();
     store(path, lines);
 }
 
-void Agenda::link_note(const Entry& entry,std::string_view note_id,std::string_view note_path) {
-    if(note_id.empty()||note_id.size()>100||note_id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_")!=std::string_view::npos)
+void Agenda::link_note(const Entry& entry, std::string_view note_id, std::string_view note_path) {
+    if (note_id.empty() || note_id.size() > 100 ||
+        note_id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_") != std::string_view::npos)
         throw Error("Identificador Notae inválido.");
-    const auto target=files::safe(root_,note_path);
-    if(!files::is_file(target))throw Error("Nota sem arquivo.");
-    const auto relative=files::relative(files::parent(files::safe(root_,entry.path)),target);
-    if(relative.find_first_of("[]\r\n")!=std::string::npos)throw Error("Caminho incompatível com vínculo Org.");
-    const auto link="[[file:"+relative+"][Notae: "+std::string(note_id)+"]]";
-    int line=0;auto lines=open_for_edit(entry,line);
-    size_t at=static_cast<size_t>(line)+1;
-    while(at<lines.size()&&heading_level(lines[at])==0) {
-        if(text::trim(lines[at])==link)return;
+    const auto target = files::safe(root_, note_path);
+    if (!files::is_file(target)) throw Error("Nota sem arquivo.");
+    const auto relative = files::relative(files::parent(files::safe(root_, entry.path)), target);
+    if (relative.find_first_of("[]\r\n") != std::string::npos) throw Error("Caminho incompatível com vínculo Org.");
+    const auto link = "[[file:" + relative + "][Notae: " + std::string(note_id) + "]]";
+    int line = 0;
+    auto lines = open_for_edit(entry, line);
+    size_t at = static_cast<size_t>(line) + 1;
+    while (at < lines.size() && heading_level(lines[at]) == 0) {
+        if (text::trim(lines[at]) == link) return;
         ++at;
     }
-    while(at>static_cast<size_t>(line)+1&&text::trim(lines[at-1]).empty())--at;
-    lines.insert(lines.begin()+static_cast<long>(at),link);
-    store(entry.path,lines);
+    while (at > static_cast<size_t>(line) + 1 && text::trim(lines[at - 1]).empty()) --at;
+    lines.insert(lines.begin() + static_cast<long>(at), link);
+    store(entry.path, lines);
 }
 
 void Agenda::toggle_done(const Entry& entry) {
     if (entry.keyword.empty()) {
-        throw Error(entry.title + (entry.kind == EntryKind::Event ? ": um evento" : ": uma nota") + " não tem estado de conclusão.");
+        throw Error(entry.title + (entry.kind == EntryKind::Event ? ": um evento" : ": uma nota") +
+                    " não tem estado de conclusão.");
     }
     int line = 0;
     std::vector<std::string> lines = open_for_edit(entry, line);
     const Keywords keywords = file_keywords(lines);
-    const std::string next = entry.done ? (keywords.open.count("TODO") || keywords.open.empty() ? "TODO" : *keywords.open.begin())
-                                        : (keywords.done.count("DONE") || keywords.done.empty() ? "DONE" : *keywords.done.begin());
+    const std::string next =
+        entry.done ? (keywords.open.count("TODO") || keywords.open.empty() ? "TODO" : *keywords.open.begin())
+                   : (keywords.done.count("DONE") || keywords.done.empty() ? "DONE" : *keywords.done.begin());
     std::string& heading = lines[static_cast<size_t>(line)];
     heading.replace(heading.find(entry.keyword), entry.keyword.size(), next);
 
@@ -437,7 +496,8 @@ void Agenda::toggle_done(const Entry& entry) {
         std::string& plan = lines[below];
         if (const size_t at = plan.find("CLOSED:"); at != std::string::npos) {
             const size_t end = plan.find(']', at);
-            if (end != std::string::npos) plan.erase(at, end + 1 - at + (end + 1 < plan.size() && plan[end + 1] == ' ' ? 1 : 0));
+            if (end != std::string::npos)
+                plan.erase(at, end + 1 - at + (end + 1 < plan.size() && plan[end + 1] == ' ' ? 1 : 0));
             if (text::trim(plan).empty()) lines.erase(lines.begin() + static_cast<long>(below));
         }
     }
@@ -451,7 +511,8 @@ void Agenda::move(const Entry& entry, Date date, std::optional<std::optional<int
     if (at >= lines.size()) throw Error("A agenda mudou fora do Studium. Atualize com r e repita a operação.");
     std::string& text_line = lines[at];
     size_t from = 0;
-    if (const size_t deadline = text_line.find("DEADLINE:"); planning(text_line) && deadline != std::string::npos) from = deadline;
+    if (const size_t deadline = text_line.find("DEADLINE:"); planning(text_line) && deadline != std::string::npos)
+        from = deadline;
     const auto stamp = find_stamp(text_line, from);
     if (!stamp) throw Error("A agenda mudou fora do Studium. Atualize com r e repita a operação.");
     const std::optional<int> new_time = time ? *time : stamp->time;
@@ -466,8 +527,10 @@ void Agenda::rename(const Entry& entry, std::string_view title, EntryKind kind) 
     std::vector<std::string> lines = open_for_edit(entry, line);
     std::string heading(static_cast<size_t>(entry.level), '*');
     const bool task = kind != EntryKind::Note && kind != EntryKind::Event;
-    if (!entry.keyword.empty()) heading += " " + entry.keyword;
-    else if (task) heading += " TODO";
+    if (!entry.keyword.empty())
+        heading += " " + entry.keyword;
+    else if (task)
+        heading += " TODO";
     heading += " " + clean;
     std::string tags;
     for (const std::string& t : entry.tags) {

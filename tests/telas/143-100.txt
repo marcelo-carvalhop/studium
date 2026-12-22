@@ -1,22 +1,20 @@
-  STU143  tcc                               SCRIPTORIUM                      seg 22/03/2027  13:42
+  STU143  tcc                             COMPOSIÇÃO FINAL                   seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  REDAÇÃO E MANUSCRITOS ──────────────────────────────────────────────────────────────────────────
+  Obra  . . . . . : TCC — CAN FD
+  Arquivo único . : Scriptorium/Estrutura/manuscrito.org
+  Volume  . . . . : —
 
-  COMPOSIÇÃO PRINCIPAL ──────────────────────────────────────────────────────────────── 2 arquivos
-  Op     Ordem  Arquivo                  Título                                     Situação
-  __         1  resultados.org           Resultados                                 incluído
-  __         —  introducao.org           Introdução                                 independente
+  CHAMADAS ─────────────────────────────────────────────────────────────────────────────── 1 texto
+  Op   Ordem  Arquivo                 Formato     Título                     Palavras  Estado
+  __       1  resultados.org          texto       Resultados                        —  em redação
 
+  AUDITORIA ────────────────────────────────────────────────────────────────────────────── 1 aviso
+  Op  Nível    Arquivo                 Detalhe
+  __  aviso    manuscrito.org          1 texto ainda não está pronto: resultados.
 
-
-
-
-
-
-
-
-
-
+  DISPONÍVEIS ──────────────────────────────────────────────────────────────────────────── 1 texto
+  Op  Arquivo                 Formato     Título                             Palavras  Estado
+  __  introducao.org          texto       Introdução                                —  em redação
 
 
 
@@ -25,6 +23,8 @@
 
 
 
+
+  Scriptorium/resultados.org
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  i=Incluir  r=Excluir  u/b=Ordenar  Enter=Ler  x=Exportar  F3=Voltar
-  tcc   sem histórico                                                               COMPOSIÇÃO 1/2
+  F1=Ajuda  F3=Voltar  F4=Editar  Tab=Zona  u/b=Ordenar  Enter=Ler a obra  x=Exportar  O=Obras
+  tcc   sem histórico                                                                 CHAMADAS 1/1

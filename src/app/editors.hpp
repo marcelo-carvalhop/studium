@@ -14,7 +14,7 @@ struct Status {
     std::string program;    // path of the executable, or ""
     std::string directory;  // where the integration goes
     bool installed = false;
-    bool current = false;   // same files as this version
+    bool current = false;  // same files as this version
 };
 
 std::vector<Status> status();

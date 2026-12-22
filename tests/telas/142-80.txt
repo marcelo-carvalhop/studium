@@ -1,9 +1,9 @@
-  STU142  tcc                     SCRIPTORIUM                     22/03  13:42
+  STU142  tcc                BIBLIOTECAS DE REDAÇÃO               22/03  13:42
   ────────────────────────────────────────────────────────────────────────────
-  REDAÇÃO E MANUSCRITOS ──────────────────────────────────────────────────────
-  Destino . . : Selecione um arquivo na redação
+  Destino . . . . : selecione um arquivo na redação
 
   CITAÇÕES ──────────────────────────────────────────────────────── 1 material
+
   Op  Identificador            Título
   __  cite:silva2024           Relógios lógicos
 
@@ -20,5 +20,5 @@
 
   Inserção no cursor do editor: consulte F1.
   Comando ===> _______________________________________________________________
-  F1=Ajuda  Tab=Biblioteca  Enter=Inserir  F3=Voltar
+  F1=Ajuda  F3=Voltar  Tab=Biblioteca  Enter=Inserir
   tcc   sem histórico                                             CITAÇÕES 1/1

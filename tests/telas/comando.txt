@@ -1,6 +1,6 @@
   STU100  tcc                          VISÃO GERAL DO PROJETO                seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  IoT sobre CAN FD: sincronização lógica em redes veiculares
+  IoT sobre CAN FD: sincronização lógica em redes veiculares                         Marina Duarte
   Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
 
   Natureza  . . . : TCC, ABNT                       Entrega final . : ■ 30/06/2027, quarta-feira
@@ -16,6 +16,7 @@
   S09   1    2    3▄   4    5    6    7           __  ◆  10/03  Revisão bibliográfica  atraso 12 d
 ────────────────────────────────────────────────────────────────────────────────────────────────────
   painel    Agenda                                            STU160  Prazos e compromissos
+  painel    Agenda pessoal                                    STU036
   painel    Agenda do Notae                                   STU126
   comando   agenda nova <assunto> <data> [hora]               Agenda uma tarefa, reunião, marco o…
   comando   agenda adia <id> <data>                           Muda a data; aceita +7d, +2s
@@ -23,7 +24,6 @@
   comando   agenda remove <id>                                Remove uma entrada
   comando   agenda conclui <id>                               Conclui ou reabre uma entrada
   comando   agenda entrega <data>                             Define a data da entrega final
-  painel    Novo agendamento                                  STU161
   Digite parte de um comando, painel, documento, tarefa ou projeto. Tab completa, Enter abre, Esc…
   Comando ===> age________________________________________________________________________________
   Enter=Executar  Tab=Completar  ↑↓=Escolher  Esc=Cancelar

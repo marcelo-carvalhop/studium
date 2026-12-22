@@ -34,16 +34,17 @@ struct Context {
 // What a command did. The shell prints it; the interface shows the message and follows `open`.
 struct Result {
     std::string message;
-    std::vector<std::string> heads;                // table, for listings
+    std::vector<std::string> heads;  // table, for listings
     std::vector<std::vector<std::string>> rows;
     std::string text;                              // free text
     Json json;                                     // --json
     std::string open;                              // address for the interface: "tcc/agenda", "tcc/Notae/x.org"
     std::string edit;                              // absolute path to open in the editor
+    std::string write;                             // Diarium file to open in the editor, outside any project
     std::string view;                              // source file for external viewer
     std::string view_reference;                    // record access only after opening succeeds
-    std::optional<Arguments> notae_filter; // filtered note catalogue navigation
-    std::optional<Arguments> bibliography_filter; // filtered catalogue navigation
+    std::optional<Arguments> notae_filter;         // filtered note catalogue navigation
+    std::optional<Arguments> bibliography_filter;  // filtered catalogue navigation
     int line = 0;
     int status = 0;
     bool changed = false;
@@ -54,9 +55,9 @@ struct Result {
 };
 
 struct Option {
-    std::string_view name;    // "modelo"
-    std::string_view alias;   // "template" (v0.1.1) or ""
-    std::string_view value;   // "<modelo>"; empty for a switch
+    std::string_view name;   // "modelo"
+    std::string_view alias;  // "template" (v0.1.1) or ""
+    std::string_view value;  // "<modelo>"; empty for a switch
     std::string_view help;
 };
 
@@ -94,7 +95,7 @@ QuickEntry parse_quick_entry(std::string_view input, Date today);
 
 // Everything that can be opened by name: used by the launcher, the editors and `studium indice`.
 struct Target {
-    std::string kind;     // painel, comando, arquivo, tarefa, projeto
+    std::string kind;  // painel, comando, arquivo, tarefa, projeto
     std::string label;
     std::string detail;
     std::string address;  // argument of "ir"
@@ -103,7 +104,15 @@ struct Target {
 };
 std::vector<Target> index_targets(const Workspace& workspace, std::string_view project);
 
-struct PanelName { int code; std::string_view word; std::string_view title; bool project; };
+// Every panel with an address. The launcher, "=160", "ir", the help and the tests read this table, and
+// App::build() makes the panel. `below` is the panel that stays under it: the list of its module.
+struct PanelName {
+    int code;
+    std::string_view word;
+    std::string_view title;
+    bool project;
+    int below = 0;  // 0: the project overview
+};
 const std::vector<PanelName>& panel_names();
 
 int run_shell(int argc, char** argv);  // entry point of the executable

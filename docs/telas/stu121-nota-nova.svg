@@ -10,7 +10,7 @@
 <rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
 <text x="32.00" y="88.60" textLength="117.00" fill="#a89984" font-weight="600">IDENTIFICAÇÃO</text>
 <rect x="158.00" y="83.50" width="918.00" height="1.00" fill="#504945"/>
-<rect x="230.00" y="94.00" width="540.00" height="20.00" fill="#32302f"/>
+<rect x="248.00" y="94.00" width="540.00" height="20.00" fill="#32302f"/>
 <text x="32.00" y="108.60" textLength="54.00" fill="#fabd2f">Título</text>
 <text x="104.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
@@ -18,14 +18,16 @@
 <text x="158.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="108.60" textLength="9.00" fill="#928374">:</text>
-<text x="230.00" y="108.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
+<text x="212.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="108.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="108.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
 <text x="32.00" y="128.60" textLength="117.00" fill="#a89984">Identificador</text>
 <text x="158.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="128.60" textLength="9.00" fill="#928374">:</text>
-<text x="230.00" y="128.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
+<text x="212.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="128.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="128.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
 <text x="32.00" y="148.60" textLength="36.00" fill="#a89984">Tipo</text>
 <text x="86.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="104.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
@@ -34,8 +36,9 @@
 <text x="158.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="148.60" textLength="9.00" fill="#928374">:</text>
-<text x="230.00" y="148.60" textLength="36.00" fill="#ebdbb2">Nota</text>
+<text x="212.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="148.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="148.60" textLength="36.00" fill="#ebdbb2">Nota</text>
 <text x="32.00" y="168.60" textLength="63.00" fill="#a89984">Formato</text>
 <text x="104.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
@@ -43,16 +46,18 @@
 <text x="158.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="168.60" textLength="9.00" fill="#928374">:</text>
-<text x="230.00" y="168.60" textLength="27.00" fill="#ebdbb2">Org</text>
+<text x="212.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="168.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="168.60" textLength="27.00" fill="#ebdbb2">Org</text>
 <text x="32.00" y="188.60" textLength="81.00" fill="#a89984">Etiquetas</text>
 <text x="122.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="188.60" textLength="9.00" fill="#928374">:</text>
-<text x="230.00" y="188.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
+<text x="212.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="188.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="188.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
 <text x="32.00" y="228.60" textLength="72.00" fill="#a89984" font-weight="600">VÍNCULOS</text>
 <rect x="113.00" y="223.50" width="963.00" height="1.00" fill="#504945"/>
 <text x="32.00" y="248.60" textLength="90.00" fill="#a89984">Referência</text>
@@ -60,15 +65,17 @@
 <text x="158.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="248.60" textLength="9.00" fill="#928374">:</text>
-<text x="230.00" y="248.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
+<text x="212.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="248.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="248.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
 <text x="32.00" y="268.60" textLength="99.00" fill="#a89984">Localização</text>
 <text x="140.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="268.60" textLength="9.00" fill="#928374">:</text>
-<text x="230.00" y="268.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
+<text x="212.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="268.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="268.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
 <text x="32.00" y="288.60" textLength="54.00" fill="#a89984">Agenda</text>
 <text x="104.00" y="288.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="288.60" textLength="9.00" fill="#665c54">.</text>
@@ -76,34 +83,36 @@
 <text x="158.00" y="288.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="288.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="288.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="288.60" textLength="9.00" fill="#928374">:</text>
-<text x="230.00" y="288.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
+<text x="212.00" y="288.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="288.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="288.60" textLength="540.00" fill="#665c54">____________________________________________________________</text>
 <text x="32.00" y="308.60" textLength="135.00" fill="#a89984">Abrir no editor</text>
 <text x="176.00" y="308.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="308.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="308.60" textLength="9.00" fill="#928374">:</text>
-<text x="230.00" y="308.60" textLength="27.00" fill="#ebdbb2">não</text>
+<text x="212.00" y="308.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="308.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="308.60" textLength="27.00" fill="#ebdbb2">não</text>
 <text x="32.00" y="668.60" textLength="252.00" fill="#928374">Título da nota; obrigatório.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
 <text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
-<text x="122.00" y="708.60" textLength="54.00" fill="#ebdbb2">Ctrl+S</text>
-<text x="176.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="185.00" y="708.60" textLength="54.00" fill="#a89984">Gravar</text>
+<text x="122.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
+<text x="167.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="176.00" y="708.60" textLength="63.00" fill="#a89984">Avançar</text>
 <text x="257.00" y="708.60" textLength="27.00" fill="#ebdbb2">Tab</text>
 <text x="284.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="293.00" y="708.60" textLength="45.00" fill="#a89984">Campo</text>
-<text x="356.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
-<text x="401.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="410.00" y="708.60" textLength="63.00" fill="#a89984">Avançar</text>
-<text x="491.00" y="708.60" textLength="27.00" fill="#ebdbb2">Esc</text>
-<text x="518.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="527.00" y="708.60" textLength="72.00" fill="#a89984">Cancelar</text>
+<text x="293.00" y="708.60" textLength="117.00" fill="#a89984">Próximo campo</text>
+<text x="428.00" y="708.60" textLength="54.00" fill="#ebdbb2">Ctrl+S</text>
+<text x="482.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="491.00" y="708.60" textLength="54.00" fill="#a89984">Gravar</text>
+<text x="563.00" y="708.60" textLength="27.00" fill="#ebdbb2">Esc</text>
+<text x="590.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="599.00" y="708.60" textLength="72.00" fill="#a89984">Cancelar</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
-<text x="149.00" y="728.60" textLength="216.00" fill="#fe8019">1 arquivo não registrado</text>
+<text x="149.00" y="728.60" textLength="135.00" fill="#928374">tudo registrado</text>
 <text x="995.00" y="728.60" textLength="81.00" fill="#a89984">CAMPO 1/9</text>
 </svg>

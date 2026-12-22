@@ -42,3 +42,7 @@ Integração com Scriptorium:
 ```
 
 No protocolo use links Org para notas e citações `@chave_bib`. A atualização dos arquivos salvos é observada pelo mecanismo de atualização de projeto. As versões exigem Git habilitado no projeto; as retiradas preservam arquivos e resultados.
+
+## Com a Memoria e a Praesentatio
+
+Uma linha `#+MEMORIA: pergunta :: resposta` no protocolo cria um cartão de revisão, com o protocolo como origem. Gráficos e tabelas de experimentos **executados** podem entrar num pacote da Praesentatio (`praesentatio inclui <pacote> exp01/grafico.svg`); de experimentos não executados, a auditoria bloqueia. Uma anomalia registrada no diário para o experimento aparece como aviso na auditoria do pacote, para que a limitação acompanhe o resultado.

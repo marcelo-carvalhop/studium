@@ -19,14 +19,19 @@ std::string Form::value(std::string_view key) const {
 void Form::set(std::string_view key, std::string_view value) {
     for (FormField& f : fields) {
         if (f.key != key) continue;
-        if (f.kind == FormField::Text) f.edit.set(std::string(value));
-        else if (f.kind == FormField::Toggle) f.option = value == "sim";
-        else for (size_t i = 0; i < f.options.size(); ++i) if (f.options[i].first == value) f.option = static_cast<int>(i);
+        if (f.kind == FormField::Text || f.kind == FormField::Fixed || f.kind == FormField::Action)
+            f.edit.set(std::string(value));
+        else if (f.kind == FormField::Toggle)
+            f.option = value == "sim";
+        else
+            for (size_t i = 0; i < f.options.size(); ++i)
+                if (f.options[i].first == value) f.option = static_cast<int>(i);
     }
 }
 
 void Form::focus(std::string_view key) {
-    for (size_t i = 0; i < fields.size(); ++i) if (fields[i].key == key) current = static_cast<int>(i);
+    for (size_t i = 0; i < fields.size(); ++i)
+        if (fields[i].key == key) current = static_cast<int>(i);
 }
 
 void Form::fail(std::string_view key, std::string message) {
@@ -40,29 +45,73 @@ int Form::height() const {
     return lines;
 }
 
+namespace {
+
+bool editable(const FormField& f) { return f.kind != FormField::Fixed; }
+
+}  // namespace
+
+// The next field that can take an answer, in direction `step`, wrapping or not.
+int Form::move(int from, int step, bool wrap) const {
+    const int n = static_cast<int>(fields.size());
+    for (int i = 1; i <= n; ++i) {
+        int k = from + step * i;
+        if (wrap)
+            k = ((k % n) + n) % n;
+        else if (k < 0 || k >= n)
+            return from;
+        if (editable(fields[static_cast<size_t>(k)])) return k;
+    }
+    return from;
+}
+
 Form::Event Form::handle(const Key& key) {
     if (fields.empty()) return Event::Ignored;
-    const int last = static_cast<int>(fields.size()) - 1;
+    if (!editable(fields[static_cast<size_t>(current)])) current = move(current, 1, true);
+    const int last = move(static_cast<int>(fields.size()), -1, false);  // the last field that takes an answer
     FormField& f = fields[static_cast<size_t>(current)];
     if (key.is(Key::Escape) || key.is(Key::F3) || key.with_ctrl('g')) return Event::Cancel;
     if (key.with_ctrl('s') || key.is(Key::F10)) return Event::Submit;
     if (key.is(Key::Enter)) {
+        if (f.kind == FormField::Action) return Event::Action;
         if (current == last) return Event::Submit;
-        ++current;
+        current = move(current, 1, true);
         return Event::Handled;
     }
-    if (key.is(Key::Tab) || key.is(Key::Down) || key.with_ctrl('n')) { current = current == last ? 0 : current + 1; return Event::Handled; }
-    if (key.code == Key::BackTab || key.is(Key::Up) || key.with_ctrl('p')) { current = current == 0 ? last : current - 1; return Event::Handled; }
-    if (key.is(Key::PageDown) || key.is(Key::F8)) { current = std::min(last, current + 8); return Event::Handled; }
-    if (key.is(Key::PageUp) || key.is(Key::F7)) { current = std::max(0, current - 8); return Event::Handled; }
+    if (key.is(Key::Tab) || key.is(Key::Down) || key.with_ctrl('n')) {
+        current = move(current, 1, true);
+        return Event::Handled;
+    }
+    if (key.code == Key::BackTab || key.is(Key::Up) || key.with_ctrl('p')) {
+        current = move(current, -1, true);
+        return Event::Handled;
+    }
+    if (key.is(Key::PageDown) || key.is(Key::F8)) {
+        for (int i = 0; i < 8; ++i) current = move(current, 1, false);
+        return Event::Handled;
+    }
+    if (key.is(Key::PageUp) || key.is(Key::F7)) {
+        for (int i = 0; i < 8; ++i) current = move(current, -1, false);
+        return Event::Handled;
+    }
     if (f.kind == FormField::Text) {
-        if (f.edit.handle(key)) { error_.clear(); return Event::Handled; }
+        if (f.edit.handle(key)) {
+            error_.clear();
+            return Event::Handled;
+        }
         return Event::Ignored;
     }
+    if (f.kind == FormField::Action) return Event::Ignored;
     const int count = f.kind == FormField::Toggle ? 2 : static_cast<int>(f.options.size());
     if (count == 0) return Event::Ignored;
-    if (key.is(Key::Right) || key.is(U' ')) { f.option = (f.option + 1) % count; return Event::Handled; }
-    if (key.is(Key::Left)) { f.option = (f.option + count - 1) % count; return Event::Handled; }
+    if (key.is(Key::Right) || key.is(U' ')) {
+        f.option = (f.option + 1) % count;
+        return Event::Handled;
+    }
+    if (key.is(Key::Left)) {
+        f.option = (f.option + count - 1) % count;
+        return Event::Handled;
+    }
     if (key.printable()) {  // the first letter chooses
         std::string typed;
         text::encode(key.ch, typed);
@@ -74,7 +123,10 @@ Form::Event Form::handle(const Key& key) {
         }
         for (int step = 1; step <= count; ++step) {
             const int i = (f.option + step) % count;
-            if (text::starts_with(text::plain(f.options[static_cast<size_t>(i)].second), typed)) { f.option = i; break; }
+            if (text::starts_with(text::plain(f.options[static_cast<size_t>(i)].second), typed)) {
+                f.option = i;
+                break;
+            }
         }
         return Event::Handled;
     }
@@ -83,6 +135,7 @@ Form::Event Form::handle(const Key& key) {
 
 void Form::draw(Area a, const std::function<void(int)>& on_click) {
     // Vertical positions first, so that the current field can be scrolled into view with its heading.
+    if (!fields.empty() && !editable(fields[static_cast<size_t>(current)])) current = move(current, 1, true);
     std::vector<int> position;
     int line = 0;
     for (const FormField& f : fields) {
@@ -104,7 +157,20 @@ void Form::draw(Area a, const std::function<void(int)>& on_click) {
         const int x = label_width + 2;
         const int room = a.w() - x;
         int end = x;
-        if (f.kind == FormField::Text) {
+        if (f.kind == FormField::Fixed) {
+            const std::string shown = text::clip(f.edit.text, room);
+            a.put(x, y, shown, {f.ink});
+            end = x + text::width(shown);
+        } else if (f.kind == FormField::Action) {
+            const std::string verb = active && !f.verb.empty() ? "  Enter " + f.verb : "";
+            const std::string shown = text::clip(f.edit.text, std::max(0, room - text::width(verb)));
+            a.put(x, y, shown, {active ? Ink::Strong : f.ink, active ? Ink::Field : Ink::Canvas});
+            end = x + text::width(shown);
+            if (!verb.empty()) {
+                a.put(end, y, verb, {Ink::Focus});
+                end += text::width(verb);
+            }
+        } else if (f.kind == FormField::Text) {
             const int width = std::min(f.width, room);
             f.edit.draw(a, x, y, width, active, active ? Ink::Strong : Ink::Text);
             end = x + width;
@@ -130,7 +196,7 @@ void Form::draw(Area a, const std::function<void(int)>& on_click) {
             const std::string shown = text::fit(echo, a.w() - end - 2);
             a.put(end + 2, y, shown.empty() ? text::clip(echo, a.w() - end - 2) : shown, {ink});
         }
-        if (on_click) a.hit(0, y, a.w(), 1, [on_click, i] { on_click(static_cast<int>(i)); });
+        if (on_click && editable(f)) a.hit(0, y, a.w(), 1, [on_click, i] { on_click(static_cast<int>(i)); });
     }
 }
 

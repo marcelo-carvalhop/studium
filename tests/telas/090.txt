@@ -6,31 +6,31 @@
   n  F2          cria um projeto                                                    ou painel
   e  F4          edita projeto.org
   f              abre a ficha do projeto            projeto novo <título>           Cria um projeto
-  c              configurações                      projeto lista                   Lista os projetos
-  Tab            alterna entre projetos e           projeto abre [projeto]          Abre o projeto na interface
-                 compromissos                       projeto edita [projeto]         Abre projeto.org no editor
-  q  F3          encerra o Studium                  projeto ficha [projeto]         Altera a ficha: orientação,
-                                                                                    natureza, pergunta, norma
-  EM QUALQUER TELA ─────────────────────────────
-  :  M-x         linha de comando                   nota nova <título>              Cria um documento a partir de um
-  M-n            captura rápida Notae num                                           modelo
-                 projeto (fora de campos de         nota lista                      Lista os documentos do projeto
-                 edição)                            nota abre <caminho>             Abre um documento no editor
-  =160           vai ao painel de código STU160
-  j k  C-n C-p   próxima linha, linha anterior      referencias                     Lista as referências do arquivo
-  F7 F8          página acima, página abaixo                                        BibTeX
-  /  F9          busca no projeto                   busca <expressão>               Procura um texto nos documentos
-  0 a 7          visão geral e módulos
-  r              lê os arquivos de novo             agenda nova <assunto> <data>…   Agenda uma tarefa, reunião, marco
-  q  Esc  C-g    volta                                                              ou nota
-  C-z            suspende; fg retorna               agenda lista                    Lista o que está em aberto
-                                                    agenda conclui <id>             Conclui ou reabre uma entrada
-  SINAIS ───────────────────────────────────────    agenda adia <id> <data>         Muda a data; aceita +7d, +2s
-  ■              entrega final                      agenda remove <id>              Remove uma entrada
-  ◆              marco do cronograma                agenda entrega <data>           Define a data da entrega final
-  ●              tarefa, reunião ou evento
+  x              grava uma cópia do projeto         projeto lista                   Lista os projetos
+                 inteiro, para outra instância      projeto abre [projeto]          Abre o projeto na interface
+                 (STU107)                           projeto edita [projeto]         Abre projeto.org no editor
+  I              abre uma cópia recebida de         projeto ficha [projeto]         Altera a ficha: orientação,
+                 outra instância (STU008)                                           natureza, pergunta, norma
+  D              diário pessoal (STU030)
+  A              agenda pessoal (STU036)            nota nova <título>              Cria um documento a partir de um
+  P              proteção do espaço: permissões                                     modelo
+                 e restos de editores (STU025)      nota lista                      Lista os documentos do projeto
+  c              configuração geral: identidade,    nota abre <caminho>             Abre um documento no editor
+                 chave, editor, trabalho,
+                 aparência (STU020)                 referencias                     Lista as referências do arquivo
+  Tab            alterna entre projetos e                                           BibTeX
+                 compromissos                       busca <expressão>               Procura um texto nos documentos
+  q  F3          encerra o Studium
+                                                    agenda nova <assunto> <data>…   Agenda uma tarefa, reunião, marco
+  EM QUALQUER TELA ─────────────────────────────                                    ou nota
+  :  M-x         linha de comando                   agenda lista                    Lista o que está em aberto
+  M-n            captura rápida Notae num           agenda conclui <id>             Conclui ou reabre uma entrada
+                 projeto (fora de campos de         agenda adia <id> <data>         Muda a data; aceita +7d, +2s
+                 edição)                            agenda remove <id>              Remove uma entrada
+  =160           vai ao painel de código STU160     agenda entrega <data>           Define a data da entrega final
+  j k  C-n C-p   próxima linha, linha anterior
 
-  Studium 0.6.0 Investigatio. No shell: studium ajuda
+  Studium 0.11.0 Officia et Nomina. No shell: studium ajuda
   Comando ===> _______________________________________________________________________________________________________
-  F3=Voltar  F7=Acima  F8=Abaixo  :=Comando
-  Studium 0.6.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                      AJUDA início
+  F1=Ajuda  F3=Voltar  F7=Acima  F8=Abaixo  :=Comando
+  Studium 0.11.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                     AJUDA início

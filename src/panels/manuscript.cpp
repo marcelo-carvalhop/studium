@@ -1,51 +1,537 @@
 #include "panels/panels.hpp"
 #include "panels/common.hpp"
 #include "core/scriptorium.hpp"
+#include "core/genres.hpp"
 #include "core/bibliotheca.hpp"
 #include "base/text.hpp"
 #include "base/files.hpp"
 #include "ui/form.hpp"
 #include <algorithm>
+#include <map>
 namespace studium::panels {
 namespace {
 using namespace scriptorium;
-bool run(App& a,std::string_view cmd,std::vector<std::string> w={},std::map<std::string,std::string,std::less<>> opts={}){for(auto& c:studium::commands())if(c.name==cmd)return a.execute(c,Arguments{std::move(w),std::move(opts)});return false;}
-class Library:public Panel{
-    ui::Table table;std::vector<Material> all,items;std::string path;int line,category=0;const std::vector<std::string> categories={"Citações","Figuras","Tabelas","Fórmulas","Código","Textos"};
-    void select(){items.clear();table.rows.clear();for(auto& m:all)if(m.type==categories[category]){items.push_back(m);table.rows.push_back({{{m.id,Ink::Link},{m.title,Ink::Text},{m.path,Ink::Muted}}});}table.cursor=0;table.clamp();}
+class Library : public Panel {
+    ui::Table table;
+    std::vector<Material> all, items;
+    std::string path;
+    int line, category = 0;
+    const std::vector<std::string> categories = {"Citações", "Figuras", "Tabelas", "Fórmulas", "Código", "Textos"};
+    void select() {
+        items.clear();
+        table.rows.clear();
+        for (auto& m : all)
+            if (m.type == categories[category]) {
+                items.push_back(m);
+                table.rows.push_back({{{m.id, Ink::Link}, {m.title, Ink::Text}, {m.path, Ink::Muted}}});
+            }
+        table.cursor = 0;
+        table.clamp();
+    }
+
 public:
-    Library(App& a,std::string p,int l):Panel(a),path(std::move(p)),line(l){table.columns={{"Identificador",23,false,1},{"Título",0},{"Origem",25,false,2}};table.operations={{'s',"inserir"}};table.empty="Nenhum material nesta biblioteca.";refresh();}
-    int code()const override{return 142;}std::string title()const override{return "Scriptorium";}std::string status()const override{return text::upper(categories[category])+" "+table.position();}
-    std::string help()const override{return path.empty()?"Inserção no cursor do editor: consulte F1.":path+(line>0?":"+std::to_string(line):" · fim do arquivo");}
-    std::vector<KeyHint> hints()const override{return {{"F1","?","Ajuda"},{"Tab","","Biblioteca"},{"Enter","s","Inserir"},{"F3","q","Voltar"}};}
-    std::vector<std::pair<std::string,std::string>> guide()const override{return {{"Tab","alternar categorias"},{"Enter s","inserir no arquivo selecionado, na posição indicada"},{"B","abrir biblioteca a partir de um arquivo ou bloco de leitura"},{"StudiumBiblioteca","inserir no cursor real do Vim/Neovim, inclusive buffer não salvo"},{"studium-insert-material","inserir no cursor real do Emacs"},{"F3","voltar"}};}
-    void refresh()override{all=library(app.workspace(),app.session().id());select();}
-    void draw(Area a)override{ui::section(a,0,0,a.w(),"REDAÇÃO E MANUSCRITOS");ui::field(a,0,1,12,a.w(),"Destino",path.empty()?"Selecione um arquivo na redação":path);std::string rest=categories[category];ui::section(a,0,3,a.w(),text::upper(rest),text::count(items.size(),"material","materiais"),true);table.draw(a.sub(0,4,a.w(),a.h()-4),true,[this](int i){table.cursor=i;});}
-    bool key(const Key& k)override{if(k.is(Key::Tab)){category=(category+1)%categories.size();select();return true;}auto r=table.handle(k);if((r.activated||!r.run.empty())&&!items.empty()){if(path.empty())app.say(Tone::Info,"Abra a biblioteca com B na redação ou use a integração do editor.");else {auto id=items[table.cursor].id;if(run(app,"scriptorium inserir",{path,id},{{"linha",line>0?std::to_string(line):"fim"}}))app.back();}return true;}return r.handled;}
+    Library(App& a, std::string p, int l) : Panel(a), path(std::move(p)), line(l) {
+        table.columns = {{"Identificador", 23, false, 1}, {"Título", 0}, {"Origem", 25, false, 2}};
+        table.operations = {{'s', "inserir"}};
+        table.empty = "Nenhum material nesta biblioteca.";
+        refresh();
+    }
+    int code() const override { return 142; }
+    std::string title() const override { return "Bibliotecas de redação"; }
+    std::string status() const override { return text::upper(categories[category]) + " " + table.position(); }
+    std::string help() const override {
+        return path.empty() ? "Inserção no cursor do editor: consulte F1."
+                            : path + (line > 0 ? ":" + std::to_string(line) : " · fim do arquivo");
+    }
+    std::vector<KeyHint> hints() const override {
+        return {{"F1", "?", "Ajuda"}, {"Tab", "", "Biblioteca"}, {"Enter", "s", "Inserir"}, {"F3", "q", "Voltar"}};
+    }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"Tab", "alternar categorias"},
+                {"Enter s", "inserir no arquivo selecionado, na posição indicada"},
+                {"B", "abrir biblioteca a partir de um arquivo ou bloco de leitura"},
+                {"StudiumBiblioteca", "inserir no cursor real do Vim/Neovim, inclusive buffer não salvo"},
+                {"studium-insert-material", "inserir no cursor real do Emacs"},
+                {"F3", "voltar"}};
+    }
+    void refresh() override {
+        all = library(app.workspace(), app.session().id());
+        select();
+    }
+    void draw(Area a) override {
+        ui::field(a, 0, 0, 16, a.w(), "Destino", path.empty() ? "selecione um arquivo na redação" : path,
+                  path.empty() ? Ink::Muted : Ink::Link);
+        std::string rest = categories[category];
+        ui::section(a, 0, 2, a.w(), text::upper(rest),
+                    items.empty() ? "" : text::count(items.size(), "material", "materiais"), true);
+        table.draw(a.sub(0, 4, a.w(), a.h() - 4), true, [this](int i) { table.cursor = i; });
+    }
+    bool key(const Key& k) override {
+        if (k.is(Key::Tab)) {
+            category = (category + 1) % categories.size();
+            select();
+            return true;
+        }
+        auto r = table.handle(k);
+        if ((r.activated || !r.run.empty()) && !items.empty()) {
+            if (path.empty())
+                app.say(Tone::Info, "Abra a biblioteca com B na redação ou use a integração do editor.");
+            else {
+                auto id = items[table.cursor].id;
+                if (run_command(app, "scriptorium inserir", {path, id},
+                                {{"linha", line > 0 ? std::to_string(line) : "fim"}}))
+                    app.back();
+            }
+            return true;
+        }
+        return r.handled;
+    }
 };
-class Composition:public Panel{
-    ui::Table table;std::vector<Section> sections;
+// STU143: the final composition. Three zones, as in STU172: the calls of the work, the audit, the texts left out.
+class Composition : public Panel {
 public:
-    Composition(App& a):Panel(a){table.columns={{"Ordem",8,true},{"Arquivo",23,false,1},{"Título",0},{"Situação",14}};table.operations={{'i',"incluir"},{'r',"excluir da composição",true},{'u',"subir"},{'b',"descer"},{'e',"editar"}};table.empty="Nenhum arquivo. Tecle n para criar.";refresh();}
-    int code()const override{return 143;}std::string title()const override{return "Scriptorium";}std::string status()const override{return "COMPOSIÇÃO "+table.position();}std::string help()const override{return table.pending_text();}
-    std::vector<KeyHint> hints()const override{return {{"F1","?","Ajuda"},{"i","","Incluir"},{"r","","Excluir"},{"u/b","","Ordenar"},{"Enter","","Ler"},{"x","","Exportar"},{"F3","q","Voltar"}};}
-    std::vector<std::pair<std::string,std::string>> guide()const override{return {{"i","incluir arquivo no manuscrito"},{"r Enter","retirar da composição sem excluir o arquivo"},{"u b","subir ou descer arquivo incluído"},{"Enter","ler composição principal"},{"F4 e","editar arquivo escolhido"},{"n","criar arquivo"},{"x","exportar manuscrito"},{"F3","voltar"}};}
-    void refresh()override{sections=composition(app.workspace(),app.session().id());table.rows.clear();int rank=0;for(auto& s:sections)table.rows.push_back({{{s.included?std::to_string(++rank):"—",Ink::Muted},{files::name(s.path),Ink::Link},{s.title,Ink::Text},{s.missing?"ausente":s.included?"incluído":"independente",s.missing?Ink::Alert:s.included?Ink::Good:Ink::Muted}}});table.clamp();}
-    void draw(Area a)override{ui::section(a,0,0,a.w(),"REDAÇÃO E MANUSCRITOS");ui::section(a,0,2,a.w(),"COMPOSIÇÃO PRINCIPAL",text::count(sections.size(),"arquivo","arquivos"),true);table.draw(a.sub(0,3,a.w(),a.h()-3),true,[this](int i){table.cursor=i;});}
-    bool key(const Key& k)override{if(k.is(U'n')||k.is(Key::F2)){app.open(scriptorium_new(app));return true;}if(k.is(U'x')){app.open(scriptorium_export(app));return true;}auto r=table.handle(k.is(Key::F4)?Key::of(U'e'):k);if(r.activated){app.open(scriptorium_reader(app,"@principal"));return true;}std::vector<std::pair<std::string,char>> ops;for(auto [i,o]:r.run)if(i>=0&&i<int(sections.size()))ops.emplace_back(sections[i].path,o);for(auto& [p,o]:ops){if(o=='e')app.edit(p,1);else{run(app,"scriptorium compoe",{p},{{"acao",o=='i'?"incluir":o=='r'?"excluir":o=='u'?"subir":"descer"}});for(size_t i=0;i<sections.size();++i)if(sections[i].path==p)table.cursor=i;}}return r.handled;}
+    Composition(App& a, std::string work) : Panel(a), slug_(std::move(work)) {
+        calls_.columns = {{"Ordem", 6, true},          {"Arquivo", 22, false, 2}, {"Formato", 10, false, 1},
+                          {"Título", 0, false, 0, 18}, {"Palavras", 9, true, 3},  {"Estado", 11}};
+        calls_.operations = {
+            {'s', "ler"}, {'e', "editar"}, {'u', "subir"}, {'b', "descer"}, {'r', "excluir da composição", true}};
+        calls_.empty = "Nenhuma chamada. Tab leva aos disponíveis; i inclui.";
+        audit_.columns = {{"Nível", 7}, {"Arquivo", 22, false, 1}, {"Detalhe", 0, false, 0, 30}};
+        audit_.operations = {{'s', "ler"}, {'e', "editar"}};
+        audit_.empty = "Nenhum alerta. A obra pode ser exportada com x.";
+        available_.columns = {{"Arquivo", 22, false, 2},
+                              {"Formato", 10, false, 1},
+                              {"Título", 0, false, 0, 18},
+                              {"Palavras", 9, true, 3},
+                              {"Estado", 11}};
+        available_.operations = {{'i', "incluir"}, {'s', "ler"}, {'e', "editar"}};
+        available_.empty = "Todos os textos estão na composição. n cria um texto.";
+        refresh();
+    }
+    int code() const override { return 143; }
+    std::string title() const override { return "Composição final"; }
+    std::string status() const override {
+        switch (zone_) {
+            case Calls: return "CHAMADAS " + calls_.position();
+            case Audit: return "AUDITORIA " + audit_.position();
+            default: return "DISPONÍVEIS " + available_.position();
+        }
+    }
+    std::string help() const override {
+        for (const ui::Table* t : {&calls_, &audit_, &available_})
+            if (const std::string pending = t->pending_text(); !pending.empty()) return pending;
+        if (zone_ == Audit && !findings_.empty()) {
+            const Finding& f = findings_[static_cast<size_t>(audit_.cursor)];
+            return f.path + "  " + f.detail;
+        }
+        if (const Section* s = selected()) return s->path;
+        return work_.file;
+    }
+    std::vector<KeyHint> hints() const override {
+        std::vector<KeyHint> h = {
+            {"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"F4", "e", "Editar"}, {"Tab", "", "Zona"}};
+        if (zone_ == Available)
+            h.push_back({"i", "", "Incluir"});
+        else if (zone_ == Calls)
+            h.push_back({"u/b", "", "Ordenar"});
+        if (!work_.written || !work_.current || work_.legacy) h.push_back({"A", "", "Gravar chamadas"});
+        h.push_back({"Enter", "", "Ler a obra"});
+        h.push_back({"x", "", "Exportar"});
+        h.push_back({"O", "", "Obras"});
+        return h;
+    }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"Tab", "chamadas, auditoria, disponíveis"},
+                {"i", "nos disponíveis, inclui o texto ao fim da obra"},
+                {"r Enter", "retira a chamada; o texto continua no seu arquivo"},
+                {"u b", "sobe ou desce a chamada"},
+                {"s", "lê só o texto da linha"},
+                {"Enter", "lê a obra inteira, como será exportada"},
+                {"S", "estado do texto: rascunho, revisao ou pronto"},
+                {"F", "formato do texto: capítulo, seção, ensaio, conto, poema, resumo"},
+                {"T", "título da obra"},
+                {"O", "as obras do projeto: um livro e um artigo dos mesmos textos (STU147)"},
+                {"A", "grava ou regrava o arquivo único de chamadas"},
+                {"E", "edita o arquivo único; Emacs e Pandoc o exportam como está"},
+                {"F4 e", "edita o texto da linha"},
+                {"n", "cria um texto"},
+                {"x", "exporta a obra: Org, LaTeX, PDF, ODT, DOCX, HTML"}};
+    }
+    void refresh() override {
+        const auto p = app.session().id();
+        try {
+            work_ = scriptorium::work(app.workspace(), p, slug_);
+        } catch (const Error&) {  // retired meanwhile: the main work, which always exists
+            slug_ = std::string(kMainWork);
+            work_ = scriptorium::work(app.workspace(), p, slug_);
+        }
+        works_ = scriptorium::work_slugs(app.workspace(), p).size();
+        findings_ = scriptorium::audit(app.workspace(), p, work_);
+        words_.clear();
+        for (const Manuscript& m : scriptorium::list(app.workspace(), p)) words_[m.path] = m;
+        in_.clear();
+        out_.clear();
+        for (const Section& s : work_.sections) (s.included ? in_ : out_).push_back(s);
+        total_ = 0;
+        ready_ = 0;
+        calls_.rows.clear();
+        int rank = 0;
+        for (const Section& s : in_) {
+            auto row = cells(s);
+            row.values.insert(row.values.begin(), {std::to_string(++rank), Ink::Muted});
+            calls_.rows.push_back(std::move(row));
+            if (const auto it = words_.find(s.path); it != words_.end()) total_ += it->second.words;
+            if (s.state == "pronto" && !s.missing) ++ready_;
+        }
+        available_.rows.clear();
+        for (const Section& s : out_) available_.rows.push_back(cells(s));
+        audit_.rows.clear();
+        for (const Finding& f : findings_)
+            audit_.rows.push_back({{{f.critical ? "crítico" : "aviso", f.critical ? Ink::Alert : Ink::Warn},
+                                    {files::name(f.path), Ink::Link},
+                                    {f.detail, Ink::Text}}});
+        calls_.clamp();
+        audit_.clamp();
+        available_.clamp();
+    }
+    void draw(Area a) override {
+        const int label = 16;
+        const WorkKind* kind = work_.kind.empty() ? nullptr : find_work_kind(work_.kind);
+        std::string obra = work_.title;
+        if (kind) obra += " " + std::string(glyphs().dot) + " " + text::fold(kind->label);
+        if (works_ > 1 && slug_ == kMainWork) obra += " " + std::string(glyphs().dot) + " principal";
+        ui::field(a, 0, 0, label, a.w(), "Obra", obra, Ink::Strong);
+        const bool fine = work_.written && work_.current && !work_.legacy;
+        const std::string state = !work_.written ? "ainda não gravado"
+                                  : work_.legacy ? "de versão anterior, com links"
+                                                 : "desatualizado";
+        ui::field(a, 0, 1, label, a.w(), "Arquivo único",
+                  work_.file + (fine ? "" : " " + std::string(glyphs().dot) + " " + state),
+                  fine ? Ink::Text : Ink::Warn);
+        const std::string ready = ready_ == 0                 ? "nenhum texto pronto"
+                                  : ready_ == int(in_.size()) ? "todos os textos prontos"
+                                                              : text::count(ready_, "texto pronto", "textos prontos");
+        ui::field(a, 0, 2, label, a.w(), "Volume",
+                  in_.empty() || !total_
+                      ? std::string(glyphs().dash)
+                      : text::count(total_, "palavra", "palavras") + " " + std::string(glyphs().dot) + " " + ready);
+        const int top = 3;
+        const int n_calls = int(in_.size()), n_audit = int(findings_.size()), n_out = int(out_.size());
+        // The calls are the work: they receive the spare lines first.
+        const auto heights = ui::distribute(a.h() - top, {{3, std::max(1, n_calls) + 3, 0, 0},
+                                                          {3, std::max(1, n_audit) + 3, 0, 1},
+                                                          {3, std::max(1, n_out) + 3, 1, 2}});
+        int y = top;
+        const auto zone = [&](Zone z, const std::string& title, const std::string& count, ui::Table& table,
+                              int height) {
+            if (height < 3) return;
+            ui::section(a, 0, y + 1, a.w(), title, count, zone_ == z);
+            table.draw(a.sub(0, y + 2, a.w(), height - 2), zone_ == z, [this, z, &table](int row) {
+                zone_ = z;
+                table.cursor = row;
+            });
+            y += height;
+        };
+        zone(Calls, "CHAMADAS", n_calls ? text::count(n_calls, "texto", "textos") : "", calls_, heights[0]);
+        zone(Audit, "AUDITORIA", audit_count(), audit_, heights[1]);
+        zone(Available, "DISPONÍVEIS", n_out ? text::count(n_out, "texto", "textos") : "", available_, heights[2]);
+    }
+    bool key(const Key& k) override {
+        if (k.is(Key::Tab) || k.code == Key::BackTab) {
+            zone_ = static_cast<Zone>((zone_ + (k.is(Key::Tab) ? 1 : 2)) % 3);
+            return true;
+        }
+        if (k.is(U'n') || k.is(Key::F2)) {
+            app.open(scriptorium_new(app));
+            return true;
+        }
+        if (k.is(U'x')) {
+            app.open(scriptorium_export(app, slug_));
+            return true;
+        }
+        if (k.is(U'A')) {
+            run_command(app, "scriptorium composicao grava", {}, {{"obra", slug_}});
+            return true;
+        }
+        if (k.is(U'T')) {
+            app.ask("scriptorium composicao intitula --obra " + slug_ + " ");
+            return true;
+        }
+        if (k.is(U'O')) {
+            app.open(scriptorium_works(app));
+            return true;
+        }
+        if (k.is(U'E')) {
+            app.edit(work_.file, 1);
+            return true;
+        }
+        if (k.is(U'S') || k.is(U'F')) {
+            if (const Section* s = selected(); s && !s->missing)
+                app.ask(std::string(k.is(U'S') ? "scriptorium estado " : "scriptorium formato ") + s->path + " ");
+            return true;
+        }
+        const Key key = k.is(Key::F4) ? Key::of(U'e') : k;
+        if (zone_ == Audit) {
+            const auto r = audit_.handle(key);
+            std::vector<std::pair<std::string, char>> ops;
+            for (auto [i, o] : r.run)
+                if (i >= 0 && i < int(findings_.size())) ops.emplace_back(findings_[size_t(i)].path, o);
+            if (r.activated && !findings_.empty()) ops.emplace_back(findings_[size_t(audit_.cursor)].path, 's');
+            for (auto& [path, o] : ops) {
+                open_text(path, o == 'e');
+                break;
+            }
+            return r.handled;
+        }
+        ui::Table& table = zone_ == Calls ? calls_ : available_;
+        const std::vector<Section>& rows = zone_ == Calls ? in_ : out_;
+        const auto r = table.handle(key);
+        if (r.activated && zone_ == Calls) {
+            app.open(scriptorium_reader(app, work_address(slug_)));
+            return true;
+        }
+        std::vector<std::pair<std::string, char>> ops;  // paths first: a command refreshes the rows
+        for (auto [i, o] : r.run)
+            if (i >= 0 && i < int(rows.size())) ops.emplace_back(rows[size_t(i)].path, o);
+        if (r.activated && zone_ == Available && !rows.empty()) ops.emplace_back(rows[size_t(table.cursor)].path, 'i');
+        for (auto& [path, o] : ops) {
+            if (o == 's' || o == 'e') {
+                open_text(path, o == 'e');
+                break;
+            }
+            const std::string action = o == 'i' ? "incluir" : o == 'r' ? "excluir" : o == 'u' ? "subir" : "descer";
+            if (!run_command(app, "scriptorium compoe", {path}, {{"acao", action}, {"obra", slug_}})) break;
+            if (o == 'u' || o == 'b')
+                for (size_t i = 0; i < in_.size(); ++i)
+                    if (in_[i].path == path) calls_.cursor = int(i);
+        }
+        return r.handled;
+    }
+
+private:
+    enum Zone { Calls, Audit, Available };
+    std::string slug_;
+    size_t works_ = 1;
+
+    ui::Row cells(const Section& s) const {
+        const genres::Genre* g = genres::find(s.genre);
+        const auto it = words_.find(s.path);
+        const bool error = it != words_.end() && it->second.error;
+        const auto state = genres::parse_state(s.state).value_or(genres::State::Draft);
+        ui::Value st =
+            s.missing ? ui::Value{"ausente", Ink::Alert}
+            : error   ? ui::Value{"revisar", Ink::Alert}
+                      : ui::Value{std::string(genres::state_label(state)), state == genres::State::Ready    ? Ink::Good
+                                                                           : state == genres::State::Review ? Ink::Text
+                                                                                                            : Ink::Label};
+        return {{{files::name(s.path), Ink::Link},
+                 {std::string(g ? g->brief : "texto"), Ink::Label},
+                 {s.title, Ink::Text},
+                 {it == words_.end() || !it->second.words ? std::string(glyphs().dash) : number(it->second.words),
+                  Ink::Text},
+                 st}};
+    }
+    const Section* selected() const {
+        if (zone_ == Calls && !in_.empty()) return &in_[size_t(calls_.cursor)];
+        if (zone_ == Available && !out_.empty()) return &out_[size_t(available_.cursor)];
+        return nullptr;
+    }
+    std::string audit_count() const {
+        long critical = 0, warning = 0;
+        for (const Finding& f : findings_) (f.critical ? critical : warning)++;
+        return text::tally({{critical, "crítico", "críticos"}, {warning, "aviso", "avisos"}});
+    }
+    void open_text(const std::string& path, bool edit) {
+        if (edit || !manuscript_path(path)) {
+            app.edit(path, 1);
+            return;
+        }
+        app.open(scriptorium_reader(app, path));
+    }
+
+    Zone zone_ = Calls;
+    Work work_;
+    std::vector<Section> in_, out_;
+    std::vector<Finding> findings_;
+    std::map<std::string, Manuscript> words_;
+    long total_ = 0;
+    int ready_ = 0;
+    ui::Table calls_, audit_, available_;
 };
-class Export:public Panel{
+class Export : public Panel {
     ui::Form form;
+
 public:
-    Export(App& a):Panel(a){auto field=[&](std::string k,std::string l,std::string h){ui::FormField f;f.key=k;f.label=l;f.help=h;form.fields.push_back(f);};field("format","Formato","Selecione com as setas.");form.fields.back().kind=ui::FormField::Choice;form.fields.back().options={{"org","Org"},{"tex","LaTeX"},{"pdf","PDF"},{"txt","Texto puro"},{"odt","OpenDocument"},{"docx","DOCX"},{"html","HTML"}};field("style","Norma CSL","Estilo instalado na Bibliotheca; Org mantém as citações.");form.fields.back().kind=ui::FormField::Choice;form.fields.back().options={{"","Padrão do projeto"}};for(auto& [name,id]:bib::installed_styles(app.session().root))form.fields.back().options.push_back({id,name});field("model","Modelo","Modelo ODT/DOCX relativo ao projeto, opcional.");field("overwrite","Sobrescrever","Autoriza substituir uma exportação anterior.");form.fields.back().kind=ui::FormField::Toggle;}
-    int code()const override{return 146;}std::string title()const override{return "Scriptorium";}bool typing()const override{return true;}std::string status()const override{return "EXPORTAÇÃO";}std::string help()const override{return form.error().empty()?form.help():form.error();}
-    std::vector<KeyHint> hints()const override{return {{"F1","?","Ajuda"},{"Ctrl+S","","Exportar"},{"Tab","","Campo"},{"F3","q","Voltar"}};}
-    std::vector<std::pair<std::string,std::string>> guide()const override{return {{"Tab","próximo campo"},{"Setas","escolher formato e estilo"},{"Ctrl+S","exportar composição principal"},{"Norma","CSL para bibliografia; modelos ODT/DOCX para estilos de página"},{"PDF","requer Pandoc e mecanismo LaTeX"},{"F3","voltar"}};}
-    void draw(Area a)override{ui::section(a,0,0,a.w(),"REDAÇÃO E MANUSCRITOS");ui::section(a,0,2,a.w(),"EXPORTAÇÃO DO MANUSCRITO",{},true);form.draw(a.sub(0,3,a.w(),a.h()-3));}
-    bool key(const Key& k)override{auto e=form.handle(k);if(e==ui::Form::Event::Cancel){app.back();return true;}if(e==ui::Form::Event::Submit){std::map<std::string,std::string,std::less<>> opts{{"formato",form.value("format")}};if(!form.value("style").empty())opts["norma"]=form.value("style");if(!form.value("model").empty())opts["modelo"]=form.value("model");if(form.value("overwrite")=="sim")opts["confirmar"]="sim";run(app,"scriptorium exportar-manuscrito",{},opts);return true;}return e==ui::Form::Event::Handled;}
+    Export(App& a, std::string work) : Panel(a) {
+        auto field = [&](std::string k, std::string l, std::string h) {
+            ui::FormField f;
+            f.key = k;
+            f.label = l;
+            f.help = h;
+            form.fields.push_back(f);
+        };
+        field("work", "Obra", "A obra exportada: a principal ou outra do projeto.");
+        form.fields.back().kind = ui::FormField::Choice;
+        for (const std::string& slug : scriptorium::work_slugs(app.workspace(), app.session().id())) {
+            std::string label = slug == kMainWork ? "principal" : slug;
+            app.attempt([&] { label = scriptorium::work(app.workspace(), app.session().id(), slug).title; });
+            form.fields.back().options.push_back({slug, label});
+        }
+        form.set("work", work);
+        field("format", "Formato", "Selecione com as setas.");
+        form.fields.back().kind = ui::FormField::Choice;
+        form.fields.back().options = {{"org", "Org"},          {"tex", "LaTeX"}, {"pdf", "PDF"},  {"txt", "Texto puro"},
+                                      {"odt", "OpenDocument"}, {"docx", "DOCX"}, {"html", "HTML"}};
+        field("style", "Norma CSL", "Estilo instalado na Bibliotheca; Org mantém as citações.");
+        form.fields.back().kind = ui::FormField::Choice;
+        form.fields.back().options = {{"", "Padrão do projeto"}};
+        for (auto& [name, id] : bib::installed_styles(app.session().root))
+            form.fields.back().options.push_back({id, name});
+        field("model", "Modelo", "Modelo ODT/DOCX relativo ao projeto, opcional.");
+        field("overwrite", "Sobrescrever", "Autoriza substituir uma exportação anterior.");
+        form.fields.back().kind = ui::FormField::Toggle;
+    }
+    int code() const override { return 146; }
+    std::string title() const override { return "Exportação do manuscrito"; }
+    bool typing() const override { return true; }
+    std::string status() const override { return "EXPORTAÇÃO"; }
+    std::string help() const override { return form.error().empty() ? form.help() : form.error(); }
+    std::vector<KeyHint> hints() const override { return form_hints("Exportar"); }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"Tab", "próximo campo"},
+                {"Setas", "escolher formato e estilo"},
+                {"Ctrl+S", "exportar a obra escolhida"},
+                {"Norma", "CSL para bibliografia; modelos ODT/DOCX para estilos de página"},
+                {"PDF", "requer Pandoc e mecanismo LaTeX"},
+                {"F3", "voltar"}};
+    }
+    void draw(Area a) override {
+        ui::section(a, 0, 0, a.w(), "FORMATO E DESTINO", {}, true);
+        form.draw(a.sub(0, 1, a.w(), a.h() - 1));
+    }
+    bool key(const Key& k) override {
+        auto e = form.handle(k);
+        if (e == ui::Form::Event::Cancel) {
+            app.back();
+            return true;
+        }
+        if (e == ui::Form::Event::Submit) {
+            std::map<std::string, std::string, std::less<>> opts{{"formato", form.value("format")},
+                                                                 {"obra", form.value("work")}};
+            if (!form.value("style").empty()) opts["norma"] = form.value("style");
+            if (!form.value("model").empty()) opts["modelo"] = form.value("model");
+            if (form.value("overwrite") == "sim") opts["confirmar"] = "sim";
+            run_command(app, "scriptorium exportar-manuscrito", {}, opts);
+            return true;
+        }
+        return e == ui::Form::Event::Handled;
+    }
 };
-}
-Made scriptorium_library(App& a,std::string p,int l){return std::make_unique<Library>(a,std::move(p),l);}
-Made scriptorium_composition(App& a){return std::make_unique<Composition>(a);}
-Made scriptorium_export(App& a){return std::make_unique<Export>(a);}
-}
+// STU147: the works of the project, made of the same texts.
+class Works : public Panel {
+public:
+    explicit Works(App& a) : Panel(a) {
+        table_.columns = {{"Obra", 0, false, 0, 20},
+                          {"Tipo", 10, false, 2},
+                          {"Textos", 7, true, 1},
+                          {"Palavras", 9, true, 3},
+                          {"Prontos", 9, true, 4}};
+        table_.operations = {{'s', "ler"}, {'e', "editar"}, {'d', "retirar", true}};
+        refresh();
+    }
+    int code() const override { return 147; }
+    std::string title() const override { return "Obras do projeto"; }
+    std::string status() const override { return "OBRAS " + table_.position(); }
+    std::vector<KeyHint> hints() const override {
+        return {{"F1", "?", "Ajuda"}, {"F2", "n", "Nova"}, {"F3", "q", "Voltar"}, {"Enter", "", "Compor"}};
+    }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"Enter", "abre a composição da obra (STU143)"},
+                {"n  F2", "nova obra: scriptorium composicao nova <título> --tipo artigo --de manuscrito"},
+                {"s", "lê a obra inteira"},
+                {"e", "edita o arquivo único da obra"},
+                {"d", "retira a obra; os textos ficam; Enter confirma"},
+                {"Obra", "um arquivo de chamadas em Scriptorium/Estrutura: os textos não se copiam"},
+                {"Tipo", "livro espera capítulos; artigo, seções; a auditoria avisa o que destoa"}};
+    }
+    std::string help() const override {
+        if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
+        if (works_.empty()) return {};
+        const Work& w = works_[static_cast<size_t>(table_.cursor)];
+        return w.file + (w.slug == kMainWork ? "  obra principal" : "");
+    }
+    void refresh() override {
+        const auto p = app.session().id();
+        works_.clear();
+        std::map<std::string, long> words;
+        for (const Manuscript& m : scriptorium::list(app.workspace(), p)) words[m.path] = m.words;
+        table_.rows.clear();
+        for (const std::string& slug : scriptorium::work_slugs(app.workspace(), p)) {
+            Work w;
+            if (!app.attempt([&] { w = scriptorium::work(app.workspace(), p, slug); })) continue;
+            long in = 0, total = 0, ready = 0;
+            for (const Section& s : w.sections)
+                if (s.included) {
+                    ++in;
+                    total += words.count(s.path) ? words[s.path] : 0;
+                    ready += s.state == "pronto";
+                }
+            const WorkKind* kind = find_work_kind(w.kind.empty() ? "texto" : w.kind);
+            table_.rows.push_back(
+                {{{w.title, slug == kMainWork ? Ink::Strong : Ink::Text},
+                  {text::fold(kind->label), Ink::Label},
+                  {std::to_string(in), Ink::Text},
+                  {total ? number(total) : std::string(glyphs().dash), Ink::Text},
+                  {in ? std::to_string(ready) + " de " + std::to_string(in) : std::string(glyphs().dash),
+                   ready == in && in ? Ink::Good : Ink::Label}}});
+            works_.push_back(std::move(w));
+        }
+        table_.clamp();
+    }
+    void draw(Area a) override {
+        ui::section(a, 0, 0, a.w(), "OBRAS", text::count(static_cast<long>(works_.size()), "obra", "obras"), true);
+        table_.draw(a.sub(0, 1, a.w(), a.h() - 1), true, [this](int row) { table_.cursor = row; });
+    }
+    bool key(const Key& k) override {
+        if (k.is(Key::F2) || k.is(U'n')) {
+            app.ask("scriptorium composicao nova --tipo artigo ");
+            return true;
+        }
+        const auto r = table_.handle(k);
+        if (r.activated && !works_.empty()) {
+            app.open(scriptorium_composition(app, works_[static_cast<size_t>(table_.cursor)].slug));
+            return true;
+        }
+        std::vector<std::pair<std::string, char>> ops;
+        for (auto [i, o] : r.run)
+            if (i >= 0 && i < static_cast<int>(works_.size())) ops.emplace_back(works_[static_cast<size_t>(i)].slug, o);
+        for (auto& [slug, o] : ops) {
+            if (o == 's') {
+                app.open(scriptorium_reader(app, work_address(slug)));
+                break;
+            }
+            if (o == 'e') {
+                app.edit("Scriptorium/Estrutura/" + slug + ".org", 1);
+                break;
+            }
+            if (o == 'd') {
+                if (slug == kMainWork) {
+                    app.say(Tone::Info, "A obra principal não se retira.");
+                    break;
+                }
+                run_command(app, "scriptorium composicao retira", {}, {{"obra", slug}, {"confirmar", "sim"}});
+            }
+        }
+        return r.handled;
+    }
+
+private:
+    std::vector<Work> works_;
+    ui::Table table_;
+};
+}  // namespace
+Made scriptorium_library(App& a, std::string p, int l) { return std::make_unique<Library>(a, std::move(p), l); }
+Made scriptorium_composition(App& a, std::string work) { return std::make_unique<Composition>(a, std::move(work)); }
+Made scriptorium_export(App& a, std::string work) { return std::make_unique<Export>(a, std::move(work)); }
+Made scriptorium_works(App& a) { return std::make_unique<Works>(a); }
+}  // namespace studium::panels

@@ -1,0 +1,30 @@
+  STU031                               NOVA ENTRADA DO DIÁRIO                seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  NOVA ENTRADA ───────────────────────────────────────────────────────────────────────────────────
+  Data  . . . . . . . . : 22/03/2027______  segunda-feira · hoje
+  Título  . . . . . . . : ______________________________________________________
+  Formato . . . . . . . : Entrada de diário
+  Etiquetas . . . . . . : ________________________________________
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Dia da entrada: 22/12, ontem, sexta.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Escrever  Esc=Cancelar
+  Studium 0.11.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 NOVA ENTRADA

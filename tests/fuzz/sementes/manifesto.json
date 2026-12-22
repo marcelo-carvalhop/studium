@@ -1,0 +1,510 @@
+{
+  "formato": "studium-copia",
+  "versao_formato": 1,
+  "studium": "0.8.0",
+  "exportada_em": "2027-03-22T13:42:00-03:00",
+  "exportada_por": "Marina Duarte",
+  "projeto": {
+    "id": "tcc",
+    "titulo": "IoT sobre CAN FD: sincronização lógica em redes veiculares"
+  },
+  "origem": {
+    "formato": 1,
+    "projeto": "tcc",
+    "titulo": "IoT sobre CAN FD: sincronização lógica em redes veiculares",
+    "autoria": [
+      "Marina Duarte"
+    ],
+    "criacao": "2027-02-01T09:10:00-03:00",
+    "coautoria": [],
+    "eventos": [
+      {
+        "tipo": "criação",
+        "data": "2027-02-01T09:10:00-03:00",
+        "por": "Marina Duarte",
+        "detalhe": "Studium 0.8.0"
+      },
+      {
+        "tipo": "exportação",
+        "data": "2027-03-22T13:42:00-03:00",
+        "por": "Marina Duarte",
+        "detalhe": "tcc-2027-03-22.studium · SHA-256 42e624713fbbec3d266432f76e243db6e74553dabd4df1f844cb29ce20326bd1"
+      },
+      {
+        "tipo": "exportação",
+        "data": "2027-03-22T13:42:00-03:00",
+        "por": "Marina Duarte",
+        "detalhe": "tcc-2027-03-22.studium · SHA-256 084b1782b24473de30f143535090c9997b4b9e0e90327c9565ba57d7fd383211"
+      }
+    ]
+  },
+  "historico": {
+    "arquivo": "studium/historico.bundle",
+    "bytes": "44638",
+    "sha256": "f7d512041188f469010e41e7576eb0324c4eb43d4c42f21312eb67da33156b3c",
+    "ultima_versao": "a94d51b1219d58cf8bb7a462994ac85a3fadbb4d",
+    "primeiras_versoes": [
+      "ae1e93cf934baf43c0a5f2cd096ab448b5a53edf"
+    ],
+    "versoes": 76,
+    "nao_registrados": 0
+  },
+  "arquivos": [
+    {
+      "caminho": ".gitignore",
+      "bytes": "116",
+      "sha256": "91538430c8d984b2bfb772ef67c46c2a3d992c6add174b5d432efe4e9f00af24",
+      "alterado_em": "2027-02-01T09:10:00",
+      "criado_em": "2027-02-01T09:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": ".studium/memoria_estado.json",
+      "bytes": "1614",
+      "sha256": "398da6a83064c8330c7433d279eb1cc26f1753e059fe1b57b9855c70f0ba7c7f",
+      "alterado_em": "2027-03-19T21:00:00",
+      "criado_em": "2027-03-15T19:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": ".studium/origem.json",
+      "bytes": "850",
+      "sha256": "96f646eb32044f10737f6fb30ed352881dd1dcdc3987f8760c6d2c3f50900b7c",
+      "alterado_em": "2026-12-22T10:23:00",
+      "criado_em": "2027-02-01T09:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Agenda/agenda.org",
+      "bytes": "1087",
+      "sha256": "536c52fa27d5bcee23911fa7df8f13698f8116d8878af176e087bb19af41b2c8",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-02-01T09:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Bibliotheca/Anexos/fonte-demonstracao.txt",
+      "bytes": "75",
+      "sha256": "929f7573f4bdb6cf7da51ee3c339f23085bfa36c64296aa0baa537ce2adf9a9e",
+      "alterado_em": "2027-02-19T23:01:00",
+      "criado_em": "2027-02-19T23:01:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Bibliotheca/Fichamentos/relogios-logicos-segundo-lamport.org",
+      "bytes": "695",
+      "sha256": "af41b67c9d75bbf23689c81fd955b6b50b5f3c3a0aaecab17349a4aa5cdab46a",
+      "alterado_em": "2027-03-20T22:10:00",
+      "criado_em": "2027-02-04T20:15:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Bibliotheca/Fichamentos/tempo-de-resposta-em-can.org",
+      "bytes": "420",
+      "sha256": "768fa6e350e2ec078f4df35fe086d7ae14b47098279cf555216a81fcce5b7f47",
+      "alterado_em": "2027-02-09T22:05:00",
+      "criado_em": "2027-02-09T22:05:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Bibliotheca/Referencias/exemplo/Fontes/0001.txt",
+      "bytes": "75",
+      "sha256": "929f7573f4bdb6cf7da51ee3c339f23085bfa36c64296aa0baa537ce2adf9a9e",
+      "alterado_em": "2027-02-03T21:40:00",
+      "criado_em": "2027-02-03T21:40:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Bibliotheca/Referencias/exemplo/historico.org",
+      "bytes": "209",
+      "sha256": "0bbb42785a65fd6b159a6ff74964ab25b520adb74c453a535cc023a8857f0590",
+      "alterado_em": "2027-02-03T21:40:00",
+      "criado_em": "2027-02-03T21:40:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Bibliotheca/Referencias/exemplo/registro.json",
+      "bytes": "657",
+      "sha256": "d91fafc98a57842306127edb7c1a4701bb0755ad55b8e72d9bde9bee1e67fb04",
+      "alterado_em": "2027-02-03T21:40:00",
+      "criado_em": "2027-02-03T21:40:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Bibliotheca/referencias.bib",
+      "bytes": "918",
+      "sha256": "42c7c9cd36f8fcb01e6c5a899ff481d2f260c19dd507cec029f9159567ae4b3d",
+      "alterado_em": "2027-02-03T21:40:00",
+      "criado_em": "2027-02-01T09:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/Experimentos/medicao-de-desvio-com-tres-nos.org",
+      "bytes": "2702",
+      "sha256": "dc4ad558db035e0bdab516e6587fe83db09432eb87c4cbd7a6fce30b4c4158d2",
+      "alterado_em": "2027-03-11T23:20:00",
+      "criado_em": "2027-03-10T21:15:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/Hipoteses/desvio-limitado-com-mestre-redundante.org",
+      "bytes": "439",
+      "sha256": "799b1bc0853549eedf4d9132ac3d3a850c7cfd5ab9a316d4a35c3ffea107c780",
+      "alterado_em": "2027-02-11T19:30:00",
+      "criado_em": "2027-02-11T19:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/desvio.svg",
+      "bytes": "511",
+      "sha256": "8f1db2dccac7d89adac9f4f4fcac8bf64fff0f6e9957bc9336cfaca8b0c7ec76",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/entrada.csv",
+      "bytes": "46",
+      "sha256": "57a9aed314bcb82f04c09d93158351b428cc4195447d9b7d1759f5f0d447530f",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/estatisticas.csv",
+      "bytes": "111",
+      "sha256": "19581b8fe1846cb4af4ea96b6ed9b3a858e03002774b41c9e766f10133e51fdb",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/execucoes/run01/entrada.csv",
+      "bytes": "46",
+      "sha256": "57a9aed314bcb82f04c09d93158351b428cc4195447d9b7d1759f5f0d447530f",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/execucoes/run01/estatisticas.csv",
+      "bytes": "111",
+      "sha256": "19581b8fe1846cb4af4ea96b6ed9b3a858e03002774b41c9e766f10133e51fdb",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/execucoes/run01/execucao.log",
+      "bytes": "1",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "alterado_em": "2026-12-22T10:22:00"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/execucoes/run01/experimento.py",
+      "bytes": "1508",
+      "sha256": "6f08f9c4cf6d7bb1d10e302c01708321f8854798f48296ca7cc9bf4bb0a1d40d",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/execucoes/run01/resultados.json",
+      "bytes": "353",
+      "sha256": "2d76fba3f09a381a24ab5cacae401e763af3ce36c27ee075629ebd0e41e19452",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/experimento.py",
+      "bytes": "1508",
+      "sha256": "6f08f9c4cf6d7bb1d10e302c01708321f8854798f48296ca7cc9bf4bb0a1d40d",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01/resultados.json",
+      "bytes": "353",
+      "sha256": "2d76fba3f09a381a24ab5cacae401e763af3ce36c27ee075629ebd0e41e19452",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/experimentos/exp01.org",
+      "bytes": "750",
+      "sha256": "efc6201d84f7e17cbd468ee8fecddda0d56906d452013b9f38bc182bf9ef03df",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Investigatio/hipoteses.org",
+      "bytes": "278",
+      "sha256": "8182e5c93652cb665c6f6b3c7ba884072441552280262562f581b9dc6fc04350",
+      "alterado_em": "2027-03-12T20:10:00",
+      "criado_em": "2027-03-12T20:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Memoria/cartoes.org",
+      "bytes": "1982",
+      "sha256": "b39a4392e1b0811cf65880780c30c296f56c76cab8fc836b8c5fab2d5d639dbc",
+      "alterado_em": "2027-03-20T22:10:00",
+      "criado_em": "2027-03-15T19:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Acervo/conferencia-oscilador.org",
+      "bytes": "178",
+      "sha256": "05f1da2bedef7ff2bad914b39c6c57de43ffc3f8596b365ceb14900e639d764d",
+      "alterado_em": "2027-03-19T21:00:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Acervo/hipotese-ressincronizacao.md",
+      "bytes": "46",
+      "sha256": "d511be5f1e41d675d3e1cc6dc1afb74b9abd9c3c7e83f3d4f098af9db706f57a",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Acervo/indice-metodos.org",
+      "bytes": "1",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Diario/aguardar-medicao-antes-de-comparar-metodos.org",
+      "bytes": "62",
+      "sha256": "c88268bba5200504b144d2b03e6ab4c2e0a11dd52df657ace48577f6f345c012",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Diario/diario-2027-03-22.org",
+      "bytes": "64",
+      "sha256": "c3a7a27affa5ad1146225b20a2cea383854d2ba8b75d1a9d04861bc4fb1afaaa",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Referencias/exemplo/Ensaios/analise-do-protocolo.org",
+      "bytes": "182",
+      "sha256": "ef7fcec432a75048a926f84ec90ba7dbace7c918aa3dac0a59c0b612fa3c6986",
+      "alterado_em": "2027-02-03T21:40:00",
+      "criado_em": "2027-02-03T21:40:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Referencias/exemplo/Notas/observacao-experimental.org",
+      "bytes": "146",
+      "sha256": "4c9ded07279446b20e9d16416e2b31684f5778c094927c96802582b6dee753f5",
+      "alterado_em": "2027-02-03T21:40:00",
+      "criado_em": "2027-02-03T21:40:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Registros/aguardar-medicao-antes-de-comparar-metodos.json",
+      "bytes": "659",
+      "sha256": "d314fa47198fb79940e5b605958eb7192142b1a5c66b8b4416255e4fa6237400",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Registros/analise-do-protocolo.json",
+      "bytes": "439",
+      "sha256": "cb63b3613db88d38747dbff541e3cb553a352748c85364a35056a808a05dbdc9",
+      "alterado_em": "2027-02-03T21:40:00",
+      "criado_em": "2027-02-03T21:40:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Registros/conferencia-oscilador.json",
+      "bytes": "1294",
+      "sha256": "57940537779b90dfc546fa9dceba73b961d163d2f490a3a0a0b1cdb2bb3e079e",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Registros/diario-2027-03-22.json",
+      "bytes": "428",
+      "sha256": "60c4d526d5e7af2c305435ead7dbb83c19335099b81509527bea983970951c62",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Registros/hipotese-ressincronizacao.json",
+      "bytes": "610",
+      "sha256": "eaea2a00fc79aa8fe3f2f177fc1e9b12ff6ccb40809d48e0ffd01398804cc60d",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Registros/indice-metodos.json",
+      "bytes": "447",
+      "sha256": "10b10ec5a2abb22ffeccc8a457c79acacb222ab2e15a4b7635c49aa51f3e9439",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Registros/observacao-experimental.json",
+      "bytes": "445",
+      "sha256": "7d4eee99b68e88b1a0f6516b3550870bbd4147d4f73ba2e063c5492415fe351f",
+      "alterado_em": "2027-02-03T21:40:00",
+      "criado_em": "2027-02-03T21:40:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/Versoes/conferencia-oscilador/v0001.org",
+      "bytes": "64",
+      "sha256": "0f830c077cd8bfb17d9a6110adbb7f7ef43993a129a9b57f0a0e1360c8add40f",
+      "alterado_em": "2027-03-22T11:30:00",
+      "criado_em": "2027-03-22T11:30:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Notae/arbitragem-e-bit-stuffing.org",
+      "bytes": "4331",
+      "sha256": "d9dc2c7175dfc16102b71b75492a09c95ba88fad06b0b612742e906f1c799a2f",
+      "alterado_em": "2027-03-22T11:20:00",
+      "criado_em": "2027-02-18T21:12:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Praesentatio/pauta-da-reuniao-de-abril.json",
+      "bytes": "493",
+      "sha256": "58b87aec2b9ed832ead66858937ed53bbe0c2a4984c77d590a5bd2dcc74f6a74",
+      "alterado_em": "2027-03-21T16:00:00",
+      "criado_em": "2027-03-21T16:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Praesentatio/pauta-da-reuniao-de-abril.org",
+      "bytes": "798",
+      "sha256": "a2fd550888ee5ee3913abfc8ba312ca9eddf5553cf190d2552532d9e6c09c67e",
+      "alterado_em": "2027-03-21T16:00:00",
+      "criado_em": "2027-03-21T16:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Praesentatio/relatorio-parcial-de-progresso.json",
+      "bytes": "1356",
+      "sha256": "b6fb152efe6f965ea1b0fa8fa651a931e243da795b3b24fff2cbe35154725786",
+      "alterado_em": "2027-03-21T16:00:00",
+      "criado_em": "2027-03-21T16:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Praesentatio/relatorio-parcial-de-progresso.org",
+      "bytes": "1507",
+      "sha256": "e66e56d722971189e27e2c5478e3465bcbd73c084da8ce21251cdb7a5abe5c34",
+      "alterado_em": "2027-03-21T16:00:00",
+      "criado_em": "2027-03-21T16:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Scriptorium/Estrutura/manuscrito.org",
+      "bytes": "723",
+      "sha256": "e8ebe608a68a0b290de6f5d8fcdff22a078781e3689d4f19a77ca2431526f7b5",
+      "alterado_em": "2027-03-20T21:00:00",
+      "criado_em": "2027-03-20T21:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Scriptorium/conclusao.org",
+      "bytes": "61",
+      "sha256": "577bf9ab31507b9a721d31ab8a076cc899cc03f183a053364bde4e1c5c91d88a",
+      "alterado_em": "2027-03-20T21:00:00",
+      "criado_em": "2027-03-20T21:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Scriptorium/fundamentacao-teorica.org",
+      "bytes": "3393",
+      "sha256": "e6ed6818ea4a0a8c2849ae9baf2ef60918d6778f971abb62dd971aa5cf96aa6d",
+      "alterado_em": "2027-03-22T13:05:00",
+      "criado_em": "2027-03-02T18:20:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Scriptorium/introducao.org",
+      "bytes": "272",
+      "sha256": "37b43745959e95d1e89bb4f8a1e2e0ee000379c364b5c67846639587f18df4ce",
+      "alterado_em": "2027-03-20T21:00:00",
+      "criado_em": "2027-03-20T21:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "Scriptorium/resumo.org",
+      "bytes": "1963",
+      "sha256": "b11ba93ce0e1a6ade194db0e6b6ea719f2c73281be7248ed9ceac36de18ff914",
+      "alterado_em": "2027-03-20T21:00:00",
+      "criado_em": "2027-03-20T21:00:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "project.json",
+      "bytes": "899",
+      "sha256": "b8a8ff3dc0cbaeb44e928a121194ed3c4cd11a49ecd87c72996d50d6d22d830f",
+      "alterado_em": "2027-02-01T09:10:00",
+      "criado_em": "2027-02-01T09:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    },
+    {
+      "caminho": "projeto.org",
+      "bytes": "637",
+      "sha256": "1dcf97818101d7529fba498c17873cd1f9d92b37adda2e621550978b107dbb3e",
+      "alterado_em": "2027-02-01T09:10:00",
+      "criado_em": "2027-02-01T09:10:00-03:00",
+      "criado_por": "Marina Duarte"
+    }
+  ],
+  "pastas": [
+    ".studium",
+    "Agenda",
+    "Agenda/Reunioes",
+    "Bibliotheca",
+    "Bibliotheca/Anexos",
+    "Bibliotheca/Fichamentos",
+    "Bibliotheca/Referencias",
+    "Bibliotheca/Referencias/exemplo",
+    "Bibliotheca/Referencias/exemplo/Fontes",
+    "Investigatio",
+    "Investigatio/Dados",
+    "Investigatio/Experimentos",
+    "Investigatio/Hipoteses",
+    "Investigatio/experimentos",
+    "Investigatio/experimentos/exp01",
+    "Investigatio/experimentos/exp01/execucoes",
+    "Investigatio/experimentos/exp01/execucoes/run01",
+    "Memoria",
+    "Notae",
+    "Notae/Acervo",
+    "Notae/Diario",
+    "Notae/Referencias",
+    "Notae/Referencias/exemplo",
+    "Notae/Referencias/exemplo/Ensaios",
+    "Notae/Referencias/exemplo/Notas",
+    "Notae/Registros",
+    "Notae/Versoes",
+    "Notae/Versoes/conferencia-oscilador",
+    "Praesentatio",
+    "Scriptorium",
+    "Scriptorium/Estrutura"
+  ],
+  "bytes": "38913"
+}

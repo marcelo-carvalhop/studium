@@ -1,84 +1,376 @@
 #include "check.hpp"
 #include "fixture.hpp"
 #include "core/scriptorium.hpp"
+#include "core/genres.hpp"
 using namespace studium;
 using namespace studium::scriptorium;
-using fixture::Space;
 using fixture::Screen;
+using fixture::Space;
 namespace {
-Result cmd(Space& s,std::string_view name,std::vector<std::string> words={},std::map<std::string,std::string,std::less<>> options={}){
-    Context c{s.ws,"tcc",false};for(auto& x:studium::commands())if(x.name==name)return x.run(c,Arguments{words,options});throw Error("Comando não encontrado");
+Result cmd(Space& s, std::string_view name, std::vector<std::string> words = {},
+           std::map<std::string, std::string, std::less<>> options = {}) {
+    Context c{s.ws, "tcc", false};
+    for (auto& x : studium::commands())
+        if (x.name == name) return x.run(c, Arguments{words, options});
+    throw Error("Comando não encontrado");
 }
-const std::string file="Scriptorium/artigo.org";
-void seed(Space& s){
-    s.simple();auto root=s.ws.project_path("tcc");
-    files::make_directories(root+"/Scriptorium/figuras");
-    std::string png("\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\x07\x80\0\0\x04\x38",24);
-    files::write_new(root+"/Scriptorium/figuras/rede.png",png);
-    files::write_new(root+"/Scriptorium/figuras/rede.svg","<svg viewBox='0 0 900 600'></svg>");
-    files::write_new(root+"/Notae/tabelas.org","#+NAME: dados\n| A | B |\n|---+---|\n| 1 | 2 |\n\n#+BEGIN_COMMENT\nSEGREDO\n#+END_COMMENT\n");
-    files::write_new(root+"/"+file,"#+TITLE: Artigo\n#+TAGS: interna\n#+STATUS: privado\n\nIntrodução @silva2024. Ver [[fig:rede]].\n\n#+TRANSCLUIR: Notae/tabelas.org#dados\n\n#+CAPTION: Rede\n#+LABEL: fig:rede\n#+ATTR_STUDIUM: :caderno-linhas 8 :fonte @silva2024\n[[file:figuras/rede.png]]\n\n#+LABEL: fig:svg\n[[file:figuras/rede.svg]]\n\n#+BEGIN_SRC python\n    print(42)\n#+END_SRC\n\n* Interno :noexport:\nNão publicar.\n* Discussão\nConclusão.\n");
+const std::string file = "Scriptorium/artigo.org";
+void seed(Space& s) {
+    s.simple();
+    auto root = s.ws.project_path("tcc");
+    files::make_directories(root + "/Scriptorium/figuras");
+    std::string png("\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\x07\x80\0\0\x04\x38", 24);
+    files::write_new(root + "/Scriptorium/figuras/rede.png", png);
+    files::write_new(root + "/Scriptorium/figuras/rede.svg", "<svg viewBox='0 0 900 600'></svg>");
+    files::write_new(root + "/Notae/tabelas.org",
+                     "#+NAME: dados\n| A | B |\n|---+---|\n| 1 | 2 |\n\n#+BEGIN_COMMENT\nSEGREDO\n#+END_COMMENT\n");
+    files::write_new(
+        root + "/" + file,
+        "#+TITLE: Artigo\n#+TAGS: interna\n#+STATUS: privado\n\nIntrodução @silva2024. Ver [[fig:rede]].\n\n#+TRANSCLUIR: Notae/tabelas.org#dados\n\n#+CAPTION: Rede\n#+LABEL: fig:rede\n#+ATTR_STUDIUM: :caderno-linhas 8 :fonte @silva2024\n[[file:figuras/rede.png]]\n\n#+LABEL: fig:svg\n[[file:figuras/rede.svg]]\n\n#+BEGIN_SRC python\n    print(42)\n#+END_SRC\n\n* Interno :noexport:\nNão publicar.\n* Discussão\nConclusão.\n");
 }
+}  // namespace
+TEST(compilacao_figuras_e_privacidade) {
+    Space s;
+    seed(s);
+    auto m = compile(s.ws, "tcc", file);
+    CHECK(!m.error);
+    EQUAL(m.figures, 2);
+    bool table = false, png = false, svg = false, code = false;
+    for (auto& b : m.blocks) {
+        CHECK(b.content.find("SEGREDO") == std::string::npos);
+        CHECK(b.content.find("Não publicar") == std::string::npos);
+        if (b.kind == Kind::Table) {
+            table = true;
+            EQUAL(b.rows, 2);
+            EQUAL(b.cols, 2);
+            EQUAL(b.origin.path, std::string("Notae/tabelas.org"));
+            EQUAL(b.origin.line, 2);
+        }
+        if (b.kind == Kind::Figure && b.figure.format == "PNG") {
+            png = true;
+            EQUAL(b.figure.width, 1920);
+            EQUAL(b.figure.height, 1080);
+            EQUAL(b.figure.lines, 8);
+        }
+        if (b.kind == Kind::Figure && b.figure.format == "SVG") {
+            svg = true;
+            EQUAL(b.figure.width, 900);
+            EQUAL(b.figure.height, 600);
+        }
+        if (b.kind == Kind::Code) {
+            code = true;
+            CHECK(b.content.find("    print") != std::string::npos);
+        }
+    }
+    CHECK(table && png && svg && code);
+    cmd(s, "scriptorium exportar", {file});
+    auto out = files::read(s.ws.project_path("tcc") + "/Scriptorium/Exportacoes/artigo.org");
+    CHECK(out.find("SEGREDO") == std::string::npos);
+    CHECK(out.find("#+TAGS") == std::string::npos);
+    CHECK(out.find("../figuras/rede.png") != std::string::npos);
 }
-TEST(compilacao_figuras_e_privacidade){
-    Space s;seed(s);
-    auto m=compile(s.ws,"tcc",file);CHECK(!m.error);EQUAL(m.figures,2);
-    bool table=false,png=false,svg=false,code=false;
-    for(auto& b:m.blocks){
-        CHECK(b.content.find("SEGREDO")==std::string::npos);CHECK(b.content.find("Não publicar")==std::string::npos);
-        if(b.kind==Kind::Table){table=true;EQUAL(b.rows,2);EQUAL(b.cols,2);EQUAL(b.origin.path,std::string("Notae/tabelas.org"));EQUAL(b.origin.line,2);}
-        if(b.kind==Kind::Figure&&b.figure.format=="PNG"){png=true;EQUAL(b.figure.width,1920);EQUAL(b.figure.height,1080);EQUAL(b.figure.lines,8);}
-        if(b.kind==Kind::Figure&&b.figure.format=="SVG"){svg=true;EQUAL(b.figure.width,900);EQUAL(b.figure.height,600);}
-        if(b.kind==Kind::Code){code=true;CHECK(b.content.find("    print")!=std::string::npos);}
-    }CHECK(table&&png&&svg&&code);
-    cmd(s,"scriptorium exportar",{file});
-    auto out=files::read(s.ws.project_path("tcc")+"/Scriptorium/Exportacoes/artigo.org");
-    CHECK(out.find("SEGREDO")==std::string::npos);CHECK(out.find("#+TAGS")==std::string::npos);CHECK(out.find("../figuras/rede.png")!=std::string::npos);
+TEST(paginacao_persistencia_e_retomada) {
+    Space s;
+    seed(s);
+    auto m = compile(s.ws, "tcc", file);
+    auto pages = paginate(m, {"B5", 28, 4});
+    CHECK(pages.size() > 1);
+    for (auto& page : pages) {
+        int total = 0;
+        for (auto& b : page) total += b.weight;
+        CHECK(total <= 28);
+    }
+    cmd(s, "scriptorium transcricao", {file}, {{"caderno", "B5"}});
+    auto pr = progress(s.ws, "tcc", file);
+    EQUAL(pr.format, std::string("B5"));
+    cmd(s, "scriptorium transcricao", {file}, {{"acao", "avancar"}});
+    pr = progress(s.ws, "tcc", file);
+    CHECK(!pr.done.empty());
+    EQUAL(pr.index, 1);
+    Screen s1(s.ws, 120, 36, "tcc/transcricao/" + file);
+    EQUAL(s1.code(), 144);
+    CHECK(s1.shows("TRANSCRIÇÃO B5"));
+    s1.press({"v"});
+    CHECK(progress(s.ws, "tcc", file).done.size() >= pr.done.size());
+    s1.press({"m"});
+    EQUAL(progress(s.ws, "tcc", file).format, std::string("A4"));
+    Screen s2(s.ws, 120, 36, "tcc/Scriptorium/artigo.org");
+    EQUAL(s2.code(), 145);
+    CHECK(s2.shows("Figura 01"));
+    s2.press({"c"});
+    EQUAL(s2.code(), 144);
 }
-TEST(paginacao_persistencia_e_retomada){
-    Space s;seed(s);auto m=compile(s.ws,"tcc",file);auto pages=paginate(m,{"B5",28,4});CHECK(pages.size()>1);
-    for(auto& page:pages){int total=0;for(auto& b:page)total+=b.weight;CHECK(total<=28);}
-    cmd(s,"scriptorium transcricao",{file},{{"caderno","B5"}});
-    auto pr=progress(s.ws,"tcc",file);EQUAL(pr.format,std::string("B5"));
-    cmd(s,"scriptorium transcricao",{file},{{"acao","avancar"}});
-    pr=progress(s.ws,"tcc",file);CHECK(!pr.done.empty());EQUAL(pr.index,1);
-    Screen s1(s.ws,120,36,"tcc/transcricao/"+file);EQUAL(s1.code(),144);CHECK(s1.shows("TRANSCRIÇÃO B5"));
-    s1.press({"v"});CHECK(progress(s.ws,"tcc",file).done.size()>=pr.done.size());
-    s1.press({"m"});EQUAL(progress(s.ws,"tcc",file).format,std::string("A4"));
-    Screen s2(s.ws,120,36,"tcc/Scriptorium/artigo.org");EQUAL(s2.code(),145);CHECK(s2.shows("Figura 01"));s2.press({"c"});EQUAL(s2.code(),144);
+TEST(ciclo_ausencia_e_retirada) {
+    Space s;
+    seed(s);
+    auto root = s.ws.project_path("tcc");
+    files::write_new(root + "/Scriptorium/ciclo.org", "#+TRANSCLUIR: Scriptorium/ciclo.org\n");
+    CHECK(compile(s.ws, "tcc", "Scriptorium/ciclo.org").error);
+    THROWS(cmd(s, "scriptorium exportar", {"Scriptorium/ciclo.org"}));
+    files::remove_file(root + "/Scriptorium/figuras/rede.png");
+    CHECK(compile(s.ws, "tcc", file).error);
+    THROWS(cmd(s, "scriptorium remover", {file}));
+    cmd(s, "scriptorium remover", {file}, {{"confirmar", "sim"}});
+    CHECK(files::is_file(root + "/Scriptorium/Retiradas/artigo.org"));
+    cmd(s, "scriptorium restaurar", {file});
+    CHECK(files::is_file(root + "/" + file));
 }
-TEST(ciclo_ausencia_e_retirada){
-    Space s;seed(s);auto root=s.ws.project_path("tcc");
-    files::write_new(root+"/Scriptorium/ciclo.org","#+TRANSCLUIR: Scriptorium/ciclo.org\n");
-    CHECK(compile(s.ws,"tcc","Scriptorium/ciclo.org").error);
-    THROWS(cmd(s,"scriptorium exportar",{"Scriptorium/ciclo.org"}));
-    files::remove_file(root+"/Scriptorium/figuras/rede.png");CHECK(compile(s.ws,"tcc",file).error);
-    THROWS(cmd(s,"scriptorium remover",{file}));
-    cmd(s,"scriptorium remover",{file},{{"confirmar","sim"}});CHECK(files::is_file(root+"/Scriptorium/Retiradas/artigo.org"));
-    cmd(s,"scriptorium restaurar",{file});CHECK(files::is_file(root+"/"+file));
+TEST(formulario_ordem_e_ajuda) {
+    Space s;
+    seed(s);
+    Screen screen(s.ws, 120, 36, "tcc/scriptorium");
+    screen.press({"n"});
+    EQUAL(screen.code(), 141);
+    screen.type("Nova seção").press({"ctrl+s"});
+    EQUAL(screen.code(), 145);
+    CHECK(files::is_file(s.ws.project_path("tcc") + "/Scriptorium/nova-secao.org"));
+    cmd(s, "scriptorium nova", {"Primeira"}, {{"posicao", "1"}});
+    EQUAL(list(s.ws, "tcc").front().title, std::string("Primeira"));
+    screen.press({"F1"});
+    EQUAL(screen.code(), 90);
 }
-TEST(formulario_ordem_e_ajuda){
-    Space s;seed(s);Screen screen(s.ws,120,36,"tcc/scriptorium");screen.press({"n"});EQUAL(screen.code(),141);
-    screen.type("Nova seção").press({"ctrl+s"});EQUAL(screen.code(),145);
-    CHECK(files::is_file(s.ws.project_path("tcc")+"/Scriptorium/nova-secao.org"));
-    cmd(s,"scriptorium nova",{"Primeira"},{{"posicao","1"}});
-    EQUAL(list(s.ws,"tcc").front().title,std::string("Primeira"));
-    screen.press({"F1"});EQUAL(screen.code(),90);
+TEST(bloco_nomeado_longo_e_configuracao) {
+    Space s;
+    seed(s);
+    auto root = s.ws.project_path("tcc");
+    files::write_new(
+        root + "/Notae/codigos.org",
+        "#+NAME: codigo\n#+BEGIN_SRC python\n    a = 1\n\n    b = 2\n#+END_SRC\n\n#+NAME: outro\nNão incluir.\n");
+    files::write_new(root + "/Scriptorium/codigo.org", "#+TRANSCLUIR: Notae/codigos.org#codigo\n");
+    auto m = compile(s.ws, "tcc", "Scriptorium/codigo.org");
+    CHECK(!m.error);
+    EQUAL(m.blocks.size(), size_t{1});
+    CHECK(m.blocks[0].content.find("    b = 2") != std::string::npos);
+    CHECK(m.blocks[0].content.find("Não incluir") == std::string::npos);
+    EQUAL(m.blocks[0].origin.line, 2);
+    files::make_directories(root + "/.studium");
+    files::write_new(root + "/.studium/config", "caderno=B5\nB5_palavras=300\nB5_linhas=25\n");
+    auto f = format(s.ws, "tcc");
+    EQUAL(f.name, std::string("B5"));
+    EQUAL(f.words, 300);
+    EQUAL(f.lines, 25);
+    files::write_new(root + "/Notae/privada.org", "#+BEGIN_COMMENT\n#+NAME: secreto\nNÃO EXPOR\n#+END_COMMENT\n");
+    files::write_new(root + "/Scriptorium/privada.org", "#+TRANSCLUIR: Notae/privada.org#secreto\n");
+    m = compile(s.ws, "tcc", "Scriptorium/privada.org");
+    CHECK(m.error);
+    for (auto& b : m.blocks) CHECK(b.content.find("NÃO EXPOR") == std::string::npos);
 }
-TEST(bloco_nomeado_longo_e_configuracao){
-    Space s;seed(s);auto root=s.ws.project_path("tcc");
-    files::write_new(root+"/Notae/codigos.org","#+NAME: codigo\n#+BEGIN_SRC python\n    a = 1\n\n    b = 2\n#+END_SRC\n\n#+NAME: outro\nNão incluir.\n");
-    files::write_new(root+"/Scriptorium/codigo.org","#+TRANSCLUIR: Notae/codigos.org#codigo\n");
-    auto m=compile(s.ws,"tcc","Scriptorium/codigo.org");
-    CHECK(!m.error);EQUAL(m.blocks.size(),size_t{1});CHECK(m.blocks[0].content.find("    b = 2")!=std::string::npos);
-    CHECK(m.blocks[0].content.find("Não incluir")==std::string::npos);
-    EQUAL(m.blocks[0].origin.line,2);
-    files::make_directories(root+"/.studium");
-    files::write_new(root+"/.studium/config","caderno=B5\nB5_palavras=300\nB5_linhas=25\n");
-    auto f=format(s.ws,"tcc");EQUAL(f.name,std::string("B5"));EQUAL(f.words,300);EQUAL(f.lines,25);
-    files::write_new(root+"/Notae/privada.org","#+BEGIN_COMMENT\n#+NAME: secreto\nNÃO EXPOR\n#+END_COMMENT\n");
-    files::write_new(root+"/Scriptorium/privada.org","#+TRANSCLUIR: Notae/privada.org#secreto\n");
-    m=compile(s.ws,"tcc","Scriptorium/privada.org");CHECK(m.error);
-    for(auto& b:m.blocks)CHECK(b.content.find("NÃO EXPOR")==std::string::npos);
+TEST(formatos_de_texto) {
+    using namespace studium::genres;
+    // Every name a person may use finds its form; an unknown one finds none.
+    EQUAL(std::string(find("capítulo de artigo")->key), std::string("secao"));
+    EQUAL(std::string(find("abstract")->key), std::string("resumo"));
+    EQUAL(std::string(find("Poesia")->key), std::string("poema"));
+    CHECK(!find("romance"));
+    const std::string raw = "# -*- org -*-\n#+TITLE: Canção\n#+ORDEM: 3\n\n#+BEGIN_VERSE\nverso\n#+END_VERSE\n";
+    const Header h = read_header(raw);
+    EQUAL(h.title, std::string("Canção"));
+    EQUAL(h.title_line, 2);
+    EQUAL(h.body_line, 4);  // the comment and the keywords are the header; the verse block is text
+    // What a form counts beyond words: verses and stanzas inside VERSE blocks, or the whole body of a poem
+    // written without the block; scenes are what the dashes separate.
+    const Measure poem = measure("#+TITLE: P\n#+STUDIUM_FORMATO: poema\n\n#+BEGIN_VERSE\num\ndois\n\ntrês\n"
+                                 "#+END_VERSE\n\nNota fora do poema.\n");
+    EQUAL(poem.verses, 3L);
+    EQUAL(poem.stanzas, 2L);
+    const Measure bare = measure("#+STUDIUM_FORMATO: poema\n\num\ndois\n\n* Parte\ntrês\n");
+    EQUAL(bare.verses, 3L);
+    EQUAL(bare.stanzas, 2L);
+    EQUAL(measure_text(*find("poema"), poem, 4), std::string("3 versos em 2 estrofes"));
+    const Measure tale = measure("#+STUDIUM_FORMATO: conto\n\nUm.\n\n-----\n\nDois.\n\n-----\nTrês.\n");
+    EQUAL(measure_text(*find("conto"), tale, 3), std::string("3 cenas"));
+    EQUAL(measure_text(*find("ensaio"), tale, 3), std::string());
+    // A keyword is changed in place, added after the title, removed when empty; nothing else moves.
+    const std::string once = set_keyword(raw, "STUDIUM_FORMATO", "poema");
+    EQUAL(
+        once,
+        std::string(
+            "# -*- org -*-\n#+TITLE: Canção\n#+STUDIUM_FORMATO: poema\n#+ORDEM: 3\n\n#+BEGIN_VERSE\nverso\n#+END_VERSE\n"));
+    EQUAL(set_keyword(once, "STUDIUM_FORMATO", "conto").find("#+STUDIUM_FORMATO: conto"),
+          once.find("#+STUDIUM_FORMATO: poema"));
+    EQUAL(set_keyword(once, "STUDIUM_FORMATO", ""), raw);
+    // NBR 6028: the length by the kind of work, one paragraph, keywords separated by semicolons.
+    EQUAL(abstract_range("artigo").high, 250);
+    EQUAL(abstract_range("dissertacao").low, 150);
+    std::string text = "#+TITLE: Resumo\n\n";
+    for (int i = 0; i < 120; ++i) text += "palavra ";
+    text += "\n\nOutro parágrafo.\n\nPalavras-chave: tempo. relógio. rede.\n";
+    const auto findings = abstract_findings(text, "tcc");
+    EQUAL(findings.size(), size_t{3});
+    CHECK(findings[0].find("122 palavras") != std::string::npos);
+    CHECK(findings[1].find("2 parágrafos") != std::string::npos);
+    CHECK(findings[2].find("ponto e vírgula") != std::string::npos);
 }
-int main(int argc,char** argv){return check::run(argc,argv);}
+
+TEST(poema_conto_e_estado) {
+    Space s;
+    s.simple();
+    cmd(s, "scriptorium nova", {"Canção do exílio"}, {{"formato", "poema"}});
+    cmd(s, "scriptorium nova", {"A cartomante"}, {{"formato", "conto"}});
+    THROWS(cmd(s, "scriptorium nova", {"Outro"}, {{"formato", "romance"}}));
+    const auto root = s.ws.project_path("tcc");
+    const std::string poem = root + "/Scriptorium/cancao-do-exilio.org";
+    std::string raw = files::read(poem);
+    CHECK(raw.find("#+STUDIUM_FORMATO: poema\n\n#+BEGIN_VERSE") != std::string::npos);
+    files::write_atomic(poem, raw.substr(0, raw.find("#+BEGIN_VERSE")) +
+                                  "Minha terra tem palmeiras\nonde canta o sabiá.\n\nAs aves que aqui gorjeiam\n"
+                                  "não gorjeiam como lá.\n");
+    // Without a verse block, each paragraph of a poem is a stanza that keeps its lines.
+    auto m = compile(s.ws, "tcc", "Scriptorium/cancao-do-exilio.org");
+    EQUAL(m.genre, std::string("poema"));
+    EQUAL(m.verses, 4);
+    EQUAL(m.stanzas, 2);
+    CHECK(m.blocks.front().kind == Kind::Verse);
+    CHECK(m.blocks.front().content.find("Minha terra tem palmeiras\nonde canta") != std::string::npos);
+    const std::string story = root + "/Scriptorium/a-cartomante.org";
+    files::write_atomic(story, files::read(story) + "Hamlet observa.\n\n-----\n\nRita entra.\n");
+    m = compile(s.ws, "tcc", "Scriptorium/a-cartomante.org");
+    EQUAL(m.rules, 1);  // two scenes
+    cmd(s, "scriptorium estado", {"Scriptorium/a-cartomante.org", "pronto"});
+    CHECK(files::read(story).find("#+STUDIUM_ESTADO: pronto") != std::string::npos);
+    EQUAL(compile(s.ws, "tcc", "Scriptorium/a-cartomante.org").state, std::string("pronto"));
+    cmd(s, "scriptorium estado", {"Scriptorium/a-cartomante.org", "rascunho"});
+    CHECK(files::read(story).find("STUDIUM_ESTADO") == std::string::npos);
+    cmd(s, "scriptorium formato", {"Scriptorium/a-cartomante.org", "ensaio"});
+    EQUAL(compile(s.ws, "tcc", "Scriptorium/a-cartomante.org").genre, std::string("ensaio"));
+    THROWS(cmd(s, "scriptorium estado", {"Scriptorium/a-cartomante.org", "quase"}));
+}
+
+TEST(composicao_final_de_chamadas) {
+    Space s;
+    s.simple();
+    cmd(s, "scriptorium nova", {"Introdução"}, {{"formato", "capitulo"}});
+    cmd(s, "scriptorium nova", {"Conclusão"}, {{"formato", "conclusao"}});
+    cmd(s, "scriptorium nova", {"Resumo"}, {{"formato", "resumo"}});
+    cmd(s, "scriptorium nova", {"Metodologia"}, {{"formato", "capitulo"}});
+    // The form decides where a new text goes: the abstract opens the work, a chapter goes before the conclusion.
+    std::vector<std::string> order;
+    for (const Manuscript& m : list(s.ws, "tcc")) order.push_back(files::stem(m.path));
+    CHECK((order == std::vector<std::string>{"resumo", "introducao", "metodologia", "conclusao"}));
+    const auto root = s.ws.project_path("tcc");
+    files::remove_file(root + "/Scriptorium/metodologia.org");
+    // A composition of version 0.7: a list of links, still read.
+    files::make_directories(root + "/Scriptorium/Estrutura");
+    files::write_atomic(root + "/Scriptorium/Estrutura/manuscrito.org",
+                        "#+TITLE: Composição do manuscrito principal\n\n- [[file:../introducao.org]]\n"
+                        "- [[file:../resumo.org]]\n");
+    Work w = work(s.ws, "tcc");
+    CHECK(w.legacy);
+    EQUAL(w.sections.size(), size_t{3});
+    CHECK(w.sections[0].included && w.sections[1].included && !w.sections[2].included);
+    auto findings = audit(s.ws, "tcc", w);
+    const auto said = [&](std::string_view what) {
+        return std::any_of(findings.begin(), findings.end(),
+                           [&](const Finding& f) { return f.detail.find(what) != std::string::npos; });
+    };
+    CHECK(said("versão anterior"));
+    CHECK(said("Resumo depois do corpo da obra"));
+    CHECK(said("textos ainda não estão prontos"));
+    // Ordering and inclusion rewrite the file as calls only: Emacs and Pandoc export it as it is.
+    cmd(s, "scriptorium compoe", {"Scriptorium/resumo.org"}, {{"acao", "subir"}});
+    cmd(s, "scriptorium compoe", {"Scriptorium/conclusao.org"}, {{"acao", "incluir"}});
+    cmd(s, "scriptorium composicao intitula", {"Memórias do barramento"});
+    const std::string text = files::read(root + "/Scriptorium/Estrutura/manuscrito.org");
+    CHECK(text.find("#+TITLE: Memórias do barramento\n") == 0);
+    // The abstract and the references are unnumbered, as NBR 14724 asks; the chapters are numbered.
+    const size_t a =
+        text.find("* Resumo\n:PROPERTIES:\n:UNNUMBERED: t\n:END:\n#+INCLUDE: \"../resumo.org\" :lines \"4-\"");
+    const size_t b = text.find("* Introdução\n#+INCLUDE: \"../introducao.org\" :lines \"4-\" :minlevel 2");
+    const size_t c = text.find("* Conclusão\n#+INCLUDE: \"../conclusao.org\"");
+    CHECK(a != std::string::npos && b != std::string::npos && c != std::string::npos);
+    CHECK(a < b && b < c);
+    CHECK(text.find("[[file:") == std::string::npos);
+    w = work(s.ws, "tcc");
+    CHECK(w.written && w.current && !w.legacy);
+    EQUAL(w.title, std::string("Memórias do barramento"));
+    EQUAL(compile(s.ws, "tcc", "@principal").title, std::string("Memórias do barramento"));
+    // A header that changes leaves the calls behind until they are written again.
+    const std::string intro = root + "/Scriptorium/introducao.org";
+    files::write_atomic(intro, "# capítulo\n" + files::read(intro));
+    w = work(s.ws, "tcc");
+    CHECK(!w.current);
+    findings = audit(s.ws, "tcc", w);
+    CHECK(said("Chamadas desatualizadas"));
+    cmd(s, "scriptorium composicao grava");
+    CHECK(files::read(root + "/Scriptorium/Estrutura/manuscrito.org").find("\"../introducao.org\" :lines \"5-\"") !=
+          std::string::npos);
+    CHECK(work(s.ws, "tcc").current);
+}
+
+TEST(varias_obras_dos_mesmos_textos) {
+    Space s;
+    s.simple();
+    cmd(s, "scriptorium nova", {"Introdução"}, {{"formato", "capitulo"}});
+    cmd(s, "scriptorium nova", {"Método"}, {{"formato", "secao"}});
+    cmd(s, "scriptorium nova", {"Resumo"}, {{"formato", "resumo"}});
+    cmd(s, "scriptorium composicao grava");
+    // An article beside the book: the same texts, another file of calls, another order and another audit.
+    const Result made =
+        cmd(s, "scriptorium composicao nova", {"Ordem lógica em CAN FD"}, {{"tipo", "artigo"}, {"de", "manuscrito"}});
+    CHECK(made.message.find("Scriptorium/Estrutura/ordem-logica-em-can-fd.org") != std::string::npos);
+    const auto slugs = work_slugs(s.ws, "tcc");
+    CHECK((slugs == std::vector<std::string>{"manuscrito", "ordem-logica-em-can-fd"}));
+    Work article = work(s.ws, "tcc", "ordem-logica-em-can-fd");
+    EQUAL(article.kind, std::string("artigo"));
+    EQUAL(article.title, std::string("Ordem lógica em CAN FD"));
+    const auto said = [](const std::vector<Finding>& all, std::string_view what) {
+        return std::any_of(all.begin(), all.end(),
+                           [&](const Finding& f) { return f.detail.find(what) != std::string::npos; });
+    };
+    CHECK(said(audit(s.ws, "tcc", article), "Capítulo de livro num artigo"));
+    CHECK(!said(audit(s.ws, "tcc", work(s.ws, "tcc")), "num artigo"));
+    // Leaving a text out of the article leaves the book as it was.
+    cmd(s, "scriptorium compoe", {"Scriptorium/introducao.org"},
+        {{"acao", "excluir"}, {"obra", "ordem-logica-em-can-fd"}});
+    const auto included = [](const Work& w) {
+        long n = 0;
+        for (const Section& x : w.sections) n += x.included;
+        return n;
+    };
+    EQUAL(included(work(s.ws, "tcc", "ordem-logica-em-can-fd")), 2L);
+    EQUAL(included(work(s.ws, "tcc")), 3L);
+    CHECK(!said(audit(s.ws, "tcc", work(s.ws, "tcc", "ordem-logica-em-can-fd")), "Capítulo de livro num artigo"));
+    // Each work reads and exports as itself.
+    EQUAL(compile(s.ws, "tcc", "@ordem-logica-em-can-fd").title, std::string("Ordem lógica em CAN FD"));
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}, {"obra", "ordem-logica-em-can-fd"}});
+    CHECK(files::is_file(s.ws.project_path("tcc") + "/Scriptorium/Exportacoes/ordem-logica-em-can-fd.org"));
+    THROWS(cmd(s, "scriptorium composicao grava", {}, {{"obra", "nao-existe"}}));
+    // The main work cannot be retired; another one goes to Retiradas, and the texts stay.
+    THROWS(cmd(s, "scriptorium composicao retira", {}, {{"obra", "manuscrito"}, {"confirmar", "sim"}}));
+    THROWS(cmd(s, "scriptorium composicao retira", {}, {{"obra", "ordem-logica-em-can-fd"}}));  // asks first
+    cmd(s, "scriptorium composicao retira", {}, {{"obra", "ordem-logica-em-can-fd"}, {"confirmar", "sim"}});
+    EQUAL(work_slugs(s.ws, "tcc").size(), size_t{1});
+    CHECK(files::is_file(s.ws.project_path("tcc") + "/Scriptorium/introducao.org"));
+    // The panel lists them, and Enter composes the one of the line.
+    cmd(s, "scriptorium composicao nova", {"Versão curta"}, {{"tipo", "artigo"}});
+    Screen sc(s.ws, 100, 30, "tcc");
+    sc.app.go("obras");
+    EQUAL(sc.code(), 147);
+    CHECK(sc.shows("Versão curta"));
+    sc.press({"j", "enter"});
+    EQUAL(sc.code(), 143);
+    CHECK(sc.shows("Versão curta · artigo"));
+}
+
+TEST(painel_da_composicao_final) {
+    Space s;
+    s.simple();
+    cmd(s, "scriptorium nova", {"Introdução"}, {{"formato", "capitulo"}});
+    cmd(s, "scriptorium nova", {"Apêndice"});
+    cmd(s, "scriptorium compoe", {"Scriptorium/apendice.org"}, {{"acao", "excluir"}});
+    Screen sc(s.ws, 100, 30, "tcc");
+    sc.app.go("composicao");
+    EQUAL(sc.code(), 143);
+    CHECK(sc.shows("COMPOSIÇÃO FINAL"));
+    CHECK(sc.shows("CHAMADAS"));
+    CHECK(sc.shows("DISPONÍVEIS"));
+    CHECK(sc.shows("Scriptorium/Estrutura/manuscrito.org"));
+    sc.press({"tab", "tab"});
+    CHECK(sc.shows("DISPONÍVEIS 1/1"));
+    sc.press({"i"});
+    CHECK(work(s.ws, "tcc").sections[1].included);
+    sc.press({"tab"});
+    CHECK(sc.shows("CHAMADAS"));
+}
+
+int main(int argc, char** argv) { return check::run(argc, argv); }

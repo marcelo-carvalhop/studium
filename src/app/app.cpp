@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -10,9 +11,11 @@
 
 #include "app/editors.hpp"
 #include "core/bibliotheca.hpp"
+#include "core/diarium.hpp"
 #include "core/notae.hpp"
 #include "core/scriptorium.hpp"
 #include "core/investigatio.hpp"
+#include "core/praesentatio.hpp"
 #include "base/files.hpp"
 #include "base/process.hpp"
 #include "base/text.hpp"
@@ -35,7 +38,8 @@ std::string panel_code(int code) {
 }
 
 long long milliseconds() {
-    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+        .count();
 }
 
 }  // namespace
@@ -48,7 +52,8 @@ App::App(Workspace workspace) : workspace_(std::move(workspace)), launcher_(*thi
 App::~App() {
     if (command_worker_.joinable()) command_worker_.join();
     if (worker_.joinable()) worker_.join();
-    for (const int fd : wake_) if (fd >= 0) ::close(fd);
+    for (const int fd : wake_)
+        if (fd >= 0) ::close(fd);
 }
 
 // ---------------------------------------------------------------- lifecycle
@@ -72,6 +77,10 @@ void App::start(std::string_view address) {
     stack_.push_back(panels::home(*this));
     if (!address.empty()) attempt([&] { go(address); });
     if (!session_) watch();
+    // Without login, the permissions of the system are what keep the workspace its owner's: said once, at the start.
+    struct ::stat st {};
+    if (::lstat(workspace_.root().c_str(), &st) == 0 && ((st.st_mode & 077) != 0 || st.st_uid != ::getuid()))
+        say(Tone::Warn, "A pasta do espaço está aberta a outros usuários do sistema. =025 a protege.");
 }
 
 int App::run(std::string_view address) {
@@ -81,6 +90,17 @@ int App::run(std::string_view address) {
     start(address);
     terminal_.enter(workspace_.setting("mouse", "sim") == "sim");
     terminal_.title("Studium");
+    // A program that asks the person something only it may read (the passphrase of a key) gets the terminal for
+    // that moment: the screen leaves, the program asks, the screen comes back. Studium never sees the answer.
+    process::lend_terminal([this](const std::vector<std::string>& argv, std::string_view why) {
+        terminal_.leave();
+        const std::string line = "\nStudium: " + std::string(why) + ".\n\n";
+        ssize_t ignored = ::write(STDERR_FILENO, line.data(), line.size());
+        (void)ignored;
+        const int code = process::foreground(argv);
+        terminal_.enter(workspace_.setting("mouse", "sim") == "sim");  // the whole screen is drawn again
+        return code;
+    });
     const auto [w, h] = terminal_.size();
     canvas_.resize(w, h);
 
@@ -136,11 +156,15 @@ int App::run(std::string_view address) {
         }
         if (wake.keys.empty() && wake.ready.empty()) dirty = true;  // the minute turned
     }
+    process::lend_terminal({});
     terminal_.leave();
     return 0;
 }
 
-void App::resize(int width, int height) { canvas_.resize(width, height); if(!stack_.empty()&&(panel().code()==144||panel().code()==145))attempt([&]{panel().refresh();}); }
+void App::resize(int width, int height) {
+    canvas_.resize(width, height);
+    if (!stack_.empty() && (panel().code() == 144 || panel().code() == 145)) attempt([&] { panel().refresh(); });
+}
 
 void App::press(const Key& key) {
     route(key);
@@ -165,16 +189,22 @@ void App::post(std::function<void()> action) {
 
 void App::watch() {
     if (!live_) return;
-    if (session_) watcher_.watch(session_->root, true);
-    else watcher_.watch(files::join(workspace_.root(), "Proiecta"), false);
+    if (session_)
+        watcher_.watch(session_->root, true);
+    else
+        watcher_.watch(files::join(workspace_.root(), "Proiecta"), false);
 }
 
 void App::enter_project(std::string_view id) {
     if (session_ && session_->id() == id) return;
-    Context c{workspace_,std::string(id),true}; investigatio::synchronize(c);
+    Context c{workspace_, std::string(id), true};
+    investigatio::synchronize(c);
     auto next = std::make_unique<Session>(workspace_, id);
     leave_project();
-    while (stack_.size() > 1) { retired_.push_back(std::move(stack_.back())); stack_.pop_back(); }
+    while (stack_.size() > 1) {
+        retired_.push_back(std::move(stack_.back()));
+        stack_.pop_back();
+    }
     session_ = std::move(next);
     watch();
     load_history();
@@ -197,7 +227,10 @@ void App::load_history() {
         session_->adopt(std::move(h));
         return;
     }
-    if (loading_) { load_again_ = true; return; }
+    if (loading_) {
+        load_again_ = true;
+        return;
+    }
     if (worker_.joinable()) worker_.join();
     loading_ = true;
     worker_ = std::thread([this, root = session_->root, id = session_->id()] {
@@ -209,14 +242,21 @@ void App::load_history() {
                 session_->adopt(std::move(*loaded));
                 for (const auto& p : stack_) p->refresh();
             }
-            if (load_again_ || (session_ && session_->id() != id)) { load_again_ = false; load_history(); }
+            if (load_again_ || (session_ && session_->id() != id)) {
+                load_again_ = false;
+                load_history();
+            }
         });
     });
 }
 
 void App::refresh() {
     attempt([&] {
-        if (session_) { Context c{workspace_,session_->id(),true}; investigatio::synchronize(c); session_->reload(); }
+        if (session_) {
+            Context c{workspace_, session_->id(), true};
+            investigatio::synchronize(c);
+            session_->reload();
+        }
         for (const auto& p : stack_) p->refresh();
     });
     load_history();
@@ -230,7 +270,59 @@ void App::record(std::string_view message, const std::vector<std::string>& paths
 
 // ---------------------------------------------------------------- navigation
 
-void App::open(std::unique_ptr<Panel> next) { stack_.push_back(std::move(next)); }
+namespace {
+
+int function_number(const std::string& key) {
+    if (key.size() < 2 || key[0] != 'F') return -1;
+    for (size_t i = 1; i < key.size(); ++i)
+        if (key[i] < '0' || key[i] > '9') return -1;
+    return std::atoi(key.c_str() + 1);
+}
+
+}  // namespace
+
+// The footer of every panel, in one order (docs/DESIGN.md, 8.1): function keys by number, then the
+// panel's own keys as declared. F1 and the way back (F3 or Esc) are always there; when the window is
+// narrow, the panel's last keys leave first.
+std::vector<KeyHint> arranged_hints(std::vector<KeyHint> hints, int width, bool letters, bool panel) {
+    std::vector<KeyHint> unique;
+    for (KeyHint& h : hints)
+        if (std::none_of(unique.begin(), unique.end(), [&](const KeyHint& u) { return u.key == h.key; }))
+            unique.push_back(std::move(h));
+    const auto has = [&](std::string_view key) {
+        return std::any_of(unique.begin(), unique.end(), [&](const KeyHint& h) { return h.key == key; });
+    };
+    if (panel && !has("F1")) unique.push_back({"F1", "?", "Ajuda"});
+    if (panel && !has("F3") && !has("Esc")) unique.push_back({"F3", "q", "Voltar"});
+    std::stable_sort(unique.begin(), unique.end(), [](const KeyHint& a, const KeyHint& b) {
+        const int x = function_number(a.key), y = function_number(b.key);
+        if (y < 0) return x >= 0;
+        return x >= 0 && x < y;
+    });
+    const auto essential = [](const KeyHint& h) { return h.key == "F1" || h.key == "F3" || h.key == "Esc"; };
+    const auto need = [&](const KeyHint& h) {
+        const std::string& name = letters && !h.letter.empty() ? h.letter : h.key;
+        return text::width(name) + 1 + text::width(h.label) + 2;
+    };
+    int total = 0;
+    for (const KeyHint& h : unique) total += need(h);
+    for (size_t i = unique.size(); i-- > 0 && total - 2 > width;) {
+        if (essential(unique[i])) continue;
+        total -= need(unique[i]);
+        unique.erase(unique.begin() + static_cast<long>(i));
+    }
+    return unique;
+}
+
+void App::open(std::unique_ptr<Panel> next) {
+    stack_.push_back(std::move(next));
+    // Moving by addresses can go on for days without a step back: the oldest screens above the first two (the
+    // start and the project) give way, and the stack, with what each screen holds, never grows without bound.
+    while (stack_.size() > kDeepest) {
+        retired_.push_back(std::move(stack_[2]));
+        stack_.erase(stack_.begin() + 2);
+    }
+}
 
 void App::replace(std::unique_ptr<Panel> next) {
     retired_.push_back(std::move(stack_.back()));
@@ -238,7 +330,10 @@ void App::replace(std::unique_ptr<Panel> next) {
 }
 
 void App::back() {
-    if (stack_.size() <= 1) { quit(); return; }
+    if (stack_.size() <= 1) {
+        quit();
+        return;
+    }
     retired_.push_back(std::move(stack_.back()));
     stack_.pop_back();
     if (stack_.size() == 1) leave_project();
@@ -256,26 +351,103 @@ void App::go(std::string_view raw) {
     while (!address.empty() && address.back() == '/') address.pop_back();
     if (address.empty()) return;
 
-    if (address[0] == '=') { go_code(address.substr(1)); return; }
+    if (address[0] == '=') {
+        go_code(address.substr(1));
+        return;
+    }
 
     const std::string word = text::plain(address);
     if (word == "inicio") {
-        while (stack_.size() > 1) { retired_.push_back(std::move(stack_.back())); stack_.pop_back(); }
+        while (stack_.size() > 1) {
+            retired_.push_back(std::move(stack_.back()));
+            stack_.pop_back();
+        }
         leave_project();
         stack_.back()->refresh();
         return;
     }
-    if (word == "novo-projeto") { open(panels::new_project(*this)); return; }
-    if (word == "configuracoes") { open(panels::settings(*this)); return; }
-    if (word == "ajuda") { open(panels::help(*this, panel().code(), panel().guide())); return; }
+    if (word == "novo-projeto") {
+        open(panels::new_project(*this));
+        return;
+    }
+    if (word == "configuracoes") {
+        open(panels::settings(*this));
+        return;
+    }
+    if (word == "ajuda") {
+        open(panels::help(*this, panel().code(), panel().guide()));
+        return;
+    }
+    if (word == "copias") {
+        open(panels::copies(*this));
+        return;
+    }
+    // The Diarium belongs to no project: it opens over the current panel, and F3 returns to it.
+    {
+        const size_t slash = address.find('/');
+        const std::string head = text::plain(address.substr(0, slash));
+        const std::string rest = slash == std::string::npos ? "" : address.substr(slash + 1);
+        if (head == "diario" && rest.empty()) {
+            open(panels::diarium_entries(*this));
+            return;
+        }
+        if (head == "diario-entrada" || head == "diario") {
+            std::optional<diarium::Entry> e = rest.empty() ? std::nullopt : diarium::find(workspace_, rest);
+            if (rest.empty()) {
+                const auto all = diarium::entries(workspace_);
+                e = diarium::find(workspace_, today().iso());
+                if (!e && !all.empty()) e = all.front();
+            }
+            if (!e)
+                throw Error(rest.empty() ? "Nenhuma entrada no diário. Em STU030, E escreve a página de hoje."
+                                         : "Entrada não encontrada: " + rest + ".");
+            open(panels::diarium_reader(*this, e->path));
+            return;
+        }
+        if (head == "diario-nova") {
+            const auto day = rest.empty() ? std::optional<Date>(today()) : diarium::day(rest, today());
+            if (!day) throw Error("Data não reconhecida: " + rest + ".");
+            open(panels::diarium_new(*this, day));
+            return;
+        }
+        if (head == "diario-materiais") {
+            open(panels::diarium_materials(
+                *this, rest.empty() ? "" : diarium::find(workspace_, rest).value_or(diarium::Entry{}).path));
+            return;
+        }
+        if (head == "protecao") {
+            open(panels::protection(*this));
+            return;
+        }
+        if (head == "chaves") {
+            open(panels::known_keys(*this));
+            return;
+        }
+        if (head == "agenda-pessoal") {
+            open(panels::diarium_agenda(*this));
+            return;
+        }
+        if (head == "diario-levar") {
+            std::optional<diarium::Entry> e = diarium::find(workspace_, rest.empty() ? today().iso() : rest);
+            if (!e && rest.empty()) {
+                const auto all = diarium::entries(workspace_);
+                if (!all.empty()) e = all.front();
+            }
+            if (!e) throw Error("Entrada não encontrada. Escolha uma em =030 e tecle L na leitura.");
+            open(panels::diarium_take(*this, e->path));
+            return;
+        }
+    }
 
     const size_t slash = address.find('/');
     const std::string first = address.substr(0, slash);
     const std::string rest = slash == std::string::npos ? "" : address.substr(slash + 1);
     if (text::slug(first) == first && workspace_.has_project(first)) {
         enter_project(first);
-        if (!rest.empty() && rest[0] == '=') go(rest);
-        else go_nearby(rest);
+        if (!rest.empty() && rest[0] == '=')
+            go(rest);
+        else
+            go_nearby(rest);
         return;
     }
     go_nearby(address);
@@ -284,17 +456,28 @@ void App::go(std::string_view raw) {
 // A panel code, as in ISPF: =160, or =6 for the module. A panel that shows one thing opens the most natural one:
 // the day of today, the newest version, the document last changed.
 void App::go_code(const std::string& number) {
-    if (number.empty() || number.size() > 3 || number.find_first_not_of("0123456789") != std::string::npos) throw Error("Código de painel inválido: =" + number + ".");
+    if (number.empty() || number.size() > 3 || number.find_first_not_of("0123456789") != std::string::npos)
+        throw Error("Código de painel inválido: =" + number + ".");
     const int n = std::atoi(number.c_str());
     const int code = number.size() == 1 ? 100 + n * 10 : n;
     const PanelName* named = nullptr;
-    for (const PanelName& p : panel_names()) if (p.code == code) named = &p;
-    if (named && !named->project) { go(named->word); return; }
-    if (code >= 100 && code < 200 && !session_) throw Error("O painel " + panel_code(code) + " pertence a um projeto. Abra um projeto primeiro.");
-    if (named) { go_inside(named->word); return; }
+    for (const PanelName& p : panel_names())
+        if (p.code == code) named = &p;
+    if (named && !named->project) {
+        go(named->word);
+        return;
+    }
+    if (code >= 100 && code < 200 && !session_)
+        throw Error("O painel " + panel_code(code) + " pertence a um projeto. Abra um projeto primeiro.");
+    if (named) {
+        go_inside(named->word);
+        return;
+    }
 
-    if (code == 105) { go_inside("projeto.org"); return; }
-    if (code == 162) { go_inside("dia/" + today().iso()); return; }
+    if (code == 105) {
+        go_inside("projeto.org");
+        return;
+    }
     if (code == 163) throw Error("STU163 altera uma entrada que já existe. Na agenda, tecle e sobre ela.");
     if (code == 182) {
         const auto& versions = session_->history.versions();
@@ -305,8 +488,16 @@ void App::go_code(const std::string& number) {
     if (code >= 110 && code < 180 && (function == 1 || function == 5)) {
         const int index = code / 10 - 11;
         const std::string name(kModules[static_cast<size_t>(index)].name);
-        if (function == 1) { go_inside(name); open(panels::new_document(*this, index)); return; }
-        for (const Document& d : session_->documents) if (text::starts_with(d.path, name + "/")) { go_inside(d.path); return; }
+        if (function == 1) {
+            go_inside(name);
+            open(panels::new_document(*this, index));
+            return;
+        }
+        for (const Document& d : session_->documents)
+            if (text::starts_with(d.path, name + "/")) {
+                go_inside(d.path);
+                return;
+            }
         throw Error(name + " ainda não tem documentos. Tecle n para criar o primeiro.");
     }
     throw Error("Painel desconhecido: " + panel_code(code) + ". Consulte a ajuda com F1.");
@@ -327,83 +518,156 @@ void App::go_nearby(std::string_view address) {
     std::string found;
     for (const Target& t : index_targets(workspace_, session_ ? session_->id() : "")) {
         const int score = std::max(text::fuzzy(address, t.label), text::fuzzy(address, t.detail) - 50);
-        if (score > best) { best = score; found = t.address; }
+        if (score > best) {
+            best = score;
+            found = t.address;
+        }
     }
-    if (found.empty()) throw Error(reason);
+    // A name found here is opened as it is: if it does not open either, the reason is said, and the search
+    // does not start again from what it found (that would never end).
+    if (found.empty() || guessing_) throw Error(reason);
+    guessing_ = true;
+    struct Reset {
+        bool& flag;
+        ~Reset() { flag = false; }
+    } reset{guessing_};
     go(found);
+}
+
+// The panel of a code, built from the rest of its address: 112 with "lamport1978". A panel that shows one
+// thing and receives no argument opens the most natural one: the first reference, today, the newest version.
+std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
+    const std::string& project = session_->id();
+    switch (code) {
+        case 102: return panels::contributions(*this);
+        case 103: return panels::record(*this);
+        case 107: return panels::project_copy(*this);
+        case 108: return panels::roles_of(*this, rest);
+        case 110: return panels::bibliotheca(*this);
+        case 111: return panels::bib_form(*this);
+        case 112:
+        case 113:
+        case 114: {
+            std::string key = rest;
+            if (key.empty())
+                for (const auto& rec : bib::list(workspace_, project))
+                    if (code == 112 || !rec.legacy) {
+                        key = rec.key;
+                        break;
+                    }
+            if (key.empty()) throw Error("Crie uma referência na Bibliotheca primeiro.");
+            if (code == 112) return panels::bib_detail(*this, key);
+            return code == 113 ? panels::bib_form(*this, key) : panels::bib_history(*this, key);
+        }
+        case 116: return panels::bib_styles(*this);
+        case 117: return panels::bib_audit(*this);
+        case 120: return panels::notae_catalogue(*this);
+        case 121: return panels::note_form(*this);
+        case 122:
+        case 123: {
+            std::string id = rest;
+            if (id.empty())
+                for (auto& n : notae::list(workspace_, project))
+                    if (!n.legacy) {
+                        id = n.id;
+                        break;
+                    }
+            if (id.empty()) throw Error("Crie ou incorpore uma nota primeiro.");
+            return code == 122 ? panels::note_detail(*this, id) : panels::note_form(*this, id);
+        }
+        case 124: return panels::note_history(*this, rest);
+        case 126: return panels::note_tasks(*this, rest);
+        case 130: return panels::investigatio_catalogue(*this);
+        case 131: return panels::investigatio_new(*this);
+        case 132: return panels::investigatio_detail(*this, rest);
+        case 135: return panels::investigatio_diary(*this);
+        case 140: return panels::scriptorium_catalogue(*this);
+        case 141: return panels::scriptorium_new(*this);
+        case 142: return panels::scriptorium_library(*this);
+        case 143: return panels::scriptorium_composition(*this, rest.empty() ? "manuscrito" : rest);
+        case 147: return panels::scriptorium_works(*this);
+        case 144:
+        case 145: {
+            const std::string path = rest.empty() || rest == "principal" ? "@principal" : rest;
+            if (path.front() != '@') workspace_.document_path(project, path);
+            return panels::scriptorium_reader(*this, path, code == 144);
+        }
+        case 146: return panels::scriptorium_export(*this);
+        case 150: return panels::memoria_catalogue(*this);
+        case 151: return panels::memoria_card_form(*this);
+        case 154: return panels::memoria_review(*this, rest);
+        case 155: {
+            if (!rest.empty() && !session_->deck.find(rest)) throw Error("Cartão não encontrado: " + rest + ".");
+            if (session_->deck.cards.empty()) throw Error("Nenhum cartão. Tecle n em STU150 para criar.");
+            return panels::memoria_card(*this, rest);
+        }
+        case 160: return panels::agenda(*this);
+        case 161: {
+            const QuickEntry quick = parse_quick_entry(rest, today());
+            return panels::entry(*this, {}, quick.date.value_or(today()), quick.title);
+        }
+        case 162: {
+            const auto date = rest.empty() ? std::optional<Date>(today()) : Date::parse(rest, today());
+            if (!date) throw Error("Data não reconhecida: " + rest + ".");
+            return panels::day(*this, *date);
+        }
+        case 170: return panels::praesentatio_packages(*this);
+        case 171: return panels::praesentatio_form(*this);
+        case 172:
+        case 175: {
+            // Without a name, the package changed last.
+            const std::string slug = rest.empty() ? "" : praesentatio::get(session_->root, rest).slug;
+            const auto all = slug.empty() ? praesentatio::list(session_->root) : std::vector<praesentatio::Package>{};
+            if (slug.empty() && all.empty()) throw Error("Nenhum pacote. Tecle n em STU170 para criar.");
+            const std::string chosen = slug.empty() ? all.front().slug : slug;
+            return code == 172 ? panels::praesentatio_package(*this, chosen)
+                               : panels::praesentatio_preview(*this, chosen);
+        }
+        case 180: return rest.empty() ? panels::versions(*this) : panels::version(*this, rest);
+        case 190: return panels::search(*this, rest);
+        default: break;
+    }
+    throw Error("Painel desconhecido: " + panel_code(code) + ". Consulte a ajuda com F1.");
 }
 
 void App::go_inside(std::string_view address) {
     // The project overview stays right above the home panel; everything else opens over it.
     const auto to_overview = [&] {
-        while (stack_.size() > 2) { retired_.push_back(std::move(stack_.back())); stack_.pop_back(); }
+        while (stack_.size() > 2) {
+            retired_.push_back(std::move(stack_.back()));
+            stack_.pop_back();
+        }
     };
     const std::string whole(address);
     const size_t slash = whole.find('/');
     const std::string head = text::plain(whole.substr(0, slash));
     const std::string rest = slash == std::string::npos ? "" : whole.substr(slash + 1);
 
-    if (whole.empty() || head == "visao-geral") { to_overview(); stack_.back()->refresh(); return; }
+    if (whole.empty() || head == "visao-geral") {
+        to_overview();
+        stack_.back()->refresh();
+        return;
+    }
+    // A panel of the table, by its word. A module name followed by a path is a directory or a document.
+    const bool module_path = !rest.empty() && module_index(head) >= 0;
+    for (const PanelName& p : panel_names()) {
+        if (!p.project || p.word != head || p.code == 100 || module_path) continue;
+        std::unique_ptr<Panel> next = build(p.code, rest);
+        to_overview();
+        if (p.below) open(build(p.below, ""));
+        open(std::move(next));
+        return;
+    }
     std::unique_ptr<Panel> next;
-    if (head == "ficha") next = panels::record(*this);
-    else if (head == "referencia-nova") next = panels::bib_form(*this);
-    else if (head == "referencia-estilos") next = panels::bib_styles(*this);
-    else if (head == "referencia-auditoria") next = panels::bib_audit(*this);
-    else if (head == "referencia" || head == "referencia-alterar" || head == "referencia-historico") {
-        auto key = rest;
-        if (key.empty()) {
-            for (const auto& rec : bib::list(workspace_, session_->id())) {
-                if (head == "referencia" || !rec.legacy) { key = rec.key; break; }
-            }
-        }
-        if (key.empty()) throw Error("Crie uma referência na Bibliotheca primeiro.");
-        next = head == "referencia" ? panels::bib_detail(*this, key) :
-            head == "referencia-alterar" ? panels::bib_form(*this, key) : panels::bib_history(*this,key);
-    }
-    else if(head=="experimento-novo")next=panels::investigatio_new(*this);
-    else if(head=="experimento")next=panels::investigatio_detail(*this,rest);
-    else if(head=="diario-cientifico")next=panels::investigatio_diary(*this);
-    else if(head=="bibliotecas-redacao")next=panels::scriptorium_library(*this);
-    else if(head=="composicao")next=panels::scriptorium_composition(*this);
-    else if(head=="exportacao-manuscrito")next=panels::scriptorium_export(*this);
-    else if(head=="secao-nova")next=panels::scriptorium_new(*this);
-    else if(head=="transcricao"||head=="manuscrito"){
-        auto path=rest.empty()||rest=="principal"?"@principal":rest;
-        if(path!="@principal")workspace_.document_path(session_->id(),path);next=panels::scriptorium_reader(*this,path,head=="transcricao");
-    }
-    else if (head=="nota-nova") next=panels::note_form(*this);
-    else if (head=="nota-historico") next=panels::note_history(*this,rest);
-    else if (head=="nota-tarefas") next=panels::note_tasks(*this,rest);
-    else if (head=="nota-ficha"||head=="nota-alterar"){
-        auto id=rest;
-        if(id.empty())for(auto& n:notae::list(workspace_,session_->id()))if(!n.legacy){id=n.id;break;}
-        if(id.empty())throw Error("Crie ou incorpore uma nota primeiro.");
-        next=head=="nota-ficha"?panels::note_detail(*this,id):panels::note_form(*this,id);
-    }
-    else if (head == "versoes") next = rest.empty() ? panels::versions(*this) : panels::version(*this, rest);
-    else if (head == "busca") next = panels::search(*this, rest);
-    else if (head == "novo-agendamento") {
-        const QuickEntry quick = parse_quick_entry(rest, today());
-        next = panels::entry(*this, {}, quick.date.value_or(today()), quick.title);
-    } else if (head == "editar") {
+    if (head == "editar") {
         const Entry* existing = session_->agenda.find(rest);
         if (!existing) throw Error("Entrada não encontrada: " + rest + ".");
-        next = panels::entry(*this, *existing, existing->date);
-        open(std::move(next));  // over the panel it was called from
+        open(panels::entry(*this, *existing, existing->date));  // over the panel it was called from
         return;
-    } else if (head == "dia") {
-        const auto date = Date::parse(rest, today());
-        if (!date) throw Error("Data não reconhecida: " + rest + ".");
-        next = panels::day(*this, *date);
-    } else if (const int index = module_index(head); index >= 0) {
-        const std::string name(kModules[static_cast<size_t>(index)].name);
-        const std::string path = rest.empty() ? name : name + "/" + rest;
-        const std::string full = files::safe(session_->root, path);
-        if(name=="Scriptorium"&&rest.empty())next=panels::scriptorium_catalogue(*this);
-        else if(name=="Investigatio"&&rest.empty())next=panels::investigatio_catalogue(*this);
-        else if (name=="Notae"&&rest.empty()) next=panels::notae_catalogue(*this);
-        else if (files::is_directory(full)) {
-            next = name == "Agenda" && rest.empty() ? panels::agenda(*this) : name == "Bibliotheca" && rest.empty() ? panels::bibliotheca(*this) : name == "Notae" && rest.empty() ? panels::notae_catalogue(*this) : panels::module(*this, index, path);
+    } else if (const int index = module_index(head); index >= 0) {  // "Notae/Acervo", "Scriptorium/x.org"
+        const std::string path = std::string(kModules[static_cast<size_t>(index)].name) + "/" + rest;
+        if (files::is_directory(files::safe(session_->root, path))) {
+            next = panels::module(*this, index, path);
         } else {
             workspace_.document_path(session_->id(), path);
             next = panels::reader(*this, path);
@@ -413,11 +677,6 @@ void App::go_inside(std::string_view address) {
         next = panels::reader(*this, whole);
     }
     to_overview();
-    if (text::starts_with(head, "referencia")) {
-        open(panels::bibliotheca(*this));
-    }else if(text::starts_with(head,"nota-")){open(panels::notae_catalogue(*this));}
-    else if(head=="experimento-novo"||head=="experimento"||head=="diario-cientifico"){open(panels::investigatio_catalogue(*this));}
-    else if(head=="bibliotecas-redacao"||head=="composicao"||head=="exportacao-manuscrito"||head=="secao-nova"||head=="transcricao"||head=="manuscrito"){open(panels::scriptorium_catalogue(*this));}
     open(std::move(next));
 }
 
@@ -442,43 +701,74 @@ bool App::execute(std::string_view line) {
     return attempt([&] {
         const std::string typed = text::trim(line);
         if (typed.empty()) return;
-        if (typed[0] == '=') { go(typed); return; }
+        if (typed[0] == '=') {
+            go(typed);
+            return;
+        }
         const std::vector<std::string> words = text::words(typed);
         size_t used = 0;
         const Command* command = find_command(words, used);
-        if (!command) { go(typed); return; }
-        if (command->scope == Scope::Shell) throw Error("Este comando é do shell: studium " + std::string(command->name) + ".");
+        if (!command) {
+            go(typed);
+            return;
+        }
+        if (command->scope == Scope::Shell)
+            throw Error("Este comando é do shell: studium " + std::string(command->name) + ".");
         const Arguments arguments = parse_arguments(*command, {words.begin() + static_cast<long>(used), words.end()});
         if (!execute(*command, arguments)) throw Error(last_error());
     });
 }
 
 void App::finish_command(const Result& r, const std::string& project) {
-    if (r.quit) { quit(); return; }
-    if (r.changed) { apply_settings(); refresh(); }
-    if (!r.open.empty()) {go(r.open);if(r.bibliography_filter)replace(panels::bibliotheca(*this,*r.bibliography_filter));if(r.notae_filter)replace(panels::notae_catalogue(*this,*r.notae_filter));}
+    if (r.quit) {
+        quit();
+        return;
+    }
+    if (r.changed) {
+        apply_settings();
+        refresh();
+    }
+    if (!r.open.empty()) {
+        go(r.open);
+        if (r.bibliography_filter) replace(panels::bibliotheca(*this, *r.bibliography_filter));
+        if (r.notae_filter) replace(panels::notae_catalogue(*this, *r.notae_filter));
+    }
     if (!r.message.empty()) say(Tone::Done, r.message);
-    bool viewed=false;
-    if(!r.view.empty()){
-        if(r.view_background){if(live_){
+    bool viewed = false;
+    if (!r.view.empty()) {
+        if (r.view_background) {
+            if (live_) {
 #ifdef __APPLE__
-            process::background(r.view_command.empty()?std::vector<std::string>{"open",r.view}:r.view_command);
+                process::background(r.view_command.empty() ? std::vector<std::string>{"open", r.view} : r.view_command);
 #else
-            process::background(r.view_command.empty()?std::vector<std::string>{"xdg-open",r.view}:r.view_command);
+                process::background(r.view_command.empty() ? std::vector<std::string>{"xdg-open", r.view}
+                                                           : r.view_command);
 #endif
-            }else say(Tone::Info,"Visualizador: "+files::name(r.view));viewed=true;}
-        else if(r.view_line>0&&session_){open(panels::reader(*this,files::relative(session_->root,r.view),r.view_line-1));viewed=true;}
-        else if(!r.view_command.empty()){if(live_){run_editor(r.view_command,session_?session_->root:workspace_.root());viewed=true;}else say(Tone::Info,"Evidência: "+files::name(r.view));}
-        else viewed=view_file(r.view);
+            } else
+                say(Tone::Info, "Visualizador: " + files::name(r.view));
+            viewed = true;
+        } else if (r.view_line > 0 && session_) {
+            open(panels::reader(*this, files::relative(session_->root, r.view), r.view_line - 1));
+            viewed = true;
+        } else if (!r.view_command.empty()) {
+            if (live_) {
+                run_editor(r.view_command, session_ ? session_->root : workspace_.root());
+                viewed = true;
+            } else
+                say(Tone::Info, "Evidência: " + files::name(r.view));
+        } else
+            viewed = view_file(r.view);
     }
     if (viewed && !r.view_reference.empty()) {
-        Context c{workspace_,project,true};bib::record_access(c,r.view_reference,r.view);
-        say(Tone::Done,"Consulta registrada; data de acesso web inalterada.");
+        Context c{workspace_, project, true};
+        bib::record_access(c, r.view_reference, r.view);
+        say(Tone::Done, "Consulta registrada; data de acesso web inalterada.");
     }
     if (!r.edit.empty() && !project.empty()) {
         enter_project(project);
         edit(files::relative(session_->root, r.edit), r.line);
     }
+    if (!r.write.empty()) edit_personal(files::relative(workspace_.root(), r.write), r.line);
 }
 
 bool App::execute(const Command& command, const Arguments& arguments) {
@@ -486,9 +776,18 @@ bool App::execute(const Command& command, const Arguments& arguments) {
         if (command_busy_) throw Error("Aguarde a operação em andamento.");
         Context context{workspace_, session_ ? session_->id() : "", true};
         if (arguments.has("projeto")) context.project = workspace_.project(arguments.get("projeto")).id;
-        const bool slow = ((command.name == "referencia nova" || command.name == "referencia adota") && arguments.has("captura")) ||
-            command.name == "referencia atualiza" || command.name == "referencia importa-doi" || command.name == "referencia importa-id" || command.name == "referencia acesso-aberto" || command.name == "referencia completa" || command.name == "referencia extrai" || command.name == "referencia importa-pdf" || command.name == "referencia importa" || (command.name == "referencia estilo instala" && !arguments.has("arquivo")) ||
-            (command.name == "referencia exporta" && arguments.word(0) == "csl") || command.name=="scriptorium exportar-manuscrito" || (command.name=="investigatio experimento roda" && arguments.has("aguardar"));
+        const bool slow =
+            ((command.name == "referencia nova" || command.name == "referencia adota") && arguments.has("captura")) ||
+            command.name == "referencia atualiza" || command.name == "referencia importa-doi" ||
+            command.name == "referencia importa-id" || command.name == "referencia acesso-aberto" ||
+            command.name == "referencia completa" || command.name == "referencia extrai" ||
+            command.name == "referencia importa-pdf" || command.name == "referencia importa" ||
+            (command.name == "referencia estilo instala" && !arguments.has("arquivo")) ||
+            (command.name == "referencia exporta" && arguments.word(0) == "csl") ||
+            command.name == "scriptorium exportar-manuscrito" ||
+            (command.name == "investigatio experimento roda" && arguments.has("aguardar")) ||
+            ((command.name == "praesentatio publica" || command.name == "praesentatio promove") &&
+             arguments.get("formato") != "md" && arguments.get("formato") != "html");
         if (live_ && slow) {
             if (command_worker_.joinable()) command_worker_.join();
             auto project = context.need_project();
@@ -501,12 +800,17 @@ bool App::execute(const Command& command, const Arguments& arguments) {
                     post([this, project, r] {
                         command_busy_ = false;
                         attempt([&] {
-                            if (session_ && session_->id() == project) finish_command(r, project);
-                            else say(Tone::Done, r.message);
+                            if (session_ && session_->id() == project)
+                                finish_command(r, project);
+                            else
+                                say(Tone::Done, r.message);
                         });
                     });
                 } catch (const std::exception& e) {
-                    post([this, reason = std::string(e.what())] { command_busy_ = false; say(Tone::Error, reason); });
+                    post([this, reason = std::string(e.what())] {
+                        command_busy_ = false;
+                        say(Tone::Error, reason);
+                    });
                 }
             });
         } else {
@@ -517,23 +821,28 @@ bool App::execute(const Command& command, const Arguments& arguments) {
 }
 
 bool App::view_file(const std::string& file) {
-    if (session_ && !text::starts_with(file,"https://") && !text::starts_with(file,"http://") && is_text(file)) {
+    if (session_ && !text::starts_with(file, "https://") && !text::starts_with(file, "http://") && is_text(file)) {
         open(panels::reader(*this, files::relative(session_->root, file)));
         return true;
     }
-    if (!live_) { say(Tone::Info, "Fonte: " + files::name(file)); return false; }
+    if (!live_) {
+        say(Tone::Info, "Fonte: " + files::name(file));
+        return false;
+    }
     run_editor({"xdg-open", file}, session_ ? session_->root : workspace_.root());
     return true;
 }
 
 // ---------------------------------------------------------------- editor
 
-void App::run_editor(const std::vector<std::string>& argv, const std::string& directory) {
-    if (process::which(argv[0]).empty()) throw Error("Editor não encontrado: " + argv[0] + ". Altere em Configurações ou use: editor define \"nvim\"");
+void App::run_editor(const std::vector<std::string>& argv, const std::string& directory, bool personal) {
+    if (process::which(argv[0]).empty())
+        throw Error("Editor não encontrado: " + argv[0] + ". Altere em Configurações ou use: editor define \"nvim\"");
     const bool mouse = workspace_.setting("mouse", "sim") == "sim";
     char self[4096];
     const ssize_t length = ::readlink("/proc/self/exe", self, sizeof self - 1);
-    process::Environment environment = {{"STUDIUM_PROJETO", session_ ? session_->id() : ""}, {"STUDIUM_HOME", workspace_.root()}};
+    process::Environment environment = {{"STUDIUM_PROJETO", session_ && !personal ? session_->id() : ""},
+                                        {"STUDIUM_HOME", workspace_.root()}};
     if (length > 0) environment.emplace_back("STUDIUM_BIN", std::string(self, static_cast<size_t>(length)));
     if (live_) terminal_.leave();
     const int code = process::foreground(argv, directory, environment);
@@ -541,9 +850,29 @@ void App::run_editor(const std::vector<std::string>& argv, const std::string& di
     if (code != 0) throw Error("O editor terminou com o código " + std::to_string(code) + ".");
 }
 
+// A file of the Diarium: no project, no version, no history. The diary is only its author's.
+void App::edit_personal(const std::string& relative, int line) {
+    if (command_busy_) {
+        say(Tone::Warn, "Aguarde a operação.");
+        return;
+    }
+    attempt([&] {
+        if (!diarium::entry_path(relative) &&
+            relative != std::string(diarium::kFolder) + "/" + std::string(Agenda::kFile))
+            throw Error("Fora do diário: " + relative + ".");
+        const std::string path = files::safe(workspace_.root(), relative);
+        if (!files::is_file(path)) throw Error("Entrada ausente: " + relative + ".");
+        run_editor(editors::open_command(workspace_.editor_command(), path, line), diarium::folder(workspace_), true);
+        stack_.back()->refresh();
+    });
+}
+
 void App::edit(const std::string& relative, int line) {
     if (!session_) return;
-    if (command_busy_) { say(Tone::Warn, "Aguarde a operação."); return; }
+    if (command_busy_) {
+        say(Tone::Warn, "Aguarde a operação.");
+        return;
+    }
     attempt([&] {
         const std::string path = workspace_.document_path(session_->id(), relative);
         const auto mark = [&](const std::string& file) {
@@ -564,17 +893,22 @@ void App::edit(const std::string& relative, int line) {
         std::vector<std::string> changed;
         for (const Pending& p : after.pending()) {
             const auto known = waiting.find(p.path);
-            const bool touched = p.path == relative ? files::read(path) != content : known == waiting.end() || known->second != mark(p.path);
+            const bool touched = p.path == relative ? files::read(path) != content
+                                                    : known == waiting.end() || known->second != mark(p.path);
             if (touched) changed.push_back(p.path);
         }
         if (files::read(path) != content) {
-            auto notes = notae::note_edited(session_->root,relative);
-            changed.insert(changed.end(),notes.begin(),notes.end());
+            auto notes = notae::note_edited(session_->root, relative);
+            changed.insert(changed.end(), notes.begin(), notes.end());
             auto linked = bib::note_edited(session_->root, relative);
             changed.insert(changed.end(), linked.begin(), linked.end());
         }
-        if (changed.empty()) { refresh(); return; }
-        const std::string module = relative.find('/') == std::string::npos ? "Projeto" : relative.substr(0, relative.find('/'));
+        if (changed.empty()) {
+            refresh();
+            return;
+        }
+        const std::string module =
+            relative.find('/') == std::string::npos ? "Projeto" : relative.substr(0, relative.find('/'));
         record(module + ": edição de " + document_title(path), changed);
         say(Tone::Done, "Edição registrada: " + files::name(relative) + ".");
     });
@@ -597,30 +931,80 @@ void App::route(const Key& key) {
         }
         return;
     }
-    if (key.with_ctrl('l')) { terminal_.forget(); refresh(); return; }
-    if (key.with_ctrl('z')) { if (live_) terminal_.suspend(); return; }
+    if (key.with_ctrl('l')) {
+        terminal_.forget();
+        refresh();
+        return;
+    }
+    if (key.with_ctrl('z')) {
+        if (live_) terminal_.suspend();
+        return;
+    }
     message_.clear();
-    if (launcher_.active()) { launcher_.handle(key); return; }
-    if (session_ && key.with_alt('n') && !panel().typing()) { launcher_.open("notae captura --tipo post-it "); return; }
-    if (key.with_alt('x')) { launcher_.open(); return; }
+    if (launcher_.active()) {
+        launcher_.handle(key);
+        return;
+    }
+    if (session_ && panel().code() >= 100 && key.with_alt('n') && !panel().typing()) {
+        launcher_.open("notae captura --tipo post-it ");
+        return;
+    }
+    if (key.with_alt('x')) {
+        launcher_.open();
+        return;
+    }
     bool handled = false;
     if (!attempt([&] { handled = panel().key(key); })) return;
-    if (!handled && !panel().typing()) attempt([&] { global(key); });
-    else if (!handled && (key.is(Key::F1) || key.is(Key::F3))) attempt([&] { global(key); });
+    if (!handled && !panel().typing())
+        attempt([&] { global(key); });
+    else if (!handled && (key.is(Key::F1) || key.is(Key::F3)))
+        attempt([&] { global(key); });
 }
 
 bool App::global(const Key& key) {
-    if (key.is(U':') || key.is(Key::F10)) { launcher_.open(); return true; }
-    if (key.is(U'=')) { launcher_.open("="); return true; }
-    if (key.is(Key::F1) || key.is(U'?')) { go("ajuda"); return true; }
-    if (key.is(Key::F3) || key.is(U'q')) { back(); return true; }
-    if (key.is(Key::Escape) || key.with_ctrl('g')) { if (stack_.size() > 1) back(); return true; }
-    if (key.with_ctrl('c')) { say(Tone::Info, "Para encerrar: q até a tela inicial, ou o comando sair."); return true; }
-    if (key.is(U'r')) { refresh(); say(Tone::Info, "Atualizado."); return true; }
-    if (!session_) return false;
-    if (key.is(Key::F5)) { go("agenda"); return true; }
-    if (key.is(Key::F6) || key.is(U'v')) { launcher_.open("versao registra "); return true; }
-    if (key.is(Key::F9) || key.is(U'/')) { open(panels::search(*this)); return true; }
+    if (key.is(U':') || key.is(Key::F10)) {
+        launcher_.open();
+        return true;
+    }
+    if (key.is(U'=')) {
+        launcher_.open("=");
+        return true;
+    }
+    if (key.is(Key::F1) || key.is(U'?')) {
+        go("ajuda");
+        return true;
+    }
+    if (key.is(Key::F3) || key.is(U'q')) {
+        back();
+        return true;
+    }
+    if (key.is(Key::Escape) || key.with_ctrl('g')) {
+        if (stack_.size() > 1) back();
+        return true;
+    }
+    if (key.with_ctrl('c')) {
+        say(Tone::Info, "Para encerrar: q até a tela inicial, ou o comando sair.");
+        return true;
+    }
+    if (key.is(U'r')) {
+        refresh();
+        say(Tone::Info, "Atualizado.");
+        return true;
+    }
+    // Over a panel of the Diarium, the keys of the project (F5, F6, F9, digits) do nothing.
+    if (!session_ || (panel().code() >= 30 && panel().code() < 40)) return false;
+    if (key.is(Key::F5)) {
+        go("agenda");
+        return true;
+    }
+    if (key.is(Key::F6) || key.is(U'v')) {
+        launcher_.open("versao registra ");
+        return true;
+    }
+    if (key.is(Key::F9) || key.is(U'/')) {
+        open(panels::search(*this));
+        return true;
+    }
     if (key.code == Key::Char && !key.ctrl && !key.alt && key.ch >= '0' && key.ch <= '7') {
         go("=" + std::string(1, static_cast<char>(key.ch)));
         return true;
@@ -635,8 +1019,12 @@ void App::draw() {
     const int w = canvas_.width(), h = canvas_.height();
     Area screen(canvas_, {0, 0, w, h});
     if (w < kMinimumWidth || h < kMinimumHeight) {
-        screen.put_center(h / 2, "O Studium precisa de " + std::to_string(kMinimumWidth) + " colunas e " + std::to_string(kMinimumHeight) + " linhas.", {Ink::Text});
-        screen.put_center(h / 2 + 1, "Janela atual: " + std::to_string(w) + " por " + std::to_string(h) + ".", {Ink::Muted});
+        screen.put_center(h / 2,
+                          "O Studium precisa de " + std::to_string(kMinimumWidth) + " colunas e " +
+                              std::to_string(kMinimumHeight) + " linhas.",
+                          {Ink::Text});
+        screen.put_center(h / 2 + 1, "Janela atual: " + std::to_string(w) + " por " + std::to_string(h) + ".",
+                          {Ink::Muted});
         return;
     }
     draw_header(screen);
@@ -650,11 +1038,32 @@ void App::draw_header(Area screen) {
     const int w = screen.w();
     const Panel& current = *stack_.back();
     int x = screen.put(2, 0, panel_code(current.code()), {Ink::Muted}) + 2;
-    if (session_) screen.put(x, 0, text::clip(session_->id(), w / 4), {Ink::Link});
-    screen.put_center(0, text::clip(text::upper(current.title()), w / 2), {Ink::Strong, Ink::Canvas, kBold});
+    // A panel of the workspace (STU0xx) shows no project, even over one: the diary and the settings belong to none.
+    if (session_ && current.code() >= 100) x = screen.put(x, 0, text::clip(session_->id(), w / 4), {Ink::Link});
     const Moment now = Moment::now();
-    std::string date = w >= 100 ? std::string(weekday_short(now.date.weekday())) + " " + now.date.br() : now.date.br_short();
-    screen.put_right(w - 2, 0, date + "  " + now.clock(), {Ink::Label});
+    const std::string date =
+        (w >= 100 ? std::string(weekday_short(now.date.weekday())) + " " + now.date.br() : now.date.br_short()) + "  " +
+        now.clock();
+    // The title is centred and never touches the project or the clock: two columns of air on each side.
+    const int room = 2 * std::max(0, std::min(w / 2 - x - 2, w - 2 - text::width(date) - w / 2 - 2));
+    // A module's own panel says what the module holds, beside the Latin name (docs/DESIGN.md, 7.4):
+    // "BIBLIOTHECA · FONTES E FICHAMENTOS". The longer description first; when nothing fits, the name alone.
+    std::string title = text::upper(current.title());
+    const int code = current.code();
+    if ((code >= 110 && code <= 170 && code % 10 == 0) || code == 30) {
+        // The Diarium is no module of a project, but its list says what it holds in the same way.
+        static constexpr Module kDiarium = {"Diarium", "Escrita pessoal", "", "entrada", "entradas"};
+        const Module& m = code == 30 ? kDiarium : kModules[size_t(code / 10 - 11)];
+        for (const std::string_view said : {m.description, m.label}) {
+            const std::string described = title + " " + std::string(glyphs().dot) + " " + text::upper(said);
+            if (!said.empty() && text::width(described) <= room) {
+                title = described;
+                break;
+            }
+        }
+    }
+    screen.put_center(0, text::clip(title, room), {Ink::Strong, Ink::Canvas, kBold});
+    screen.put_right(w - 2, 0, date, {Ink::Label});
     screen.rule(2, 1, w - 4);
 }
 
@@ -667,7 +1076,10 @@ void App::draw_footer(Area screen) {
     if (launcher_.active()) {
         screen.put(2, message_line, text::clip(launcher_.hint(), w - 4), {Ink::Label});
     } else if (!message_.empty()) {
-        const Ink ink = tone_ == Tone::Error ? Ink::Alert : tone_ == Tone::Warn ? Ink::Warn : tone_ == Tone::Done ? Ink::Good : Ink::Label;
+        const Ink ink = tone_ == Tone::Error  ? Ink::Alert
+                        : tone_ == Tone::Warn ? Ink::Warn
+                        : tone_ == Tone::Done ? Ink::Good
+                                              : Ink::Label;
         screen.put(2, message_line, text::clip(message_, w - 4), {ink});
     } else {
         screen.put(2, message_line, text::clip(current.help(), w - 4), {Ink::Muted});
@@ -675,25 +1087,32 @@ void App::draw_footer(Area screen) {
 
     // Function keys: F1=Ajuda  F3=Voltar
     int x = 2;
-    static const std::vector<KeyHint> launcher_hints = {{"Enter", "", "Executar"}, {"Tab", "", "Completar"}, {"↑↓", "", "Escolher"}, {"Esc", "", "Cancelar"}};
-    for (const KeyHint& hint : launcher_.active() ? launcher_hints : current.hints()) {
+    static const std::vector<KeyHint> launcher_hints = {
+        {"Enter", "", "Executar"}, {"Tab", "", "Completar"}, {"↑↓", "", "Escolher"}, {"Esc", "", "Cancelar"}};
+    for (const KeyHint& hint :
+         arranged_hints(launcher_.active() ? launcher_hints : current.hints(), w - 4, letters_, !launcher_.active())) {
         const std::string& name = letters_ && !hint.letter.empty() ? hint.letter : hint.key;
         const int need = text::width(name) + 1 + text::width(hint.label);
-        if (x + need > w - 2) break;
         const int from = x;
         x = screen.put(x, h - 2, name, {Ink::Text});
         x = screen.put(x, h - 2, "=", {Ink::Muted});
         x = screen.put(x, h - 2, hint.label, {Ink::Label});
-        screen.hit(from, h - 2, need, 1, [this, key = hint.key] { route(Key::parse(key == "Enter" ? "enter" : key == "Esc" ? "esc" : key == "Tab" ? "tab" : key == "Ctrl+S" ? "ctrl+s" : key)); });
+        screen.hit(from, h - 2, need, 1, [this, key = hint.key] {
+            route(Key::parse(key == "Enter"    ? "enter"
+                             : key == "Esc"    ? "esc"
+                             : key == "Tab"    ? "tab"
+                             : key == "Ctrl+S" ? "ctrl+s"
+                                               : key));
+        });
         x += 2;
     }
 
     // Status: where we are, what is not recorded yet, position in the panel.
     screen.put(0, h - 1, text::repeat(" ", w), {Ink::Text, Ink::Band});
-    if (session_ && current.code()==144) {
-        const int available=std::max(0,w-4-text::width(current.status())-2);
-        screen.put(2,h-1,text::clip(session_->id(),available),{Ink::Text,Ink::Band,kBold});
-    } else if (session_) {
+    if (session_ && current.code() == 144) {
+        const int available = std::max(0, w - 4 - text::width(current.status()) - 2);
+        screen.put(2, h - 1, text::clip(session_->id(), available), {Ink::Text, Ink::Band, kBold});
+    } else if (session_ && current.code() >= 100) {  // a workspace panel over a project is still the workspace's
         int at = screen.put(2, h - 1, session_->id(), {Ink::Text, Ink::Band, kBold}) + 3;
         const History& history = session_->history;
         if (!session_->history_ready) {
@@ -703,14 +1122,20 @@ void App::draw_footer(Area screen) {
         } else {
             at = screen.put(at, h - 1, text::clip(history.branch(), 24), {Ink::Label, Ink::Band}) + 3;
             const long pending = static_cast<long>(history.pending().size());
-            if (pending) screen.put(at, h - 1, text::count(pending, "arquivo não registrado", "arquivos não registrados"), {Ink::Warn, Ink::Band});
-            else screen.put(at, h - 1, "tudo registrado", {Ink::Muted, Ink::Band});
+            if (pending)
+                screen.put(at, h - 1, text::count(pending, "arquivo não registrado", "arquivos não registrados"),
+                           {Ink::Warn, Ink::Band});
+            else
+                screen.put(at, h - 1, "tudo registrado", {Ink::Muted, Ink::Band});
         }
     } else {
         const int at = screen.put(2, h - 1, "Studium " + std::string(kVersion), {Ink::Text, Ink::Band, kBold}) + 3;
         screen.put(at, h - 1, text::clip(files::shorten(workspace_.root()), w / 2), {Ink::Muted, Ink::Band});
     }
-    screen.put_right(w - 2, h - 1, text::clip(launcher_.active() ? "COMANDO" : current.status(), current.code()==144 ? w-8 : w / 3), {Ink::Label, Ink::Band});
+    screen.put_right(w - 2, h - 1,
+                     text::clip(launcher_.active() ? "COMANDO" : text::trim(current.status()),
+                                current.code() == 144 ? w - 8 : w / 3),
+                     {Ink::Label, Ink::Band});
 
     launcher_.draw(screen, h - 3);
 }
@@ -720,7 +1145,8 @@ void App::draw_footer(Area screen) {
 Result render_panel(Context& context, const Arguments& a) {
     int width = 120, height = 36;
     const std::string size = a.get("tamanho", "120x36");
-    if (std::sscanf(size.c_str(), "%dx%d", &width, &height) != 2 || width < 20 || height < 8 || width > 400 || height > 200) {
+    if (std::sscanf(size.c_str(), "%dx%d", &width, &height) != 2 || width < 20 || height < 8 || width > 400 ||
+        height > 200) {
         throw Error("Tamanho inválido: " + size + ". Exemplo: 120x36");
     }
     std::string code = a.word(0);
@@ -744,10 +1170,14 @@ Result render_panel(Context& context, const Arguments& a) {
     const Canvas& canvas = app.frame();
     Result r;
     const std::string format = a.get("formato", "texto");
-    if (format == "texto") r.text = canvas.text();
-    else if (format == "ansi") r.text = canvas.ansi(ColorMode::TrueColor);
-    else if (format == "svg") r.text = canvas.svg("Studium, painel " + panel_code(app.panel().code()));
-    else throw Error("Formato inválido: " + format + ". Use texto, ansi ou svg.");
+    if (format == "texto")
+        r.text = canvas.text();
+    else if (format == "ansi")
+        r.text = canvas.ansi(ColorMode::TrueColor);
+    else if (format == "svg")
+        r.text = canvas.svg("Studium, painel " + panel_code(app.panel().code()));
+    else
+        throw Error("Formato inválido: " + format + ". Use texto, ansi ou svg.");
     return r;
 }
 

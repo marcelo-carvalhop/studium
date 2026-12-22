@@ -24,7 +24,7 @@ struct Project {
     std::string status = "ativo";
     std::string visibility = "private";
     // schema 2
-    std::string nature;       // key of natures()
+    std::string nature;  // key of natures()
     std::string area;
     std::string institution;
     std::string programme;
@@ -33,9 +33,10 @@ struct Project {
     std::string question;
     std::string keywords;
     std::string citation;
-    std::string start;        // ISO date
+    std::string start;                 // ISO date
+    std::vector<std::string> authors;  // the original authorship, then coauthors: a mirror of core/origem
     int schema = kProjectSchema;
-    Json raw;                 // keeps keys this version does not know
+    Json raw;  // keeps keys this version does not know
 
     Date start_date() const;  // start, or the creation date
     Json json() const;
@@ -51,21 +52,21 @@ struct Draft {  // answers of the "novo projeto" panel
 
 struct Document {
     std::string project;
-    std::string path;     // relative to the project
+    std::string path;  // relative to the project
     std::string title;
     uintmax_t size = 0;
     long long modified = 0;
 };
 
-struct Item {             // one line of a directory listing
+struct Item {  // one line of a directory listing
     std::string path;
     std::string name;
-    std::string title;    // documents only
+    std::string title;  // documents only
     bool directory = false;
     bool readable = false;
     uintmax_t size = 0;
     long long modified = 0;
-    int children = 0;     // directories only
+    int children = 0;  // directories only
 };
 
 struct Match {
@@ -75,7 +76,7 @@ struct Match {
     std::string excerpt;
 };
 
-struct Reference {        // one BibTeX entry
+struct Reference {  // one BibTeX entry
     std::string key, type, author, title, year;
 };
 
@@ -92,15 +93,15 @@ public:
 
     Json config() const;
     std::string setting(std::string_view key, std::string_view fallback = {}) const;  // never throws
-    void configure(std::string_view key, std::string_view value);
-    void configure(const std::vector<std::pair<std::string, std::string>>& values);
+    void configure(std::string_view key, std::string_view value) const;
+    void configure(const std::vector<std::pair<std::string, std::string>>& values) const;
 
     std::vector<Project> projects() const;
     Project project(std::string_view id) const;
     bool has_project(std::string_view id) const;
     std::string project_path(std::string_view id) const;
     Project create(const Draft& draft);
-    void save(const Project& project);
+    void save(const Project& project) const;
     std::optional<std::string> project_at(const std::string& directory) const;  // the project that contains a path
 
     Document new_document(std::string_view project, std::string_view title, std::string_view kind = "nota");
@@ -118,7 +119,8 @@ private:
     std::string root_;
 };
 
-std::string document_title(const std::string& path);  // #+TITLE, first Markdown heading, or the file name
+std::string document_title(const std::string& path);            // #+TITLE, first Markdown heading, or the file name
+std::vector<Reference> parse_bibtex(std::string_view content);  // key, type, author, title and year of each entry
 long count_words(std::string_view text);
 
 }  // namespace studium

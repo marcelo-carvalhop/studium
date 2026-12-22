@@ -9,6 +9,7 @@
 <text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
 <rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
 <text x="32.00" y="88.60" textLength="522.00" fill="#fbf1c7" font-weight="600">IoT sobre CAN FD: sincronização lógica em redes veiculares</text>
+<text x="698.00" y="88.60" textLength="378.00" fill="#a89984">Marina Duarte e Prof. Dr. Heitor Valadares</text>
 <text x="32.00" y="108.60" textLength="918.00" fill="#a89984" font-style="italic">Qual é o menor desvio de relógio que uma rede CAN FD heterogênea consegue garantir sob falha de um nó?</text>
 <text x="32.00" y="148.60" textLength="72.00" fill="#a89984">Natureza</text>
 <text x="122.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
@@ -45,7 +46,7 @@
 <text x="680.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="698.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="716.00" y="188.60" textLength="9.00" fill="#928374">:</text>
-<text x="734.00" y="188.60" textLength="243.00" fill="#ebdbb2">4 referências, 489 palavras</text>
+<text x="734.00" y="188.60" textLength="243.00" fill="#ebdbb2">4 referências, 780 palavras</text>
 <text x="32.00" y="228.60" textLength="72.00" fill="#928374">fev 2027</text>
 <text x="230.00" y="228.60" textLength="27.00" fill="#928374">mar</text>
 <text x="446.00" y="228.60" textLength="27.00" fill="#928374">abr</text>
@@ -87,9 +88,10 @@
 <rect x="428.00" y="243.50" width="18.00" height="1.00" fill="#504945"/>
 <path d="M450.5 239.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
 <rect x="455.00" y="243.50" width="18.00" height="1.00" fill="#504945"/>
-<rect x="473.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="477.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="482.00" y="243.50" width="36.00" height="1.00" fill="#504945"/>
+<circle cx="477.5" cy="244.0" r="3.4" fill="#83a598"/>
+<rect x="482.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<circle cx="495.5" cy="244.0" r="3.4" fill="#83a598"/>
+<rect x="500.00" y="243.50" width="18.00" height="1.00" fill="#504945"/>
 <rect x="518.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
 <rect x="522.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
 <rect x="527.00" y="243.50" width="36.00" height="1.00" fill="#504945"/>
@@ -143,7 +145,7 @@
 <rect x="131.00" y="303.50" width="288.00" height="1.00" fill="#504945"/>
 <text x="464.00" y="308.60" textLength="54.00" fill="#a89984" font-weight="600">AGENDA</text>
 <rect x="527.00" y="303.50" width="342.00" height="1.00" fill="#504945"/>
-<text x="878.00" y="308.60" textLength="198.00" fill="#928374">10 abertas, 1 atrasada</text>
+<text x="878.00" y="308.60" textLength="198.00" fill="#928374">12 abertas, 1 atrasada</text>
 <text x="77.00" y="328.60" textLength="27.00" fill="#928374">seg</text>
 <text x="122.00" y="328.60" textLength="27.00" fill="#928374">ter</text>
 <text x="167.00" y="328.60" textLength="27.00" fill="#928374">qua</text>
@@ -180,6 +182,7 @@
 <text x="212.00" y="368.60" textLength="18.00" fill="#ebdbb2">11</text>
 <rect x="231.00" y="362.88" width="6.00" height="8.12" fill="#8ec07c"/>
 <text x="257.00" y="368.60" textLength="18.00" fill="#ebdbb2">12</text>
+<rect x="276.00" y="361.25" width="6.00" height="9.75" fill="#8ec07c"/>
 <text x="302.00" y="368.60" textLength="18.00" fill="#928374">13</text>
 <text x="347.00" y="368.60" textLength="18.00" fill="#928374">14</text>
 <text x="464.00" y="368.60" textLength="18.00" fill="#665c54">__</text>
@@ -189,16 +192,20 @@
 <text x="932.00" y="368.60" textLength="36.00" fill="#fabd2f">hoje</text>
 <text x="32.00" y="388.60" textLength="27.00" fill="#665c54">S11</text>
 <text x="77.00" y="388.60" textLength="18.00" fill="#ebdbb2">15</text>
+<rect x="96.00" y="382.88" width="6.00" height="8.12" fill="#8ec07c"/>
 <text x="122.00" y="388.60" textLength="18.00" fill="#ebdbb2">16</text>
 <rect x="141.00" y="389.38" width="6.00" height="1.62" fill="#8ec07c"/>
 <text x="167.00" y="388.60" textLength="18.00" fill="#ebdbb2">17</text>
+<rect x="186.00" y="384.50" width="6.00" height="6.50" fill="#8ec07c"/>
 <text x="212.00" y="388.60" textLength="18.00" fill="#ebdbb2">18</text>
 <rect x="231.00" y="386.12" width="6.00" height="4.88" fill="#8ec07c"/>
 <circle cx="252.5" cy="384.0" r="3.4" fill="#fb4934"/>
 <text x="257.00" y="388.60" textLength="18.00" fill="#ebdbb2">19</text>
-<rect x="276.00" y="387.75" width="6.00" height="3.25" fill="#8ec07c"/>
+<rect x="276.00" y="384.50" width="6.00" height="6.50" fill="#8ec07c"/>
 <text x="302.00" y="388.60" textLength="18.00" fill="#928374">20</text>
+<rect x="321.00" y="382.88" width="6.00" height="8.12" fill="#8ec07c"/>
 <text x="347.00" y="388.60" textLength="18.00" fill="#928374">21</text>
+<rect x="366.00" y="382.88" width="6.00" height="8.12" fill="#8ec07c"/>
 <text x="464.00" y="388.60" textLength="18.00" fill="#665c54">__</text>
 <circle cx="504.5" cy="384.0" r="3.4" fill="#83a598"/>
 <text x="527.00" y="388.60" textLength="90.00" fill="#ebdbb2">24/03/2027</text>
@@ -208,7 +215,7 @@
 <text x="32.00" y="408.60" textLength="27.00" fill="#665c54">S12</text>
 <circle cx="72.5" cy="404.0" r="3.4" stroke="#a89984" fill="none" stroke-width="1.3"/>
 <text x="77.00" y="408.60" textLength="18.00" fill="#1d2021" font-weight="600">22</text>
-<rect x="96.00" y="402.88" width="6.00" height="8.12" fill="#8ec07c"/>
+<rect x="96.00" y="401.25" width="6.00" height="9.75" fill="#8ec07c"/>
 <text x="122.00" y="408.60" textLength="18.00" fill="#ebdbb2">23</text>
 <circle cx="162.5" cy="404.0" r="3.4" fill="#83a598"/>
 <text x="167.00" y="408.60" textLength="18.00" fill="#ebdbb2">24</text>
@@ -250,36 +257,36 @@
 <text x="680.00" y="488.60" textLength="189.00" fill="#a89984">Prazos e compromissos</text>
 <rect x="14.00" y="494.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="508.60" textLength="54.00" fill="#928374">painel</text>
-<text x="122.00" y="508.60" textLength="135.00" fill="#ebdbb2">Agenda do Notae</text>
-<text x="608.00" y="508.60" textLength="54.00" fill="#928374">STU126</text>
+<text x="122.00" y="508.60" textLength="126.00" fill="#ebdbb2">Agenda pessoal</text>
+<text x="608.00" y="508.60" textLength="54.00" fill="#928374">STU036</text>
 <rect x="14.00" y="514.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="528.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="528.60" textLength="315.00" fill="#ebdbb2">agenda nova &lt;assunto&gt; &lt;data&gt; [hora]</text>
-<text x="608.00" y="528.60" textLength="369.00" fill="#928374">Agenda uma tarefa, reunião, marco ou nota</text>
+<text x="32.00" y="528.60" textLength="54.00" fill="#928374">painel</text>
+<text x="122.00" y="528.60" textLength="135.00" fill="#ebdbb2">Agenda do Notae</text>
+<text x="608.00" y="528.60" textLength="54.00" fill="#928374">STU126</text>
 <rect x="14.00" y="534.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="548.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="548.60" textLength="207.00" fill="#ebdbb2">agenda adia &lt;id&gt; &lt;data&gt;</text>
-<text x="608.00" y="548.60" textLength="252.00" fill="#928374">Muda a data; aceita +7d, +2s</text>
+<text x="122.00" y="548.60" textLength="315.00" fill="#ebdbb2">agenda nova &lt;assunto&gt; &lt;data&gt; [hora]</text>
+<text x="608.00" y="548.60" textLength="369.00" fill="#928374">Agenda uma tarefa, reunião, marco ou nota</text>
 <rect x="14.00" y="554.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="568.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="568.60" textLength="108.00" fill="#ebdbb2">agenda lista</text>
-<text x="608.00" y="568.60" textLength="234.00" fill="#928374">Lista o que está em aberto</text>
+<text x="122.00" y="568.60" textLength="207.00" fill="#ebdbb2">agenda adia &lt;id&gt; &lt;data&gt;</text>
+<text x="608.00" y="568.60" textLength="252.00" fill="#928374">Muda a data; aceita +7d, +2s</text>
 <rect x="14.00" y="574.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="588.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="588.60" textLength="162.00" fill="#ebdbb2">agenda remove &lt;id&gt;</text>
-<text x="608.00" y="588.60" textLength="162.00" fill="#928374">Remove uma entrada</text>
+<text x="122.00" y="588.60" textLength="108.00" fill="#ebdbb2">agenda lista</text>
+<text x="608.00" y="588.60" textLength="234.00" fill="#928374">Lista o que está em aberto</text>
 <rect x="14.00" y="594.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="608.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="608.60" textLength="171.00" fill="#ebdbb2">agenda conclui &lt;id&gt;</text>
-<text x="608.00" y="608.60" textLength="261.00" fill="#928374">Conclui ou reabre uma entrada</text>
+<text x="122.00" y="608.60" textLength="162.00" fill="#ebdbb2">agenda remove &lt;id&gt;</text>
+<text x="608.00" y="608.60" textLength="162.00" fill="#928374">Remove uma entrada</text>
 <rect x="14.00" y="614.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="628.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="628.60" textLength="189.00" fill="#ebdbb2">agenda entrega &lt;data&gt;</text>
-<text x="608.00" y="628.60" textLength="270.00" fill="#928374">Define a data da entrega final</text>
+<text x="122.00" y="628.60" textLength="171.00" fill="#ebdbb2">agenda conclui &lt;id&gt;</text>
+<text x="608.00" y="628.60" textLength="261.00" fill="#928374">Conclui ou reabre uma entrada</text>
 <rect x="14.00" y="634.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="648.60" textLength="54.00" fill="#928374">painel</text>
-<text x="122.00" y="648.60" textLength="144.00" fill="#ebdbb2">Novo agendamento</text>
-<text x="608.00" y="648.60" textLength="54.00" fill="#928374">STU161</text>
+<text x="32.00" y="648.60" textLength="63.00" fill="#928374">comando</text>
+<text x="122.00" y="648.60" textLength="189.00" fill="#ebdbb2">agenda entrega &lt;data&gt;</text>
+<text x="608.00" y="648.60" textLength="270.00" fill="#928374">Define a data da entrega final</text>
 <text x="32.00" y="668.60" textLength="936.00" fill="#a89984">Digite parte de um comando, painel, documento, tarefa ou projeto. Tab completa, Enter abre, Esc cancela.</text>
 <rect x="149.00" y="674.00" width="927.00" height="20.00" fill="#32302f"/>
 <text x="32.00" y="688.60" textLength="63.00" fill="#ebdbb2">Comando</text>
@@ -301,6 +308,6 @@
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
-<text x="149.00" y="728.60" textLength="216.00" fill="#fe8019">1 arquivo não registrado</text>
+<text x="149.00" y="728.60" textLength="135.00" fill="#928374">tudo registrado</text>
 <text x="1013.00" y="728.60" textLength="63.00" fill="#a89984">COMANDO</text>
 </svg>

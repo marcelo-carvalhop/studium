@@ -5,14 +5,22 @@
 #+STUDIUM_PROJECT: {{project_id}}
 #+STUDIUM_VISIBILITY: private
 
+# Cartões de revisão da Memoria. Cada título marcado com :cartao:, :questao: ou :exercicio: é um
+# cartão: o título é a pergunta e o texto abaixo dele, a resposta. Num enunciado longo, a resposta
+# vem depois de um subtítulo "Resposta". Propriedades opcionais: :ID: (mantém o histórico quando a
+# pergunta é reescrita), :ORIGEM: (nota, experimento ou texto de onde vem o conceito) e :REF: (chave
+# da Bibliotheca). A Memoria guarda só o estado das revisões, em .studium/memoria_estado.json.
+#
+# Exemplo:
+#
+# * Qual a taxa nominal do barramento CAN clássico? :cartao:
+# :PROPERTIES:
+# :ORIGEM:   Notae/Acervo/can.org
+# :END:
+# Até 1 Mbit/s, em redes de até 40 m.
+
 * Conceito
 
-* Questão para evocação ativa
+* Cartões
 
-* Resposta
-
-* Aplicação ou exercício
-
-* Erros e dúvidas
-
-* Próxima revisão
+* Erros recorrentes

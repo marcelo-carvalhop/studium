@@ -26,16 +26,16 @@ public:
     Panel(const Panel&) = delete;
     Panel& operator=(const Panel&) = delete;
 
-    virtual int code() const = 0;                              // 120 is shown as STU120
-    virtual std::string title() const = 0;                     // sentence case; the frame sets the capitals
+    virtual int code() const = 0;           // 120 is shown as STU120
+    virtual std::string title() const = 0;  // sentence case; the frame sets the capitals
     virtual void draw(Area body) = 0;
-    virtual bool key(const Key&) { return false; }             // false lets the application handle it
-    virtual std::vector<KeyHint> hints() const = 0;            // function keys of this panel
-    virtual std::string status() const { return {}; }          // zone and position: "AGENDA 2/7"
-    virtual std::string help() const { return {}; }            // message line when there is no message
+    virtual bool key(const Key&) { return false; }     // false lets the application handle it
+    virtual std::vector<KeyHint> hints() const = 0;    // function keys of this panel
+    virtual std::string status() const { return {}; }  // zone and position: "AGENDA 2/7"
+    virtual std::string help() const { return {}; }    // message line when there is no message
     virtual std::vector<std::pair<std::string, std::string>> guide() const { return {}; }  // keys for the help panel
-    virtual bool typing() const { return false; }              // the panel is receiving text
-    virtual void refresh() {}                                  // data changed on disk
+    virtual bool typing() const { return false; }  // the panel is receiving text
+    virtual void refresh() {}                      // data changed on disk
 
 protected:
     App& app;

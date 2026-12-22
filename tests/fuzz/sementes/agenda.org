@@ -1,0 +1,31 @@
+#+TITLE: Agenda — IoT sobre CAN FD: sincronização lógica em redes veiculares
+#+STUDIUM_VISIBILITY: private
+
+* Planejamento
+** DONE Revisão bibliográfica :marco:
+CLOSED: [2027-03-08 seg 20:30] DEADLINE: <2027-03-10 qua>
+** TODO Metodologia definida :marco:
+DEADLINE: <2027-04-01 qui>
+** TODO Experimentos concluídos :marco:
+DEADLINE: <2027-05-07 sex>
+** TODO Primeira versão completa :marco:
+DEADLINE: <2027-05-31 seg>
+** TODO Revisão da orientação :marco:
+DEADLINE: <2027-06-15 ter>
+** TODO Entrega do TCC :entrega:
+DEADLINE: <2027-06-30 qua>
+** TODO Reunião de orientação :reuniao:
+<2027-03-24 qua 14:00>
+Levar a primeira série de medições
+** TODO Comprar transceptores TJA1463
+SCHEDULED: <2027-03-19 sex>
+** TODO Fichamento de Davis et al. 2007
+SCHEDULED: <2027-03-26 sex>
+** Ideia: usar o carimbo do controlador :nota:
+<2027-03-22 seg>
+** TODO Submissão ao simpósio :marco:
+DEADLINE: <2027-05-14 sex>
+** TODO Conferir a tolerância do cristal
+DEADLINE: <2027-03-29 seg>
+[[file:../Notae/Acervo/conferencia-oscilador.org][Notae: conferencia-oscilador]]
+* Atividades

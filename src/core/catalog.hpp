@@ -7,13 +7,13 @@
 #include <vector>
 
 #ifndef STUDIUM_VERSION
-#define STUDIUM_VERSION "0.6.0"
+#define STUDIUM_VERSION "0.11.0"
 #endif
 
 namespace studium {
 
 inline constexpr std::string_view kVersion = STUDIUM_VERSION;
-inline constexpr std::string_view kRelease = "Investigatio";
+inline constexpr std::string_view kRelease = "Officia et Nomina";
 
 struct Module {
     std::string_view name;      // directory on disk; never translated
@@ -21,6 +21,7 @@ struct Module {
     std::string_view document;  // template suggested by "novo"
     std::string_view noun;      // "nota", "referência": used in counts
     std::string_view nouns;
+    std::string_view description = {};  // longer form of the label, for the module's own panel when it fits
 };
 
 // The position is the shortcut (1 to 7) and the tens digit of the panel code (STU1x0).
@@ -30,9 +31,9 @@ inline constexpr std::array<Module, 7> kModules = {{
     {"Notae", "Notas de estudo", "nota", "nota", "notas"},
     {"Investigatio", "Experimentos e dados", "experimento", "registro", "registros"},
     {"Scriptorium", "Textos em redação", "texto", "texto", "textos"},
-    {"Memoria", "Revisão de conceitos", "revisao", "revisão", "revisões"},
+    {"Memoria", "Revisão espaçada", "revisao", "cartão", "cartões", "Consolidação e revisão espaçada"},
     {"Agenda", "Prazos e compromissos", "reuniao", "documento", "documentos"},
-    {"Praesentatio", "Relatórios e defesa", "progresso", "relatório", "relatórios"},
+    {"Praesentatio", "Comunicação científica", "progresso", "pacote", "pacotes"},
 }};
 int module_index(std::string_view name);  // case and accent insensitive; -1 when unknown
 
@@ -50,7 +51,7 @@ inline constexpr std::array<Template, 8> kTemplates = {{
     {"texto", "Scriptorium", "Rascunho de seção ou artigo"},
     {"revisao", "Memoria", "Revisão de conceitos"},
     {"reuniao", "Agenda/Reunioes", "Registro de reunião"},
-    {"progresso", "Praesentatio/Rascunhos", "Relatório de progresso privado"},
+    {"progresso", "Praesentatio", "Pauta de comunicação científica"},
 }};
 const Template* find_template(std::string_view key);
 
@@ -71,7 +72,8 @@ struct Nature {
 const std::vector<Nature>& natures();
 const Nature* find_nature(std::string_view key);
 
-inline constexpr std::array<std::string_view, 7> kCitationStyles = {"ABNT", "IEEE", "APA", "Vancouver", "Chicago", "SBC", "ACM"};
+inline constexpr std::array<std::string_view, 7> kCitationStyles = {"ABNT",    "IEEE", "APA", "Vancouver",
+                                                                    "Chicago", "SBC",  "ACM"};
 
 inline constexpr std::array<std::string_view, 4> kTextExtensions = {".org", ".md", ".bib", ".txt"};
 bool is_text(std::string_view path);

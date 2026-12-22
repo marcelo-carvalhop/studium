@@ -2,14 +2,18 @@
 // after an intended change, rewrite them with: ATUALIZAR=1 build/tests/test_panels referencia
 #include <poll.h>
 #include <pty.h>
+#include <sys/stat.h>
 #include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include <chrono>
+#include <cstdio>
 #include <cstring>
+#include <set>
 
 #include "check.hpp"
+#include "core/memoria.hpp"
 #include "fixture.hpp"
 
 using namespace studium;
@@ -103,7 +107,9 @@ TEST(caminhos_externos_recusados) {
     space.simple("alpha", "Alpha");
     space.simple("beta", "Beta");
     Screen s(space.ws, 100, 30, "alpha");
-    for (const char* address : {"alpha/../beta/projeto.org", "alpha//etc/passwd", "alpha/project.json", "alpha/.git/config", "../beta/projeto.org"}) THROWS(s.app.go(address));
+    for (const char* address : {"alpha/../beta/projeto.org", "alpha//etc/passwd", "alpha/project.json",
+                                "alpha/.git/config", "../beta/projeto.org"})
+        THROWS(s.app.go(address));
     EQUAL(s.app.session().id(), std::string("alpha"));
 }
 
@@ -134,7 +140,8 @@ TEST(agendamento_acompanha_o_assunto) {
     space.complete();
     Screen s(space.ws, 120, 36, "tcc/novo-agendamento");
     const auto line = [&](const std::string& label) {
-        for (const std::string& l : text::lines(s.text())) if (l.find(label) != std::string::npos) return l;
+        for (const std::string& l : text::lines(s.text()))
+            if (l.find(label) != std::string::npos) return l;
         return std::string();
     };
     s.type("Reunião com a banca 26/03 14h");
@@ -145,7 +152,12 @@ TEST(agendamento_acompanha_o_assunto) {
     CHECK(s.shows("Reunião com a banca: 26/03/2027 às 14:00, em 4 dias."));
 
     s.app.go("novo-agendamento");  // what was filled by hand is left alone, and then the subject stays as typed
-    s.type("Relatório de 30/06").press({"tab", "tab", "ctrl+u"}).type("12/04").press({"tab", "tab", "tab"}).type("!").press({"backspace", "ctrl+s"});
+    s.type("Relatório de 30/06")
+        .press({"tab", "tab", "ctrl+u"})
+        .type("12/04")
+        .press({"tab", "tab", "tab"})
+        .type("!")
+        .press({"backspace", "ctrl+s"});
     CHECK(s.shows("Relatório de 30/06: 12/04/2027"));
 }
 
@@ -184,7 +196,8 @@ TEST(coluna_de_operacoes) {
     CHECK(s.shows("Concluída: Comprar transceptores."));
     s.press({"g", "j", "space", "space", "c"});
     CHECK(s.shows("2 operações executadas."));
-    s.press({"g", "space", "space", "c"});  // the first one is a note: the reason must not be hidden by the other success
+    s.press(
+        {"g", "space", "space", "c"});  // the first one is a note: the reason must not be hidden by the other success
     CHECK(s.shows("Usar o carimbo do controlador: uma nota não tem estado de conclusão."));
 }
 
@@ -217,7 +230,9 @@ TEST(edicao_externa_vira_versao) {
     Space space;
     space.complete();
     const std::string editor = space.path + "/editor.sh";
-    files::write_new(editor, "#!/bin/sh\nfor last; do :; done\necho 'Linha nova.' >> \"$last\"\necho \"$STUDIUM_PROJETO\" > \"" + space.path + "/projeto\"\n");
+    files::write_new(
+        editor, "#!/bin/sh\nfor last; do :; done\necho 'Linha nova.' >> \"$last\"\necho \"$STUDIUM_PROJETO\" > \"" +
+                    space.path + "/projeto\"\n");
     ::chmod(editor.c_str(), 0755);
     ::setenv("STUDIUM_EDITOR", editor.c_str(), 1);
     Screen s(space.ws, 120, 36, "tcc");
@@ -257,7 +272,8 @@ TEST(ficha_altera_a_entrega_na_agenda) {
     for (int i = 0; i < 10; ++i) s.press({"tab"});
     s.press({"ctrl+u"}).type("15/07/2027").press({"ctrl+s"});
     CHECK(s.app.session().delivery() == Date::from(2027, 7, 15));
-    CHECK(files::read(space.ws.project_path("tcc") + "/Agenda/agenda.org").find("** TODO Entrega do TCC :entrega:\nDEADLINE: <2027-07-15 qui>") != std::string::npos);
+    CHECK(files::read(space.ws.project_path("tcc") + "/Agenda/agenda.org")
+              .find("** TODO Entrega do TCC :entrega:\nDEADLINE: <2027-07-15 qui>") != std::string::npos);
 }
 
 TEST(clique_do_mouse) {
@@ -277,21 +293,97 @@ TEST(clique_do_mouse) {
 }
 
 // Random keys in windows of any size. Nothing may crash, and the frame must always be there.
+// A name that the index knows but whose screen cannot open (a card in a project without cards) says why, once:
+// found by the random keys of 0.9.0, it used to send the search after itself until the stack ran out.
+TEST(nome_que_nao_abre_nao_volta_a_busca) {
+    Space space;
+    space.simple("tcc", "Projeto sem cartões");
+    Screen s(space.ws, 100, 30, "tcc");
+    s.press({":"}).type("cartao").press({"enter"});
+    CHECK(s.app.depth() > 0);
+    CHECK(s.code() == 100 || s.code() == 150);
+    s.press({":"}).type("cartao").press({"enter"});  // and again: nothing is left half done
+    CHECK(s.app.depth() > 0);
+}
+
+// STU025: the leftovers listed, P closes the workspace, L puts the cleaning on the command line and Enter runs it.
+TEST(protecao_do_espaco_na_tela) {
+    Space space;
+    space.complete();
+    const std::string notes = space.ws.project_path("tcc") + "/Notae";
+    files::write_atomic(notes + "/velha.org~", "texto antigo\n");
+    ::chmod(space.ws.root().c_str(), 0750);
+    Screen s(space.ws, 100, 30);
+    CHECK(s.shows("aberta a outros usuários"));  // said once, at the start
+    s.press({"P"});
+    EQUAL(s.code(), 25);
+    CHECK(s.shows("0750, aberto a outros usuários"));
+    CHECK(s.shows("velha.org~"));
+    CHECK(s.shows("removível"));
+    s.press({"P"});
+    CHECK(s.shows("0700, só do dono"));
+    s.press({"L"});
+    CHECK(s.shows("espaco limpa --confirmar"));
+    CHECK(files::is_file(notes + "/velha.org~"));  // nothing goes before Enter
+    s.press({"enter"});
+    CHECK(!files::exists(notes + "/velha.org~"));
+    CHECK(s.shows("Nada sobrou"));
+}
+
+// Days of moving by address without a step back keep a bounded stack, and F3 still walks it down to the start.
+TEST(pilha_limitada) {
+    Space space;
+    space.complete();
+    Screen s(space.ws, 100, 30, "tcc");
+    for (int i = 0; i < 400; ++i) s.app.go(i % 2 ? "=110" : "=120");
+    CHECK(s.app.depth() <= 48);
+    for (int i = 0; i < 60 && s.app.depth() > 1; ++i) s.press({"F3"});
+    EQUAL(s.code(), 0);
+}
+
 // A longer run: TECLAS=200000 SEMENTE=7 build/tests/test_panels acaso
 TEST(teclas_ao_acaso) {
     Space space;
     space.complete();
-    const char* names[] = {"up", "down", "left", "right", "enter", "enter", "esc", "tab", "backtab", "backspace", "delete", "home", "end", "pageup", "pagedown",
-                           "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "ctrl+s", "ctrl+a", "ctrl+e", "ctrl+k", "ctrl+u", "ctrl+w", "ctrl+n",
-                           "ctrl+p", "ctrl+g", "alt+x", "alt+b", "alt+f", "space", ":", "/", "=", "?", "[", "]", "{", "}"};
+    {  // a card due today and a package, so that the keys also reach Memoria and Praesentatio with data
+        Context c{space.ws, "tcc", false};
+        for (const auto& cmd : commands()) {
+            if (cmd.name == "memoria novo") cmd.run(c, {{"Pergunta de teste"}, {{"resposta", "Resposta"}}});
+            if (cmd.name == "praesentatio novo") cmd.run(c, {{"Relatório de teste"}, {{"data", "05/04/2027"}}});
+            if (cmd.name == "scriptorium nova") cmd.run(c, {{"Resumo"}, {{"formato", "resumo"}}});
+        }
+        // The Diarium too, outside the project: a page of the day with a citation, a poem and a note.
+        Context personal{space.ws, "", false};
+        for (const auto& cmd : commands()) {
+            if (cmd.name == "diario hoje") cmd.run(personal, {});
+            if (cmd.name == "diario nova") cmd.run(personal, {{"Barramento"}, {{"formato", "poema"}}});
+            if (cmd.name == "diario nota nova") cmd.run(personal, {{"Ligar para a editora", "25/03"}, {}});
+        }
+        // An entry taken to the project, so that both ways of the link are on screens the keys reach.
+        for (const auto& cmd : commands())
+            if (cmd.name == "diario leva") cmd.run(personal, {{"2027-03-22-barramento.org", "tcc"}, {}});
+    }
+    const char* names[] = {"up",      "down",      "left",   "right",  "enter",  "enter",  "esc",      "tab",
+                           "backtab", "backspace", "delete", "home",   "end",    "pageup", "pagedown", "F1",
+                           "F2",      "F3",        "F4",     "F5",     "F6",     "F7",     "F8",       "F9",
+                           "F10",     "ctrl+s",    "ctrl+a", "ctrl+e", "ctrl+k", "ctrl+u", "ctrl+w",   "ctrl+n",
+                           "ctrl+p",  "ctrl+g",    "alt+x",  "alt+b",  "alt+f",  "space",  ":",        "/",
+                           "=",       "?",         "[",      "]",      "{",      "}"};
     unsigned state = std::getenv("SEMENTE") ? static_cast<unsigned>(std::atoi(std::getenv("SEMENTE"))) : 42;
-    const auto random = [&](unsigned n) { state = state * 1664525u + 1013904223u; return (state >> 12) % n; };
+    const auto random = [&](unsigned n) {
+        state = state * 1664525u + 1013904223u;
+        return (state >> 12) % n;
+    };
     const int total = std::getenv("TECLAS") ? std::atoi(std::getenv("TECLAS")) : 6000;
     Screen s(space.ws, 120, 36, "tcc");
+    std::set<int> visited;
     for (int i = 0; i < total; ++i) {
         if (random(60) == 0) s.app.resize(static_cast<int>(20 + random(200)), static_cast<int>(5 + random(70)));
         if (random(3) == 0) {
-            const auto all = text::split("a b c d e f g h i j k l m n o p q r s t u v w x y z G N ç ã 0 1 2 3 4 5 6 7 8 9 + - . /", ' ');
+            const auto all = text::split(
+                "a b c d e f g h i j k l m n o p q r s t u v w x y z G N D A E M S F T C B L P X I O H ç ã 0 1 2 3 4 5 6 "
+                "7 8 9 + - . /",
+                ' ');
             s.app.press(Key::parse(all[random(static_cast<unsigned>(all.size()))]));
         } else if (random(25) == 0) {
             Key click = Key::of(Key::Click);
@@ -306,21 +398,47 @@ TEST(teclas_ao_acaso) {
             check::fail("teclas_ao_acaso", i, "a linha de comando sumiu");
             break;
         }
-        if (s.app.depth() == 0) { check::fail("teclas_ao_acaso", i, "nenhum painel"); break; }
+        if (s.app.depth() == 0) {
+            check::fail("teclas_ao_acaso", i, "nenhum painel");
+            break;
+        }
+        visited.insert(s.code());
     }
+    std::string codes;
+    for (const int code : visited) codes += " " + std::to_string(code);
+    std::printf("        %zu painéis visitados:%s\n", visited.size(), codes.c_str());
 }
 
 TEST(referencia_das_telas) {
     Space space;
     space.complete();
-    const struct { const char* name; const char* address; int w, h; std::vector<const char*> keys; } screens[] = {
-        {"000", "=000", 100, 30, {}}, {"001", "=001", 100, 30, {}}, {"020", "=020", 100, 30, {}}, {"090", "=090", 120, 36, {}},
-        {"100", "tcc", 100, 30, {}}, {"100-pequena", "tcc", 80, 24, {}}, {"100-grande", "tcc", 160, 48, {"tab"}},
-        {"103", "tcc/ficha", 100, 30, {}}, {"110", "tcc/bibliotheca", 100, 30, {}}, {"140", "tcc/scriptorium", 100, 30, {}},
-        {"141", "tcc/secao-nova", 100, 30, {}}, {"144", "tcc/transcricao/Scriptorium/fundamentacao-teorica.org", 100, 30, {}},
-        {"145", "tcc/Scriptorium/fundamentacao-teorica.org", 100, 30, {}}, {"160", "tcc/agenda", 120, 36, {}},
-        {"161", "tcc/novo-agendamento", 100, 30, {}}, {"162", "tcc/dia/2027-03-19", 100, 30, {}}, {"180", "tcc/versoes", 100, 30, {}},
-        {"190", "tcc/busca/prioridade", 100, 30, {}}, {"comando", "tcc", 100, 30, {":", "a", "g", "e"}},
+    const struct {
+        const char* name;
+        const char* address;
+        int w, h;
+        std::vector<const char*> keys;
+    } screens[] = {
+        {"000", "=000", 100, 30, {}},
+        {"001", "=001", 100, 30, {}},
+        {"020", "=020", 100, 30, {}},
+        {"090", "=090", 120, 36, {}},
+        {"100", "tcc", 100, 30, {}},
+        {"100-pequena", "tcc", 80, 24, {}},
+        {"100-grande", "tcc", 160, 48, {"tab"}},
+        {"102", "tcc/contribuicoes", 100, 30, {}},
+        {"103", "tcc/ficha", 100, 30, {}},
+        {"108", "tcc/papeis", 80, 24, {}},
+        {"110", "tcc/bibliotheca", 100, 30, {}},
+        {"140", "tcc/scriptorium", 100, 30, {}},
+        {"141", "tcc/secao-nova", 100, 30, {}},
+        {"144", "tcc/transcricao/Scriptorium/fundamentacao-teorica.org", 100, 30, {}},
+        {"145", "tcc/Scriptorium/fundamentacao-teorica.org", 100, 30, {}},
+        {"160", "tcc/agenda", 120, 36, {}},
+        {"161", "tcc/novo-agendamento", 100, 30, {}},
+        {"162", "tcc/dia/2027-03-19", 100, 30, {}},
+        {"180", "tcc/versoes", 100, 30, {}},
+        {"190", "tcc/busca/prioridade", 100, 30, {}},
+        {"comando", "tcc", 100, 30, {":", "a", "g", "e"}},
     };
     const bool update = std::getenv("ATUALIZAR") != nullptr;
     for (const auto& item : screens) {
@@ -330,70 +448,236 @@ TEST(referencia_das_telas) {
         s.app.frame();
         for (const char* k : item.keys) s.press({k});
         std::string shown = s.text();
-        for (size_t at; (at = shown.find(space.path)) != std::string::npos;) shown.replace(at, space.path.size(), "/tmp/studium-teste-XXXXXX");
+        for (size_t at; (at = shown.find(space.path)) != std::string::npos;)
+            shown.replace(at, space.path.size(), "/tmp/studium-teste-XXXXXX");
         const std::string file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + item.name + ".txt";
-        if (update) { files::make_directories(files::parent(file)); files::write_atomic(file, shown); continue; }
+        if (update) {
+            files::make_directories(files::parent(file));
+            files::write_atomic(file, shown);
+            continue;
+        }
         const std::string expected = files::read(file);
         if (shown == expected) continue;
         const auto got = text::lines(shown), want = text::lines(expected);
         for (size_t i = 0; i < std::max(got.size(), want.size()); ++i) {
             const std::string g = i < got.size() ? got[i] : "", w = i < want.size() ? want[i] : "";
-            if (g != w) { check::fail(file.c_str(), static_cast<int>(i + 1), "a tela mudou\n        esperado: " + w + "\n        obtido:   " + g); break; }
+            if (g != w) {
+                check::fail(file.c_str(), static_cast<int>(i + 1),
+                            "a tela mudou\n        esperado: " + w + "\n        obtido:   " + g);
+                break;
+            }
         }
     }
 }
 
 TEST(referencia_bibliotheca) {
-    Space space; space.simple();
-    files::write_new(space.path+"/fonte.txt","Fonte sintética de teste.");
-    Context c{space.ws,"tcc",false};Arguments a;a.words={"Estudo experimental de CAN FD"};
-    a.options={{"chave","exemplo"},{"arquivo",space.path+"/fonte.txt"},{"autor","Duarte, Marina"},{"data","2027-03-22"},{"etiquetas","metodologia, CAN FD"},{"doi","10.0000/exemplo"}};
-    for(const auto& cmd:commands())if(cmd.name=="referencia nova"){cmd.run(c,a);break;}
-    const std::vector<std::pair<std::string,std::string>> screens={{"110-bibliotheca","tcc/bibliotheca"},{"111","tcc/referencia-nova"},{"112","tcc/referencia/exemplo"},{"113","tcc/referencia-alterar/exemplo"},{"114","tcc/referencia-historico/exemplo"},{"116","tcc/referencia-estilos"},{"117","tcc/referencia-auditoria"}};
-    for(const auto& [name,address]:screens) {
-        Screen screen(space.ws,100,30,address);auto shown=screen.text();
-        const std::string file=std::string(STUDIUM_SOURCE)+"/tests/telas/"+name+".txt";
-        if(std::getenv("ATUALIZAR"))files::write_atomic(file,shown);
-        else CHECK(shown==files::read(file));
+    Space space;
+    space.simple();
+    files::write_new(space.path + "/fonte.txt", "Fonte sintética de teste.");
+    Context c{space.ws, "tcc", false};
+    Arguments a;
+    a.words = {"Estudo experimental de CAN FD"};
+    a.options = {{"chave", "exemplo"},   {"arquivo", space.path + "/fonte.txt"}, {"autor", "Duarte, Marina"},
+                 {"data", "2027-03-22"}, {"etiquetas", "metodologia, CAN FD"},   {"doi", "10.0000/exemplo"}};
+    for (const auto& cmd : commands())
+        if (cmd.name == "referencia nova") {
+            cmd.run(c, a);
+            break;
+        }
+    const std::vector<std::pair<std::string, std::string>> screens = {
+        {"110-bibliotheca", "tcc/bibliotheca"},      {"111", "tcc/referencia-nova"},
+        {"112", "tcc/referencia/exemplo"},           {"113", "tcc/referencia-alterar/exemplo"},
+        {"114", "tcc/referencia-historico/exemplo"}, {"116", "tcc/referencia-estilos"},
+        {"117", "tcc/referencia-auditoria"}};
+    for (const auto& [name, address] : screens) {
+        Screen screen(space.ws, 100, 30, address);
+        auto shown = screen.text();
+        const std::string file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + ".txt";
+        if (std::getenv("ATUALIZAR"))
+            files::write_atomic(file, shown);
+        else
+            CHECK(shown == files::read(file));
     }
 }
 
 TEST(referencia_notae) {
-    Space space;space.simple();
-    Context c{space.ws,"tcc",false};Arguments a;a.words={"Nota de método"};a.options={{"id","metodo"},{"tipo","tecnica"},{"etiquetas","CAN, método"}};
-    for(const auto& cmd:commands())if(cmd.name=="notae nova"){cmd.run(c,a);break;}
-    space.touch("Proiecta/tcc/Notae/Acervo/metodo.org","2027-03-22T13:42");
-    a.words={"metodo","Revisar método"};a.options={{"data","2027-04-01"},{"prazo","sim"}};
-    for(const auto& cmd:commands())if(cmd.name=="notae tarefa"){cmd.run(c,a);break;}
-    const std::vector<std::pair<std::string,std::string>> screens={
-        {"120","tcc/notae"},{"121","tcc/nota-nova"},{"122","tcc/nota-ficha/metodo"},{"123","tcc/nota-alterar/metodo"},{"124","tcc/nota-historico"},{"126","tcc/nota-tarefas"}};
-    for(const auto& [name,address]:screens){
-        Screen screen(space.ws,100,30,address);auto shown=screen.text();
-        const std::string file=std::string(STUDIUM_SOURCE)+"/tests/telas/"+name+".txt";
-        if(std::getenv("ATUALIZAR"))files::write_atomic(file,shown);else CHECK(shown==files::read(file));
+    Space space;
+    space.simple();
+    Context c{space.ws, "tcc", false};
+    Arguments a;
+    a.words = {"Nota de método"};
+    a.options = {{"id", "metodo"}, {"tipo", "tecnica"}, {"etiquetas", "CAN, método"}};
+    for (const auto& cmd : commands())
+        if (cmd.name == "notae nova") {
+            cmd.run(c, a);
+            break;
+        }
+    space.touch("Proiecta/tcc/Notae/Acervo/metodo.org", "2027-03-22T13:42");
+    a.words = {"metodo", "Revisar método"};
+    a.options = {{"data", "2027-04-01"}, {"prazo", "sim"}};
+    for (const auto& cmd : commands())
+        if (cmd.name == "notae tarefa") {
+            cmd.run(c, a);
+            break;
+        }
+    const std::vector<std::pair<std::string, std::string>> screens = {{"120", "tcc/notae"},
+                                                                      {"121", "tcc/nota-nova"},
+                                                                      {"122", "tcc/nota-ficha/metodo"},
+                                                                      {"123", "tcc/nota-alterar/metodo"},
+                                                                      {"124", "tcc/nota-historico"},
+                                                                      {"126", "tcc/nota-tarefas"}};
+    for (const auto& [name, address] : screens) {
+        Screen screen(space.ws, 100, 30, address);
+        auto shown = screen.text();
+        const std::string file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + ".txt";
+        if (std::getenv("ATUALIZAR"))
+            files::write_atomic(file, shown);
+        else
+            CHECK(shown == files::read(file));
     }
 }
 
 TEST(referencia_investigatio_scriptorium) {
-    Space space;space.simple();Context c{space.ws,"tcc",false};
-    auto run=[&](std::string_view name,Arguments a){for(auto& cmd:commands())if(cmd.name==name){cmd.run(c,a);return;}throw Error("Comando ausente.");};
-    run("investigatio objetivo novo",{{"Caracterizar desvio"},{}});
-    run("investigatio hipotese nova",{{"O desvio permanece limitado"},{{"objetivo","O01"}}});
-    run("investigatio experimento novo",{{"Medição CAN FD"},{{"hipotese","H01"},{"prazo","2027-04-15"}}});
-    run("investigatio diario registra",{{"Revisar a calibração do instrumento"},{{"experimento","EXP01"},{"anomalia","sim"}}});
-    auto root=space.ws.project_path("tcc");
-    files::write_new(root+"/Investigatio/experimentos/exp01/resultados.json",R"JSON({"metricas":[{"metrica":"desvio (ms)","media":2.4,"desvio_padrao":0.3,"mediana":2.3,"iqr":0.4,"p_valor":0.08,"distribuicao":[1,2,4,7,6,4,2,1]}]})JSON");
-    files::write_new(root+"/Investigatio/experimentos/exp01/grafico.svg","<svg viewBox='0 0 900 600'></svg>");
-    files::write_new(space.path+"/fonte.txt","Fonte sintética.");
-    run("referencia nova",{{"Relógios lógicos"},{{"chave","silva2024"},{"arquivo",space.path+"/fonte.txt"},{"author","Silva, Ana"},{"date","2024"}}});
-    run("scriptorium novas",{{"Introdução","Resultados"},{}});
-    run("scriptorium compoe",{{"Scriptorium/resultados.org"},{{"acao","incluir"}}});
-    const std::vector<std::pair<std::string,std::string>> screens={{"130","tcc/investigatio"},{"131","tcc/experimento-novo"},{"132","tcc/experimento/EXP01"},{"135","tcc/diario-cientifico"},{"142","tcc/bibliotecas-redacao"},{"143","tcc/composicao"},{"146","tcc/exportacao-manuscrito"}};
-    for(auto& [name,address]:screens)for(auto [w,h]:{std::pair{80,24},std::pair{100,30},std::pair{120,36}}){
-        ::setenv("NO_COLOR","1",1);Screen s(space.ws,w,h,address);auto shown=s.text();::unsetenv("NO_COLOR");
-        auto file=std::string(STUDIUM_SOURCE)+"/tests/telas/"+name+"-"+std::to_string(w)+".txt";
-        if(std::getenv("ATUALIZAR"))files::write_atomic(file,shown);else CHECK(shown==files::read(file));
-    }
+    Space space;
+    space.simple();
+    Context c{space.ws, "tcc", false};
+    auto run = [&](std::string_view name, Arguments a) {
+        for (auto& cmd : commands())
+            if (cmd.name == name) {
+                cmd.run(c, a);
+                return;
+            }
+        throw Error("Comando ausente.");
+    };
+    run("investigatio objetivo novo", {{"Caracterizar desvio"}, {}});
+    run("investigatio hipotese nova", {{"O desvio permanece limitado"}, {{"objetivo", "O01"}}});
+    run("investigatio experimento novo", {{"Medição CAN FD"}, {{"hipotese", "H01"}, {"prazo", "2027-04-15"}}});
+    run("investigatio diario registra",
+        {{"Revisar a calibração do instrumento"}, {{"experimento", "EXP01"}, {"anomalia", "sim"}}});
+    auto root = space.ws.project_path("tcc");
+    files::write_new(
+        root + "/Investigatio/experimentos/exp01/resultados.json",
+        R"JSON({"metricas":[{"metrica":"desvio (ms)","media":2.4,"desvio_padrao":0.3,"mediana":2.3,"iqr":0.4,"p_valor":0.08,"distribuicao":[1,2,4,7,6,4,2,1]}]})JSON");
+    files::write_new(root + "/Investigatio/experimentos/exp01/grafico.svg", "<svg viewBox='0 0 900 600'></svg>");
+    files::write_new(space.path + "/fonte.txt", "Fonte sintética.");
+    run("referencia nova",
+        {{"Relógios lógicos"},
+         {{"chave", "silva2024"}, {"arquivo", space.path + "/fonte.txt"}, {"author", "Silva, Ana"}, {"date", "2024"}}});
+    run("scriptorium novas", {{"Introdução", "Resultados"}, {}});
+    run("scriptorium compoe", {{"Scriptorium/resultados.org"}, {{"acao", "incluir"}}});
+    const std::vector<std::pair<std::string, std::string>> screens = {
+        {"130", "tcc/investigatio"},         {"131", "tcc/experimento-novo"},    {"132", "tcc/experimento/EXP01"},
+        {"135", "tcc/diario-cientifico"},    {"142", "tcc/bibliotecas-redacao"}, {"143", "tcc/composicao"},
+        {"146", "tcc/exportacao-manuscrito"}};
+    for (auto& [name, address] : screens)
+        for (auto [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+            ::setenv("NO_COLOR", "1", 1);
+            Screen s(space.ws, w, h, address);
+            auto shown = s.text();
+            ::unsetenv("NO_COLOR");
+            auto file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + "-" + std::to_string(w) + ".txt";
+            if (std::getenv("ATUALIZAR"))
+                files::write_atomic(file, shown);
+            else
+                CHECK(shown == files::read(file));
+        }
+}
+
+// Memoria and Praesentatio, as the person meets them: cards waiting, a session, a package with its audit.
+TEST(referencia_memoria_praesentatio) {
+    Space space;
+    space.simple();
+    Context c{space.ws, "tcc", false};
+    auto run = [&](std::string_view name, Arguments a) {
+        for (auto& cmd : commands())
+            if (cmd.name == name) {
+                cmd.run(c, a);
+                return;
+            }
+        throw Error("Comando ausente.");
+    };
+    const std::string root = space.ws.project_path("tcc");
+    run("investigatio objetivo novo", {{"Caracterizar o desvio"}, {}});
+    run("investigatio hipotese nova", {{"O desvio permanece limitado"}, {{"objetivo", "O01"}}});
+    run("memoria novo", {{"Qual a taxa nominal do CAN clássico?"},
+                         {{"resposta", "Até 1 Mbit/s, em redes de até 40 m."}, {"origem", "Notae/can.org"}}});
+    run("memoria novo", {{"Derive o atraso de propagação"}, {{"resposta", "t = d / v"}, {"tipo", "exercicio"}}});
+    run("memoria novo", {{"O que define a prioridade no barramento?"}, {{"resposta", "O identificador."}}});
+    fixture::clock("2027-03-15T10:00");
+    for (const memoria::Card& card : memoria::load(root).cards)
+        if (card.kind == memoria::Kind::Exercise) memoria::grade(root, card, 3, Moment::now().date);
+    fixture::clock("2027-03-22T13:42");
+    run("praesentatio novo", {{"Relatório parcial"}, {{"destino", "orientador"}, {"data", "05/04/2027"}}});
+    run("praesentatio inclui", {{"relatorio-parcial", "H01"}, {}});
+    const std::vector<std::pair<std::string, std::string>> screens = {
+        {"150", "tcc/memoria"},      {"151", "tcc/cartao-novo"}, {"154", "tcc/revisao"}, {"155", "tcc/cartao"},
+        {"170", "tcc/praesentatio"}, {"171", "tcc/pacote-novo"}, {"172", "tcc/pacote"},  {"175", "tcc/previa"}};
+    for (auto& [name, address] : screens)
+        for (auto [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+            ::setenv("NO_COLOR", "1", 1);
+            Screen s(space.ws, w, h, address);
+            auto shown = s.text();
+            ::unsetenv("NO_COLOR");
+            auto file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + "-" + std::to_string(w) + ".txt";
+            if (std::getenv("ATUALIZAR"))
+                files::write_atomic(file, shown);
+            else
+                CHECK(shown == files::read(file));
+        }
+}
+
+TEST(referencia_diarium_e_composicao_final) {
+    Space space;
+    space.simple();
+    Context c{space.ws, "tcc", false};
+    auto run = [&](std::string_view name, Arguments a) {
+        for (auto& cmd : commands())
+            if (cmd.name == name) {
+                cmd.run(c, a);
+                return;
+            }
+        throw Error("Comando ausente.");
+    };
+    const std::string root = space.ws.project_path("tcc");
+    files::write_atomic(root + "/Bibliotheca/referencias.bib",
+                        "@article{lamport1978,\n  author = {Lamport, Leslie},\n  title = {Time, Clocks, and the "
+                        "Ordering of Events in a Distributed System},\n  year = {1978}\n}\n");
+    run("diario nova", {{}, {{"data", "ontem"}}});
+    run("diario hoje", {});
+    files::write_atomic(space.ws.root() + "/Diarium/2027/2027-03-22.org",
+                        files::read(space.ws.root() + "/Diarium/2027/2027-03-22.org") +
+                            "Reli Lamport no trem e pensei no relógio do barramento.\n\n* Ideias soltas\n"
+                            "- O tempo lógico serve ao capítulo dois.\n");
+    run("diario insere", {{"22/03/2027", "tcc/@lamport1978"}, {}});
+    run("diario nova", {{"Canção do exílio"}, {{"formato", "poema"}, {"etiquetas", "poesia"}}});
+    run("diario nota nova", {{"Ligar para a editora", "25/03", "14h"}, {}});
+    run("scriptorium nova", {{"Resumo"}, {{"formato", "resumo"}}});
+    run("scriptorium nova", {{"Introdução"}, {{"formato", "capitulo"}}});
+    run("scriptorium nova", {{"Conclusão"}, {{"formato", "conclusao"}}});
+    run("scriptorium estado", {{"Scriptorium/introducao.org", "pronto"}, {}});
+    run("scriptorium compoe", {{"Scriptorium/conclusao.org"}, {{"acao", "excluir"}}});
+    const std::vector<std::pair<std::string, std::string>> screens = {{"030", "diario"},
+                                                                      {"031", "diario-nova"},
+                                                                      {"032", "diario-materiais/22/03/2027"},
+                                                                      {"035", "diario-entrada"},
+                                                                      {"036", "agenda-pessoal"},
+                                                                      {"140-formatos", "tcc/scriptorium"},
+                                                                      {"143-final", "tcc/composicao"}};
+    for (auto& [name, address] : screens)
+        for (auto [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+            ::setenv("NO_COLOR", "1", 1);
+            Screen s(space.ws, w, h);
+            s.app.go(address);
+            auto shown = s.text();
+            ::unsetenv("NO_COLOR");
+            for (size_t at; (at = shown.find(space.path)) != std::string::npos;)
+                shown.replace(at, space.path.size(), "/tmp/studium-teste-XXXXXX");
+            auto file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + "-" + std::to_string(w) + ".txt";
+            if (std::getenv("ATUALIZAR"))
+                files::write_atomic(file, shown);
+            else
+                CHECK(shown == files::read(file));
+        }
 }
 
 TEST(terminal_real) {
@@ -413,7 +697,8 @@ TEST(terminal_real) {
         std::string out;
         const auto until = [&](std::string_view wanted) {
             const auto start = std::chrono::steady_clock::now();
-            while (out.find(wanted) == std::string::npos && std::chrono::steady_clock::now() - start < std::chrono::seconds(5)) {
+            while (out.find(wanted) == std::string::npos &&
+                   std::chrono::steady_clock::now() - start < std::chrono::seconds(5)) {
                 pollfd p{fd, POLLIN, 0};
                 if (::poll(&p, 1, 200) <= 0) continue;
                 char b[65536];
@@ -433,7 +718,7 @@ TEST(terminal_real) {
         CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
     };
     visit(nullptr, "PROJETOS", "q");
-    visit("tcc", "MÓDULOS", "qq");         // "studium tcc" opens the project
+    visit("tcc", "MÓDULOS", "qq");  // "studium tcc" opens the project
     visit("tcc/agenda", "EM ABERTO", "qqq");
 }
 

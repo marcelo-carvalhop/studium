@@ -41,8 +41,18 @@
 Um tema que você já tenha escolhido é sempre mantido."
   :type 'boolean)
 
+(defcustom studium-keep-backups nil
+  "Se não for nil, o Emacs faz as suas cópias de segurança (arquivo~) nos documentos do Studium.
+Por padrão não faz: o histórico do projeto já guarda as versões, e a cópia deixada ao lado
+de uma entrada do diário continuaria lá, com o texto inteiro, depois que a entrada saísse.
+A gravação automática (#arquivo#) continua: o Emacs a apaga ao gravar."
+  :type 'boolean)
+
+(defvar undo-tree-auto-save-history)
+
 (defvar-local studium-project nil "Identificador do projeto deste buffer.")
 (defvar-local studium-root nil "Diretório do espaço de trabalho.")
+(defvar-local studium-diary nil "Não nulo quando o buffer é uma entrada do Diarium, fora dos projetos.")
 (defvar-local studium--record nil "Dados do projeto, como devolvidos por `studium projeto mostra'.")
 
 (defvar org-agenda-files)
@@ -64,7 +74,8 @@ Um tema que você já tenha escolhido é sempre mantido."
   "Executa o studium com ARGUMENTS e devolve a saída.  Em erro, mostra o motivo."
   (unless (executable-find (studium--binary))
     (user-error "Studium: programa não encontrado; ajuste `studium-program'"))
-  (let ((extra (and studium-project (list "-p" studium-project "--root" studium-root)))
+  (let ((extra (cond (studium-project (list "-p" studium-project "--root" studium-root))
+                     (studium-root (list "--root" studium-root))))
         (coding-system-for-read 'utf-8)
         (coding-system-for-write 'utf-8))
     (with-temp-buffer
@@ -87,6 +98,12 @@ Um tema que você já tenha escolhido é sempre mantido."
       (and (file-exists-p (expand-file-name (concat "Proiecta/" id "/project.json") root))
            (cons root id)))))
 
+(defun studium--locate-diary (file)
+  "Devolve a RAIZ do espaço de trabalho quando FILE é uma entrada do Diarium."
+  (when (and file (string-match "\\`\\(.*\\)/Diarium/\\(?:[0-9]\\{4\\}/[0-9]\\{4\\}-[0-9][0-9]-[0-9][0-9][a-z0-9-]*\\|Agenda/agenda\\)\\.org\\'" file))
+    (let ((root (match-string 1 file)))
+      (and (file-exists-p (expand-file-name ".studium/config.json" root)) root))))
+
 (defun studium--require-project ()
   "Garante que o buffer atual conhece o seu projeto."
   (unless studium-project
@@ -108,8 +125,10 @@ Um tema que você já tenha escolhido é sempre mantido."
 
 (defun studium-mode-line ()
   "Projeto e prazo, para a linha de modo."
-  (let ((days (alist-get 'days_left (studium-record))))
-    (concat " " studium-project (and days (format " %d %s" days (if (= (abs days) 1) "dia" "dias"))))))
+  (if studium-diary
+      " Diarium"
+    (let ((days (alist-get 'days_left (studium-record))))
+      (concat " " studium-project (and days (format " %d %s" days (if (= (abs days) 1) "dia" "dias")))))))
 
 ;;;; Navegação
 
@@ -211,6 +230,19 @@ Um tema que você já tenha escolhido é sempre mantido."
   (unless (string-empty-p (string-trim text))
     (message "%s" (studium--call "notae" "captura" text "--tipo" "post-it"))))
 
+;;;; Memoria
+
+;;;###autoload
+(defun studium-memoria-card (question answer)
+  "Cria um cartão da Memoria com QUESTION e ANSWER; o arquivo aberto é a origem."
+  (interactive "sMemoria, pergunta: \nsResposta: ")
+  (studium--require-project)
+  (unless (string-empty-p (string-trim question))
+    (let ((origin (and buffer-file-name
+                       (file-relative-name buffer-file-name (studium-directory)))))
+      (message "%s" (apply #'studium--call "memoria" "novo" question "--resposta" answer
+                           (and origin (list "--origem" origin)))))))
+
 ;;;; Agenda
 
 ;;;###autoload
@@ -297,19 +329,95 @@ Aceita 30/06, sexta, +10d."
                     (overlay-put overlay 'after-string
                                  (propertize (concat "  " text) 'face (if (< days 0) 'studium-late 'studium-deadline)))))))))))))
 
+;;;; Diarium
+
+;;;###autoload
+(defun studium-diary (&optional title)
+  "Abre a página de hoje do diário pessoal, criando-a na primeira vez.
+Com TITLE, cria outra entrada do dia: um ensaio, um conto, um poema.
+O Diarium fica fora dos projetos: nada dele entra em versões ou exportações."
+  (interactive (list (when current-prefix-arg (read-string "Título da entrada: "))))
+  (let* ((answer (if (and title (not (string-empty-p title)))
+                     (studium--json "diario" "nova" title)
+                   (studium--json "diario" "hoje")))
+         (path (alist-get 'caminho answer)))
+    (unless path (user-error "Studium: o diário não devolveu o arquivo"))
+    (find-file path)))
+
+(defun studium--add-header-line (line)
+  "Põe LINE no cabeçalho de palavras-chave do buffer, se ainda não estiver lá."
+  (unless (or (null line) (string-empty-p line))
+    (save-excursion
+      (goto-char (point-min))
+      (unless (search-forward line nil t)
+        (goto-char (point-min))
+        (while (looking-at "^#\\+[A-Za-z_]+:") (forward-line 1))
+        (insert line "\n")))))
+
+(defun studium--insert-diary-material ()
+  "Insere no ponto uma referência ou nota de um projeto, numa entrada do diário."
+  (let* ((type (completing-read "Materiais dos projetos: " '("referência" "citação" "notas") nil t))
+         (items (seq-filter (lambda (item)
+                              (let ((kind (alist-get 'tipo item)))
+                                (cond ((equal type "notas") (not (member kind '("referência" "citação"))))
+                                      (t (equal kind type)))))
+                            (studium--json "diario" "materiais")))
+         (choices (mapcar (lambda (item)
+                            (cons (format "%s  %s — %s" (alist-get 'projeto item) (alist-get 'titulo item)
+                                          (alist-get 'detalhe item))
+                                  item))
+                          items)))
+    (unless choices (user-error "Nenhum material deste tipo nos projetos"))
+    (let ((item (cdr (assoc (completing-read "Inserir: " choices nil t) choices))))
+      (atomic-change-group
+        (insert (alist-get 'insercao item))
+        (studium--add-header-line (alist-get 'bibliografia item))))))
+
+(defun studium-take-to-project (project &optional start end)
+  "Leva a entrada do diário, ou as linhas da região, a uma nota de PROJECT.
+A nota nasce privada no Notae do projeto e guarda a entrada de onde veio;
+a entrada ganha no cabeçalho a linha #+STUDIUM_LEVADO com a nota que fez.
+O buffer é gravado antes, porque o Studium lê o arquivo em disco."
+  (interactive
+   (progn
+     (unless studium-diary (user-error "Studium: isto não é uma entrada do Diarium"))
+     (list (completing-read "Levar ao projeto: "
+                            (mapcar (lambda (p) (alist-get 'id p)) (studium--json "projeto" "lista"))
+                            nil t)
+           (when (use-region-p) (region-beginning))
+           (when (use-region-p) (region-end)))))
+  (unless studium-diary (user-error "Studium: isto não é uma entrada do Diarium"))
+  (when (buffer-modified-p) (save-buffer))
+  (let* ((entry (file-relative-name (file-truename buffer-file-name)
+                                    (expand-file-name "Diarium" studium-root)))
+         (last (and start (if (and (> end start) (eq (char-before end) ?\n)) (1- end) end)))
+         (span (and start (format "%d-%d" (line-number-at-pos start) (line-number-at-pos last))))
+         (answer (apply #'studium--json "diario" "leva" entry project
+                        (and span (list "--linhas" span)))))
+    (deactivate-mark)
+    (revert-buffer :ignore-auto :noconfirm :preserve-modes)
+    (message "Studium: levado para %s, em %s" project (alist-get 'arquivo answer))))
+
 ;;;; Biblioteca de redação
 
 (defun studium-insert-material ()
-  "Seleciona uma biblioteca e insere a referência no ponto atual, sem gravar o buffer."
+  "Escolhe uma biblioteca de redação e insere o material no ponto.
+Numa entrada do diário, as referências e notas de todos os projetos.
+O buffer não é gravado: a inserção se desfaz como qualquer outra."
   (interactive)
-  (unless studium-project (user-error "Arquivo fora de um projeto do Studium"))
-  (let* ((type (completing-read "Biblioteca: " '("Citações" "Figuras" "Tabelas" "Fórmulas" "Código" "Textos") nil t))
-         (items (studium--json "scriptorium" "biblioteca" "--tipo" type))
-         (choices (mapcar (lambda (item)
-                            (cons (format "%s — %s" (alist-get 'id item) (alist-get 'titulo item)) item)) items)))
-    (unless choices (user-error "Nenhum material nesta biblioteca"))
-    (let ((item (cdr (assoc (completing-read "Inserir: " choices nil t) choices))))
-      (atomic-change-group (insert (alist-get 'insercao item))))))
+  (cond
+   (studium-diary (studium--insert-diary-material))
+   ((not studium-project) (user-error "Arquivo fora de um projeto do Studium"))
+   (t
+    (let* ((type (completing-read "Biblioteca: " '("Citações" "Figuras" "Tabelas" "Fórmulas" "Código" "Textos")
+                                  nil t))
+           (items (studium--json "scriptorium" "biblioteca" "--tipo" type))
+           (choices (mapcar (lambda (item)
+                              (cons (format "%s — %s" (alist-get 'id item) (alist-get 'titulo item)) item))
+                            items)))
+      (unless choices (user-error "Nenhum material nesta biblioteca"))
+      (let ((item (cdr (assoc (completing-read "Inserir: " choices nil t) choices))))
+        (atomic-change-group (insert (alist-get 'insercao item))))))))
 
 ;;;; Modo
 
@@ -319,12 +427,15 @@ Aceita 30/06, sexta, +10d."
     (define-key map "l" #'studium-insert-material)
     (define-key map "n" #'studium-new-document)
     (define-key map "c" #'studium-quick-capture)
+    (define-key map "m" #'studium-memoria-card)
     (define-key map "a" #'studium-schedule)
     (define-key map "A" #'studium-agenda)
     (define-key map "b" #'studium-search)
     (define-key map "v" #'studium-record-version)
     (define-key map "t" #'studium-toggle-done)
     (define-key map "d" #'studium-insert-date)
+    (define-key map "D" #'studium-diary)
+    (define-key map "L" #'studium-take-to-project)
     (define-key map "s" #'studium-panel)
     map)
   "Comandos do Studium, depois de `studium-prefix'.")
@@ -346,7 +457,11 @@ Aceita 30/06, sexta, +10d."
              (remove-overlays (point-min) (point-max) 'studium t))
     (define-key studium-mode-map (kbd studium-prefix) studium-command-map)
     (add-hook 'after-save-hook #'studium--after-save nil t)
-    (when (derived-mode-p 'org-mode)
+    (unless studium-keep-backups
+      ;; No copy of the text beside it, nor a persistent undo history outside the workspace.
+      (setq-local backup-inhibited t)
+      (setq-local undo-tree-auto-save-history nil))
+    (when (and (derived-mode-p 'org-mode) (not studium-diary))
       (setq-local org-log-done 'time)
       (setq-local org-cite-global-bibliography
                   (list (expand-file-name "Bibliotheca/referencias.bib" (studium-directory))))
@@ -367,12 +482,16 @@ Aceita 30/06, sexta, +10d."
 
 ;;;###autoload
 (defun studium-maybe-enable ()
-  "Liga `studium-mode' quando o arquivo pertence a um projeto."
-  (when-let ((found (and buffer-file-name
-                         (string-match-p "\\.\\(org\\|bib\\|md\\|txt\\)\\'" buffer-file-name)
-                         (studium--locate (file-truename buffer-file-name)))))
-    (setq studium-root (car found) studium-project (cdr found))
-    (studium-mode 1)))
+  "Liga `studium-mode' quando o arquivo pertence a um projeto ou ao Diarium."
+  (if-let ((found (and buffer-file-name
+                       (string-match-p "\\.\\(org\\|bib\\|md\\|txt\\)\\'" buffer-file-name)
+                       (studium--locate (file-truename buffer-file-name)))))
+      (progn (setq studium-root (car found) studium-project (cdr found))
+             (studium-mode 1))
+    (when-let ((root (and buffer-file-name (studium--locate-diary (file-truename buffer-file-name)))))
+      ;; The diary of the person: no project, no version, and the bibliographies its own header names.
+      (setq studium-root root studium-diary t)
+      (studium-mode 1))))
 
 ;;;###autoload
 (define-minor-mode global-studium-mode

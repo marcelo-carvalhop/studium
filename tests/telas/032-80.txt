@@ -1,0 +1,24 @@
+  STU032                     MATERIAIS DOS PROJETOS               22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  Destino . . . . : Diarium/2027/2027-03-22.org
+
+  REFERÊNCIAS ───────────────────────────────────────────────────── 1 material
+  Op  Projeto         Tipo          Título
+  __  tcc             artigo        Time, Clocks, and the Ordering of Events…
+
+
+
+
+
+
+
+
+
+
+
+
+
+  tcc/@lamport1978  Proiecta/tcc/Bibliotheca/referencias.bib
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  F3=Voltar  Tab=Categoria  Enter=Inserir
+  Studium 0.11.0   /tmp/studium-teste-XXXXXX/Pesquisa          REFERÊNCIAS 1/1

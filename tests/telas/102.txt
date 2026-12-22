@@ -1,0 +1,30 @@
+  STU102  tcc                              CONTRIBUIÇÕES                     seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Taxonomia . . . : CRediT, 14 papéis · opcional
+
+  PESSOAS ─────────────────────────────────────────────────────────────────────────────── 1 pessoa
+  Pessoa                        Na autoria        Papéis
+  Marina Duarte                 autoria original  nenhum
+
+  DECLARAÇÃO ──────────────────────────────────────────────────────────────────────── em português
+  Nenhum papel registrado. É opcional: Enter numa pessoa marca os papéis dela.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Enter marca os papéis de Marina Duarte; nenhum é obrigatório.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  Enter=Papéis  t=Inglês  n=Colaboração
+  tcc   main   1 arquivo não registrado                                                PESSOAS 1/1

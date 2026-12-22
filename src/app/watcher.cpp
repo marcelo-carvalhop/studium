@@ -20,10 +20,13 @@ void Watcher::add(const std::string& directory, bool recursive, int depth) {
     if (const int id = ::inotify_add_watch(fd_, directory.c_str(), mask); id >= 0) watches_.push_back(id);
     if (!recursive || depth > 16) return;
     for (const files::Entry& e : files::list(directory)) {
-        if (e.directory && !e.link && (e.name.front() != '.' || e.name==".studium")) add(files::join(directory, e.name), true, depth + 1);
+        if (e.directory && !e.link && (e.name.front() != '.' || e.name == ".studium"))
+            add(files::join(directory, e.name), true, depth + 1);
     }
 #else
-    (void)directory; (void)recursive; (void)depth;
+    (void)directory;
+    (void)recursive;
+    (void)depth;
 #endif
 }
 
@@ -41,7 +44,8 @@ void Watcher::watch(const std::string& root, bool recursive) {
         if (const int id = ::inotify_add_watch(fd_, logs.c_str(), IN_MODIFY); id >= 0) watches_.push_back(id);
     }
 #else
-    (void)root; (void)recursive;
+    (void)root;
+    (void)recursive;
 #endif
 }
 

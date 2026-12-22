@@ -3,7 +3,6 @@
 <style>text{font-family:'IBM Plex Mono','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;font-size:15px;white-space:pre}</style>
 <rect width="1108" height="748" rx="6" fill="#1d2021"/>
 <text x="32.00" y="28.60" textLength="54.00" fill="#928374">STU090</text>
-<text x="104.00" y="28.60" textLength="27.00" fill="#83a598">tcc</text>
 <text x="527.00" y="28.60" textLength="45.00" fill="#fbf1c7" font-weight="600">AJUDA</text>
 <text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
 <text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
@@ -49,96 +48,96 @@
 <text x="482.00" y="248.60" textLength="117.00" fill="#ebdbb2">projeto ficha</text>
 <text x="608.00" y="248.60" textLength="81.00" fill="#928374">[projeto]</text>
 <text x="770.00" y="248.60" textLength="243.00" fill="#a89984">Altera a ficha: orientação,</text>
-<text x="32.00" y="268.60" textLength="9.00" fill="#ebdbb2">v</text>
-<text x="59.00" y="268.60" textLength="18.00" fill="#ebdbb2">F6</text>
-<text x="167.00" y="268.60" textLength="171.00" fill="#a89984">registra uma versão</text>
+<text x="32.00" y="268.60" textLength="9.00" fill="#ebdbb2">X</text>
+<text x="167.00" y="268.60" textLength="234.00" fill="#a89984">grava uma cópia do projeto</text>
 <text x="770.00" y="268.60" textLength="225.00" fill="#a89984">natureza, pergunta, norma</text>
-<text x="32.00" y="308.60" textLength="144.00" fill="#a89984" font-weight="600">EM QUALQUER TELA</text>
-<rect x="185.00" y="303.50" width="261.00" height="1.00" fill="#504945"/>
+<text x="167.00" y="288.60" textLength="261.00" fill="#a89984">inteiro, para outra instância</text>
+<text x="167.00" y="308.60" textLength="72.00" fill="#a89984">(STU107)</text>
 <text x="482.00" y="308.60" textLength="81.00" fill="#ebdbb2">nota nova</text>
 <text x="572.00" y="308.60" textLength="72.00" fill="#928374">&lt;título&gt;</text>
 <text x="770.00" y="308.60" textLength="288.00" fill="#a89984">Cria um documento a partir de um</text>
-<text x="32.00" y="328.60" textLength="9.00" fill="#ebdbb2">:</text>
-<text x="59.00" y="328.60" textLength="27.00" fill="#ebdbb2">M-x</text>
-<text x="167.00" y="328.60" textLength="144.00" fill="#a89984">linha de comando</text>
+<text x="32.00" y="328.60" textLength="9.00" fill="#ebdbb2">v</text>
+<text x="59.00" y="328.60" textLength="18.00" fill="#ebdbb2">F6</text>
+<text x="167.00" y="328.60" textLength="171.00" fill="#a89984">registra uma versão</text>
 <text x="770.00" y="328.60" textLength="54.00" fill="#a89984">modelo</text>
-<text x="32.00" y="348.60" textLength="27.00" fill="#ebdbb2">M-n</text>
-<text x="167.00" y="348.60" textLength="216.00" fill="#a89984">captura rápida Notae num</text>
 <text x="482.00" y="348.60" textLength="90.00" fill="#ebdbb2">nota lista</text>
 <text x="770.00" y="348.60" textLength="270.00" fill="#a89984">Lista os documentos do projeto</text>
-<text x="167.00" y="368.60" textLength="234.00" fill="#a89984">projeto (fora de campos de</text>
+<text x="32.00" y="368.60" textLength="144.00" fill="#a89984" font-weight="600">EM QUALQUER TELA</text>
+<rect x="185.00" y="363.50" width="261.00" height="1.00" fill="#504945"/>
 <text x="482.00" y="368.60" textLength="81.00" fill="#ebdbb2">nota abre</text>
 <text x="572.00" y="368.60" textLength="81.00" fill="#928374">&lt;caminho&gt;</text>
 <text x="770.00" y="368.60" textLength="243.00" fill="#a89984">Abre um documento no editor</text>
-<text x="167.00" y="388.60" textLength="63.00" fill="#a89984">edição)</text>
-<text x="32.00" y="408.60" textLength="36.00" fill="#ebdbb2">=160</text>
-<text x="167.00" y="408.60" textLength="270.00" fill="#a89984">vai ao painel de código STU160</text>
+<text x="32.00" y="388.60" textLength="9.00" fill="#ebdbb2">:</text>
+<text x="59.00" y="388.60" textLength="27.00" fill="#ebdbb2">M-x</text>
+<text x="167.00" y="388.60" textLength="144.00" fill="#a89984">linha de comando</text>
+<text x="32.00" y="408.60" textLength="27.00" fill="#ebdbb2">M-n</text>
+<text x="167.00" y="408.60" textLength="216.00" fill="#a89984">captura rápida Notae num</text>
 <text x="482.00" y="408.60" textLength="99.00" fill="#ebdbb2">referencias</text>
 <text x="770.00" y="408.60" textLength="279.00" fill="#a89984">Lista as referências do arquivo</text>
-<text x="32.00" y="428.60" textLength="27.00" fill="#ebdbb2">j k</text>
-<text x="77.00" y="428.60" textLength="63.00" fill="#ebdbb2">C-n C-p</text>
-<text x="167.00" y="428.60" textLength="261.00" fill="#a89984">próxima linha, linha anterior</text>
+<text x="167.00" y="428.60" textLength="234.00" fill="#a89984">projeto (fora de campos de</text>
 <text x="770.00" y="428.60" textLength="54.00" fill="#a89984">BibTeX</text>
-<text x="32.00" y="448.60" textLength="45.00" fill="#ebdbb2">F7 F8</text>
-<text x="167.00" y="448.60" textLength="243.00" fill="#a89984">página acima, página abaixo</text>
+<text x="167.00" y="448.60" textLength="63.00" fill="#a89984">edição)</text>
 <text x="482.00" y="448.60" textLength="45.00" fill="#ebdbb2">busca</text>
 <text x="536.00" y="448.60" textLength="99.00" fill="#928374">&lt;expressão&gt;</text>
 <text x="770.00" y="448.60" textLength="279.00" fill="#a89984">Procura um texto nos documentos</text>
-<text x="32.00" y="468.60" textLength="9.00" fill="#ebdbb2">/</text>
-<text x="59.00" y="468.60" textLength="18.00" fill="#ebdbb2">F9</text>
-<text x="167.00" y="468.60" textLength="144.00" fill="#a89984">busca no projeto</text>
-<text x="32.00" y="488.60" textLength="45.00" fill="#ebdbb2">0 a 7</text>
-<text x="167.00" y="488.60" textLength="189.00" fill="#a89984">visão geral e módulos</text>
+<text x="32.00" y="468.60" textLength="36.00" fill="#ebdbb2">=160</text>
+<text x="167.00" y="468.60" textLength="270.00" fill="#a89984">vai ao painel de código STU160</text>
+<text x="32.00" y="488.60" textLength="27.00" fill="#ebdbb2">j k</text>
+<text x="77.00" y="488.60" textLength="63.00" fill="#ebdbb2">C-n C-p</text>
+<text x="167.00" y="488.60" textLength="261.00" fill="#a89984">próxima linha, linha anterior</text>
 <text x="482.00" y="488.60" textLength="99.00" fill="#ebdbb2">agenda nova</text>
 <text x="590.00" y="488.60" textLength="153.00" fill="#928374">&lt;assunto&gt; &lt;data&gt;…</text>
 <text x="770.00" y="488.60" textLength="297.00" fill="#a89984">Agenda uma tarefa, reunião, marco</text>
-<text x="32.00" y="508.60" textLength="9.00" fill="#ebdbb2">r</text>
-<text x="167.00" y="508.60" textLength="198.00" fill="#a89984">lê os arquivos de novo</text>
+<text x="32.00" y="508.60" textLength="45.00" fill="#ebdbb2">F7 F8</text>
+<text x="167.00" y="508.60" textLength="243.00" fill="#a89984">página acima, página abaixo</text>
 <text x="770.00" y="508.60" textLength="63.00" fill="#a89984">ou nota</text>
-<text x="32.00" y="528.60" textLength="9.00" fill="#ebdbb2">q</text>
-<text x="59.00" y="528.60" textLength="27.00" fill="#ebdbb2">Esc</text>
-<text x="104.00" y="528.60" textLength="27.00" fill="#ebdbb2">C-g</text>
-<text x="167.00" y="528.60" textLength="45.00" fill="#a89984">volta</text>
+<text x="32.00" y="528.60" textLength="9.00" fill="#ebdbb2">/</text>
+<text x="59.00" y="528.60" textLength="18.00" fill="#ebdbb2">F9</text>
+<text x="167.00" y="528.60" textLength="144.00" fill="#a89984">busca no projeto</text>
 <text x="482.00" y="528.60" textLength="108.00" fill="#ebdbb2">agenda lista</text>
 <text x="770.00" y="528.60" textLength="234.00" fill="#a89984">Lista o que está em aberto</text>
-<text x="32.00" y="548.60" textLength="27.00" fill="#ebdbb2">C-z</text>
-<text x="167.00" y="548.60" textLength="180.00" fill="#a89984">suspende; fg retorna</text>
+<text x="32.00" y="548.60" textLength="45.00" fill="#ebdbb2">0 a 7</text>
+<text x="167.00" y="548.60" textLength="189.00" fill="#a89984">visão geral e módulos</text>
 <text x="482.00" y="548.60" textLength="126.00" fill="#ebdbb2">agenda conclui</text>
 <text x="617.00" y="548.60" textLength="36.00" fill="#928374">&lt;id&gt;</text>
 <text x="770.00" y="548.60" textLength="261.00" fill="#a89984">Conclui ou reabre uma entrada</text>
+<text x="32.00" y="568.60" textLength="9.00" fill="#ebdbb2">r</text>
+<text x="167.00" y="568.60" textLength="198.00" fill="#a89984">lê os arquivos de novo</text>
 <text x="482.00" y="568.60" textLength="99.00" fill="#ebdbb2">agenda adia</text>
 <text x="590.00" y="568.60" textLength="99.00" fill="#928374">&lt;id&gt; &lt;data&gt;</text>
 <text x="770.00" y="568.60" textLength="252.00" fill="#a89984">Muda a data; aceita +7d, +2s</text>
-<text x="32.00" y="588.60" textLength="54.00" fill="#a89984" font-weight="600">SINAIS</text>
-<rect x="95.00" y="583.50" width="351.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="588.60" textLength="9.00" fill="#ebdbb2">q</text>
+<text x="59.00" y="588.60" textLength="27.00" fill="#ebdbb2">Esc</text>
+<text x="104.00" y="588.60" textLength="27.00" fill="#ebdbb2">C-g</text>
+<text x="167.00" y="588.60" textLength="45.00" fill="#a89984">volta</text>
 <text x="482.00" y="588.60" textLength="117.00" fill="#ebdbb2">agenda remove</text>
 <text x="608.00" y="588.60" textLength="36.00" fill="#928374">&lt;id&gt;</text>
 <text x="770.00" y="588.60" textLength="162.00" fill="#a89984">Remove uma entrada</text>
-<rect x="32.50" y="600.00" width="8.00" height="8.00" fill="#fb4934"/>
-<text x="167.00" y="608.60" textLength="117.00" fill="#a89984">entrega final</text>
+<text x="32.00" y="608.60" textLength="27.00" fill="#ebdbb2">C-z</text>
+<text x="167.00" y="608.60" textLength="180.00" fill="#a89984">suspende; fg retorna</text>
 <text x="482.00" y="608.60" textLength="126.00" fill="#ebdbb2">agenda entrega</text>
 <text x="617.00" y="608.60" textLength="54.00" fill="#928374">&lt;data&gt;</text>
 <text x="770.00" y="608.60" textLength="270.00" fill="#a89984">Define a data da entrega final</text>
-<path d="M36.5 619.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
-<text x="167.00" y="628.60" textLength="171.00" fill="#a89984">marco do cronograma</text>
-<text x="32.00" y="668.60" textLength="450.00" fill="#928374">Studium 0.5.0 Scriptorium. No shell: studium ajuda</text>
+<text x="32.00" y="668.60" textLength="513.00" fill="#928374">Studium 0.11.0 Officia et Nomina. No shell: studium ajuda</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
-<text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
 <text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="59.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
-<text x="131.00" y="708.60" textLength="18.00" fill="#ebdbb2">F7</text>
-<text x="149.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="158.00" y="708.60" textLength="45.00" fill="#a89984">Acima</text>
-<text x="221.00" y="708.60" textLength="18.00" fill="#ebdbb2">F8</text>
+<text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
+<text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
+<text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="149.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
+<text x="221.00" y="708.60" textLength="18.00" fill="#ebdbb2">F7</text>
 <text x="239.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="248.00" y="708.60" textLength="54.00" fill="#a89984">Abaixo</text>
-<text x="320.00" y="708.60" textLength="9.00" fill="#ebdbb2">:</text>
+<text x="248.00" y="708.60" textLength="45.00" fill="#a89984">Acima</text>
+<text x="311.00" y="708.60" textLength="18.00" fill="#ebdbb2">F8</text>
 <text x="329.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="338.00" y="708.60" textLength="63.00" fill="#a89984">Comando</text>
+<text x="338.00" y="708.60" textLength="54.00" fill="#a89984">Abaixo</text>
+<text x="410.00" y="708.60" textLength="9.00" fill="#ebdbb2">:</text>
+<text x="419.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="428.00" y="708.60" textLength="63.00" fill="#a89984">Comando</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
-<text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
-<text x="149.00" y="728.60" textLength="216.00" fill="#fe8019">1 arquivo não registrado</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.11.0</text>
+<text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="968.00" y="728.60" textLength="108.00" fill="#a89984">AJUDA início</text>
 </svg>

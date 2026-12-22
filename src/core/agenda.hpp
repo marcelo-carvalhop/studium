@@ -25,14 +25,14 @@ struct NewEntry {
     Date date;
     std::optional<int> time;
     std::string note;
-    bool deadline = false; // a task may carry a deadline instead of a scheduled date
+    bool deadline = false;  // a task may carry a deadline instead of a scheduled date
 };
 
 struct Entry {
-    std::string id;       // short hash, stable while title, date and file do not change
-    std::string path;     // relative to the project
-    int line = 0;         // heading, zero based
-    int stamp_line = 0;   // where the date is
+    std::string id;      // short hash, stable while title, date and file do not change
+    std::string path;    // relative to the project
+    int line = 0;        // heading, zero based
+    int stamp_line = 0;  // where the date is
     int level = 1;
     std::string heading;  // raw heading: checked again before any change
     std::string keyword;
@@ -42,9 +42,9 @@ struct Entry {
     EntryKind kind = EntryKind::Task;
     Date date;
     std::optional<int> time;
-    std::string note;     // first line of the body
+    std::string note;  // first line of the body
     bool deadline = false;
-    std::vector<std::string> note_links; // Notae IDs from explicit file links
+    std::vector<std::string> note_links;  // Notae IDs from explicit file links
 
     bool open() const { return !done && kind != EntryKind::Note && kind != EntryKind::Event; }
     bool late(Date today) const { return open() && date < today; }

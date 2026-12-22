@@ -1,7 +1,7 @@
   STU100  tcc                                                        VISÃO GERAL DO PROJETO                                              seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  IoT sobre CAN FD: sincronização lógica em redes veiculares
+  IoT sobre CAN FD: sincronização lógica em redes veiculares                                                                                     Marina Duarte
   Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
 
   Protocolo de sincronização para sensores veiculares.
@@ -26,12 +26,12 @@
 
   MÓDULOS ───────────────────────────────────────────────────────────────── 4 documentos     VERSÕES ─────────────────────────────────────────────── 4 versões
   1  Bibliotheca/   Fontes e fichamentos                                               1     Versão    Quando        Descrição                          Linhas
-  2  Notae/         Notas de estudo                                                    1     5ebbe2a   19/03 17:00   Agenda: compromissos de março       +7 −0
-  3  Investigatio/  Experimentos e dados                                               —     fbc9503   18/03 22:30   Notae: arbitragem                  +78 −0
-  4  Scriptorium/   Textos em redação                                                  1     5bf0530   03/03 22:47   Scriptorium: fundamentação te…     +47 −0
-  5  Memoria/       Revisão de conceitos                                               —     ac76094   01/02 09:10   Projeto iniciado                   +66 −0
+  2  Notae/         Notas de estudo                                                    1     d9bd157   19/03 17:00   Agenda: compromissos de março       +7 −0
+  3  Investigatio/  Experimentos e dados                                               —     5007a20   18/03 22:30   Notae: arbitragem                  +78 −0
+  4  Scriptorium/   Textos em redação                                                  1     d890477   03/03 22:47   Scriptorium: fundamentação te…     +47 −0
+  5  Memoria/       Revisão espaçada                                                   —     90cd9f2   01/02 09:10   Projeto iniciado                   +87 −0
   6  Agenda/        Prazos e compromissos                                              1
-  7  Praesentatio/  Relatórios e defesa                                                —
+  7  Praesentatio/  Comunicação científica                                             —
 
   RECENTES ─────────────────────────────────────────────────────────────────────────────
   Título                                                                        Alterado

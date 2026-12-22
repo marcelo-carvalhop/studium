@@ -1,0 +1,24 @@
+#+TITLE: {{titulo}}
+#+STUDIUM_MODELO: Exame de qualificação
+#+STUDIUM_INSTITUICAO:
+#+STUDIUM_DESTINO: relatorio
+#+STUDIUM_SAIDA: latex-relatorio
+# Modelo de pauta do Studium. Ajuste as seções ao regulamento do programa e grave a cópia em
+# ~/Studium/Templates/Praesentatio/, com #+STUDIUM_INSTITUICAO preenchido.
+
+* Apresentação
+{{autor}}. {{programa}}, {{instituicao}}. Orientação: {{orientacao}}.
+
+* Problema e pergunta de pesquisa
+
+* Objetivos
+
+* Revisão da literatura
+
+* Método proposto
+
+* Resultados preliminares
+
+* Cronograma até a defesa
+
+* Referências

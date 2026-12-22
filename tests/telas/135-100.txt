@@ -1,8 +1,6 @@
-  STU135  tcc                               INVESTIGATIO                     seg 22/03/2027  13:42
+  STU135  tcc                            DIÁRIO CIENTÍFICO                   seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  INVESTIGAÇÃO CIENTÍFICA E EXPERIMENTOS ─────────────────────────────────────────────────────────
-
-  DIÁRIO CIENTÍFICO ─────────────────────────────────────────────────────────────────── 1 registro
+  OBSERVAÇÕES ───────────────────────────────────────────────────────────────────────── 1 registro
   2027-03-22T13:42:00-03:00 · EXP01 · desvio metodológico
   Revisar a calibração do instrumento
 
@@ -25,6 +23,8 @@
 
 
 
+
+
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  n=Registrar  F4=Editar  F3=Voltar
+  F1=Ajuda  F3=Voltar  F4=Editar  n=Registrar
   tcc   sem histórico                                                            DIÁRIO CIENTÍFICO

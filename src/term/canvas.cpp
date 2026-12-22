@@ -31,10 +31,19 @@ int Canvas::put(int x, int y, std::string_view s, Style style, const Rect& clip)
         const size_t start = i;
         char32_t c = text::decode(s, i);
         std::string_view glyph = s.substr(start, i - start);
-        if (c == '\t' || c == '\n') { c = ' '; glyph = " "; }
+        if (c == '\t' || c == '\n') {
+            c = ' ';
+            glyph = " ";
+        }
         if (c == 0xFFFD) glyph = "\xEF\xBF\xBD";
         if (c >= 0x2010 && c < 0x2200 && ascii_glyphs()) {  // punctuation the console font may lack
-            glyph = c == 0x2026 ? "~" : c == 0x2190 ? "<" : c == 0x2192 ? ">" : c == 0x2191 ? "^" : c == 0x2193 ? "v" : c >= 0x2018 && c <= 0x201F ? "'" : "-";
+            glyph = c == 0x2026                  ? "~"
+                    : c == 0x2190                ? "<"
+                    : c == 0x2192                ? ">"
+                    : c == 0x2191                ? "^"
+                    : c == 0x2193                ? "v"
+                    : c >= 0x2018 && c <= 0x201F ? "'"
+                                                 : "-";
             c = static_cast<unsigned char>(glyph[0]);
         }
         const int w = text::char_width(c);
@@ -75,7 +84,8 @@ std::string Canvas::text() const {
     std::string out;
     for (int y = 0; y < height_; ++y) {
         std::string line;
-        for (int x = 0; x < width_; ++x) if (at(x, y).width) line += at(x, y).text();
+        for (int x = 0; x < width_; ++x)
+            if (at(x, y).width) line += at(x, y).text();
         while (!line.empty() && line.back() == ' ') line.pop_back();
         out += line + "\n";
     }
@@ -109,7 +119,8 @@ void sgr(Style style, ColorMode mode, bool inherit_background, std::string& out)
     if (mode == ColorMode::Mono) {
         if (solid) out += ";7";
     } else if (mode == ColorMode::Ansi) {
-        if (solid && style.bg == Ink::Selected) out += ";7";
+        if (solid && style.bg == Ink::Selected)
+            out += ";7";
         else {
             sgr_color(style.fg, false, mode, out);
             if (solid) sgr_color(style.bg, true, mode, out);
@@ -124,10 +135,14 @@ void sgr(Style style, ColorMode mode, bool inherit_background, std::string& out)
 std::string xml(std::string_view s) {
     std::string out;
     for (const char c : s) {
-        if (c == '&') out += "&amp;";
-        else if (c == '<') out += "&lt;";
-        else if (c == '>') out += "&gt;";
-        else out += c;
+        if (c == '&')
+            out += "&amp;";
+        else if (c == '<')
+            out += "&lt;";
+        else if (c == '>')
+            out += "&gt;";
+        else
+            out += c;
     }
     return out;
 }
@@ -185,14 +200,20 @@ std::string Canvas::svg(std::string_view title) const {
     const double w = width_ * cw + margin * 2, h = height_ * ch + margin * 2;
     char b[512];
     std::string out;
-    std::snprintf(b, sizeof b, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %.0f %.0f\" width=\"%.0f\" height=\"%.0f\" role=\"img\">\n", w, h, w, h);
+    std::snprintf(
+        b, sizeof b,
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %.0f %.0f\" width=\"%.0f\" height=\"%.0f\" role=\"img\">\n",
+        w, h, w, h);
     out += b;
     out += "<title>" + xml(title) + "</title>\n";
-    out += "<style>text{font-family:'IBM Plex Mono','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;font-size:15px;white-space:pre}</style>\n";
-    std::snprintf(b, sizeof b, "<rect width=\"%.0f\" height=\"%.0f\" rx=\"6\" fill=\"%s\"/>\n", w, h, std::string(hex(Ink::Canvas)).c_str());
+    out +=
+        "<style>text{font-family:'IBM Plex Mono','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;font-size:15px;white-space:pre}</style>\n";
+    std::snprintf(b, sizeof b, "<rect width=\"%.0f\" height=\"%.0f\" rx=\"6\" fill=\"%s\"/>\n", w, h,
+                  std::string(hex(Ink::Canvas)).c_str());
     out += b;
     const auto rect = [&](double x, double y, double rw, double rh, Ink ink) {
-        std::snprintf(b, sizeof b, "<rect x=\"%.2f\" y=\"%.2f\" width=\"%.2f\" height=\"%.2f\" fill=\"%s\"/>\n", x, y, rw, rh, std::string(hex(ink)).c_str());
+        std::snprintf(b, sizeof b, "<rect x=\"%.2f\" y=\"%.2f\" width=\"%.2f\" height=\"%.2f\" fill=\"%s\"/>\n", x, y,
+                      rw, rh, std::string(hex(ink)).c_str());
         out += b;
     };
     for (int y = 0; y < height_; ++y) {
@@ -209,7 +230,10 @@ std::string Canvas::svg(std::string_view title) const {
             const double left = margin + x * cw, mid = top + ch / 2;
             const std::string_view t = c.text();
             const Ink ink = c.style.fg;
-            if (!c.width || t == " ") { ++x; continue; }
+            if (!c.width || t == " ") {
+                ++x;
+                continue;
+            }
             if (t == "─" || t == "━") {
                 int end = x + 1;
                 while (end < width_ && at(end, y).text() == t && at(end, y).style.fg == ink) ++end;
@@ -232,35 +256,55 @@ std::string Canvas::svg(std::string_view title) const {
                 rect(left + 0.5, mid - 4, 8, 8, ink);
             } else if (t == "◆" || t == "▲") {
                 const double cx = left + cw / 2;
-                if (t == "◆") std::snprintf(b, sizeof b, "<path d=\"M%.1f %.1fl4.8 4.8l-4.8 4.8l-4.8-4.8z\" fill=\"%s\"/>\n", cx, mid - 4.8, std::string(hex(ink)).c_str());
-                else std::snprintf(b, sizeof b, "<path d=\"M%.1f %.1fl4.5 8h-9z\" fill=\"%s\"/>\n", cx, mid - 5, std::string(hex(ink)).c_str());
+                if (t == "◆")
+                    std::snprintf(b, sizeof b, "<path d=\"M%.1f %.1fl4.8 4.8l-4.8 4.8l-4.8-4.8z\" fill=\"%s\"/>\n", cx,
+                                  mid - 4.8, std::string(hex(ink)).c_str());
+                else
+                    std::snprintf(b, sizeof b, "<path d=\"M%.1f %.1fl4.5 8h-9z\" fill=\"%s\"/>\n", cx, mid - 5,
+                                  std::string(hex(ink)).c_str());
                 out += b;
             } else if (t == "●" || t == "○") {
-                std::snprintf(b, sizeof b, "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"3.4\" %s=\"%s\"%s/>\n", left + cw / 2, mid, t == "●" ? "fill" : "stroke",
-                              std::string(hex(ink)).c_str(), t == "●" ? "" : " fill=\"none\" stroke-width=\"1.3\"");
+                std::snprintf(b, sizeof b, "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"3.4\" %s=\"%s\"%s/>\n", left + cw / 2,
+                              mid, t == "●" ? "fill" : "stroke", std::string(hex(ink)).c_str(),
+                              t == "●" ? "" : " fill=\"none\" stroke-width=\"1.3\"");
                 out += b;
             } else {
                 shape = false;
             }
-            if (shape) { ++x; continue; }
+            if (shape) {
+                ++x;
+                continue;
+            }
             std::string run;  // text, in runs of the same style
             int end = x;
             while (end < width_) {
                 const Cell& n = at(end, y);
-                if (!n.width) { ++end; continue; }
+                if (!n.width) {
+                    ++end;
+                    continue;
+                }
                 const std::string_view nt = n.text();
-                const bool drawn = nt.size() == 3 && nt[0] == '\xE2' && (nt[1] == '\x94' || nt[1] == '\x95' || nt[1] == '\x96' || nt[1] == '\x97');
+                const bool drawn = nt.size() == 3 && nt[0] == '\xE2' &&
+                                   (nt[1] == '\x94' || nt[1] == '\x95' || nt[1] == '\x96' || nt[1] == '\x97');
                 if (drawn || !(n.style.fg == ink && n.style.attr == c.style.attr)) break;
                 if (nt == " " && end + 1 < width_ && at(end + 1, y).text() == " ") break;
                 run += nt;
                 end += n.width;
             }
-            while (!run.empty() && run.back() == ' ') { run.pop_back(); }
-            if (run.empty()) { x = std::max(end, x + 1); continue; }
-            std::snprintf(b, sizeof b, "<text x=\"%.2f\" y=\"%.2f\" textLength=\"%.2f\" fill=\"%s\"%s%s%s>", left, top + 14.6, text::width(run) * cw,
-                          std::string(hex(ink)).c_str(), c.style.attr & kBold ? " font-weight=\"600\"" : "",
+            while (!run.empty() && run.back() == ' ') {
+                run.pop_back();
+            }
+            if (run.empty()) {
+                x = std::max(end, x + 1);
+                continue;
+            }
+            std::snprintf(b, sizeof b, "<text x=\"%.2f\" y=\"%.2f\" textLength=\"%.2f\" fill=\"%s\"%s%s%s>", left,
+                          top + 14.6, text::width(run) * cw, std::string(hex(ink)).c_str(),
+                          c.style.attr & kBold ? " font-weight=\"600\"" : "",
                           c.style.attr & kItalic ? " font-style=\"italic\"" : "",
-                          c.style.attr & kStrike ? " text-decoration=\"line-through\"" : c.style.attr & kUnderline ? " text-decoration=\"underline\"" : "");
+                          c.style.attr & kStrike      ? " text-decoration=\"line-through\""
+                          : c.style.attr & kUnderline ? " text-decoration=\"underline\""
+                                                      : "");
             out += b;
             out += xml(run) + "</text>\n";
             x = std::max(end, x + 1);

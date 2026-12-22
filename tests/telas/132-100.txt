@@ -1,11 +1,11 @@
-  STU132  tcc                               INVESTIGATIO                     seg 22/03/2027  13:42
+  STU132  tcc                            FICHA EXPERIMENTAL                  seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  INVESTIGAÇÃO CIENTÍFICA E EXPERIMENTOS ─────────────────────────────────────────────────────────
-  EXP01  . . . : Medição CAN FD
-  Hipótese . . : H01
-  Baseline . . : —
-  Ambiente . . : python3 · Seed 42
-  Situação . . : planejado
+  EXP01 . . . . . : Medição CAN FD
+  Hipótese  . . . : H01
+  Comparação  . . : —
+  Ambiente  . . . : python3, semente 42
+  Situação  . . . : planejado
+
   RESULTADOS ─────────────────────────────────────────────────────────────────────────────────────
   Métrica                                Média     Desvio   Mediana      IQR   p-valor  Distrib.
   desvio (ms)                              2.4        0.3       2.3      0.4      0.08  ▁▂▄█▆▄▂▁
@@ -26,5 +26,5 @@
 
 
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  Tab=Zona  o=Abrir artefato  x=Executar  F4=Protocolo  D=Diário  F3=Voltar
+  F1=Ajuda  F3=Voltar  F4=Protocolo  Tab=Zona  o=Abrir artefato  x=Executar  D=Diário
   tcc   sem histórico                                                               RESULTADOS 1/1
