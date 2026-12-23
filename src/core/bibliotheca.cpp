@@ -429,6 +429,41 @@ void save(Context& c, const Record& rec, std::string event, std::vector<std::str
     leave_sources_out(c);
     record_change(c, "Bibliotheca: " + rec.key + " — " + event, extra);
 }
+}  // namespace
+
+std::string expected_bibliography(const Workspace& w, const std::string& project) {
+    const std::string r = w.project_path(project);
+    const files::Loaded current = files::load_for_change(files::safe(r, bibliography), kRecordLimit);
+    std::vector<Record> records = list(w, project);
+    for (const Record& rec : records)
+        if (!rec.problem.empty()) throw Error("A Bibliotheca tem um registro ilegível: " + unreadable(rec));
+    std::sort(records.begin(), records.end(), [](const Record& a, const Record& b) { return a.key < b.key; });
+    return bibliography_text(legacy_part(current.bytes), records);
+}
+
+bool bibliography_current(const Workspace& w, const std::string& project) {
+    const files::Loaded current = files::load(files::safe(w.project_path(project), bibliography), kRecordLimit);
+    const std::string expected = expected_bibliography(w, project);
+    if (current.ok() && current.bytes == expected) return true;
+    // Nothing to write and no block of the Bibliotheca yet: a new project, or a bibliography written all by hand.
+    const std::string as_is = current.ok() ? current.bytes : std::string();
+    return (current.ok() || current.missing()) && as_is.find(begin_marker) == std::string::npos &&
+           as_is.find(end_marker) == std::string::npos && expected == bibliography_text(as_is, {});
+}
+
+std::string regenerate_bibliography(Context& c) {
+    const std::string r = c.workspace.project_path(c.project);
+    const std::string file = files::safe(r, bibliography);
+    const files::Loaded before = files::load_for_change(file, kRecordLimit);
+    const std::string text = expected_bibliography(c.workspace, c.project);
+    if (!before.missing() && before.bytes == text) return {};
+    files::replace(file, text, before);
+    record_change(c, "Bibliotheca: referencias.bib refeito a partir dos registros", {bibliography});
+    return bibliography;
+}
+
+namespace {
+
 std::string_view option_name(std::string_view field) {
     static const std::map<std::string_view, std::string_view> names = {{"type", "tipo"},
                                                                        {"title", "titulo"},
@@ -1554,7 +1589,9 @@ Result import_file(Context& c, const Arguments& a) {
     std::string converted = raw;
     if (format != "csljson") {
         if (process::which("pandoc").empty()) throw Error("Instale pandoc para importar BibTeX, BibLaTeX ou RIS.");
-        auto o = process::capture({"pandoc", "--sandbox", "--from=" + format, "--to=csljson"}, {}, raw);
+        std::vector<std::string> argv = {"pandoc", "--from=" + format, "--to=csljson"};
+        if (process::pandoc_sandbox()) argv.insert(argv.begin() + 1, "--sandbox");  // Pandoc 2.15 and later
+        auto o = process::capture(argv, {}, raw);
         if (!o.ok())
             throw Error("Pandoc não conseguiu converter a biblioteca: " + text::clip(text::printable(o.err), 160));
         converted = o.out;

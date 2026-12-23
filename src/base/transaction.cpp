@@ -12,6 +12,7 @@
 
 #include "base/error.hpp"
 #include "base/json.hpp"
+#include "base/log.hpp"
 #include "base/sha256.hpp"
 #include "base/text.hpp"
 
@@ -211,6 +212,7 @@ void Transaction::commit() {
         try {
             for (const Change& c : changes_) files::rename(c.temporary, c.path);
         } catch (const Error& e) {
+            log::write(log::Level::error, "transacao.interrompida", "transacao", id_, errno);
             throw Error(std::string(e.what()) + " A operação \"" + what_ +
                         "\" ficou pela metade; o que falta está guardado e é concluído por: studium recuperacao "
                         "resolve " +
@@ -236,7 +238,7 @@ std::vector<Interrupted> interrupted(const std::string& workspace) {
         try {
             const files::Loaded raw = files::load(files::join(dir, e.name), 4u << 20);
             if (!raw.ok()) throw Error(raw.reason());
-            const Json j = Json::parse(raw.bytes);
+            const Json j = Json::parse_strict(raw.bytes);
             if (j.num("formato") != kFormat) throw Error("formato desconhecido");
             t.what = j.str("operacao");
             t.scope = j.str("escopo");
@@ -339,6 +341,8 @@ std::vector<std::string> resolve(const std::string& workspace, const std::string
         ::flock(fd, LOCK_UN);
         ::close(fd);
         files::remove_file(lock);
+        log::write(log::Level::info, "transacao.resolvida", "recuperacao", id, 0,
+                   "arquivos=" + std::to_string(t.targets.size()));
         return done;
     }
     throw Error("Nenhuma operação interrompida com o identificador " + id + ".");

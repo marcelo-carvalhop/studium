@@ -257,10 +257,10 @@ std::size_t protect(const Workspace& w) {
     return changed;
 }
 
-std::vector<Leftover> clean(const Workspace& w) {
+std::vector<Leftover> clean(const Workspace& w, std::optional<Kind> only) {
     std::vector<Leftover> gone;
     for (const Leftover& l : survey(w).leftovers) {
-        if (!l.removable) continue;
+        if (!l.removable || (only && l.kind != *only)) continue;
         const std::string full = files::safe(w.root(), l.path);
         struct ::stat st {};
         if (::lstat(full.c_str(), &st) != 0) continue;

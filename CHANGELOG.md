@@ -1,5 +1,65 @@
 # Mudanças
 
+## 0.15.0 — Tutela
+
+Proteção do que roda e do que sai: subprocessos supervisionados, experimentos isolados, cópias de segurança verificadas, confiança nas chaves como decisão da pessoa, diagnóstico e auditoria do espaço. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.14.1 abrem sem conversão.
+
+Programas chamados pelo Studium (TUT-001):
+
+- Todo programa externo tem tempo-limite e pode ser cancelado; o fim é dito sem ambiguidade (terminou com um código, recebeu um sinal, não pôde começar, passou do tempo, foi cancelado, saída cortada). Ao terminar, por bem ou por mal, vai junto tudo o que ele mesmo começou; nenhum processo fica para trás.
+- Um programa que pede o terminal quando não deveria (uma senha num comando sem terminal) é encerrado e dito, em vez de deixar o Studium esperando para sempre.
+- As chamadas ao Git não herdam variáveis `GIT_*` de quem abriu o Studium (um `GIT_DIR` ou `GIT_WORK_TREE` esquecido no shell apontaria as versões para outro repositório).
+- O Pandoc roda com `--sandbox` quando a versão instalada o tem (2.15 ou mais nova): um BibTeX ou um estilo recebidos não leem outros arquivos nem a rede.
+
+Execução isolada (TUT-002, TUT-003, TUT-004):
+
+- Os experimentos do Investigatio rodam dentro do Bubblewrap: sem rede, sem a pasta pessoal, sem o agente SSH, sem os outros projetos, com o sistema somente para leitura e as entradas também; só a pasta da execução se escreve. Limites de tempo (2 horas), processador, memória, tamanho de arquivo, processos e descritores, e das saídas em conjunto (4 GB, 20 mil arquivos). Uma saída que passa do limite, ou um vínculo deixado na pasta, faz a execução falhar sem publicar nada; o último resultado bom continua no lugar.
+- Sem o Bubblewrap, ou num sistema que não o deixa isolar, nada roda isolado e nada roda sem isolamento por conta própria: o perfil local é uma escolha dita a cada vez (`--local`), e num projeto que veio de uma cópia pede também `--confirmar`.
+- O código e as fórmulas da Notae passam pelo mesmo executor. Com o Bubblewrap 0.8 ou mais novo, o código também não cria espaços de usuário próprios.
+- Cada execução tem o seu estado em `execucoes/<id>/estado.json` (perfil, início, processo, situação, fim e código). Uma execução cujo processo sumiu, ou cujo número passou a outro processo, é órfã, nunca "em execução". `investigatio experimento cancela <id> --confirmar` encerra a execução e o que ela começou, sem publicar nada; a etapa em que os resultados entram no projeto não se interrompe.
+
+Cópias de segurança (TUT-008, TUT-009, TUT-010):
+
+- `backup cria <pasta>` grava o espaço de trabalho inteiro num arquivo `studium-backup-<data>.tar.gz` fora dele, com um manifesto do SHA-256 de cada arquivo e um `.sha256` ao lado. Vão os projetos com o histórico, os modelos e a configuração; o Diarium, a Lixeira e as cópias recebidas só quando pedidos (`--diario`, `--lixeira`, `--copias`). Ficam fora, e o backup diz por quê: chaves privadas, vínculos, temporários, restos de editores, registros do programa e nomes que não são UTF-8.
+- Cifrado pelo `age`, para chaves age ou SSH (`--para`) ou por senha (`--senha`, pedida pelo próprio age no terminal). O Studium nunca vê a senha nem a chave privada.
+- `backup verifica` lê o arquivo inteiro e confere cada arquivo com o manifesto; `backup restaura <arquivo> <pasta nova>` confere tudo antes de a pasta aparecer, e nunca escreve sobre uma pasta que existe (`--so Proiecta/tcc` restaura uma parte). `backup lista` e `backup poda --manter N --confirmar`, que nunca remove um backup danificado nem o último íntegro.
+- Um backup é recusado com uma operação interrompida no espaço, num destino dentro do espaço e sem espaço livre bastante; recusado ou falho, não deixa nada no destino.
+
+Confiança nas chaves e nas cópias (TUT-006, TUT-019):
+
+- Cada chave conhecida tem uma decisão sua: vista (conhecida pelo primeiro uso), confirmada, revogada, ou aguardando confirmação (outra chave para o mesmo nome, ou outro nome para a mesma chave). `chave confirma <impressão> --confirmar` e `chave revoga <impressão> --confirmar`; em STU026, `a` confirma, `x` revoga e `d` esquece. Uma cópia assinada por uma chave revogada é recusada.
+- Corrigido: uma chave podia passar a conhecida por uma cópia cuja assinatura não conferia. Agora só uma assinatura que confere a torna conhecida.
+- A mesma cópia importada uma segunda vez é recusada, porque o projeto já veio dela; `--de-novo` a importa outra vez, sob outro identificador.
+- As chaves das versões anteriores aparecem como "anterior à 0.15" até serem confirmadas. A lista de chaves passa ao formato 2 na primeira mudança.
+
+Conferência (TUT-016, TUT-017, TUT-018, TUT-007):
+
+- O que o Studium confere antes de confiar (o manifesto e a origem de uma cópia, as chaves conhecidas, o diário de uma operação, a configuração) é lido por um leitor de JSON estrito: chave repetida, texto fora do UTF-8 e excesso de valores são recusados, nunca resolvidos de um jeito ou de outro.
+- O leitor de cópias recusa as extensões do tar que não implementa (arquivos esparsos do GNU, nomes em outra codificação), com o motivo.
+
+Diagnóstico e integridade (TUT-011, TUT-012, TUT-013):
+
+- `studium diagnostico` (STU027, `=027`) diz o que este Studium pode fazer aqui: a versão, o espaço (permissões, espaço livre, configuração, projetos, último backup), as pendências, o terminal e cada ferramenta que ele chama, com o que depende dela e o que fazer quando falta. Só lê; não instala nem envia nada. `--exportar <arquivo>` grava o relatório trocando a pasta pessoal e o espaço por nomes.
+- `studium integridade verifica` confere o espaço inteiro (ou um projeto, com `-p`): configuração, operações interrompidas, projetos ilegíveis, temporários, origem, histórico, fontes ausentes ou alteradas, `referencias.bib`, citações sem referência, notas, cartões, agenda, publicações e execuções órfãs. Cada achado tem um código estável, a gravidade, o caminho, o que afeta e o que fazer. Uma fonte alterada é um arquivo que não confere, nunca uma acusação.
+- `studium integridade repara` diz o que faria; com `--confirmar`, faz só o que tem uma resposta certa (`referencias.bib` refeito dos registros, com as linhas escritas à mão mantidas; temporários de processos que terminaram), cada reparo numa versão. Repetido, não encontra mais nada.
+
+Operações em andamento (UX-009):
+
+- STU010 (`=010`, `tarefas lista`) mostra o que roda, o que espera uma decisão e o que terminou: as execuções dos experimentos, as operações interrompidas, o comando lento da interface e os últimos backups. Tudo é lido do disco: depois de fechar e abrir o Studium, a tela diz o mesmo. `x` cancela uma execução (`tarefas cancela`), `r` conclui ou desfaz uma operação interrompida, `s` abre o registro.
+- Na interface, um backup roda em segundo plano, como as exportações; a tela continua respondendo.
+
+Registro, monitoramento e caminhos (TUT-005, TUT-014, TUT-015):
+
+- `.studium/registro.log` guarda as falhas com data, nível, código, módulo, operação e erro do sistema, sem texto da pesquisa, nomes de arquivos de conteúdo ou senhas; só do dono, nunca por um vínculo, trocado aos 256 kB. Uma falha ao registrar nunca afeta a pesquisa.
+- Quando o sistema não consegue acompanhar as pastas (limite de pastas acompanhadas, fila que transbordou, `inotify` ausente), a tela diz isso uma vez e pede `r` para atualizar, em vez de parecer atualizada. Uma sequência longa de mudanças atualiza a tela no máximo um segundo depois da primeira.
+- As entradas de um experimento são lidas sem passar por vínculo nenhum e sem sair da pasta dele, mesmo que uma pasta no caminho seja trocada por um vínculo durante a leitura.
+
+Desenvolvimento:
+
+- `tools/segredos.sh` procura chaves privadas, tokens e caminhos pessoais nos arquivos do repositório e nas cópias de teste, dizendo onde sem repetir o valor; os exemplos fictícios conhecidos estão em `tools/segredos.permitidos`.
+- A integração contínua instala o Bubblewrap e o `age`, e os testes de isolamento e de backup cifrado rodam lá.
+- Telas de referência de STU010 e STU027 nos três tamanhos; o diagnóstico de referência roda com um PATH fixo.
+
 ## 0.14.1 — Integritas
 
 Conclusão da Integritas: o que a 0.14.0 deixou parcial. Nenhum formato de arquivo muda; espaços das versões 0.6.0 a 0.14.0 abrem sem conversão.

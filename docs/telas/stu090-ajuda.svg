@@ -113,7 +113,7 @@
 <text x="770.00" y="608.60" textLength="279.00" fill="#a89984">projeto deste espaço, depois de</text>
 <text x="167.00" y="628.60" textLength="234.00" fill="#a89984">projeto (fora de campos de</text>
 <text x="770.00" y="628.60" textLength="117.00" fill="#a89984">conferir tudo</text>
-<text x="32.00" y="668.60" textLength="450.00" fill="#928374">Studium 0.14.1 Integritas. No shell: studium ajuda</text>
+<text x="32.00" y="668.60" textLength="414.00" fill="#928374">Studium 0.15.0 Tutela. No shell: studium ajuda</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
@@ -129,7 +129,7 @@
 <text x="329.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="338.00" y="708.60" textLength="54.00" fill="#a89984">Abaixo</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.14.1</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.15.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="968.00" y="728.60" textLength="108.00" fill="#a89984">AJUDA início</text>
 </svg>

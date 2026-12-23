@@ -184,7 +184,7 @@ struct Git {
                                          "-c",
                                          "core.quotepath=false"};
         argv.insert(argv.end(), args.begin(), args.end());
-        return process::capture(argv, env, {}, 1u << 20);
+        return process::git(argv, env, {}, 1u << 20);
     }
 };
 
@@ -421,7 +421,7 @@ struct Reading {
         if (in_manifest) {
             in_manifest = false;
             try {
-                manifest = Manifest::from(Json::parse(manifest_raw));
+                manifest = Manifest::from(Json::parse_strict(manifest_raw));
             } catch (const std::runtime_error& e) {
                 std::string why = e.what();
                 if (!why.empty() && why.back() == '.') why.pop_back();
@@ -550,7 +550,7 @@ void check_origin(const std::string& project, const Manifest& m) {
     if (raw.empty()) throw Error("Cópia recusada: falta a origem do projeto.");
     origem::Origin inside;
     try {
-        inside = origem::from_json(Json::parse(raw));
+        inside = origem::from_json(Json::parse_strict(raw));
     } catch (const std::exception& e) {
         throw Error(std::string("Cópia recusada: origem ilegível, ") + e.what() + ".");
     }
@@ -560,7 +560,8 @@ void check_origin(const std::string& project, const Manifest& m) {
         throw Error("Cópia recusada: " + why + ". A autoria e as datas originais não podem ser trocadas.");
     const std::string ficha = files::read(files::join(project, "project.json"));
     try {
-        if (Json::parse(ficha).str("id") != m.project) throw Error("Cópia danificada: a ficha não é a do projeto.");
+        if (Json::parse_strict(ficha).str("id") != m.project)
+            throw Error("Cópia danificada: a ficha não é a do projeto.");
     } catch (const std::runtime_error&) {
         throw Error("Cópia danificada: ficha do projeto ilegível.");
     }
@@ -888,7 +889,25 @@ Summary verify(const Workspace& w, const std::string& file) {
     return s;
 }
 
-Imported import(const Workspace& w, const std::string& file, const std::string& as) {
+namespace {
+std::string when_text(const std::string& iso);  // below
+}  // namespace
+
+std::pair<std::string, std::string> imported_as(const Workspace& w, std::string_view fingerprint) {
+    if (fingerprint.empty()) return {};
+    const std::string mark = "SHA-256 " + std::string(fingerprint);
+    for (const Project& p : w.projects()) {
+        try {
+            for (const origem::Event& e : origem::read(w, p.id).events)
+                if (e.kind == "importação" && e.detail.find(mark) != std::string::npos) return {p.id, e.when};
+        } catch (const Error&) {
+            // an origin that cannot be read is reported where it is read; it hides no other project
+        }
+    }
+    return {};
+}
+
+Imported import(const Workspace& w, const std::string& file, const std::string& as, bool again) {
     const std::string projects = files::safe(w.root(), "Proiecta");
     // The copy is described first: a name taken, or too little room, stops it before anything is written.
     const Summary first = describe(file);
@@ -906,6 +925,16 @@ Imported import(const Workspace& w, const std::string& file, const std::string& 
     read_copy(file, r);
     const Summary::Signature signature = check_signature(r, &w);
     refuse_bad(signature);
+    if (signature.state == Summary::Signature::Good && signature.trust == assinatura::Trust::Revoked)
+        throw Error("Cópia recusada: assinada por " + r.manifest->signer + ", " + r.manifest->signer_fingerprint +
+                    ", uma chave que você revogou. Para aceitá-la de novo: chave confirma " +
+                    r.manifest->signer_fingerprint + " --confirmar");
+    // The same file a second time is the same copy, not a new project: said, and nothing is made.
+    const std::string whole = r.whole.hex();  // read once: the digest is then spent
+    if (const auto [earlier, when] = imported_as(w, whole); !earlier.empty() && !again)
+        throw Error("Esta cópia já foi importada como " + earlier + " em " + when_text(when) +
+                    ". Nada foi feito. Para abri-la de novo como um projeto independente: projeto importa " +
+                    files::shorten(file) + " --de-novo --como " + id + "-2");
     const std::string project = area.file("projeto");
     for (const std::string& f : r.manifest->folders) make_parents(project, f + "/x");
     if (r.manifest->history) restore_history(area.path(), project, *r.manifest);
@@ -928,14 +957,15 @@ Imported import(const Workspace& w, const std::string& file, const std::string& 
     s.file = file;
     s.manifest = *r.manifest;
     s.bytes = r.whole_bytes;
-    s.fingerprint = r.whole.hex();
+    s.fingerprint = whole;
     s.verified = true;
     s.signature = signature;
     // The first copy from a key makes it known here, under the name it signed as, as ~/.ssh/known_hosts does:
-    // the next copy from another key with the same name is said.
-    if (s.manifest.signed_copy())
+    // the next copy from another key with the same name is said. Only a signature that was checked makes a key
+    // known: one that could not be checked (no ssh-keygen, an older OpenSSH) is never remembered.
+    if (s.manifest.signed_copy() && signature.state == Summary::Signature::Good)
         assinatura::remember(w, {s.manifest.signer, s.manifest.signer_key, s.manifest.signer_fingerprint, iso_now(),
-                                 "cópia " + files::name(file), false});
+                                 "cópia " + files::name(file), false, assinatura::Decision::seen, true});
     return {id, s};
 }
 
@@ -1104,11 +1134,12 @@ std::vector<Command> commands() {
          "projeto importar",
          "<arquivo>",
          "Abre uma cópia .studium como projeto deste espaço, depois de conferir tudo",
-         {{"como", "", "<id>", "outro identificador, quando o da cópia já existe"}},
+         {{"como", "", "<id>", "outro identificador, quando o da cópia já existe"},
+          {"de-novo", "", "", "abre como projeto independente uma cópia já importada aqui"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              const std::string file = files::expand(a.rest());
-             const Imported got = import(c.workspace, file, a.get("como"));
+             const Imported got = import(c.workspace, file, a.get("como"), a.has("de-novo"));
              const Manifest& m = got.summary.manifest;
              // The arrival is part of the origin: from whom, when it left, and which file it was.
              const Summary::Signature& sig = got.summary.signature;

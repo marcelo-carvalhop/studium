@@ -1,5 +1,6 @@
 // Project-local note catalogue. Text bodies remain ordinary editor files.
 #include "core/notae.hpp"
+#include "core/isolamento.hpp"
 #include "core/markup.hpp"
 #include "core/bibliotheca.hpp"
 #include "base/files.hpp"
@@ -1246,30 +1247,33 @@ Result run_note(Context& c, const Arguments& a, bool formula) {
     if (lang != "python" && lang != "r" && lang != "latex") throw Error("Linguagem: python ou r.");
     if (!formula && lang == "latex") throw Error("Use notae renderiza para fórmula.");
     auto code = formula ? latex_body(n, read_body(root, n)) : code_body(n, read_body(root, n), lang);
-    for (auto tool : {"/usr/bin/bwrap", "/usr/bin/timeout", "/usr/bin/python3"})
-        if (process::which(tool).empty())
-            throw Error("Execução isolada exige bubblewrap, coreutils e Python 3 do sistema.");
+    if (const std::string why = isolamento::missing(); !why.empty())
+        throw Error("A execução isolada não é possível: " + why + ". Nenhum código foi executado.");
+    if (process::which("/usr/bin/python3").empty()) throw Error("Execução isolada exige o Python 3 do sistema.");
     auto runner = lang == "python" ? "/usr/bin/python3" : lang == "r" ? "/usr/bin/Rscript" : "/usr/bin/pdflatex";
     if (process::which(runner).empty())
         throw Error("Interpretador opcional não instalado: " + std::string(runner) + ".");
+    // The common executor of the Investigatio (core/isolamento): the network cut, no home, the system read-only;
+    // only the folder of the run is written, and the code and this runner only read.
     Temporary tmp;
-    files::write_new(tmp.path + "/input", code);
+    const std::string work = tmp.path + "/trabalho", input = tmp.path + (formula ? "/entrada.tex" : "/entrada");
+    files::make_directories(work);
+    files::write_new(input, code);
     const std::string helper = R"PY(
 import os, stat, sys, json, subprocess, resource
 resource.setrlimit(resource.RLIMIT_CPU, (10, 10))
 resource.setrlimit(resource.RLIMIT_AS, (768*1024*1024, 768*1024*1024))
 resource.setrlimit(resource.RLIMIT_FSIZE, (8*1024*1024, 8*1024*1024))
 resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
-resource.setrlimit(resource.RLIMIT_NPROC, (64, 64))
-language=sys.argv[1]
-os.chdir('/work')
+language, work, source = sys.argv[1], sys.argv[2], sys.argv[3]
+os.chdir(work)
 if language=='python':
-    cmd=['/usr/bin/python3','-I','-B','/input']
+    cmd=['/usr/bin/python3','-I','-B',source]
 elif language=='r':
-    cmd=['/usr/bin/Rscript','--vanilla','/input']
+    cmd=['/usr/bin/Rscript','--vanilla',source]
 else:
-    cmd=['/usr/bin/pdflatex','-no-shell-escape','-halt-on-error','-interaction=nonstopmode','-jobname=formula','/input.tex']
-with open('/work/stdout.log','wb') as out, open('/work/stderr.log','wb') as err:
+    cmd=['/usr/bin/pdflatex','-no-shell-escape','-halt-on-error','-interaction=nonstopmode','-jobname=formula',source]
+with open(os.path.join(work,'stdout.log'),'wb') as out, open(os.path.join(work,'stderr.log'),'wb') as err:
     p=subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=out,stderr=err,timeout=10)
 def read_file(path, maximum):
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
@@ -1281,18 +1285,18 @@ def read_file(path, maximum):
 report={'code':p.returncode,'stdout':'','stderr':'','files':[]}
 for name in ('stdout','stderr'):
     try:
-        fd=os.open('/work/'+name+'.log',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        fd=os.open(os.path.join(work,name+'.log'),os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
         with os.fdopen(fd,'rb') as f:
             if stat.S_ISREG(os.fstat(f.fileno()).st_mode):
                 report[name]=f.read(65536).decode('utf-8','replace')
     except OSError: pass
 total=0
 if p.returncode==0:
-    for name in sorted(os.listdir('/work')):
+    for name in sorted(os.listdir(work)):
         if not (name.endswith('.png') or (language=='latex' and name=='formula.pdf')): continue
         if len(report['files'])>=8: break
         try:
-            data=read_file('/work/'+name,8*1024*1024)
+            data=read_file(os.path.join(work,name),8*1024*1024)
             if not (data.startswith(b'\x89PNG\r\n\x1a\n') and name.endswith('.png') or data.startswith(b'%PDF-') and name=='formula.pdf'): continue
             total+=len(data)
             if total>8*1024*1024: break
@@ -1301,70 +1305,20 @@ if p.returncode==0:
 print(json.dumps(report,ensure_ascii=True))
 )PY";
     files::write_new(tmp.path + "/runner.py", helper);
-    std::vector<std::string> cmd = {"/usr/bin/timeout",
-                                    "-k",
-                                    "2s",
-                                    "15s",
-                                    "/usr/bin/bwrap",
-                                    "--unshare-all",
-                                    "--unshare-user",
-                                    "--disable-userns",
-                                    "--die-with-parent",
-                                    "--new-session",
-                                    "--clearenv",
-                                    "--ro-bind",
-                                    "/usr",
-                                    "/usr"};
-    for (auto p :
-         {"/bin", "/lib", "/lib64", "/etc/fonts", "/etc/R", "/etc/texmf", "/var/lib/texmf", "/var/cache/fontconfig"})
-        if (files::is_directory(p)) {
-            cmd.insert(cmd.end(), {"--ro-bind", p, p});
-        }
-    cmd.insert(cmd.end(), {"--proc",
-                           "/proc",
-                           "--dev",
-                           "/dev",
-                           "--size",
-                           "33554432",
-                           "--tmpfs",
-                           "/work",
-                           "--size",
-                           "16777216",
-                           "--tmpfs",
-                           "/tmp",
-                           "--ro-bind",
-                           tmp.path + "/runner.py",
-                           "/runner.py",
-                           "--ro-bind",
-                           tmp.path + "/input",
-                           formula ? "/input.tex" : "/input",
-                           "--chdir",
-                           "/work",
-                           "--setenv",
-                           "PATH",
-                           "/usr/bin:/bin",
-                           "--setenv",
-                           "HOME",
-                           "/tmp",
-                           "--setenv",
-                           "LC_ALL",
-                           "C.UTF-8",
-                           "--setenv",
-                           "MPLBACKEND",
-                           "Agg",
-                           "--setenv",
-                           "OPENBLAS_NUM_THREADS",
-                           "1",
-                           "--setenv",
-                           "OMP_NUM_THREADS",
-                           "1",
-                           "--",
-                           "/usr/bin/python3",
-                           "-I",
-                           "-B",
-                           "/runner.py",
-                           lang});
-    auto o = process::capture(cmd, {}, {}, 18 * 1024 * 1024);
+    isolamento::Job job;
+    job.argv = {"/usr/bin/python3", "-I", "-B", tmp.path + "/runner.py", lang, work, input};
+    job.work = work;
+    job.read_only = {tmp.path + "/runner.py", input};
+    job.env = {{"LC_ALL", "C.UTF-8"}, {"MPLBACKEND", "Agg"}, {"OPENBLAS_NUM_THREADS", "1"}, {"OMP_NUM_THREADS", "1"}};
+    job.limits.wall = std::chrono::seconds(15);
+    job.limits.cpu_seconds = 15;
+    job.limits.memory = 1ull << 30;
+    job.limits.file = 32ull << 20;
+    job.limits.descriptors = 256;
+    job.max_output = 18u << 20;
+    const process::Output o = isolamento::run(job);
+    if (o.ending == process::Ending::timed_out)
+        throw Error("A execução passou de 15 segundos e foi encerrada; nada foi gravado no projeto.");
     if (!o.ok() || o.truncated)
         throw Error(
             "Isolamento/execução indisponível ou limite excedido; nenhum código foi executado fora da sandbox. " +

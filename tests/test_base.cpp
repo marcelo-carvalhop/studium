@@ -1,6 +1,11 @@
+#include <sys/stat.h>
+#include <sys/wait.h>
+
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <map>
+#include <thread>
 
 #include "base/date.hpp"
 #include "base/files.hpp"
@@ -223,6 +228,172 @@ TEST(comandos_externos_sem_shell) {
     EQUAL(process::capture({"/nao/existe"}).code, 127);
 }
 
+// TUT-001: a program that takes too long, fails, is killed, writes too much, leaves a descendant holding the pipe,
+// runs in a folder that does not exist, is cancelled, or does not exist ends, says how, and soon; no zombie and
+// no descriptor stay behind.
+TEST(subprocessos_terminam_e_dizem_como) {
+    using namespace std::chrono;
+    const auto descriptors = [] { return files::list("/proc/self/fd").size(); };
+    const size_t before = descriptors();
+    const auto quick = [](steady_clock::time_point since) { return steady_clock::now() - since < seconds(6); };
+
+    process::Options slow;
+    slow.timeout = milliseconds(300);
+    auto t0 = steady_clock::now();
+    const process::Output late = process::run({"sleep", "30"}, slow);
+    CHECK(late.ending == process::Ending::timed_out && !late.ok() && quick(t0));
+    CHECK(late.reason().find("tempo-limite") != std::string::npos);
+
+    const process::Output failed = process::capture({"sh", "-c", "exit 3"});
+    CHECK(failed.ending == process::Ending::exited && failed.code == 3 && !failed.ok());
+    EQUAL(failed.reason(), std::string("terminou com o código 3"));
+
+    const process::Output killed = process::capture({"sh", "-c", "kill -9 $$"});
+    CHECK(killed.ending == process::Ending::signaled && killed.signal == 9 && !killed.ok());
+
+    const process::Output much = process::capture({"head", "-c", "3000000", "/dev/zero"}, {}, {}, 1000);
+    CHECK(much.ok() && much.truncated && much.out.size() == 1000);
+
+    t0 = steady_clock::now();
+    const process::Output parent = process::capture({"sh", "-c", "sleep 30 & echo pai"});
+    CHECK(parent.ok() && text::trim(parent.out) == "pai" && quick(t0));
+
+    const process::Output nowhere = process::capture({"true"}, {}, {}, 0, "/nao/existe/pasta");
+    CHECK(nowhere.ending == process::Ending::not_started && nowhere.code == 127);
+    CHECK(nowhere.reason().find("não existe") != std::string::npos);
+
+    const process::Output missing = process::capture({"programa-que-nao-existe-em-lugar-algum"});
+    CHECK(missing.ending == process::Ending::not_started && missing.code == 127);
+
+    std::atomic<bool> stop{false};
+    process::Options cancellable;
+    cancellable.cancel = &stop;
+    cancellable.timeout = seconds(60);
+    std::thread stopper([&] {
+        std::this_thread::sleep_for(milliseconds(200));
+        stop = true;
+    });
+    t0 = steady_clock::now();
+    const process::Output cancelled = process::run({"sh", "-c", "trap '' TERM; sleep 30"}, cancellable);
+    stopper.join();
+    CHECK(cancelled.ending == process::Ending::cancelled && quick(t0));  // SIGTERM ignored: SIGKILL follows
+
+    // An input the program never reads, larger than a pipe holds.
+    CHECK(process::capture({"true"}, {}, std::string(1 << 20, 'x')).ok());
+
+    int status = 0;
+    CHECK(::waitpid(-1, &status, WNOHANG) <= 0);  // nothing left to reap
+    EQUAL(descriptors(), before);
+}
+
+// TUT-001: arguments arrive as written: spaces, quotes, a newline, a leading hyphen, shell metacharacters.
+TEST(argumentos_chegam_literais) {
+    const std::vector<std::string> words = {
+        "com espaço", "\"aspas\" e 'aspas'", "linha\nnova", "-n", "--help", "$(rm -rf /)", "`id`", "*", "a;b|c&d>e<f"};
+    std::vector<std::string> argv = {"printf", "%s\\0"};
+    argv.insert(argv.end(), words.begin(), words.end());
+    const process::Output o = process::capture(argv);
+    CHECK(o.ok());
+    std::vector<std::string> got;
+    for (size_t at = 0; at < o.out.size();) {
+        const size_t end = o.out.find('\0', at);
+        got.push_back(o.out.substr(at, end - at));
+        at = end + 1;
+    }
+    CHECK(got == words);
+}
+
+// TUT-001: Git gets no GIT_ variable of whoever runs Studium: the repository, the index and the programs it runs
+// are the ones the call names.
+TEST(git_sem_o_ambiente_de_quem_chama) {
+    fixture::Temporary t;
+    const std::string mine = t.path + "/meu", other = t.path + "/outro";
+    files::make_directories(mine);
+    files::make_directories(other);
+    for (const std::string& r : {mine, other}) CHECK(process::git({"git", "-C", r, "init", "-q"}).ok());
+    const std::vector<std::pair<const char*, std::string>> adverse = {
+        {"GIT_DIR", other + "/.git"},
+        {"GIT_WORK_TREE", other},
+        {"GIT_INDEX_FILE", other + "/.git/index"},
+        {"GIT_CONFIG_PARAMETERS", "'core.hooksPath'='" + t.path + "'"},
+        {"GIT_EXTERNAL_DIFF", "false"}};
+    for (const auto& [name, value] : adverse) ::setenv(name, value.c_str(), 1);
+    const process::Output top = process::git({"git", "-C", mine, "rev-parse", "--show-toplevel"});
+    const process::Output config = process::git({"git", "-C", mine, "config", "core.hooksPath"});
+    for (const auto& [name, value] : adverse) ::unsetenv(name);
+    EQUAL(text::trim(top.out), mine);
+    CHECK(text::trim(config.out).empty());
+    // Without the scrub, the same variables would have sent Git to the other repository.
+    ::setenv("GIT_DIR", (other + "/.git").c_str(), 1);
+    ::setenv("GIT_WORK_TREE", other.c_str(), 1);
+    const process::Output plain = process::capture({"git", "-C", mine, "rev-parse", "--show-toplevel"});
+    ::unsetenv("GIT_DIR");
+    ::unsetenv("GIT_WORK_TREE");
+    EQUAL(text::trim(plain.out), other);
+}
+
+// TUT-017: what Studium checks before trusting it is read strictly; every reader has bounds.
+TEST(json_estrito_para_o_que_se_confere) {
+    THROWS(Json::parse_strict("{\"a\": 1, \"a\": 2}"));  // a repeated key: refused, never resolved
+    EQUAL(Json::parse("{\"a\": 1, \"a\": 2}").num("a"), 2LL);
+    THROWS(Json::parse_strict("{\"a\": \"\xff\"}"));  // bytes that are not UTF-8
+    THROWS(Json::parse("{\"a\": \"\\ud800\"}"));      // a lone surrogate, in either mode
+    THROWS(Json::parse("{\"a\": \"\\udc00x\"}"));
+    EQUAL(Json::parse("{\"a\": \"\\ud83d\\ude00\"}").str("a"), std::string("\xf0\x9f\x98\x80"));
+    THROWS(Json::parse(std::string(70, '[') + std::string(70, ']')));  // too deep
+    std::string many = "[";
+    for (int i = 0; i < 600000; ++i) many += "0,";
+    many += "0]";
+    THROWS(Json::parse_strict(many));  // more values than a manifest has
+    CHECK(Json::parse(many).items().size() == 600001);
+    // Integers whole and in range; the rest gives the fallback.
+    const Json n = Json::parse("{\"a\": 1.5, \"b\": 99999999999999999999, \"c\": -3, \"d\": 1e3, \"e\": 42}");
+    EQUAL(n.num("a", -1), -1LL);
+    EQUAL(n.num("b", -1), -1LL);
+    EQUAL(n.num("c", -1), -3LL);
+    EQUAL(n.num("d", -1), -1LL);
+    EQUAL(n.num("e", -1), 42LL);
+    // Whitespace and order do not change what is read.
+    const Json x = Json::parse_strict("{ \"b\" : [1, 2],\n\"a\":\"t\" }"),
+               y = Json::parse_strict("{\"a\":\"t\",\"b\":[1,2]}");
+    EQUAL(x.str("a"), y.str("a"));
+    EQUAL(x.find("b")->items().size(), y.find("b")->items().size());
+}
+
+// TUT-005: a read beneath a folder never passes through a link, at the end or on the way, nor leaves the folder;
+// a fifo is not waited on; the containment check refuses what goes out.
+TEST(caminhos_sob_a_pasta) {
+    fixture::Temporary t;
+    const std::string base = t.path + "/base", outside = t.path + "/fora";
+    files::make_directories(base + "/a/b");
+    files::make_directories(outside);
+    files::write_new(base + "/a/b/dentro.txt", "dentro\n");
+    files::write_new(outside + "/segredo.txt", "fora\n");
+    EQUAL(files::load_beneath(base, "a/b/dentro.txt").bytes, std::string("dentro\n"));
+    CHECK(::symlink((outside + "/segredo.txt").c_str(), (base + "/a/atalho.txt").c_str()) == 0);
+    CHECK(::symlink(outside.c_str(), (base + "/a/pasta").c_str()) == 0);
+    const files::Loaded last = files::load_beneath(base, "a/atalho.txt");
+    const files::Loaded way = files::load_beneath(base, "a/pasta/segredo.txt");
+    CHECK(last.status == files::Loaded::Status::not_regular && last.bytes.empty());
+    CHECK(way.status == files::Loaded::Status::not_regular && way.bytes.empty());
+    CHECK(files::load_beneath(base, "../fora/segredo.txt").status == files::Loaded::Status::not_regular);
+    CHECK(files::load_beneath(base, "/etc/passwd").status == files::Loaded::Status::not_regular);
+    // The folder on the way swapped for a link after it was checked: still refused.
+    const std::string checked = files::safe(base, "a/b/dentro.txt");
+    files::remove_tree(base + "/a/b");
+    CHECK(::symlink(outside.c_str(), (base + "/a/b").c_str()) == 0);
+    files::write_new(outside + "/dentro.txt", "trocado\n");
+    CHECK(files::load_beneath(base, "a/b/dentro.txt").status == files::Loaded::Status::not_regular);
+    CHECK(!checked.empty());
+    THROWS(files::safe(base, "a/b/dentro.txt"));  // the link is seen by the check too
+    THROWS(files::safe(base, "../fora"));
+    THROWS(files::safe(base, "/etc"));
+    // A fifo answers at once, as something that is not a file.
+    CHECK(::mkfifo((base + "/fila").c_str(), 0600) == 0);
+    CHECK(files::load_beneath(base, "fila").status == files::Loaded::Status::not_regular);
+    CHECK(files::load(base + "/fila").status == files::Loaded::Status::not_regular);
+}
+
 TEST(tar_ida_e_volta) {
     const std::string long_name = "Notae/" + std::string(120, 'a') + "/fundamentação teórica.org";
     std::string t = tar::header("Notae", 0, true, 1700000000);
@@ -283,6 +454,33 @@ TEST(tar_recusa_o_que_nao_e_arquivo_nem_pasta) {
     const std::string cut = tar::header("a", 10, false, 0) + "12345";
     THROWS(untar(cut, 512));
     THROWS(untar(tar::header("a", 0, false, 0) + tar::end() + "lixo", 512));
+    // Extensions this reader does not implement are refused with the reason, never read as a plain file: a GNU
+    // long name, a sparse file, names in another encoding.
+    THROWS(untar(with_type("././@LongLink", 'L'), 512));
+    const auto pax = [](std::string records) {
+        const std::string body = records;
+        std::string h = tar::header("PaxHeader", body.size(), false, 0);
+        h[156] = 'x';
+        std::memset(h.data() + 148, ' ', 8);
+        unsigned sum = 0;
+        for (const char c : h.substr(0, 512)) sum += static_cast<unsigned char>(c);
+        std::snprintf(h.data() + 148, 8, "%06o", sum);
+        h[155] = ' ';
+        return h + body + tar::padding(body.size()) + tar::header("a", 0, false, 0) + tar::end();
+    };
+    const auto record = [](std::string key, std::string value) {
+        std::string line = " " + key + "=" + value + "\n";
+        size_t n = line.size() + 1;
+        while (std::to_string(n).size() + line.size() != n) ++n;
+        return std::to_string(n) + line;
+    };
+    CHECK(untar(pax(record("comment", "ok")), 512).count("a") == 1);  // a harmless key is read past
+    THROWS(untar(pax(record("GNU.sparse.map", "0,1")), 512));
+    THROWS(untar(pax(record("hdrcharset", "BINARY")), 512));
+    // A size that is not octal, and one beyond every limit.
+    std::string letters = tar::header("a", 0, false, 0) + tar::end();
+    std::memcpy(letters.data() + 124, "0000000000x", 11);
+    THROWS(untar(letters, 512));
     // Limits: one file too big, too many entries.
     tar::Limits small;
     small.file = 4;
@@ -303,6 +501,50 @@ TEST(sha256_por_partes) {
     }
     Sha256 empty;
     EQUAL(empty.hex(), std::string("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
+}
+
+// TUT-016: the vectors of FIPS 180-2 (appendix B) and of the NIST examples, the lengths around a block's end, every
+// way of cutting a message in two, and the system's sha256sum over binary data.
+TEST(sha256_vetores_conhecidos) {
+    EQUAL(sha256(""), std::string("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
+    EQUAL(sha256("abc"), std::string("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+    EQUAL(sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+          std::string("248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"));
+    EQUAL(sha256("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmn"
+                 "opqrstnopqrstu"),
+          std::string("cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1"));
+    EQUAL(sha256(std::string(1000000, 'a')),
+          std::string("cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"));
+    // Lengths where the padding moves to a second block.
+    const std::map<size_t, std::string> lengths = {
+        {55, "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"},
+        {56, "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"},
+        {63, "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34"},
+        {64, "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"},
+        {65, "635361c48bb9eab14198e76ea8ab7f1a41685d6ad62aa9146d301d4f17eb0ae0"}};
+    for (const auto& [n, digest] : lengths) EQUAL(sha256(std::string(n, 'a')), digest);
+    // Every cut of a message into two pieces gives the same digest.
+    std::string message;
+    for (int i = 0; i < 130; ++i) message += static_cast<char>((i * 37 + 11) & 0xff);
+    for (size_t cut = 0; cut <= message.size(); ++cut) {
+        Sha256 h;
+        h.update(std::string_view(message).substr(0, cut));
+        h.update(std::string_view(message).substr(cut));
+        EQUAL(h.hex(), sha256(message));
+    }
+    // A digest is read once; nothing is added after it.
+    Sha256 spent;
+    spent.update("abc");
+    spent.hex();
+    THROWS(spent.update("d"));
+    THROWS(spent.hex());
+    // The system's tool, over binary bytes (zeros, 0xff, every value), when it is there.
+    if (!process::which("sha256sum").empty()) {
+        std::string binary(1 << 20, '\0');
+        for (size_t i = 0; i < binary.size(); ++i) binary[i] = static_cast<char>((i * 2654435761u) >> 13);
+        const process::Output o = process::capture({"sha256sum"}, {}, binary);
+        EQUAL(o.out.substr(0, 64), sha256(binary));
+    }
 }
 
 TEST(filtro_em_memoria_limitada) {

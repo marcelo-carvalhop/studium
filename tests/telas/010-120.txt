@@ -1,0 +1,36 @@
+  STU010                                               OPERAÇÕES                                 seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Situação  . . . : 2 pedem decisão                           Último backup : 18/03 22:15
+
+  OPERAÇÕES ────────────────────────────────────────────────────────────────────────────────────────────────── 6 itens
+  Op  Projeto         Operação                          Situação       Início       Perfil    Identificador
+  __  tcc             EXP02 · Calibração do instrumen…  órfã           hoje 09:15   local     tcc/EXP02/run01
+  __  tcc             Bibliotheca: importação de 2 re…  interrompida   ontem 22:15  —         20270321-221500-4242-1
+  __  tcc             EXP01 · Medição CAN FD            falhou         ontem 16:20  isolado   tcc/EXP01/run02
+  __  tcc             EXP01 · Medição CAN FD            executado      19/03 10:02  isolado   tcc/EXP01/run01
+  __  —               backup cifrado, 4,0 kB            gravado        18/03 22:15  —         studium-backup-20270318…
+  __  —               backup, 2,0 kB                    fora do lugar  01/03 09:00  —         studium-backup-20270301…
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  O processo desta execução já não existe; x a registra como interrompida.
+  Comando ===> _______________________________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  x=Cancelar  r=Resolver
+  Studium 0.15.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                    OPERAÇÕES 1/6

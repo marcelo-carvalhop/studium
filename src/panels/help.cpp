@@ -155,7 +155,9 @@ private:
         if (code >= 100 && code < 110) return {"projeto", "agenda", "versao"};
         if (code >= 30 && code < 40) return {"diario"};
         if (code == 9) return {"lixeira"};
-        if (code == 8 || code == 0) return {"projeto", "copias", "lixeira", "recuperacao"};
+        if (code == 10) return {"tarefas", "recuperacao", "backup"};
+        if (code == 27) return {"integridade", "backup", "recuperacao"};
+        if (code == 8 || code == 0) return {"projeto", "copias", "lixeira", "recuperacao", "backup", "tarefas"};
         if (code >= 20 && code < 30) return {"config", "editor", "chave", "chaves", "espaco"};
         if (code == 190) return {"busca"};
         return {};

@@ -1,13 +1,13 @@
 # Arquitetura e roteiro
 
-Studium 0.14.1, Integritas.
+Studium 0.15.0, Tutela.
 
 ## Princípios
 
 - **Arquivos são a fonte de verdade.** Org para o que a pessoa lê e escreve (notas, cartões, pautas), BibTeX para referências, JSON só para identificação, configuração, estado calculado e manifestos. O programa não guarda segunda cópia de nada; o que ele calcula, recalcula a partir dos arquivos.
 - **Uma linguagem de comandos.** Interface, shell e editores executam os mesmos comandos, definidos em um só lugar.
-- **Local.** A rede só é usada a pedido (DOI, acesso aberto, estilos CSL). Nada sai do projeto sem a pessoa escolher, e o que sai pela Praesentatio passa por auditoria.
-- **Sem dependências de interface.** Compilador de C++20 e, para versões, o programa `git`; `gzip`, para a cópia do projeto.
+- **Local.** A rede só é usada a pedido (DOI, acesso aberto, estilos CSL), e os experimentos isolados não a têm. Nada sai do projeto sem a pessoa escolher, e o que sai pela Praesentatio passa por auditoria.
+- **Sem dependências de interface.** Compilador de C++20 e, para versões, o programa `git`; `gzip`, para a cópia do projeto e os backups. Opcionais: o Bubblewrap isola a execução, o `age` cifra backups, o `prlimit` aplica limites.
 - **Sem login.** Cada usuário do sistema tem o seu espaço, e as permissões do sistema o protegem (abaixo).
 
 ## Regras do código
@@ -16,7 +16,9 @@ Valem para qualquer alteração. As das telas, das teclas e dos textos estão no
 
 - Sem `std::regex`, `std::filesystem` e streams em `src`: os padrões de texto estão em `src/core/markup`, os arquivos em `base/files`.
 - Nenhum `new` nem `delete` à mão: cada recurso tem um dono que o libera também numa exceção.
-- Nenhuma biblioteca nova. O que vem de fora é programa chamado com argumentos (`git`, `gzip`, `ssh-keygen`), nunca por um shell.
+- Nenhuma biblioteca nova. O que vem de fora é programa chamado com argumentos (`git`, `gzip`, `ssh-keygen`, `age`, `bwrap`), nunca por um shell, sempre por `process::run`: com tempo-limite, cancelamento e o grupo de processos encerrado junto. O Git, por `process::git`, sem as variáveis `GIT_*` de quem chamou.
+- Código que a pessoa pede para rodar (experimentos, código e fórmulas das notas) passa por `isolamento::run`; rodar sem isolamento é `isolamento::run_local`, chamado só quando a pessoa pede o perfil local.
+- O registro local (`base/log`) recebe códigos, módulos, operações, contagens e o erro do sistema; nunca um texto, um título, um caminho de conteúdo, uma chave ou uma senha.
 - Os arquivos da pessoa são dela: altere só as linhas necessárias, preserve o que não conhece e nunca siga links simbólicos. Formato e estado de um texto se leem e se escrevem por `core/genres`.
 - Toda alteração de dados é um comando (o `commands()` do módulo, registrado em `src/app/commands.cpp`), e a versão é registrada por `record_change()`.
 - Autoria e datas de criação não mudam: a origem do projeto só recebe acréscimos, por `core/origem`.
@@ -65,10 +67,17 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `ui/theme` | Os tokens de cor e os sinais |
 | `base/sha256` | SHA-256 para os manifestos de publicação e da cópia, também por partes, sem programa externo |
 | `base/tar` | Escrita e leitura de tar ustar e pax, em fluxo: a leitura recusa vínculos, dispositivos, nomes que saem da cópia, repetidos e tamanhos além dos limites |
-| `base/process` | Programas por `posix_spawn`, sem shell; `filter` passa um fluxo por um programa (o `gzip`) em memória limitada; `restrict_self` fixa a máscara 077 e desliga a imagem de memória em erro grave; `with_terminal` empresta o terminal a um programa que pergunta uma senha (a interface sai da tela e volta) |
-| `base/files` | Leitura tipada (`load`: cada motivo de não ter os bytes é um estado; só um arquivo vazio é sucesso vazio) e `load_for_change`, que recusa o que não leu inteiro; gravação atômica com `fsync` do arquivo e da pasta, que recusa regravar um arquivo que não pôde ser lido; `replace`, que só troca o arquivo se ele não mudou desde a leitura (senão guarda a nova versão ao lado, num `.conflito`); arquivo novo inteiro ou nada (`link`); `copy_verified`, cópia lida de volta; o bloqueio de escrita do espaço (`WriteLock`); remoção por descritores sem seguir vínculos; `Temporary`; e pontos de injeção de falha para os testes. Contratos em [INTEGRIDADE.md](INTEGRIDADE.md) |
+| `base/process` | Programas por `posix_spawn`, sem shell, cada um no seu grupo de processos: `run` com tempo-limite, cancelamento, saída limitada e o fim dito sem ambiguidade (`Ending`); o grupo é encerrado inteiro, com o que o programa começou; `git` sem o ambiente `GIT_*` de quem chamou; `pipeline` passa um fluxo por vários programas (o `gzip`, o `age`) em memória limitada, com vigia de progresso; `restrict_self` fixa a máscara 077 e desliga a imagem de memória em erro grave; `with_terminal` empresta o terminal a um programa que pergunta uma senha (a interface sai da tela e volta) |
+| `base/files` | Leitura tipada (`load`: cada motivo de não ter os bytes é um estado; só um arquivo vazio é sucesso vazio) e `load_for_change`, que recusa o que não leu inteiro; `load_beneath`, que lê um arquivo dentro de uma pasta sem passar por vínculo nenhum nem sair dela (`openat2`); gravação atômica com `fsync` do arquivo e da pasta, que recusa regravar um arquivo que não pôde ser lido; `replace`, que só troca o arquivo se ele não mudou desde a leitura (senão guarda a nova versão ao lado, num `.conflito`); arquivo novo inteiro ou nada (`link`); `copy_verified`, cópia lida de volta; o bloqueio de escrita do espaço (`WriteLock`); remoção por descritores sem seguir vínculos; `Temporary`; e pontos de injeção de falha para os testes. Contratos em [INTEGRIDADE.md](INTEGRIDADE.md) |
 | `base/transaction` | Vários arquivos como uma operação: conteúdo preparado ao lado e sincronizado, diário em `.studium/transacoes`, as trocas uma a uma; concluída ou desfeita depois de uma queda, sem nunca sobrescrever o que mudou depois |
 | `core/recuperacao` | As operações interrompidas: o aviso ao abrir, `recuperacao lista`, `verifica` e `resolve`, e o registro privado do que foi feito |
+| `core/isolamento` | O executor isolado: Bubblewrap sem rede, sem a pasta pessoal e com o sistema somente para leitura, só a pasta da execução gravável; os limites por `prlimit` e o tempo de parede; o perfil local, à parte; a medida do que a execução deixou. Usado pelo Investigatio e pela Notae |
+| `core/backup` | Backup do espaço inteiro em `tar.gz`, com manifesto do SHA-256 de cada arquivo, cifrado pelo `age` quando pedido; conferência, restauração numa pasta nova, listagem, poda e a lista dos backups feitos (`.studium/backups.json`) |
+| `core/integridade` | A auditoria do espaço (códigos estáveis, gravidade, caminho, impacto e ação) e os reparos que não pedem decisão |
+| `app/diagnostico` | O que este Studium pode fazer aqui: programa, espaço, pendências, terminal, ferramentas e editores; o relatório exportável sem caminhos pessoais |
+| `app/operacoes` | O que roda, o que parou no meio e os últimos backups, lidos do disco: STU010 e `tarefas lista`, `tarefas cancela` |
+| `app/watcher` | O acompanhamento das pastas por `inotify`, que diz quando não pode acompanhar (limite, fila transbordada, sistema sem ele) |
+| `base/log` | O registro local de falhas, `.studium/registro.log`: códigos, sem conteúdo, 0600, trocado aos 256 kB |
 
 Modelos, integrações de editor e scripts de shell são embutidos no executável por `tools/embed.sh`.
 
@@ -118,7 +127,13 @@ A data da entrega existe só aqui. Títulos com data em outros documentos Org do
 
 **Lixeira.** `~/Studium/Lixeira/<projeto>-<aaaa-mm-dd-hhmm>/`: a pasta do projeto como estava, com o histórico, e `exclusao.json` (formato 1: projeto, título, autoria, quando e por quem foi excluído, arquivos e bytes, a versão do Studium). O prazo não é gravado: vale o da configuração `lixeira` no momento. A exclusão entra na origem e numa versão só depois que a entrada da Lixeira está pronta, e um `rename` leva a pasta; se ele falhar, o projeto fica onde estava, a entrada some, e a origem diz também que a exclusão não se completou (`restauração`).
 
-**Chaves conhecidas.** `~/Studium/.studium/chaves.json` (0600), formato 1: para cada chave, o nome com que assinou, a chave pública, a impressão digital, desde quando é conhecida, de onde veio e se é da própria pessoa.
+**Chaves conhecidas.** `~/Studium/.studium/chaves.json` (0600), formato 2 (desde a 0.15.0): para cada chave, o nome com que assinou, a chave pública, a impressão digital, desde quando é conhecida, de onde veio, se é da própria pessoa, a decisão (`vista`, `confirmada`, `revogada`, `pendente`, e `anterior` para as que vieram do formato 1), se a impressão foi conferida, e os eventos (cada cópia vista, cada confirmação ou revogação, com data). O formato 1 é lido como "anterior à 0.15" e passa ao 2 na primeira mudança; a 0.14.1 lê o 2 como de uma versão mais nova e não o regrava.
+
+**Execuções.** `Investigatio/experimentos/<exp>/execucoes/<id>/`: as entradas capturadas, as saídas, `execucao.log` e `estado.json` (execução, experimento, projeto, perfil `isolado` ou `local`, início, processo e o instante em que ele começou, estado `executando`, `executado`, `falhou`, `cancelado` ou `interrompido`, etapa `publicando` enquanto os resultados entram, fim e código). A reserva é `<exp>/.execucao`, com o identificador da execução.
+
+**Backups.** `studium-backup-<aaaammdd-hhmmss>.tar.gz[.age]`, na pasta que a pessoa escolhe, fora do espaço: primeiro `backup.json` (formato `studium-backup`, versão 1: a versão do Studium que gravou, quando, se entraram o Diarium, a Lixeira e as cópias, as pastas, cada arquivo com tamanho, SHA-256 e data, o que ficou de fora e por quê), depois os arquivos em `espaco/`. Ao lado, `<arquivo>.sha256`, no formato do `sha256sum`. `~/Studium/.studium/backups.json` lista os últimos 20 feitos (arquivo, data, tamanho, SHA-256, se cifrado); não entra em backup nenhum.
+
+**Registro.** `~/Studium/.studium/registro.log` (0600): uma linha por evento, `data nível código modulo=… operacao=… erro=… detalhe=…`; o anterior fica em `registro.log.1`.
 
 **Configuração.** `~/Studium/.studium/config.json` (0600): as chaves da tabela de `core/settings` (`author`, `email`, `institution`, `department`, `programme`, `chave`, `editor`, `versoes`, `semana`, `retencao`, `caderno`, `rodape`, `cor`, `fundo`, `simbolos`, `mouse`).
 
@@ -144,7 +159,9 @@ A data da entrega existe só aqui. Títulos com data em outros documentos Org do
 - A autoria original e a data de criação não se trocam: a origem só recebe acréscimos e é conferida contra as versões registradas; uma cópia cuja origem não bate com o próprio histórico é recusada.
 - Com uma chave SSH, a cópia sai assinada; uma assinatura que não confere é recusada, e uma chave diferente da conhecida para um nome é dita. O Studium nunca vê uma senha: o `ssh-keygen` pergunta no terminal, ou o agente responde.
 
-Não há criptografia. Dois processos do Studium não perdem a gravação um do outro; um outro programa que grave o mesmo arquivo no mesmo milissegundo da troca ainda pode, e o que se garante, com os limites, está em [INTEGRIDADE.md](INTEGRIDADE.md). `private` não é uma fronteira de segurança: é o que a Praesentatio e a exportação deixam de fora. O que se verificou, e como, está em [docs/SEGURANCA.md](SEGURANCA.md).
+- Os experimentos e o código das notas rodam isolados pelo Bubblewrap, com limites; sem ele, só no perfil local, pedido a cada vez. Os detalhes, os limites e o que o isolamento não cobre estão em [TUTELA.md](TUTELA.md).
+
+Não há criptografia dos arquivos do espaço; só um backup pode ser cifrado, pelo `age`. Dois processos do Studium não perdem a gravação um do outro; um outro programa que grave o mesmo arquivo no mesmo milissegundo da troca ainda pode, e o que se garante, com os limites, está em [INTEGRIDADE.md](INTEGRIDADE.md). `private` não é uma fronteira de segurança: é o que a Praesentatio e a exportação deixam de fora. O que se verificou, e como, está em [docs/SEGURANCA.md](SEGURANCA.md).
 
 ## Praesentatio
 
@@ -174,8 +191,9 @@ O PDF é compilado com `latexmk` ou `pdflatex`, sem `--shell-escape`, numa pasta
 | 0.11 Officia et Nomina | Papéis CRediT de cada pessoa, opcionais, como eventos da origem, e a declaração de contribuição em português e em inglês; o pacote só com o necessário. Concluída |
 | 0.12 Abitus et Reditus | Exclusão de projetos para uma Lixeira, com restauração e apagamento automático depois do prazo. Concluída |
 | 0.13 Accessio et Historia | Importação de um arquivo de Downloads para a Bibliotheca, movido para o projeto; fontes fora do histórico e histórico compactado; rodapé de quatro teclas e ajuda por função; F6 abre as Versões; documentos recentes em tela própria; departamento e curso na ficha. Concluída |
-| 0.14 Integritas | Leitura tipada, gravação durável e conferida, transações com recuperação, bloqueio de escrita, histórico com índice próprio e restauração que guarda o estado atual, registros ilegíveis isolados, configuração conferida; na 0.14.1, projeto, publicação e resultados inteiros ou nada, versões dos arquivos conferidas e espaços das versões 0.6 a 0.13 testados. Esta versão |
-| 0.15 a 1.0 | Segurança e cópias de segurança (Tutela), arquitetura e índices (Ordinatio), Bibliotheca e Investigatio (Scientia), Notae, Memoria, Agenda e Diarium (Eruditio), Scriptorium e Praesentatio (Editio), candidata e 1.0, conforme a especificação de consolidação |
+| 0.14 Integritas | Leitura tipada, gravação durável e conferida, transações com recuperação, bloqueio de escrita, histórico com índice próprio e restauração que guarda o estado atual, registros ilegíveis isolados, configuração conferida; na 0.14.1, projeto, publicação e resultados inteiros ou nada, versões dos arquivos conferidas e espaços das versões 0.6 a 0.13 testados. Concluída |
+| 0.15 Tutela | Subprocessos supervisionados, execução isolada com limites e cancelamento, backups verificados e cifráveis, confiança nas chaves como decisão, diagnóstico, auditoria e reparo do espaço, operações em andamento, registro local sem conteúdo. Esta versão |
+| 0.16 a 1.0 | Arquitetura e índices (Ordinatio), Bibliotheca e Investigatio (Scientia), Notae, Memoria, Agenda e Diarium (Eruditio), Scriptorium e Praesentatio (Editio), candidata e 1.0, conforme a especificação de consolidação |
 | Depois | Versões assinadas pela mesma chave; os papéis por obra, quando um artigo e a tese do mesmo projeto dividem o trabalho de outro modo; cópia do diário para a própria pessoa; comparação entre duas cópias do mesmo projeto |
 
 As fases são uma proposta, não um calendário. Se a busca direta deixar de bastar, uma base SQLite poderá servir de índice, sempre reconstruível a partir dos arquivos.
@@ -224,6 +242,6 @@ O compilador Org e a paginação física pertencem a core/scriptorium; os painé
 
 ### Investigatio e publicação (0.6.0)
 
-A camada `core/investigatio` mantém objetivos, hipóteses, protocolos e diário em Org. A execução separada do Studium principal usa o subcomando de worker e uma reserva exclusiva por experimento; o código tem ambiente de trabalho próprio e arquivos de entrada capturados antes de executar. Os resultados estruturados são lidos em refresh, e o evento de filesystem atualiza os painéis em aberto. A leitura de CSV é compartilhada com a compilação do Scriptorium. A execução não é sandbox: confie apenas em código que você próprio validou.
+A camada `core/investigatio` mantém objetivos, hipóteses, protocolos e diário em Org. A execução separada do Studium principal usa o subcomando de worker e uma reserva exclusiva por experimento; o código tem ambiente de trabalho próprio e arquivos de entrada capturados antes de executar, lidos sem passar por vínculos. Desde a 0.15.0 a execução é isolada (`core/isolamento`): sem rede, sem a pasta pessoal, com o sistema e as entradas somente para leitura e limites de tempo e de recursos; o perfil local (`--local`) é uma escolha explícita, e num projeto recebido pede `--confirmar`. O estado de cada execução fica em `estado.json`, e uma reserva cujo processo sumiu (ou cujo número passou a outro processo) é órfã. Os resultados estruturados são lidos em refresh, e o evento de filesystem atualiza os painéis em aberto. A leitura de CSV é compartilhada com a compilação do Scriptorium.
 
 A camada `core/manuscript` separa o inventário de textos do manifesto Org da composição, reúne materiais reutilizáveis e delega a conversão editorial a Pandoc, sem bibliotecas C++ adicionais. A área temporária da exportação é removida após sucesso ou falha; o arquivo publicado só é renomeado depois de produzido. A integração dos editores insere no buffer, não grava arquivos por fora do editor.

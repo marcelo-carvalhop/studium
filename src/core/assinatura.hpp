@@ -62,17 +62,43 @@ Check verify(const Public& key, std::string_view data, std::string_view signatur
 // the terminal (Enter leaves it without one). Chosen for the next copies, and known as the person's own.
 Key create(const Workspace& w, bool passphrase);
 
+// What the person decided about a key, kept apart from what was checked. A signature that checks says that the
+// copy was signed by that key and not changed since; that the key is the person it names is the person's own
+// conclusion, made by comparing the fingerprint by another channel, and only "confirmada" records it.
+enum class Decision {
+    seen,       // "vista": signatures by it checked here; the fingerprint was not confirmed
+    confirmed,  // "confirmada": the person compared the fingerprint and accepted it
+    revoked,    // "revogada": the person no longer accepts it; copies it signs are refused
+    pending,    // "aguarda confirmação": checked, but for a name known with another key, or a key known by another
+                // name; it counts for nothing until confirmed
+    legacy,     // "anterior à 0.15": remembered by an earlier version, which did not record what was checked
+};
 struct Known {
     std::string name, key, fingerprint;
     std::string since;  // ISO date and time
     std::string from;   // "criada neste Studium", "cópia tcc-2027-03-22.studium"
     bool own = false;   // a key of the person who uses this Studium
+    Decision decision = Decision::seen;
+    bool checked = false;                                     // a signature by this key was checked here at least once
+    std::vector<std::pair<std::string, std::string>> events;  // ISO moment, what happened; the newest 64
+
+    Known() = default;
+    Known(std::string n, std::string k, std::string f, std::string s, std::string o, bool mine = false,
+          Decision d = Decision::seen, bool conferred = false)
+        : name(std::move(n)), key(std::move(k)), fingerprint(std::move(f)), since(std::move(s)), from(std::move(o)),
+          own(mine), decision(d), checked(conferred) {}
 };
 std::vector<Known> known(const Workspace& w);
-void remember(const Workspace& w, Known k);  // nothing when that key is already known for that name
+// Records a key whose signature was just checked, or the person's own. A key already known under that name gets
+// the event; one that differs from what is known for the name (or names) waits for confirmation.
+void remember(const Workspace& w, Known k);
 bool forget(const Workspace& w, std::string_view fingerprint);
+// The person's decisions, by fingerprint; false when no key has it.
+bool confirm(const Workspace& w, std::string_view fingerprint);
+bool revoke(const Workspace& w, std::string_view fingerprint);
+std::string_view label(Decision d);  // "vista", "confirmada", "revogada", "aguarda confirmação", "anterior à 0.15"
 
-enum class Trust { Own, Known, New, OtherKey, OtherName };
+enum class Trust { Own, Known, New, OtherKey, OtherName, Confirmed, Revoked, Legacy };
 struct Standing {
     Trust trust = Trust::New;
     std::string detail;

@@ -208,10 +208,13 @@ ui::Value signature_cell(const copia::Summary& s) {
     }
     switch (s.signature.trust) {
         case assinatura::Trust::Own: return {"a sua", Ink::Text};
+        case assinatura::Trust::Confirmed: return {"confirmada", Ink::Text};
         case assinatura::Trust::Known: return {"conhecida", Ink::Text};
+        case assinatura::Trust::Legacy: return {"conhecida", Ink::Text};
         case assinatura::Trust::New: return {"chave nova", Ink::Warn};
         case assinatura::Trust::OtherKey: return {"outra chave", Ink::Alert};
         case assinatura::Trust::OtherName: return {"outro nome", Ink::Alert};
+        case assinatura::Trust::Revoked: return {"revogada", Ink::Alert};
     }
     return {};
 }
@@ -330,8 +333,8 @@ public:
                           {"Impressão digital", 51, false, 1},
                           {"Desde", 10, false, 2},
                           {"De onde", 30, false, 3},
-                          {"Situação", 9, false, 1}};
-        table_.operations = {{'d', "esquecer"}};
+                          {"Situação", 19, false, 1}};
+        table_.operations = {{'a', "confirmar"}, {'x', "revogar"}, {'d', "esquecer"}};
         table_.empty = "Nenhuma chave conhecida. A sua entra ao criar ou escolher uma; as outras, com as cópias.";
         refresh();
     }
@@ -339,13 +342,15 @@ public:
     int code() const override { return 26; }
     std::string title() const override { return "Chaves conhecidas"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"d", "", "Esquecer"}, {"c", "", "Configuração"}};
+        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"a", "", "Confirmar"}, {"x", "", "Revogar"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"Chave", "quem assinou cópias que chegaram aqui, e a sua; cada uma com a impressão digital"},
-                {"Primeira cópia", "a chave fica conhecida pelo nome com que assinou, como no known_hosts do SSH"},
+                {"Primeira cópia", "uma assinatura conferida deixa a chave vista, pelo nome com que assinou"},
                 {"Conferir", "compare a impressão digital com a pessoa por outro meio: telefone, mensagem"},
-                {"Outra chave", "uma cópia com outro nome para a mesma chave, ou outra chave para o nome, é dita"},
+                {"Outra chave", "outra chave para um nome, ou outro nome para a chave, aguarda a sua confirmação"},
+                {"a", "registra que você conferiu a impressão digital: a chave fica confirmada (Enter)"},
+                {"x", "revoga a chave: as cópias que ela assinar passam a ser recusadas (Enter)"},
                 {"d", "esquece a chave; a próxima cópia dela volta a ser nova (Enter confirma)"},
                 {"c", "a Configuração geral, onde a sua chave se escolhe ou se cria"}};
     }
@@ -354,9 +359,18 @@ public:
         if (!problem_.empty()) return problem_;
         if (all_.empty()) return "As chaves dizem quem gravou cada cópia; nenhuma delas cifra nada.";
         const assinatura::Known& k = all_[static_cast<size_t>(table_.cursor)];
-        return k.own ? "A sua chave: a impressão digital é o que você passa a quem recebe as suas cópias."
-                     : "Confira " + assinatura::short_fingerprint(k.fingerprint) + " com " + k.name +
-                           " por outro meio, se ainda não conferiu.";
+        if (k.own) return "A sua chave: passe esta impressão digital a quem recebe as suas cópias.";
+        switch (k.decision) {
+            case assinatura::Decision::confirmed: return "Você conferiu a impressão digital de " + k.name + ".";
+            case assinatura::Decision::revoked:
+                return "Revogada: as cópias desta chave são recusadas. a volta a aceitá-la.";
+            case assinatura::Decision::pending:
+                return "Outra chave para " + k.name + ", ou outro nome: confira " +
+                       assinatura::short_fingerprint(k.fingerprint) + " com a pessoa antes de confirmar.";
+            default:
+                return "Confira " + assinatura::short_fingerprint(k.fingerprint) + " com " + k.name +
+                       " por outro meio e confirme com a.";
+        }
     }
 
     void refresh() override {
@@ -371,11 +385,17 @@ public:
         if (mine_.empty()) mine_ = "nenhuma: as cópias saem sem assinatura";
         table_.rows.clear();
         for (const assinatura::Known& k : all_)
-            table_.rows.push_back({{{k.name, Ink::Text},
-                                    {k.fingerprint, Ink::Link},
-                                    {date_of(k.since), Ink::Label},
-                                    {k.from, Ink::Muted},
-                                    {k.own ? "a sua" : "recebida", k.own ? Ink::Strong : Ink::Muted}}});
+            table_.rows.push_back(
+                {{{k.name, Ink::Text},
+                  {k.fingerprint, Ink::Link},
+                  {date_of(k.since), Ink::Label},
+                  {k.from, Ink::Muted},
+                  {k.own ? std::string("a sua") : std::string(assinatura::label(k.decision)),
+                   k.own ? Ink::Strong
+                   : k.decision == assinatura::Decision::revoked || k.decision == assinatura::Decision::pending
+                       ? Ink::Alert
+                   : k.decision == assinatura::Decision::confirmed ? Ink::Text
+                                                                   : Ink::Muted}}});
         table_.clamp();
     }
 
@@ -392,9 +412,13 @@ public:
             return true;
         }
         const auto r = table_.handle(k);
-        for (const auto& [row, op] : r.run)
-            if (op == 'd' && row >= 0 && row < static_cast<int>(all_.size()))
-                app.ask("chave esquece " + all_[static_cast<size_t>(row)].fingerprint + " --confirmar");
+        for (const auto& [row, op] : r.run) {
+            if (row < 0 || row >= static_cast<int>(all_.size())) continue;
+            const std::string& fingerprint = all_[static_cast<size_t>(row)].fingerprint;
+            if (op == 'd') app.ask("chave esquece " + fingerprint + " --confirmar");
+            if (op == 'a') app.ask("chave confirma " + fingerprint + " --confirmar");
+            if (op == 'x') app.ask("chave revoga " + fingerprint + " --confirmar");
+        }
         return r.handled;
     }
 

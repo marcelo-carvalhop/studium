@@ -158,7 +158,7 @@ Origin read(const Workspace& w, const std::string& id) {
         const std::string raw = files::read(path, 4u << 20);
         if (raw.empty()) throw Error("Origem do projeto ilegível: " + std::string(kFile) + ".");
         try {
-            return from_json(Json::parse(raw));
+            return from_json(Json::parse_strict(raw));
         } catch (const std::runtime_error& e) {
             throw Error("Origem do projeto ilegível: " + std::string(e.what()) + ".");
         }
@@ -323,7 +323,7 @@ Chain chain_at(const std::string& root) {
         if (!shown) continue;  // the version that removed it
         Origin recorded;
         try {
-            recorded = from_json(Json::parse(raw));
+            recorded = from_json(Json::parse_strict(raw));
         } catch (const std::exception&) {
             out.ignored.push_back(commit.substr(0, 7) + ": origem ilegível");
             continue;

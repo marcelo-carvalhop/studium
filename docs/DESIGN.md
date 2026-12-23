@@ -136,6 +136,10 @@ O contraste é medido sobre `tela`. `fio` e `tenue` não chegam ao mínimo de le
 | Achado da auditoria | `crítico`, `aviso` | `Alert`, `Warn` |
 | Não registrado | `1 arquivo não registrado` | `Warn` |
 | Projeto na Lixeira (STU009) | `em 30 dias`, `amanhã`, `hoje`; sem prazo, `ao esvaziar` | `Label`; a 7 dias, `Warn`; hoje, `Focus`; sem prazo, `Muted` |
+| Operação (STU010) | `em execução`, `publicando`, `em andamento`; `órfã`, `interrompida`, `fora do lugar`; `falhou`, `ilegível`; `executado`, `gravado`; `cancelado`, `interrompido` | `Text`: o que roda não é foco; `Warn`, pede decisão; `Alert`; `Good`; `Muted` |
+| Diagnóstico (STU027) | `ok`, `aviso`, `indisponível`, `erro` | `Good`, `Warn`, `Muted`, `Alert` |
+| Achado da integridade (STU027) | `erro`, `aviso`, `informação` | `Alert`, `Warn`, `Muted` |
+| Chave conhecida (STU026) | `vista`, `anterior à 0.15`; `confirmada`; `aguarda confirmação`, `revogada` | `Muted`; `Text`; `Alert` |
 | Ausente | `—` | `Faint` |
 
 Use `ui::situation(entry, today)`, `ui::due(date, today)` e `ui::deadline_ink(days)`. Não reescreva esta lógica em um painel.
@@ -498,7 +502,8 @@ Todo painel tem um endereço de três algarismos. Ele aparece no alto da tela, n
 STU 1 6 2
     │ │ └─ função: 0 lista, 1 criar, 2 detalhe, 3 alterar, 4 sessão de trabalho, 5 leitura, 6 agenda
     │ └─── área: no projeto, 0 visão geral, 1 a 7 módulos, 8 versões, 9 busca;
-    │            no espaço de trabalho, 0 início e cópias, 2 configurações e proteção, 3 Diarium, 9 ajuda
+    │            no espaço de trabalho, 0 início e cópias, 1 operações, 2 configurações, proteção e
+    │            diagnóstico, 3 Diarium, 9 ajuda
     └───── contexto: 0 espaço de trabalho, 1 projeto
 ```
 
@@ -508,10 +513,12 @@ STU 1 6 2
 | STU001 | Novo projeto | STU1m1 | Novo documento do módulo m |
 | STU008 | Cópias de projetos recebidas | STU1m5 | Leitura de um documento do módulo m |
 | STU009 | Lixeira: projetos excluídos | | |
+| STU010 | Operações: o que roda, o que parou no meio, os últimos backups | | |
 | STU020 | Configuração geral | STU160 | Agenda |
 | STU021 | Primeira configuração | STU161, STU163 | Novo agendamento, alterar |
 | STU025 | Proteção do espaço | STU162 | Um dia |
 | STU026 | Chaves conhecidas | | |
+| STU027 | Diagnóstico e integridade do espaço | | |
 | STU030 | Diarium | STU031, STU032, STU033 | Nova entrada, materiais dos projetos, levar ao projeto |
 | STU035 | Entrada do diário | STU036 | Agenda pessoal |
 | STU090 | Ajuda | STU180, STU182, STU186 | Versões, uma versão, recentes |
@@ -547,7 +554,9 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU009 | `r` traz o projeto de volta e `d` o apaga de vez (os dois esperam Enter); `E` esvazia (a linha de comando mostra `lixeira esvazia --confirmar`); `c` configuração geral, onde fica o prazo |
 | STU102 | Enter marca os papéis da pessoa (STU108); `i` a declaração em inglês ou em português; `n` alguém que colaborou sem autoria |
 | STU020 | Enter num campo de ação faz o que ele diz: cria a chave do Studium, lista as chaves conhecidas (STU026), instala as integrações, ajusta o FSRS, abre a proteção e as cópias |
-| STU026 | `d` esquece a chave (a linha de comando mostra `chave esquece … --confirmar`; Enter confirma); `c` configuração geral |
+| STU026 | Na linha, `a` confirma a chave, `x` a revoga e `d` a esquece (cada uma espera Enter); `c` configuração geral |
+| STU010 | Na linha, `x` cancela uma execução (ou registra a órfã como interrompida), `r` conclui ou desfaz uma operação interrompida, `s` e Enter abrem o registro da execução ou dizem o que a recuperação faria |
+| STU027 | `i` confere a integridade do espaço; `Tab` alterna o diagnóstico e a integridade; na linha de um achado, `r` faz o reparo que não pede decisão (Enter confirma) |
 | STU008 | `i` (Enter) confere e importa a cópia; `c` só confere |
 | STU025 | `P` tira de outros toda permissão; `L` remove os restos removíveis (a linha de comando mostra `espaco limpa --confirmar`; Enter confirma) |
 | STU030 | `E` escreve a página de hoje; `M` materiais dos projetos; `A` agenda pessoal; `t` a entrada de hoje; `b` e `/` filtram (Enter aplica, Esc limpa) |
@@ -586,7 +595,8 @@ Comando ===> agenda nova Reunião de orientação 23/12 14h
 - Sem acento e sem maiúscula nos nomes. Nos argumentos, acento é bem-vindo.
 - Opções longas em português (`--entrega 30/06/2027`). A única curta é `-p`, de projeto.
 - Toda listagem aceita `--json`. No terminal ela sai alinhada; em um pipe, separada por tabulação e sem cabeçalho.
-- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. Os módulos registram os seus (`bib::commands()`, `notae::commands()`, `investigatio::commands()`, `scriptorium::commands()`, `memoria::commands()`, `praesentatio::commands()`, `diarium::commands()`, `copia::commands()`, `espaco::commands()`) no mesmo registro; não há segundo interpretador. A partir daí ele aparece sozinho no lançador, na ajuda e no completar do bash, zsh e fish.
+- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. Os módulos registram os seus (`bib::commands()`, `notae::commands()`, `investigatio::commands()`, `scriptorium::commands()`, `memoria::commands()`, `praesentatio::commands()`, `diarium::commands()`, `copia::commands()`, `espaco::commands()`, `assinatura::commands()`, `credito::commands()`, `lixeira::commands()`, `recuperacao::commands()`, `backup::commands()`, `integridade::commands()`, `diagnostico::commands()`, `operacoes::commands()`) no mesmo registro; não há segundo interpretador.
+- A saída `--json` de uma listagem nova é um objeto com `formato` (`"studium-tarefas"`) e `versao_formato`, e os nomes dos campos não mudam entre versões; um campo novo se acrescenta, um antigo não sai. A partir daí ele aparece sozinho no lançador, na ajuda e no completar do bash, zsh e fish.
 - Os nomes em inglês da versão 0.1.1 (`project new`, `note list`, `search`) são sinônimos permanentes. Não os remova.
 
 ---
@@ -640,13 +650,13 @@ studium tela 100 -p tcc --teclas "tab,j,d"          # depois de algumas teclas
 
 O C++ está aqui pela eficiência do código, não por um número de bytes. O que se testa é o que a pessoa sente: desenhar uma tela e responder a uma tecla (`orcamento_de_desempenho`). Abrir um projeto tem só um limite de sanidade, contra um custo que cresça por engano; o tamanho do executável é medido e informado, sem limite. Desde a 0.9.0 nenhum dos dois é requisito.
 
-| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 |
-|---|---|---|---|---|---|---|---|---|---|
-| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms |
-| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms |
-| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms |
-| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms |
-| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB |
+| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 | Medido em 0.15.0 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms |
+| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms |
+| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms |
+| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB |
 
 Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio.
 
@@ -656,7 +666,8 @@ Regras:
 - O que pode demorar (Git) roda em segundo plano; a tela aparece antes e se completa depois. Enquanto isso, a tela diz "lendo versões". Sem barra de progresso.
 - Só as células que mudaram são enviadas ao terminal. Não escreva direto na saída.
 - Nada cresce sem limite: leituras de arquivo têm teto (`files::kMaxText`), os leitores de JSON e de cópias limitam profundidade, quantidade e tamanho, e os caches em memória têm tamanho máximo. Um custo quadrático sobre o texto da pessoa é um defeito, mesmo que hoje seja rápido.
-- Nenhuma dependência nova sem necessidade demonstrada. Hoje são: compilador de C++20, o Git para versões e o `gzip` para a cópia do projeto, presente em toda distribuição Linux. LaTeX, `rsvg-convert`, Pandoc e Python são opcionais e só são chamados quando a pessoa pede o que depende deles.
+- Nenhuma dependência nova sem necessidade demonstrada. Hoje são: compilador de C++20, o Git para versões e o `gzip` para a cópia do projeto e os backups, presentes em toda distribuição Linux. LaTeX, `rsvg-convert`, Pandoc e Python são opcionais e só são chamados quando a pessoa pede o que depende deles. O Bubblewrap isola os experimentos e o código das notas (sem ele, só o perfil local, pedido a cada vez), o `age` cifra os backups e o `prlimit` (util-linux) aplica os limites das execuções; os três são opcionais, e o diagnóstico (STU027) diz o que depende de cada um.
+- Todo programa externo passa por `process::run`, com tempo-limite, cancelamento e o grupo de processos encerrado junto; o que pode demorar na interface roda em segundo plano e aparece em STU010.
 - Sem `std::regex`, `std::filesystem` nem streams no programa: um só modo de ler e gravar arquivos, por `files::`, que recusa vínculos simbólicos e grava de modo atômico; e nenhum padrão que recorra sobre o texto da pessoa até estourar a pilha. Os padrões de Org, Markdown e LaTeX estão em `src/core/markup`. O teste `codigo_enxuto_e_legivel` confere.
 - A revisão espaçada e a auditoria da Praesentatio são calculadas em `refresh()`; `draw()` só lê o resultado.
 - O CMake compila em `-O2`, sem otimização no link, para que os testes compilem depressa; o instalador (`tools/build.sh`) acrescenta a otimização no link ao executável que a pessoa usa. `-DSTUDIUM_LTO=ON` e `STUDIUM_LTO=0` invertem cada um.
@@ -776,6 +787,16 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | Várias obras sobre os mesmos textos | Um artigo e o capítulo da tese saem das mesmas seções, cada um com a sua composição de `#+INCLUDE:`; nenhum texto é copiado |
 | O trecho levado do diário nasce privado | A escrita pessoal só chega a uma publicação por decisão explícita na ficha da nota |
 | Editores sem cópia ao lado do texto | `arquivo~` guardaria o texto inteiro de uma entrada retirada; o histórico do projeto já guarda as versões. `studium-keep-backups` e `g:studium_manter_copias` devolvem o comportamento do editor |
+| Experimentos isolados por padrão; o perfil local é dito a cada vez | Um experimento, principalmente o de um projeto recebido, é código de outra pessoa ou de outra época. Isolado, ele não lê a pasta pessoal, não usa a rede nem escreve fora da pasta dele. Sem o Bubblewrap, nada roda "isolado" sem estar: o perfil local é outra opção (`--local`), e num projeto recebido pede `--confirmar` |
+| Um só executor isolado | O Investigatio e a Notae rodam código pelo mesmo `isolamento::run`: uma regra de isolamento, um teste, uma lista de limites. A Notae tinha o seu, com outra lista de pastas e de limites |
+| Publicar não se interrompe | O cancelamento encerra o programa e o que ele começou; quando o programa já terminou e os resultados estão entrando no projeto, cortar deixaria a troca pela metade para a recuperação. A execução diz "publicando" e o cancelamento espera |
+| As operações vêm do disco | STU010 lê o estado de cada execução, os diários das operações interrompidas e a lista dos backups: a tela diz o mesmo depois de fechar e abrir o Studium, e nada depende de um processo que já não existe. Só o comando lento da própria interface é lembrado em memória |
+| Backup em `tar.gz`, cifrado pelo `age` | Um formato que qualquer sistema abre sem o Studium (`tar -xzf`), com o SHA-256 de cada arquivo num manifesto e o do todo ao lado. O `age` cifra para chaves age ou para a chave SSH que a pessoa já tem, ou por senha; o Studium nunca vê a senha nem a chave privada. Restaurar só numa pasta nova, conferida antes de aparecer |
+| O Diarium fica fora do backup, a menos que se peça | O diário é pessoal; um backup levado a um disco compartilhado não deve levá-lo sem que a pessoa diga |
+| Confiar numa chave é uma decisão | A primeira cópia de uma chave a torna vista, não confiável: confirmar (de preferência depois de conferir a impressão digital com a pessoa) e revogar são decisões registradas, com data, que a tela mostra. Uma chave revogada recusa as cópias; uma divergência de nome ou de chave espera a decisão |
+| O diagnóstico só lê | Ele pergunta a versão de cada programa e confere o espaço, sem instalar, criar ou enviar nada. O relatório exportado troca a pasta pessoal e o espaço por nomes, para ser mandado a alguém |
+| A auditoria aponta; o reparo faz só o que tem uma resposta | Refazer `referencias.bib` dos registros (as linhas escritas à mão ficam) e remover temporários de processos que terminaram não pedem decisão. Uma fonte alterada, uma nota ilegível ou uma origem divergente pedem: a auditoria diz o código, o caminho, o que afeta e o que fazer, e nunca chama uma divergência de fraude |
+| Registro local de falhas, sem conteúdo | Para entender uma falha é preciso saber o que falhou, não o que a pessoa escrevia. O registro guarda códigos, módulos, operações e o erro do sistema; nunca títulos, textos, caminhos de conteúdo, chaves ou senhas |
 
 ### Notae
 

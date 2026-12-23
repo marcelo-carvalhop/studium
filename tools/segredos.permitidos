@@ -1,0 +1,10 @@
+# Exemplos fictícios que tools/segredos.sh encontraria: não são segredos nem caminhos de ninguém.
+# A auditoria da Praesentatio procura caminhos pessoais no que sai do projeto; o código a explica com um exemplo, e
+# os testes a conferem com outros.
+caminho pessoal|src/core/praesentatio.cpp
+caminho pessoal|tests/test_praesentatio.cpp
+# O teste do backup planta um arquivo com o cabeçalho de uma chave privada, sem chave nenhuma, para conferir que ele
+# nunca vai num backup.
+chave privada|tests/test_tutela.cpp
+# O teste da própria inspeção planta um caminho pessoal fictício para conferir que ele é achado e mascarado.
+caminho pessoal|tests/test_tutela.cpp

@@ -1,5 +1,6 @@
 #include "base/json.hpp"
 
+#include <charconv>
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
@@ -15,7 +16,7 @@ namespace {
 
 class Parser {
 public:
-    explicit Parser(std::string_view s) : s_(s) {}
+    Parser(std::string_view s, bool strict, size_t values) : s_(s), strict_(strict), values_(values) {}
 
     Json document() {
         Json value = parse_value(0);
@@ -40,6 +41,7 @@ private:
 
     Json parse_value(int depth) {
         if (depth > 64) fail("aninhamento excessivo");
+        if (++count_ > values_) fail("valores demais");
         skip();
         switch (peek()) {
             case '{': return parse_object(depth);
@@ -80,6 +82,8 @@ private:
             Json value = parse_value(depth + 1);
             if (const auto [it, fresh] = index.try_emplace(key, members.size()); fresh)
                 members.emplace_back(std::move(key), std::move(value));
+            else if (strict_)
+                fail("chave repetida");
             else
                 members[it->second].second = std::move(value);
             skip();
@@ -142,7 +146,10 @@ private:
         while (true) {
             if (i_ >= s_.size()) fail("texto sem fim");
             const char c = s_[i_++];
-            if (c == '"') return out;
+            if (c == '"') {
+                if (strict_ && !text::valid_utf8(out)) fail("texto fora do UTF-8");
+                return out;
+            }
             if (static_cast<unsigned char>(c) < 0x20) fail("controle em texto");
             if (c != '\\') {
                 out += c;
@@ -165,6 +172,8 @@ private:
                         const unsigned low = hex4();
                         if (low < 0xDC00 || low > 0xDFFF) fail("par substituto inválido");
                         code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                    } else if (code >= 0xD800 && code <= 0xDFFF) {
+                        fail("substituto isolado");
                     }
                     text::encode(code, out);
                     break;
@@ -199,6 +208,9 @@ private:
 
     std::string_view s_;
     size_t i_ = 0;
+    bool strict_ = false;
+    size_t values_ = 0;
+    size_t count_ = 0;
 };
 
 void quote(std::string_view s, std::string& out) {
@@ -225,7 +237,9 @@ void quote(std::string_view s, std::string& out) {
 
 }  // namespace
 
-Json Json::parse(std::string_view input) { return Parser(input).document(); }
+Json Json::parse(std::string_view input) { return Parser(input, false, 4'000'000).document(); }
+
+Json Json::parse_strict(std::string_view input, size_t values) { return Parser(input, true, values).document(); }
 
 const Json* Json::find(std::string_view key) const {
     for (const auto& [name, value] : members_)
@@ -240,7 +254,14 @@ std::string Json::str(std::string_view key, std::string_view fallback) const {
 
 long long Json::num(std::string_view key, long long fallback) const {
     const Json* v = find(key);
-    return v && v->kind_ == Kind::Number ? std::atoll(v->text_.c_str()) : fallback;
+    if (!v || v->kind_ != Kind::Number) return fallback;
+    // An integer, whole and in range: "1.5", "1e3" or a number past the range of long long gives the fallback,
+    // never a part of it.
+    long long n = 0;
+    const char* first = v->text_.data();
+    const char* last = first + v->text_.size();
+    const auto [end, error] = std::from_chars(first, last, n);
+    return error == std::errc() && end == last ? n : fallback;
 }
 
 bool Json::flag(std::string_view key, bool fallback) const {

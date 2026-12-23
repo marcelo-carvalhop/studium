@@ -1,5 +1,7 @@
 #include "base/tar.hpp"
 
+#include "base/text.hpp"
+
 #include <algorithm>
 #include <cstring>
 
@@ -82,25 +84,6 @@ std::string field(const char* p, std::size_t width) {
     return std::string(p, n);
 }
 
-bool utf8(std::string_view s) {
-    for (std::size_t i = 0; i < s.size();) {
-        const auto c = static_cast<unsigned char>(s[i]);
-        std::size_t more = c < 0x80 ? 0 : (c & 0xE0) == 0xC0 ? 1 : (c & 0xF0) == 0xE0 ? 2 : (c & 0xF8) == 0xF0 ? 3 : 9;
-        if (more == 9 || (more == 1 && c < 0xC2) || i + more >= s.size() + (more ? 0 : 1)) return false;
-        std::uint32_t cp = more == 0 ? c : more == 1 ? (c & 0x1F) : more == 2 ? (c & 0x0F) : (c & 0x07);
-        for (std::size_t k = 1; k <= more; ++k) {
-            const auto d = static_cast<unsigned char>(s[i + k]);
-            if ((d & 0xC0) != 0x80) return false;
-            cp = cp << 6 | (d & 0x3F);
-        }
-        if ((more == 2 && (cp < 0x800 || (cp >= 0xD800 && cp <= 0xDFFF))) ||
-            (more == 3 && (cp < 0x10000 || cp > 0x10FFFF)))
-            return false;
-        i += more + 1;
-    }
-    return true;
-}
-
 }  // namespace
 
 std::string header(std::string_view path, std::uint64_t size, bool folder, long long modified) {
@@ -130,7 +113,7 @@ std::string checked_name(std::string_view raw, const Limits& limits) {
     if (name.empty()) bad("nome vazio");
     if (name.size() > limits.name) bad("nome longo demais");
     if (name.front() == '/') bad("caminho absoluto: " + name);
-    if (!utf8(name)) bad("nome fora do UTF-8");
+    if (!text::valid_utf8(name)) bad("nome fora do UTF-8");
     for (const char c : name)
         if (static_cast<unsigned char>(c) < 0x20 || c == 0x7f) bad("caractere de controle num nome");
     std::size_t parts = 0;
@@ -259,7 +242,13 @@ void Reader::pax_records() {
             pax_size_ = number(value, false);
         } else if (key == "mtime") {
             pax_mtime_ = number(value, true);
-        }
+        } else if (text::starts_with(key, "GNU.sparse")) {
+            // A sparse file says its bytes in a map this reader does not follow: read as a plain file, it would
+            // come out different from what was archived.
+            bad("arquivo esparso (GNU.sparse), que esta versão não lê");
+        } else if (key == "hdrcharset") {
+            bad("nomes em outra codificação (hdrcharset), que esta versão não lê");
+        }  // the other keys (atime, uid, uname, comment, linkpath, xattrs…) change nothing of what is read
         at += length;
     }
 }

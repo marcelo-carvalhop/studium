@@ -15,12 +15,12 @@ namespace studium {
 
 namespace {
 
-Json read_json(const std::string& path) {
+Json read_json(const std::string& path, bool strict = false) {
     const std::string content = files::read(path);
     if (content.empty()) throw Error("Não foi possível ler " + files::shorten(path) + ".");
     Json value;
     try {
-        value = Json::parse(content);
+        value = strict ? Json::parse_strict(content) : Json::parse(content);
     } catch (const std::runtime_error& e) {
         throw Error(files::shorten(path) + ": " + e.what() + ".");
     }
@@ -159,7 +159,7 @@ bool Workspace::initialized() const { return files::is_file(files::join(root_, "
 Json Workspace::config() const {
     if (!initialized())
         throw Error("Espaço de trabalho não iniciado em " + files::shorten(root_) + ". Execute: studium iniciar");
-    Json c = read_json(config_file());
+    Json c = read_json(config_file(), true);  // a repeated key in the configuration is ambiguous: refused
     if (c.num("schema_version") != kWorkspaceSchema)
         throw Error("Este espaço de trabalho usa um formato que esta versão não conhece.");
     return c;

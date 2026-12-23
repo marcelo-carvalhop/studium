@@ -101,7 +101,11 @@ struct Imported {
     std::string id;
     Summary summary;
 };
-Imported import(const Workspace& w, const std::string& file, const std::string& as = {});
+// A copy already imported here (the same file, by its SHA-256) is refused, saying as which project; with `again`
+// it becomes an independent project, under `as`.
+Imported import(const Workspace& w, const std::string& file, const std::string& as = {}, bool again = false);
+// The project of this workspace that came from the copy with this SHA-256, and when: "" when none did.
+std::pair<std::string, std::string> imported_as(const Workspace& w, std::string_view fingerprint);
 std::vector<Summary> received(const Workspace& w);  // the copies in <workspace>/Copias, newest first
 
 std::vector<Command> commands();

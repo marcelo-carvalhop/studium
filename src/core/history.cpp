@@ -71,7 +71,7 @@ std::vector<std::string> History::command(const std::vector<std::string>& argume
 
 std::string History::run(const std::vector<std::string>& arguments, const process::Environment& environment,
                          std::string_view input) const {
-    const auto out = process::capture(command(arguments), environment, input);
+    const auto out = process::git(command(arguments), environment, input);
     if (!out.ok())
         throw Error("Não foi possível registrar a versão: " + first_line(out.err.empty() ? out.out : out.err) + ".");
     return out.out;
@@ -80,8 +80,8 @@ std::string History::run(const std::vector<std::string>& arguments, const proces
 void History::start(std::string_view author) {
     if (!available()) throw Error("Git não encontrado. Instale-o para registrar versões: sudo apt install git");
     if (active()) return;
-    auto out = process::capture(command({"init", "-q", "-b", "main"}), kQuiet);
-    if (!out.ok()) out = process::capture(command({"init", "-q"}), kQuiet);  // Git older than 2.28
+    auto out = process::git(command({"init", "-q", "-b", "main"}), kQuiet);
+    if (!out.ok()) out = process::git(command({"init", "-q"}), kQuiet);  // Git older than 2.28
     if (!out.ok()) throw Error("Não foi possível iniciar o histórico: " + first_line(out.err) + ".");
     const std::string ignore = files::join(root_, ".gitignore");
     if (!files::exists(ignore)) {
@@ -102,13 +102,13 @@ void History::load(int limit) {
     problem_.clear();
     if (!available() || !active()) return;
 
-    const auto head = process::capture(command({"symbolic-ref", "--short", "-q", "HEAD"}), kQuiet);
+    const auto head = process::git(command({"symbolic-ref", "--short", "-q", "HEAD"}), kQuiet);
     branch_ = head.ok() ? first_line(head.out) : "versão antiga";
 
     const std::string maximum = "-n" + std::to_string(limit);
-    const auto log = process::capture(command({"log", maximum, "--no-show-signature", "--no-renames", "--numstat",
-                                               "--format=%x1e%h%x1f%at%x1f%an%x1f%s"}),
-                                      kQuiet);
+    const auto log = process::git(command({"log", maximum, "--no-show-signature", "--no-renames", "--numstat",
+                                           "--format=%x1e%h%x1f%at%x1f%an%x1f%s"}),
+                                  kQuiet);
     // A repository without versions yet answers with an error too: that is not a problem.
     if (!log.ok() && !History::head().empty()) problem_ = first_line(log.err.empty() ? log.out : log.err);
     if (log.ok()) {
@@ -147,7 +147,7 @@ void History::load(int limit) {
 
 bool History::load_pending() {
     pending_.clear();
-    const auto out = process::capture(command({"status", "--porcelain=v1", "-z", "-uall", "--no-renames"}), kQuiet);
+    const auto out = process::git(command({"status", "--porcelain=v1", "-z", "-uall", "--no-renames"}), kQuiet);
     if (!out.ok()) return false;
     for (const std::string& item : text::split(out.out, '\0')) {
         if (item.size() < 4) continue;
@@ -180,7 +180,7 @@ process::Environment identity(const std::vector<std::string>& config_get_name,
                               const std::vector<std::string>& config_get_email, std::string_view author) {
     process::Environment environment = kQuiet;
     const auto configured = [&](const std::vector<std::string>& argv) {
-        const auto out = process::capture(argv, kQuiet);
+        const auto out = process::git(argv, kQuiet);
         return out.ok() && !text::trim(out.out).empty();
     };
     if (!configured(config_get_name) && !std::getenv("GIT_AUTHOR_NAME")) {
@@ -227,13 +227,13 @@ std::string History::commit_with(std::string_view message, std::string_view auth
         clean + "\n"));
     // HEAD moves from the version this one was made on, or not at all: a version made meanwhile by someone else
     // (another program, a git commit) is never lost.
-    const auto moved = process::capture(
-        command({"update-ref", "-m", "studium: " + first_line(clean), "HEAD", commit, parent}), kQuiet);
+    const auto moved =
+        process::git(command({"update-ref", "-m", "studium: " + first_line(clean), "HEAD", commit, parent}), kQuiet);
     if (!moved.ok())
         throw Error("O histórico mudou enquanto a versão era registrada, e nada foi registrado; nada se perdeu. "
                     "Repita a operação.");
     settle(literal());
-    return first_line(process::capture(command({"rev-parse", "--short", commit}), kQuiet).out);
+    return first_line(process::git(command({"rev-parse", "--short", commit}), kQuiet).out);
 }
 
 std::string History::record(std::string_view message, std::string_view author, const std::vector<std::string>& only) {
@@ -261,7 +261,7 @@ std::string History::record(std::string_view message, std::string_view author, c
         },
         [&](const process::Environment& theirs) {
             // What was recorded matches the new version in the person's index; the rest of it is untouched.
-            process::capture(command({"reset", "-q", "--pathspec-from-file=-", "--pathspec-file-nul"}), theirs, list);
+            process::git(command({"reset", "-q", "--pathspec-from-file=-", "--pathspec-file-nul"}), theirs, list);
         });
     if (id.empty()) {
         load_pending();
@@ -277,9 +277,9 @@ void History::pack() const {
     // block: 83 versions took 2,7 MB loose and 62 kB packed. Packing early keeps a project small; when there is
     // little to pack, Git answers at once.
     const std::string limit = "gc.auto=" + std::to_string(kPackAfter);
-    process::capture(command({"-c", limit, "-c", "gc.autoDetach=false", "-c", "maintenance.autoDetach=false", "gc",
-                              "--auto", "--quiet"}),
-                     kQuiet);
+    process::git(command({"-c", limit, "-c", "gc.autoDetach=false", "-c", "maintenance.autoDetach=false", "gc",
+                          "--auto", "--quiet"}),
+                 kQuiet);
 }
 
 unsigned long long History::size() const {
@@ -321,7 +321,7 @@ bool History::leave_out(std::string_view pattern, std::string_view why, std::str
         process::Environment magic;
         for (const auto& kv : e)
             if (kv.first != "GIT_LITERAL_PATHSPECS") magic.push_back(kv);
-        process::capture(command({"rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", spec}), magic);
+        process::git(command({"rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", spec}), magic);
     };
     const std::string id = commit_with(
         message, author,
@@ -331,7 +331,7 @@ bool History::leave_out(std::string_view pattern, std::string_view why, std::str
         },
         [&](const process::Environment& theirs) {
             untrack(theirs);
-            process::capture(command({"reset", "-q", "--", ".gitignore"}), theirs);
+            process::git(command({"reset", "-q", "--", ".gitignore"}), theirs);
         });
     if (id.empty()) return false;
     pack();
@@ -342,7 +342,7 @@ bool History::leave_out(std::string_view pattern, std::string_view why, std::str
 std::string History::ask(const std::vector<std::string>& arguments, bool* ok) const {
     std::vector<std::string> argv = command({});
     argv.insert(argv.end(), arguments.begin(), arguments.end());
-    const auto out = process::capture(argv, kQuiet, {}, 64u << 20);
+    const auto out = process::git(argv, kQuiet, {}, 64u << 20);
     if (ok) *ok = out.ok() && !out.truncated;
     return out.ok() ? out.out : std::string();
 }
@@ -379,7 +379,7 @@ std::string History::diff(std::string_view id, std::string_view path) const {
         argv = command({"show", "--no-color", "--no-ext-diff", "--format=", id});
     argv.emplace_back("--");
     if (!path.empty()) argv.emplace_back(path);
-    return process::capture(argv, kQuiet, {}, 32u << 20).out;  // a comparison to read, not a whole data file
+    return process::git(argv, kQuiet, {}, 32u << 20).out;  // a comparison to read, not a whole data file
 }
 
 std::string History::keep_current(std::string_view path, const std::string& full, std::string_view author) {
@@ -389,10 +389,9 @@ std::string History::keep_current(std::string_view path, const std::string& full
     if (files::is_link(full) || !files::is_file(full))
         throw Error("Nada foi restaurado: " + std::string(path) + " não é um arquivo comum.");
     const auto in_last = [&] {
-        const auto blob =
-            process::capture(command({"hash-object", "--no-filters", "--", std::string(path)}), literal());
+        const auto blob = process::git(command({"hash-object", "--no-filters", "--", std::string(path)}), literal());
         const auto recorded =
-            process::capture(command({"rev-parse", "--verify", "--quiet", "HEAD:" + std::string(path)}), kQuiet);
+            process::git(command({"rev-parse", "--verify", "--quiet", "HEAD:" + std::string(path)}), kQuiet);
         return blob.ok() && recorded.ok() && first_line(blob.out) == first_line(recorded.out);
     };
     if (in_last()) return "na última versão";
@@ -437,12 +436,12 @@ void History::restore(std::string_view id, std::string_view path, std::string_vi
     if (id.empty() || path.empty() || id.front() == '-') throw Error("Informe a versão e o arquivo a restaurar.");
     const std::string full = files::safe(root_, path);
     const std::string spec = std::string(id) + ":" + std::string(path);
-    const auto type = process::capture(command({"cat-file", "-t", spec}), kQuiet);
+    const auto type = process::git(command({"cat-file", "-t", spec}), kQuiet);
     if (!type.ok()) throw Error(std::string(path) + " não existe na versão " + std::string(id) + ".");
     if (first_line(type.out) != "blob")
         throw Error("Restaure um arquivo de cada vez: " + std::string(path) + " é uma pasta na versão " +
                     std::string(id) + ".");
-    const auto entry = process::capture(command({"ls-tree", std::string(id), "--", std::string(path)}), literal());
+    const auto entry = process::git(command({"ls-tree", std::string(id), "--", std::string(path)}), literal());
     const std::string mode = first_line(entry.out).substr(0, 6);
     if (!entry.ok() || mode == "120000" || mode == "160000")
         throw Error("Nada foi restaurado: " + std::string(path) + " não é um arquivo comum na versão " +

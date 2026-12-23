@@ -6,7 +6,13 @@
 #include "base/text.hpp"
 #include "base/transaction.hpp"
 #include "core/history.hpp"
+#include "core/isolamento.hpp"
+#include <fcntl.h>
+#include <cerrno>
 #include <algorithm>
+#include <atomic>
+#include <ctime>
+#include <csignal>
 #include <cstdio>
 #include <charconv>
 #include <cmath>
@@ -133,9 +139,82 @@ bool output_name(std::string_view s) {
            files::extension(s) == ".png" || files::extension(s) == ".svg";
 }
 std::string lock_path(const Experiment& e) { return e.folder + "/.execucao"; }
-bool running(const Workspace& w, const std::string& p, const Experiment& e) {
-    return files::exists(safe(w, p, lock_path(e)));
+std::string state_path(const Experiment& e, const std::string& token) {
+    return e.folder + "/execucoes/" + token + "/estado.json";
 }
+
+// When a process started, in clock ticks since the boot (field 22 of /proc/<pid>/stat): with the number, it tells
+// the process that wrote a record from another that got the same number later.
+std::string started_at(long pid) {
+    // A file of /proc says it has no size: it is read until it ends, not by what fstat says.
+    const int fd = ::open(("/proc/" + std::to_string(pid) + "/stat").c_str(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return {};
+    std::string raw;
+    char chunk[1024];
+    for (ssize_t n; raw.size() < 8192 && (n = ::read(fd, chunk, sizeof chunk)) != 0;) {
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) break;
+        raw.append(chunk, static_cast<size_t>(n));
+    }
+    ::close(fd);
+    const size_t close = raw.rfind(')');
+    if (close == std::string::npos) return {};
+    const auto fields = text::split(text::trim(raw.substr(close + 1)), ' ');
+    return fields.size() > 19 ? fields[19] : std::string();
+}
+
+struct Run {
+    enum class State { idle, running, orphaned } state = State::idle;
+    std::string token, profile, started;
+    long pid = 0;
+    bool publishing = false;  // the program ended and the results are going in: not to be cut
+};
+
+// The run in course for an experiment, as it really is: a reservation whose process is gone (or whose number now
+// belongs to another process) is an orphan, never "em execução".
+Run run_status(const Workspace& w, const std::string& p, const Experiment& e) {
+    Run r;
+    const std::string lock = safe(w, p, lock_path(e));
+    const files::Loaded held = files::load(lock, 4096);
+    if (held.missing()) return r;
+    r.token = text::trim(held.bytes);
+    r.state = Run::State::orphaned;
+    if (!valid_id(r.token, "run")) return r;
+    const files::Loaded record = files::load(safe(w, p, state_path(e, r.token)), 65536);
+    if (record.missing()) {
+        // Reserved and not yet begun: alive while the reservation is new (the worker is starting).
+        const auto st = files::stat(lock);
+        if (st && std::time(nullptr) - st->modified < 60) r.state = Run::State::running;
+        return r;
+    }
+    try {
+        const Json j = Json::parse_strict(record.bytes);
+        r.profile = j.str("perfil");
+        r.started = j.str("inicio");
+        r.pid = j.num("processo");
+        r.publishing = j.str("etapa") == "publicando";
+        if (j.str("estado") == "executando" && r.pid > 0 && !j.str("inicio_processo").empty() &&
+            started_at(r.pid) == j.str("inicio_processo"))
+            r.state = Run::State::running;
+    } catch (const Error&) {}
+    return r;
+}
+
+bool running(const Workspace& w, const std::string& p, const Experiment& e) {
+    return run_status(w, p, e).state == Run::State::running;
+}
+
+void write_state(const Workspace& w, const std::string& p, const Experiment& e, const std::string& token,
+                 const Json& j) {
+    const std::string path = safe(w, p, state_path(e, token));
+    const files::Loaded before = files::load_for_change(path, 65536);
+    files::replace(path, j.dump() + "\n", before);
+}
+
+// The cancellation of the run in this process: set by SIGTERM (sent by investigatio experimento cancela) or by
+// Ctrl+C in the shell; the program and everything it started end, and the run is recorded as cancelled.
+std::atomic<bool> cancelled_run{false};
+extern "C" void on_cancel(int) { cancelled_run = true; }
 void set_protocol(const Workspace& w, const std::string& p, const Experiment& e, std::string_view key,
                   std::string_view val) {
     auto full = safe(w, p, e.path);
@@ -483,6 +562,33 @@ Result worker(Context& c, const Arguments& a) {
         throw Error("Execução não reservada.");
     auto run = e.folder + "/execucoes/" + token, runfull = safe(c.workspace, p, run);
     std::vector<std::string> versions{e.path};
+    const bool local = a.has("local");
+    const std::string profile = local ? "local" : "isolado";
+    Json state = Json::object()
+                     .set("execucao", token)
+                     .set("experimento", e.id)
+                     .set("projeto", p)
+                     .set("perfil", profile)
+                     .set("inicio", iso_now())
+                     .set("processo", static_cast<long long>(::getpid()))
+                     .set("inicio_processo", started_at(::getpid()))
+                     .set("estado", "executando");
+    struct Handlers {
+        struct sigaction term {
+        }, interrupt{};
+        Handlers() {
+            cancelled_run = false;
+            struct sigaction on {};
+            on.sa_handler = on_cancel;
+            ::sigemptyset(&on.sa_mask);
+            ::sigaction(SIGTERM, &on, &term);
+            ::sigaction(SIGINT, &on, &interrupt);
+        }
+        ~Handlers() {
+            ::sigaction(SIGTERM, &term, nullptr);
+            ::sigaction(SIGINT, &interrupt, nullptr);
+        }
+    } handlers;
     std::string log, metadata, final = "falhou";
     std::vector<std::pair<std::string, std::string>> published;  // name, content: what goes to the canonical place
     std::vector<std::pair<std::string, std::string>> retired;    // canonical path, SHA-256 of the copy kept
@@ -490,6 +596,8 @@ Result worker(Context& c, const Arguments& a) {
     int code = 1;
     try {
         if (!files::make_directory(runfull)) throw Error("Identificador de execução já existe.");
+        files::write_new(safe(c.workspace, p, state_path(e, token)), state.dump() + "\n");
+        versions.push_back(state_path(e, token));
         auto src = safe(c.workspace, p, e.folder);
         std::vector<std::string> inputs;
         collect_inputs(src, "", inputs);
@@ -501,7 +609,10 @@ Result worker(Context& c, const Arguments& a) {
             if (!st || !st->regular || st->size > 64 * 1024 * 1024 || total + st->size > 64 * 1024 * 1024)
                 throw Error("Entradas ultrapassam 64 MiB.");
             total += st->size;
-            auto raw = files::read(from, 64 * 1024 * 1024);
+            // Read beneath the experiment's folder: a folder swapped for a link meanwhile is refused, never followed.
+            const files::Loaded captured = files::load_beneath(src, rel, 64 * 1024 * 1024);
+            if (!captured.ok()) throw Error("Entrada ilegível: " + rel + " (" + captured.reason() + ").");
+            const std::string& raw = captured.bytes;
             if (raw.size() != st->size) throw Error("Entrada alterada durante a captura: " + rel);
             files::make_directories(files::parent(to));
             files::write_new(to, raw);
@@ -512,10 +623,13 @@ Result worker(Context& c, const Arguments& a) {
         if (prog.empty()) throw Error("Interpretador Python não encontrado: " + e.environment);
         auto py = process::capture({prog, "--version"}, {}, {}, 4096);
         if (!py.ok()) throw Error("Não foi possível consultar a versão do interpretador.");
-        auto git = process::capture({"git", "-C", root, "rev-parse", "HEAD"}, {}, {}, 4096);
-        metadata = "  - Data: " + iso_now() + "\n  - Git: " + (git.ok() ? text::trim(git.out) : "sem histórico") +
-                   "\n  - Python: " + text::trim(py.out.empty() ? py.err : py.out) + "\n  - Seed: " + e.seed + "\n" +
-                   metadata;
+        auto git = process::git({"git", "-C", root, "rev-parse", "HEAD"}, {}, {}, 4096);
+        metadata =
+            "  - Data: " + iso_now() + "\n  - Git: " + (git.ok() ? text::trim(git.out) : "sem histórico") +
+            "\n  - Python: " + text::trim(py.out.empty() ? py.err : py.out) + "\n  - Seed: " + e.seed +
+            "\n  - Perfil: " +
+            (local ? std::string("local, sem isolamento, a pedido") : std::string("isolado (Bubblewrap), sem rede")) +
+            "\n" + metadata;
         auto entry = files::safe(runfull, e.entry);
         if (!files::is_file(entry)) throw Error("Entrada do experimento ausente.");
         std::vector<std::string> argv;
@@ -526,12 +640,40 @@ Result worker(Context& c, const Arguments& a) {
                     "notebook", "--execute", "--output", "resultado.ipynb", entry};
         else
             throw Error("Entrada deve ser .py ou .ipynb.");
-        auto o =
-            process::capture(argv, {{"STUDIUM_SEED", e.seed}, {"PYTHONHASHSEED", e.seed}}, {}, 1024 * 1024, runfull);
+        isolamento::Job job;
+        job.argv = argv;
+        job.work = runfull;
+        job.cancel = &cancelled_run;
+        job.env = {{"STUDIUM_SEED", e.seed},
+                   {"PYTHONHASHSEED", e.seed},
+                   {"PYTHONDONTWRITEBYTECODE", "1"},
+                   {"MPLBACKEND", "Agg"}};
+        // Inside, the inputs copied for the run are read-only; the interpreter's own folder (a virtual
+        // environment) and the person's packages (~/.local/lib) are seen, read-only; nothing else of the home.
+        for (const std::string& rel : inputs) job.read_only.push_back(files::safe(runfull, rel));
+        if (!text::starts_with(prog, "/usr/")) job.read_only.push_back(files::parent(files::parent(prog)));
+        if (files::is_directory(files::join(files::home(), ".local/lib"))) {
+            job.read_only.push_back(files::join(files::home(), ".local/lib"));
+            job.env.emplace_back("PYTHONUSERBASE", files::join(files::home(), ".local"));
+        }
+        auto o = local ? isolamento::run_local(job) : isolamento::run(job);
         code = o.code;
         truncated = o.truncated;
         log = o.out + "\n" + o.err;
-        if (!o.ok()) throw Error("Processo terminou com código " + std::to_string(o.code) + ".");
+        if (o.ending == process::Ending::cancelled) {
+            final = "cancelado";
+            throw Error("Execução cancelada.");
+        }
+        if (o.ending == process::Ending::timed_out)
+            throw Error("A execução passou do limite de " + std::to_string(job.limits.wall.count() / 60) +
+                        " minutos e foi encerrada.");
+        if (!o.ok()) throw Error("Processo " + o.reason() + ".");
+        // Everything the run left, together, within the limits; nothing but files and folders.
+        const isolamento::Usage used = isolamento::measure(runfull);
+        if (used.strange) throw Error("A execução deixou um vínculo ou arquivo especial na pasta; nada foi publicado.");
+        if (used.bytes > job.limits.outputs || used.files > job.limits.output_files)
+            throw Error("As saídas passam do limite (" + text::size(used.bytes) + ", " +
+                        text::count(static_cast<long>(used.files), "arquivo", "arquivos") + "); nada foi publicado.");
         Experiment staged = e;
         staged.folder = run;
         auto result = metrics(c.workspace, p, staged);
@@ -567,10 +709,26 @@ Result worker(Context& c, const Arguments& a) {
     } catch (const std::exception& ex) {
         log += "\n" + std::string(ex.what()) + "\n";
     }
+    // The state of the run says what it ended as only once that is true everywhere: after the protocol and the
+    // results went in together, or after nothing went in.
+    const bool recorded = files::is_directory(runfull) && files::exists(safe(c.workspace, p, state_path(e, token)));
+    bool committed = false;
+    const auto finish = [&](const std::string& how) {
+        if (!recorded) return;
+        state.erase("etapa");
+        state.set("estado", how).set("fim", iso_now()).set("codigo", code);
+        write_state(c.workspace, p, e, token, state);
+    };
     try {
         if (files::is_directory(runfull)) {
             files::write_new(files::safe(runfull, "execucao.log"), log + (truncated ? "\nSaída truncada.\n" : ""));
             versions.push_back(run + "/execucao.log");
+        }
+        // From here on the run only publishes: a cancellation waits for it (investigatio experimento cancela),
+        // since cutting the renames in the middle would leave the work to recuperacao.
+        if (recorded) {
+            state.set("etapa", "publicando");
+            write_state(c.workspace, p, e, token, state);
         }
         auto full = safe(c.workspace, p, e.path);
         const files::Loaded protocol = files::load_for_change(full);
@@ -594,20 +752,36 @@ Result worker(Context& c, const Arguments& a) {
             tx.write(to, std::move(content), files::load_for_change(to, 64 * 1024 * 1024));
         }
         tx.commit();
+        committed = true;
         // A retired output leaves its place only while it is still what was copied.
         for (const auto& [path, sha] : retired) {
             const std::string place = safe(c.workspace, p, path);
             const files::Loaded now = files::load(place, 64 * 1024 * 1024);
             if (now.ok() && sha256(now.bytes) == sha) files::remove_file(place);
         }
+        finish(final);
         files::remove_file(lock);
         record_change(c, "Investigatio: execução " + e.id + " " + final, versions);
-    } catch (...) {
+    } catch (const std::exception& failure) {
+        // Once the protocol and the results went in together, they stand: what failed afterwards is only the
+        // bookkeeping of the run, and the protocol keeps saying how it ended.
+        if (committed) {
+            try {
+                finish(final);
+            } catch (...) {}
+            files::remove_file(lock);
+            throw Error(std::string("Os resultados de ") + e.id + " entraram no projeto (" + final +
+                        "), mas o registro da execução ficou incompleto: " + failure.what());
+        }
         // An operation cut in the middle of its renames is finished by recuperacao, and nothing writes over its
         // files meanwhile; otherwise nothing of the run went in, and the protocol says it failed.
-        if (!pending(c.workspace, safe(c.workspace, p, e.path))) try {
+        const bool half = pending(c.workspace, safe(c.workspace, p, e.path));
+        if (!half) try {
                 set_protocol(c.workspace, p, e, "SITUACAO", "falhou");
             } catch (...) {}
+        try {
+            finish(half ? "interrompido" : "falhou");
+        } catch (...) {}
         files::remove_file(lock);
         throw;
     }
@@ -615,11 +789,58 @@ Result worker(Context& c, const Arguments& a) {
     r.status = final == "executado" ? 0 : 1;
     return r;
 }
+// A run whose process is gone: recorded as interrupted (or cancelled), its reservation released. Nothing of it
+// was published: that happens only at the end of a run that went well.
+std::string settle_orphan(Context& c, const std::string& p, const Experiment& e, const Run& r, const char* how) {
+    std::vector<std::string> paths{e.path};
+    if (valid_id(r.token, "run") && files::exists(safe(c.workspace, p, state_path(e, r.token)))) {
+        const files::Loaded l = files::load_for_change(safe(c.workspace, p, state_path(e, r.token)), 65536);
+        Json j = Json::object();
+        try {
+            j = Json::parse_strict(l.bytes);
+        } catch (const Error&) {}
+        j.set("estado", how).set("fim", iso_now());
+        write_state(c.workspace, p, e, r.token, j);
+        paths.push_back(state_path(e, r.token));
+    }
+    set_protocol(c.workspace, p, e, "SITUACAO", how);
+    files::remove_file(safe(c.workspace, p, lock_path(e)));
+    record_change(c, "Investigatio: execução " + e.id + " " + how, paths);
+    return r.token.empty() ? std::string("a execução anterior") : "a execução " + r.token;
+}
+
+// A project that came from a copy holds code someone else wrote.
+bool received(const Workspace& w, const std::string& p) {
+    const files::Loaded l = files::load(files::join(w.project_path(p), ".studium/origem.json"), 4u << 20);
+    return l.ok() && l.bytes.find("\"importação\"") != std::string::npos;
+}
+
 Result start(Context& c, const Arguments& a) {
     auto p = c.need_project();
     auto e = get(c.workspace, p, a.word(0));
     if (e.retired) throw Error("Experimento retirado.");
-    if (running(c.workspace, p, e)) throw Error("Já existe execução em andamento ou interrompida.");
+    const bool local = a.has("local");
+    if (!local) {
+        if (const std::string why = isolamento::missing(); !why.empty())
+            throw Error("A execução isolada não é possível: " + why +
+                        ". Nada foi executado. Para rodar sem isolamento, com as suas permissões: "
+                        "investigatio experimento roda " +
+                        e.id + " --local");
+    } else if (received(c.workspace, p) && !a.has("confirmar")) {
+        throw Error("Este projeto veio de uma cópia: sem isolamento, o código dele roda com as suas permissões, "
+                    "seus arquivos e a rede. Leia-o antes; para rodar assim mesmo: investigatio experimento roda " +
+                    e.id + " --local --confirmar");
+    }
+    std::string earlier;
+    if (const Run r = run_status(c.workspace, p, e); r.state == Run::State::running)
+        throw Error("Já existe uma execução em andamento: " + r.token +
+                    ". Para encerrá-la: investigatio experimento "
+                    "cancela " +
+                    e.id + " --confirmar");
+    else if (r.state == Run::State::orphaned)
+        earlier = " " + settle_orphan(c, p, e, r, "interrompido") +
+                  ", cujo processo já não existia, ficou "
+                  "registrada como interrompida.";
     auto dir = safe(c.workspace, p, e.folder + "/execucoes");
     files::make_directories(dir);
     int n = 1;
@@ -635,7 +856,13 @@ Result start(Context& c, const Arguments& a) {
         throw;
     }
     // In the shell the run happens here, and the worker settles the protocol and the lock itself, also on failure.
-    if (a.has("aguardar")) return worker(c, Arguments{{e.id}, {{"token", token}}});
+    if (a.has("aguardar")) {
+        Arguments w{{e.id}, {{"token", token}}};
+        if (local) w.options["local"] = "sim";
+        Result r = worker(c, w);
+        if (!earlier.empty()) r.message += earlier;
+        return r;
+    }
     try {
         // The worker is a separate Studium process so closing the TUI does not terminate the experiment.
         std::string executable;
@@ -646,16 +873,122 @@ Result start(Context& c, const Arguments& a) {
 #endif
         if (executable.empty()) executable = process::which("studium");
         if (executable.empty()) throw Error("Executável do Studium indisponível.");
-        process::background({executable, "--root", c.workspace.root(), "-p", p, "investigatio", "experimento", "worker",
-                             e.id, "--token", token});
+        std::vector<std::string> argv = {executable,     "--root",      c.workspace.root(), "-p", p,
+                                         "investigatio", "experimento", "worker",           e.id, "--token",
+                                         token};
+        if (local) argv.emplace_back("--local");
+        process::background(argv);
     } catch (...) {
         files::remove_file(lock);
         set_protocol(c.workspace, p, e, "SITUACAO", "falhou");
         throw;
     }
-    return changed("Execução iniciada: " + e.id + ".");
+    return changed("Execução iniciada: " + e.id + (local ? ", no perfil local, sem isolamento." : ", isolada.") +
+                   earlier);
+}
+
+// Ends the run in course (SIGTERM to its worker, which ends the program and records the run as cancelled; SIGKILL
+// if it does not answer in 15 seconds), or settles an orphan.
+Result cancel(Context& c, const Arguments& a) {
+    auto p = c.need_project();
+    auto e = get(c.workspace, p, a.word(0));
+    const Run r = run_status(c.workspace, p, e);
+    if (r.state == Run::State::idle) throw Error("Nenhuma execução em andamento em " + e.id + ".");
+    if (!a.has("confirmar"))
+        throw Error("Cancelar a execução " + r.token + " de " + e.id +
+                    "? O que ela já produziu não é publicado. Repita com --confirmar.");
+    return changed(cancel_run(c, p, e.id));
 }
 }  // namespace
+std::string cancel_run(Context& c, const std::string& p, const std::string& experiment) {
+    const Experiment e = get(c.workspace, p, experiment);
+    Run r = run_status(c.workspace, p, e);
+    // Reserved a moment ago, its process still starting: it says who it is within a few seconds.
+    for (int i = 0; i < 100 && r.state == Run::State::running && r.pid <= 0; ++i) {
+        ::usleep(100000);
+        r = run_status(c.workspace, p, e);
+    }
+    if (r.state == Run::State::idle) throw Error("Nenhuma execução em andamento em " + e.id + ".");
+    if (r.state == Run::State::orphaned)
+        return "Nenhum processo a encerrar: " + settle_orphan(c, p, e, r, "interrompido") +
+               " ficou registrada como interrompida.";
+    if (r.pid <= 0) throw Error("A execução " + r.token + " ainda está começando; tente de novo em instantes.");
+    if (r.publishing)
+        throw Error("A execução " + r.token + " de " + e.id +
+                    " já terminou e está gravando os resultados; essa etapa não se interrompe.");
+    ::kill(static_cast<pid_t>(r.pid), SIGTERM);
+    // The program and what it started end at once; publishing what the run made is never cut in the middle.
+    for (int waited = 0, publishing = 0; waited < 150 && publishing < 600;) {
+        const Run now = run_status(c.workspace, p, e);
+        if (now.state != Run::State::running) break;
+        ++(now.publishing ? publishing : waited);
+        ::usleep(100000);
+    }
+    if (const Run now = run_status(c.workspace, p, e); now.state == Run::State::running && !now.publishing) {
+        ::kill(static_cast<pid_t>(r.pid), SIGKILL);
+        ::usleep(200000);
+    }
+    const Run after = run_status(c.workspace, p, e);
+    if (after.state == Run::State::running)
+        return "A execução " + r.token + " de " + e.id + " continua gravando os resultados que já tinha.";
+    if (after.state != Run::State::idle) settle_orphan(c, p, e, after, "cancelado");
+    return "Execução " + r.token + " de " + e.id + " cancelada; nada dela foi publicado.";
+}
+std::vector<RunRecord> runs(const Workspace& w, size_t finished) {
+    std::vector<RunRecord> current, ended;
+    for (const Project& project : w.projects()) {
+        std::vector<Experiment> all;
+        try {
+            all = experiments(w, project.id);
+        } catch (const Error&) {
+            continue;  // a project that cannot be read says so on its own screens
+        }
+        for (const Experiment& e : all) {
+            const Run now = run_status(w, project.id, e);
+            const std::string folder = files::join(w.project_path(project.id), e.folder + "/execucoes");
+            if (!files::is_directory(folder) || files::is_link(folder)) continue;
+            for (const files::Entry& f : files::list(folder)) {
+                if (!f.directory || f.link || !valid_id(f.name, "run")) continue;
+                RunRecord r;
+                r.project = project.id;
+                r.experiment = e.id;
+                r.title = e.title;
+                r.token = f.name;
+                const files::Loaded l = files::load(files::join(folder, f.name + "/estado.json"), 65536);
+                if (l.ok()) try {
+                        const Json j = Json::parse_strict(l.bytes);
+                        r.state = j.str("estado");
+                        r.profile = j.str("perfil");
+                        r.started = j.str("inicio");
+                        r.ended = j.str("fim");
+                        r.code = j.num("codigo");
+                    } catch (const Error&) {}
+                r.current = now.state != Run::State::idle && now.token == f.name;
+                if (r.current)
+                    r.state = now.state == Run::State::orphaned ? "órfã"
+                              : now.publishing                  ? "publicando"
+                                                                : "em execução";
+                else if (r.state.empty() || r.state == "executando")
+                    r.state = "interrompido";  // nobody holds it and it never said how it ended
+                const std::string log = e.folder + "/execucoes/" + f.name + "/execucao.log";
+                if (files::is_file(files::join(w.project_path(project.id), log))) r.log = log;
+                (r.current ? current : ended).push_back(std::move(r));
+            }
+        }
+    }
+    const auto newest = [](const RunRecord& a, const RunRecord& b) {
+        return a.started != b.started ? a.started > b.started : a.token > b.token;
+    };
+    std::sort(current.begin(), current.end(), newest);
+    std::sort(ended.begin(), ended.end(), newest);
+    if (ended.size() > finished) ended.resize(finished);
+    current.insert(current.end(), ended.begin(), ended.end());
+    return current;
+}
+std::string run_state(const Workspace& w, const std::string& p, const Experiment& e) {
+    const Run r = run_status(w, p, e);
+    return r.state == Run::State::running ? "em execução" : r.state == Run::State::orphaned ? "órfã" : "";
+}
 std::vector<Command> commands() {
     return {
         {"investigatio objetivo novo",
@@ -695,15 +1028,24 @@ std::vector<Command> commands() {
         {"investigatio experimento roda",
          "",
          "<id>",
-         "Executa código local confiável em segundo plano",
-         {{"aguardar", "", "", "aguarda conclusão no shell"}},
+         "Executa o experimento em segundo plano, isolado: sem rede, sem a sua pasta pessoal",
+         {{"aguardar", "", "", "aguarda conclusão no shell"},
+          {"local", "", "", "perfil local: sem isolamento, com as suas permissões (para hardware, por exemplo)"},
+          {"confirmar", "", "", "confirma o perfil local num projeto que veio de uma cópia"}},
          Scope::Everywhere,
          start},
+        {"investigatio experimento cancela",
+         "",
+         "<id>",
+         "Encerra a execução em andamento; nada dela é publicado",
+         {{"confirmar", "", "", "cancela de fato"}},
+         Scope::Everywhere,
+         cancel},
         {"investigatio experimento worker",
          "",
          "<id>",
          "Processa uma execução previamente reservada",
-         {{"token", "", "<id>", "reserva da execução"}},
+         {{"token", "", "<id>", "reserva da execução"}, {"local", "", "", "perfil local"}},
          Scope::Shell,
          worker},
         {"investigatio experimento lista",

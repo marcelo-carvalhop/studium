@@ -45,6 +45,12 @@ struct Audit {
     bool complete = true;
 };
 Audit audit(const Workspace&, const std::string& project);
+// referencias.bib as the records make it (the person's own lines kept), and whether the file on disk is that;
+// both throw when a record cannot be read. regenerate writes it, when it differs, and records the version;
+// returns the path written, or "".
+std::string expected_bibliography(const Workspace&, const std::string& project);
+bool bibliography_current(const Workspace&, const std::string& project);
+std::string regenerate_bibliography(Context& c);
 std::vector<Command> commands();
 std::vector<std::pair<std::string, std::string>> styles();
 std::vector<std::pair<std::string, std::string>> installed_styles(const std::string& root);

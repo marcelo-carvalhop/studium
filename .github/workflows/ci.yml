@@ -31,11 +31,18 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
           persist-credentials: false
+      - name: Ferramentas opcionais
+        # Bubblewrap (execução isolada) e age (backup cifrado), dos pacotes do Ubuntu: os testes que dependem
+        # deles também passam sem eles, mas assim os caminhos isolado e cifrado rodam aqui. Onde o sistema
+        # impede o isolamento, os testes dizem e seguem pelo perfil local.
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap age
       - name: Versões das ferramentas
         run: |
           ${{ matrix.cxx }} --version | head -1
           cmake --version | head -1
           git --version
+          bwrap --version || true
+          age --version || true
       - name: Configurar
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DSTUDIUM_TESTS=ON
       - name: Compilar

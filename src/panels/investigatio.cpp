@@ -47,19 +47,20 @@ public:
                 {"Enter", "s", "Abrir"}, {"F4", "e", "Editar"}, {"D", "", "Diário"}, {"Tab", "", "Zona"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"", "CRIAR E EXECUTAR"},
-                {"F2 n", "criar objetivo, hipótese ou experimento"},
-                {"x", "executar código local confiável em segundo plano"},
-                {"F4 e", "editar script, notebook ou hipóteses"},
-                {"", "CONSULTAR"},
-                {"Tab", "alternar objetivos e experimentos"},
-                {"Enter s", "abrir ficha experimental"},
-                {"D", "abrir diário científico"},
-                {"P", "abrir arquivos da área"},
-                {"", "ORGANIZAR"},
-                {"d Enter", "retirar sem excluir; r restaura"},
-                {"F6 v", "versões do projeto; só de um experimento: investigatio experimento versao <id>"},
-                {"investigatio hipotese estado", "classificar hipótese mediante análise humana"}};
+        return {
+            {"", "CRIAR E EXECUTAR"},
+            {"F2 n", "criar objetivo, hipótese ou experimento"},
+            {"x", "executar o experimento isolado (sem rede, sem a pasta pessoal), em segundo plano; =010 acompanha"},
+            {"F4 e", "editar script, notebook ou hipóteses"},
+            {"", "CONSULTAR"},
+            {"Tab", "alternar objetivos e experimentos"},
+            {"Enter s", "abrir ficha experimental"},
+            {"D", "abrir diário científico"},
+            {"P", "abrir arquivos da área"},
+            {"", "ORGANIZAR"},
+            {"d Enter", "retirar sem excluir; r restaura"},
+            {"F6 v", "versões do projeto; só de um experimento: investigatio experimento versao <id>"},
+            {"investigatio hipotese estado", "classificar hipótese mediante análise humana"}};
     }
     void refresh() override {
         auto p = app.session().id();
@@ -267,7 +268,7 @@ public:
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"Tab", "alternar resultados e artefatos"},
                 {"o Enter", "abrir artefato selecionado"},
-                {"x", "executar script ou notebook"},
+                {"x", "executar o script ou o notebook isolado, em segundo plano; =010 acompanha e cancela"},
                 {"e F4", "editar protocolo Org"},
                 {"E", "editar código"},
                 {"D", "abrir diário científico"},

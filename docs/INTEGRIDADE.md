@@ -190,6 +190,10 @@ Concorrência entre processos é testada com `fork` (`reg_int_009_dois_processos
 
 O que resta sem conferência (ficha, origem, registros da Notae fora da restauração, obra composta) é gravado a partir de uma leitura estrita feita no mesmo comando, de arquivos que só o Studium escreve; a proteção geral impede gravar sobre o que não pôde ser lido.
 
+## Conferência do espaço inteiro (0.15.0)
+
+Os contratos acima valem a cada leitura e gravação. Para conferir o espaço de uma vez, sem alterar nada, `studium integridade verifica` percorre a configuração, as operações interrompidas, cada projeto (origem, histórico, fontes e o SHA-256 delas, `referencias.bib`, citações, notas, cartões, agenda, publicações, execuções) e dá um achado com código estável para cada divergência; `studium integridade repara --confirmar` faz só o que tem uma resposta certa. Os códigos, a gravidade de cada um e o que se repara estão em [TUTELA.md](TUTELA.md).
+
 ## Rastreabilidade da Integritas (0.14.0 e 0.14.1)
 
 Estados: implementado e testado; parcial (o que falta está dito); pendente.

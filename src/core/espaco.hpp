@@ -7,6 +7,7 @@
 // Nothing here follows a link, and nothing is removed without being listed first.
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -45,7 +46,9 @@ struct Report {
 
 Report survey(const Workspace& w);
 std::size_t protect(const Workspace& w);  // takes from others every permission in the workspace; returns the changes
-std::vector<Leftover> clean(const Workspace& w);  // removes what is removable; returns what went
+// Removes what is removable; returns what went. `only` limits it to one kind (integridade repara removes only the
+// temporaries of processes that ended: the copies an editor keeps are the person's to decide, in STU025).
+std::vector<Leftover> clean(const Workspace& w, std::optional<Kind> only = {});
 
 // The copies an editor keeps beside a document (file~, #file#): they go with it when it is retired.
 std::size_t drop_companions(const std::string& path);

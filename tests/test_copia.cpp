@@ -231,9 +231,18 @@ TEST(copia_vai_e_volta_com_historico_e_origem) {
     CHECK(files::read(arrived + "/Scriptorium/Estrutura/manuscrito.org").find("#+AUTHOR: Marina Duarte\n") !=
           std::string::npos);
     CHECK(!leftovers(there.root() + "/Proiecta"));
-    // A second import needs another name; with it, the ficha follows and the original identifier stays.
+    // The same file again is the same copy (TUT-019): refused, saying as which project it came, even with
+    // another name. As an independent project it needs --de-novo, and another name; the ficha follows, and the
+    // original identifier stays.
     THROWS(run(h, "projeto importa", {copy}));
-    run(h, "projeto importa", {copy}, {{"como", "tcc-revisao"}});
+    bool told = false;
+    try {
+        run(h, "projeto importa", {copy}, {{"como", "tcc-revisao"}});
+    } catch (const Error& e) {
+        told = std::string(e.what()).find("já foi importada como tcc") != std::string::npos;
+    }
+    CHECK(told && !files::exists(there.root() + "/Proiecta/tcc-revisao"));
+    run(h, "projeto importa", {copy}, {{"como", "tcc-revisao"}, {"de-novo", "sim"}});
     EQUAL(there.project("tcc-revisao").id, std::string("tcc-revisao"));
     EQUAL(origem::read(there, "tcc-revisao").project, std::string("tcc"));
 }
@@ -324,6 +333,114 @@ TEST(paineis_da_copia) {
     CHECK(s.shows("tcc-2027-03-22.studium"));
     s.press({"enter"});  // the identifier is taken here: the command line asks for another
     CHECK(s.shows("--como tcc-2"));
+}
+
+// TUT-006: a signature that could not be checked never makes a key known, and the copy never says it was checked.
+// A checked one makes it "vista", not confirmed: only the person confirms, after comparing the fingerprint.
+TEST(tut_006_chave_nao_conferida_nunca_fica_conhecida) {
+    if (no_ssh()) return;
+    Space marina;
+    project_with_history(marina);
+    keys_of(marina);
+    Context c{marina.ws, "tcc", false};
+    const std::string fp = run(c, "chave cria", {}, {{"sem-senha", "sim"}}).json.str("impressao");
+    const std::string file = run(c, "projeto exporta", {}).json.str("arquivo");
+
+    Space heitor;
+    heitor.ws.configure("author", "Heitor Lima");
+    Context h{heitor.ws, "", false};
+    // Without ssh-keygen: the copy opens, says the signature was not checked, and the key stays unknown.
+    const std::string bin = heitor.path + "/bin";
+    files::make_directories(bin);
+    for (const char* tool : {"git", "gzip"})
+        CHECK(::symlink(process::which(tool).c_str(), (bin + "/" + tool).c_str()) == 0);
+    const std::string path = std::getenv("PATH");
+    ::setenv("PATH", bin.c_str(), 1);
+    const Result unchecked = run(h, "projeto importa", {file});
+    ::setenv("PATH", path.c_str(), 1);
+    CHECK(unchecked.text.find("não conferida") != std::string::npos);
+    CHECK(unchecked.text.find("válida") == std::string::npos);
+    CHECK(assinatura::known(heitor.ws).empty());
+    CHECK(origem::read(heitor.ws, "tcc").events.back().detail.find("não conferida") != std::string::npos);
+
+    // With it, in another workspace: checked, the key is seen; confirmed only by the person.
+    Space lia;
+    lia.ws.configure("author", "Lia Souza");
+    Context l{lia.ws, "", false};
+    run(l, "projeto importa", {file});
+    const auto seen = assinatura::known(lia.ws);
+    CHECK(seen.size() == 1 && seen.front().decision == assinatura::Decision::seen && seen.front().checked);
+    CHECK(assinatura::standing(lia.ws, "Marina Duarte", fp).trust == assinatura::Trust::Known);
+    CHECK(refused([&] { run(l, "chave confirma", {fp}); }, "repita com --confirmar"));
+    run(l, "chave confirma", {fp}, {{"confirmar", "sim"}});
+    CHECK(assinatura::standing(lia.ws, "Marina Duarte", fp).trust == assinatura::Trust::Confirmed);
+    CHECK(assinatura::known(lia.ws).front().events.size() == 2);  // seen, then confirmed: the decisions stay
+}
+
+// TUT-006, TUT-019: another key under a known name, and the known key under another name, wait for the person:
+// they count for nothing, and the key that was known stays as it was. A revoked key makes its copies refused;
+// confirmed again, they are accepted.
+TEST(tut_019_ciclo_de_confianca) {
+    if (no_ssh()) return;
+    Space marina;
+    project_with_history(marina);
+    keys_of(marina);
+    Context c{marina.ws, "tcc", false};
+    const std::string fp = run(c, "chave cria", {}, {{"sem-senha", "sim"}}).json.str("impressao");
+    const std::string first = run(c, "projeto exporta", {}).json.str("arquivo");
+
+    Space heitor;
+    heitor.ws.configure("author", "Heitor Lima");
+    Context h{heitor.ws, "", false};
+    run(h, "projeto importa", {first});
+    run(h, "chave confirma", {fp}, {{"confirmar", "sim"}});
+
+    // Someone else signs as Marina Duarte, with another key.
+    Space other;
+    project_with_history(other);
+    ::setenv("STUDIUM_SSH", (other.path + "/ssh").c_str(), 1);
+    Context o{other.ws, "tcc", false};
+    const std::string fp2 = run(o, "chave cria", {}, {{"sem-senha", "sim"}}).json.str("impressao");
+    const std::string forged = run(o, "projeto exporta", {}).json.str("arquivo");
+    CHECK(fp2 != fp);
+    CHECK(copia::verify(heitor.ws, forged).signature.trust == assinatura::Trust::OtherKey);
+    run(h, "projeto importa", {forged}, {{"como", "tcc-outra"}});
+    bool pending = false;
+    for (const assinatura::Known& k : assinatura::known(heitor.ws)) {
+        if (k.fingerprint == fp) CHECK(k.decision == assinatura::Decision::confirmed);
+        if (k.fingerprint == fp2) pending = k.decision == assinatura::Decision::pending;
+    }
+    CHECK(pending);
+    CHECK(assinatura::standing(heitor.ws, "Marina Duarte", fp2).trust == assinatura::Trust::OtherKey);
+    CHECK(assinatura::standing(heitor.ws, "Marina Duarte", fp).trust == assinatura::Trust::Confirmed);
+
+    // Revoked: the next copy it signs is refused before anything is made; confirmed again, it is accepted.
+    run(h, "chave revoga", {fp}, {{"confirmar", "sim"}});
+    keys_of(marina);
+    const std::string later = run(c, "projeto exporta", {}).json.str("arquivo");
+    CHECK(refused([&] { run(h, "projeto importa", {later}, {{"como", "tcc-depois"}}); }, "uma chave que você revogou"));
+    CHECK(!files::exists(heitor.ws.root() + "/Proiecta/tcc-depois"));
+    run(h, "chave confirma", {fp}, {{"confirmar", "sim"}});
+    run(h, "projeto importa", {later}, {{"como", "tcc-depois"}});
+    CHECK(files::is_file(heitor.ws.root() + "/Proiecta/tcc-depois/project.json"));
+}
+
+// TUT-019: a list of keys from an earlier version (format 1) is read with its keys "anterior à 0.15": shown, never
+// taken for confirmed; the next change writes format 2, and 0.14.1 refuses a format it does not know.
+TEST(tut_019_chaves_de_versao_anterior) {
+    Space s;
+    const std::string file = s.ws.root() + "/" + std::string(assinatura::kKnownFile);
+    files::make_directories(files::parent(file));
+    files::write_atomic(file,
+                        "{\"formato\": 1, \"chaves\": [{\"nome\": \"Ana\", \"chave\": \"ssh-ed25519 AAAA\", "
+                        "\"impressao\": \"SHA256:antiga\", \"desde\": \"2026-01-02T10:00:00\", \"de\": \"cópia x\", "
+                        "\"propria\": false}]}\n");
+    const auto old = assinatura::known(s.ws);
+    CHECK(old.size() == 1 && old.front().decision == assinatura::Decision::legacy && !old.front().checked);
+    CHECK(assinatura::standing(s.ws, "Ana", "SHA256:antiga").trust == assinatura::Trust::Legacy);
+    CHECK(assinatura::confirm(s.ws, "SHA256:antiga"));
+    EQUAL(Json::parse(files::read(file)).num("formato"), 2LL);
+    CHECK(assinatura::standing(s.ws, "Ana", "SHA256:antiga").trust == assinatura::Trust::Confirmed);
 }
 
 int main(int argc, char** argv) { return check::run(argc, argv); }

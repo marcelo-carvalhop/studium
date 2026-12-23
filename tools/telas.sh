@@ -82,4 +82,5 @@ plain stu008-copias 008 120x36
 plain stu025-protecao 025 120x36
 plain stu020-configuracao 020 120x36
 plain stu026-chaves 026 120x36
+plain stu010-operacoes 010 120x36
 plain stu001-novo-projeto 001 120x36 "texto:Protocolos de consenso para robótica móvel,tab,tab,right,right,right,tab,tab,tab,tab,tab,tab,tab,tab,tab,tab,tab,texto:30 set"

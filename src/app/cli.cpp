@@ -11,6 +11,7 @@
 #include "app/app.hpp"
 #include "app/commands.hpp"
 #include "base/files.hpp"
+#include "base/log.hpp"
 #include "base/process.hpp"
 #include "base/text.hpp"
 #include "core/history.hpp"
@@ -274,7 +275,16 @@ int dispatch(Words words) {
     else
         context.project = project_from_surroundings(workspace);
 
-    const Result r = command->run(context, arguments);
+    if (workspace.initialized()) log::start(workspace.root());
+    const Result r = [&] {
+        try {
+            return command->run(context, arguments);
+        } catch (const std::exception&) {
+            // The command and its module, never the message: it may hold a title, a path or a value.
+            log::write(log::Level::error, "comando.falhou", command_group(*command), command->name);
+            throw;
+        }
+    }();
     // On the error stream: --json keeps its standard output for data only.
     if (const std::string note = unconfirmed_note(); !note.empty()) std::fprintf(stderr, "%s\n", note.c_str());
     const bool navigation =

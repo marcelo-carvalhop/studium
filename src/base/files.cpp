@@ -3,6 +3,10 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/file.h>
+#include <sys/syscall.h>
+#if __has_include(<linux/openat2.h>)
+#include <linux/openat2.h>
+#endif
 #include <signal.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -344,7 +348,10 @@ std::string Loaded::reason() const {
         case Status::ok: return "lido";
         case Status::missing: return "não existe";
         case Status::denied: return "sem permissão de leitura";
-        case Status::not_regular: return error == ELOOP ? "é um link simbólico" : "não é um arquivo comum";
+        case Status::not_regular:
+            return error == ELOOP   ? "é um link simbólico"
+                   : error == EXDEV ? "sai da pasta em que deveria estar"
+                                    : "não é um arquivo comum";
         case Status::too_large: return "tem " + text::size(stamp.size) + "; o limite é " + text::size(limit);
         case Status::incomplete: return "mudou durante a leitura";
         case Status::failed: break;
@@ -357,7 +364,7 @@ namespace {
 // O_NONBLOCK keeps a named pipe from hanging the interface; the type is checked right after. `maximum` bytes are
 // kept (all of them when it is the limit): a shorter read than fstat promised, a longer one, or a file that changed
 // while being read, is incomplete, never a success.
-Loaded load_file(const std::string& path, uintmax_t limit, uintmax_t maximum) {
+Loaded load_file(const std::string& path, uintmax_t limit, uintmax_t maximum, int opened = -2) {
     Loaded out;
     out.limit = limit;
     const auto give = [&](Loaded::Status status, int error) {
@@ -368,12 +375,14 @@ Loaded load_file(const std::string& path, uintmax_t limit, uintmax_t maximum) {
         if (status != Loaded::Status::missing && status != Loaded::Status::incomplete) remember_unreadable(path, out);
         return out;
     };
-    const int fd = injected(Call::open) ? -1 : ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    const int fd = opened != -2           ? opened
+                   : injected(Call::open) ? -1
+                                          : ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
     if (fd < 0) {
         const int e = errno;
         if (e == ENOENT || e == ENOTDIR) return give(Loaded::Status::missing, e);
         if (e == EACCES || e == EPERM) return give(Loaded::Status::denied, e);
-        if (e == ELOOP) return give(Loaded::Status::not_regular, e);
+        if (e == ELOOP || e == EXDEV) return give(Loaded::Status::not_regular, e);
         return give(Loaded::Status::failed, e);
     }
     struct ::stat st {};
@@ -501,6 +510,59 @@ void write_whole(const std::string& path, std::string_view content, std::optiona
 }  // namespace
 
 Loaded load(const std::string& path, uintmax_t limit) { return load_file(path, limit, limit); }
+
+int open_beneath(const std::string& base, std::string_view relative, int flags) {
+    if (relative.empty() || relative.front() == '/' || relative.find('\0') != std::string_view::npos) {
+        errno = EXDEV;
+        return -1;
+    }
+    for (const std::string& part : text::split(relative, '/'))
+        if (part == "..") {
+            errno = EXDEV;
+            return -1;
+        }
+    const int dir = ::open(base.c_str(), O_PATH | O_DIRECTORY | O_CLOEXEC);
+    if (dir < 0) return -1;
+    const std::string rel(relative);
+#if defined(SYS_openat2) && __has_include(<linux/openat2.h>)
+    // The kernel resolves the whole path at once, refusing any link and anything outside `base` (Linux 5.6).
+    open_how how{};
+    how.flags = static_cast<std::uint64_t>(flags | O_CLOEXEC | O_NOFOLLOW);
+    how.resolve = RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS | RESOLVE_NO_MAGICLINKS;
+    const int fd = static_cast<int>(::syscall(SYS_openat2, dir, rel.c_str(), &how, sizeof how));
+    if (fd >= 0 || (errno != ENOSYS && errno != EPERM)) {
+        const int e = errno;
+        ::close(dir);
+        errno = e;
+        return fd;
+    }
+#endif
+    // Older kernels: one component at a time, each opened without following a link.
+    int at = dir;
+    const std::vector<std::string> parts = text::split(rel, '/');
+    for (size_t i = 0; i + 1 < parts.size(); ++i) {
+        if (parts[i].empty() || parts[i] == ".") continue;
+        const int next = ::openat(at, parts[i].c_str(), O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        const int e = errno;
+        ::close(at);
+        if (next < 0) {
+            errno = e == ENOTDIR ? ELOOP : e;
+            return -1;
+        }
+        at = next;
+    }
+    const int last = ::openat(at, parts.back().c_str(), flags | O_NOFOLLOW | O_CLOEXEC);
+    const int e = errno;
+    ::close(at);
+    errno = e;
+    return last;
+}
+
+Loaded load_beneath(const std::string& base, std::string_view relative, uintmax_t limit) {
+    const std::string path = join(base, std::string(relative));
+    const int fd = open_beneath(base, relative, O_RDONLY | O_NONBLOCK);  // errno stays for load_file to read
+    return load_file(path, limit, limit, fd);
+}
 
 Loaded load_for_change(const std::string& path, uintmax_t limit) {
     Loaded l = load(path, limit);

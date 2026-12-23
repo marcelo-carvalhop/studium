@@ -1,0 +1,24 @@
+  STU027                          DIAGNÓSTICO                     22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  Situação  . . . : nada impede o trabalho; 1 aviso, 14 indisponíveis
+
+  DIAGNÓSTICO ─────────────────────────────────────────────────────── 28 itens
+  Grupo         Item                      Situação       Encontrado
+  Programa      Studium                   ok             0.15.0 Tutela
+  Programa      Compilado com             (varia com a máquina)
+  Espaço        Pasta                     ok             0700
+  Espaço        Espaço livre              (varia com a máquina)
+  Espaço        Configuração              ok             em ordem
+  Espaço        Projetos                  ok             1 projeto
+  Espaço        Backup                    ok             último em 18/03/2027…
+  Pendências    Operações interrompidas   aviso          1 operação
+  Terminal      TERM                      ok             xterm-256color
+  Terminal      Cores                     ok             desligadas (NO_COLOR)
+  INTEGRIDADE ────────────────────────────────────────────────────────────────
+  Op  Gravidade    Projeto         O que é
+      Tecle i para conferir o espaço de trabalho. Nada é alterado.
+
+
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  F3=Voltar  i=Integridade
+  Studium 0.15.0   /tmp/studium-teste-XXXXXX/Pesquisa         DIAGNÓSTICO 1/28

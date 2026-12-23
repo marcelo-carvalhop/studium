@@ -29,8 +29,49 @@ O Studium não tem senha própria e nunca lê uma senha. A assinatura das cópia
 - A chave privada não sai de onde está (`~/.ssh`), não é copiada nem lida pelo Studium: quem a usa é o `ssh-keygen`.
 - Se a chave tem senha, quem pergunta é o `ssh-keygen`, no terminal. Na interface, a tela sai por um instante, diz para que é a pergunta e volta; o que se digita não passa pelo Studium. Com a chave no agente (`ssh-add`), nada é perguntado. Sem terminal (um script, um teste), a exportação diz o que fazer, e nada é assinado.
 - A chave que o Studium cria (`~/.ssh/id_ed25519_studium`, Ed25519) nasce 0600, como as do próprio `ssh-keygen`; a senha é opcional e escolhida pela pessoa.
-- As chaves conhecidas ficam em `~/Studium/.studium/chaves.json` (0600): só chaves públicas, nomes e datas.
+- As chaves conhecidas ficam em `~/Studium/.studium/chaves.json` (0600): só chaves públicas, nomes, datas e as suas decisões sobre cada uma.
+- Uma chave passa a conhecida só por uma cópia cuja assinatura confere. Ela entra como **vista**: o Studium a reconhece da próxima vez, mas confiar nela é uma decisão sua, que se registra com `chave confirma` (de preferência depois de conferir a impressão digital com a pessoa, por outro canal) e se desfaz com `chave revoga`. Uma cópia assinada por uma chave revogada é recusada; outra chave para um nome conhecido, ou outro nome para uma chave conhecida, fica **aguardando confirmação** e é dita a cada cópia.
 - Assinar não cifra: uma cópia assinada se abre e se lê como uma sem assinatura. O que a assinatura dá é a autoria de quem exportou e a prova de que nada mudou depois ([COPIA.md](COPIA.md)).
+- A senha de um backup cifrado é pedida pelo próprio `age`, no terminal; a chave que o abre (age ou SSH) é lida pelo `age`. O Studium não vê nenhuma das duas.
+
+## Programas chamados
+
+- Nenhum programa passa por um shell: cada um recebe os argumentos como estão, e o que vem de um projeto nunca vira código de shell nem opção (`process::run`, teste `argumentos_chegam_literais`).
+- Todo programa tem tempo-limite e pode ser cancelado; ao terminar, por bem ou por mal, o grupo de processos dele vai junto, e nenhum filho fica (`subprocessos_terminam_e_dizem_como`). Um programa que pede o terminal sem ter sido chamado para isso é encerrado e dito.
+- O Git roda sem as variáveis `GIT_*` de quem chamou, sem ganchos, sem paginador e sem pedir senha (`git_sem_o_ambiente_de_quem_chama`).
+- O Pandoc roda com `--sandbox` quando a versão instalada o tem (2.15 ou mais nova): um BibTeX, um RIS ou um estilo CSL recebidos não leem outros arquivos nem a rede. Numa versão mais antiga, o Pandoc lê como sempre leu.
+
+## Execução isolada
+
+O código que a pessoa pede para rodar (um experimento do Investigatio, o código e as fórmulas de uma nota) roda pelo mesmo executor, `isolamento::run`, dentro do Bubblewrap:
+
+- sem rede, sem a pasta pessoal, sem o agente SSH, sem os outros projetos e sem nenhuma variável do ambiente além de `PATH`, `HOME=/tmp`, `LANG` e `TMPDIR`;
+- o sistema (`/usr`, as bibliotecas, alguns arquivos de `/etc`) somente para leitura, as entradas do experimento também; só a pasta da execução se escreve, e `/tmp` é uma área em memória de 512 MB que some com a execução;
+- limites de tempo de parede (2 horas para um experimento, 15 segundos para uma nota), processador, memória por processo, tamanho de arquivo, processos e descritores, aplicados pelo `prlimit` ao programa e a tudo o que ele começa; com o Bubblewrap 0.8 ou mais novo, o código também não cria espaços de usuário próprios;
+- no fim, a pasta da execução é medida: mais de 4 GB ou 20 mil arquivos, um vínculo ou um arquivo especial fazem a execução falhar sem publicar nada.
+
+Sem o Bubblewrap, ou num sistema que não o deixa isolar, nada roda isolado e nada roda sem isolamento em silêncio. O **perfil local** (`--local`) roda o código com as permissões, os dispositivos e a rede da pessoa, na pasta da execução, com os mesmos limites de tempo e recursos; é pedido a cada vez, e num projeto recebido de outra pessoa pede também `--confirmar`. Testes: `tut_002_execucao_isolada`, `tut_002_notae_no_mesmo_executor`, `tut_003_004_limites_e_execucoes_orfas`, `ux_009_execucao_real_cancelada`.
+
+O que o isolamento não cobre:
+
+- O que fica no sistema é legível de dentro: o código vê os programas e as bibliotecas instalados, e os poucos arquivos de `/etc` montados (fontes, certificados, fuso horário).
+- O espaço em disco não tem cota durante a execução: um programa pode escrever muito antes de terminar, até o limite de tamanho de cada arquivo, e só no fim as saídas são medidas. Num disco quase cheio, rode experimentos de terceiros numa partição à parte.
+- Sem o `prlimit` (pacote `util-linux`), só o tempo de parede é limitado; o diagnóstico (STU027) diz se ele está presente.
+- O Bubblewrap depende dos espaços de nomes do núcleo; uma falha do próprio núcleo está fora do alcance do Studium.
+
+## Cópias de segurança
+
+- `backup cria` grava o espaço inteiro num arquivo 0600, fora dele, com o SHA-256 de cada arquivo no manifesto e o do arquivo inteiro num `.sha256` ao lado (`tut_008_backup_completo_e_restaurado`).
+- Nunca vão: chaves privadas (reconhecidas pelo conteúdo, qualquer que seja o nome), vínculos, arquivos especiais, temporários, restos de editores, os diários das operações e os registros do programa. O Diarium, a Lixeira e as cópias recebidas só vão quando pedidos.
+- Cifrado pelo `age` (`--para` uma chave age ou SSH, ou `--senha`), o backup só se abre com aquela chave ou senha (`tut_009_backup_cifrado_com_age`). Sem cifra, quem tiver o arquivo lê tudo o que ele leva.
+- A restauração confere cada arquivo antes de a pasta nova aparecer, e nunca escreve sobre uma pasta que existe; um backup danificado, com um byte trocado, é recusado (`tut_010_backup_recusado_sem_rastro`). A poda nunca remove um backup danificado nem o último íntegro (`tut_010_poda_dos_backups`).
+- O `.sha256` acusa um dano acidental, não uma substituição feita de propósito: quem troca o backup pode trocar o `.sha256` junto. Um backup não é assinado.
+
+## Diagnóstico, auditoria e registro
+
+- O diagnóstico (`studium diagnostico`, STU027) só lê: pergunta a versão de cada programa e confere o espaço, sem instalar, criar, alterar ou enviar nada (`tut_011_diagnostico_em_path_controlado`, que confere cada arquivo do espaço antes e depois). O relatório exportado troca a pasta pessoal e o espaço por nomes.
+- A auditoria (`studium integridade verifica`) também só lê (`tut_012_integridade_aponta_cada_categoria`); o reparo faz só o que tem uma resposta, e repetido não faz mais nada (`tut_013_reparo_previsto_feito_e_repetido`).
+- O registro local, `.studium/registro.log`, guarda as falhas com data, nível, código, módulo, operação e erro do sistema: nunca um texto, um título, um caminho de conteúdo, uma chave ou uma senha. É 0600, nunca é escrito através de um vínculo, e se troca aos 256 kB, ficando o anterior como `.1`. Uma falha ao registrar não muda nada (`tut_014_registro_sem_conteudo`).
 
 ## O que não fica para trás
 
@@ -52,7 +93,7 @@ Um resto do trabalho guarda o texto inteiro de onde veio, e continua lá quando 
 
 ## Memória
 
-- Nenhum `new` nem `delete` à mão. Cada recurso do sistema tem um dono que o libera também numa exceção: a pasta temporária (`files::Temporary`), o processo filho e os seus descritores (`process::filter`), a pasta lida por descritor.
+- Nenhum `new` nem `delete` à mão. Cada recurso do sistema tem um dono que o libera também numa exceção: a pasta temporária (`files::Temporary`), o processo filho, o grupo dele e os seus descritores (`process::run`, `process::pipeline`), a pasta lida por descritor.
 - Tudo que vem de fora tem teto. A leitura de um arquivo de texto, `files::kMaxText`; o JSON, 64 níveis de profundidade; a cópia, número de arquivos, tamanho de cada um, do total, de cada nome e profundidade de pastas, e o total descomprimido limitado pelo que o manifesto declara; o que um programa chamado escreve, 256 MiB (o Git, 64 MiB; uma comparação de versões, 32 MiB), e os erros dele, 1 MiB; uma colagem no terminal, 1 MiB; uma sequência de escape, 64 bytes. O que passa do teto é lido e descartado, para que o programa não fique preso.
 - A compressão da cópia passa pelo `gzip` em fluxo: um projeto de vários gigabytes sai e entra sem que o Studium o tenha inteiro na memória.
 - Nenhum padrão recorre sobre o texto da pessoa: os de Org, Markdown e LaTeX são lidos à mão, em tempo linear, sem `std::regex`.
@@ -86,7 +127,8 @@ O detalhe, com os contratos de cada função e os testes que os conferem, está 
 ## O que está fora do alcance do programa
 
 - **O histórico guarda tudo o que foi registrado.** Retirar ou apagar uma nota de um projeto não a tira das versões anteriores, nem da cópia do projeto, que leva o histórico. Para que algo nunca tenha existido no projeto, ele não pode ter sido registrado; o Diarium, que não tem histórico, é o lugar do que não deve ficar.
-- **O próprio usuário e o administrador.** Um programa que rode como a pessoa lê o que ela lê, e pode alterar o que ela altera, inclusive no instante em que o Studium troca um arquivo; o administrador do sistema lê tudo. As conferências da gravação protegem contra falhas e descuidos, não contra quem quer enganar o programa com o mesmo usuário. O Studium não cifra os arquivos: para um computador que pode ser perdido, a cifra do disco do sistema (LUKS, FileVault) é a proteção certa.
+- **O próprio usuário e o administrador.** Um programa que rode como a pessoa lê o que ela lê, e pode alterar o que ela altera, inclusive no instante em que o Studium troca um arquivo; o administrador do sistema lê tudo. As conferências da gravação protegem contra falhas e descuidos, não contra quem quer enganar o programa com o mesmo usuário. O Studium não cifra os arquivos do espaço (só um backup, se pedido): para um computador que pode ser perdido, a cifra do disco do sistema (LUKS, FileVault) é a proteção certa.
+- **Um experimento no perfil local** roda com tudo o que a pessoa tem: a pasta pessoal, a rede, as chaves no agente SSH. É para o código que a própria pessoa escreveu e conhece.
 - **Cópias de segurança do sistema** guardam o espaço como ele estava, também o que depois foi apagado.
 - **As fontes da Bibliotheca não estão no histórico.** Desde a 0.13.0, os PDFs e as capturas ficam só na pasta da referência e na cópia do projeto; a ficha, que está no histórico, guarda o SHA-256 de cada uma. Uma fonte apagada à mão não volta pelas versões (só por uma cópia `.studium` ou pela cópia de segurança do sistema), e a auditoria da Bibliotheca acusa a falta ou a troca. As que um projeto antigo registrou continuam nas versões anteriores.
 - **Um arquivo importado com a tela de escolha (STU118) é movido:** sai da pasta de downloads depois que a referência e a versão estão gravadas; se algo falhar antes, ele fica onde estava. O Studium não segue vínculos simbólicos nessa tela, e um vínculo não se importa.
@@ -94,3 +136,30 @@ O detalhe, com os contratos de cada função e os testes que os conferem, está 
 - **O que sai por outras portas:** a área de transferência, o histórico do terminal, uma cópia `.studium` mandada a alguém, um PDF exportado. A cópia é do dono ao nascer; para onde ela vai depois é decisão de quem a leva.
 - **A autoria numa cópia sem assinatura** é evidência de alteração, não impossibilidade: quem reescrever o histórico inteiro de forma coerente engana a conferência. Assinada, a cópia não sai em nome de outra pessoa sem a chave dela; e de quem é uma chave, na primeira vez, se confere pela impressão digital, com a pessoa ([COPIA.md](COPIA.md)).
 - **A chave privada de alguém** assina por esse alguém. Ela é protegida pelas permissões do sistema e, se a pessoa quiser, por uma senha.
+
+## Inspeção do que se distribui
+
+Antes de uma versão ir para o repositório, `bash tools/segredos.sh` procura nos arquivos do repositório, e dentro das cópias de teste, chaves privadas (SSH, PEM, age), tokens (GitHub, GitLab, AWS, Slack, Google), senhas em configuração e caminhos pessoais (`/home/<nome>`, `/Users/<nome>`). O resultado diz o arquivo, a linha e o tipo, nunca o valor. Os exemplos fictícios que os testes usam de propósito (os caminhos que a auditoria da Praesentatio deve achar, o cabeçalho de chave plantado no teste do backup) estão listados em `tools/segredos.permitidos`, com o motivo. Achado um segredo real, a publicação para e a chave se revoga; o histórico não é reescrito por conta própria (`tut_021_inspecao_de_segredos`).
+
+## Garantias e onde se conferem
+
+| Garantia | Onde está | Teste |
+|---|---|---|
+| Espaço 0700, tudo novo 0600 e 0700 | `files`, `process::restrict_self`, `core/espaco` | `espaco_privado`, `protecao_e_restos_do_espaco` |
+| Temporários privados, varridos na partida seguinte | `files::Temporary`, `files::sweep` | `area_temporaria_privada` |
+| Caminhos fora do projeto e vínculos recusados | `files::safe`, `files::load_beneath`, `remove_tree` | `caminhos_nao_escapam`, `caminhos_sob_a_pasta`, `remocao_nao_segue_vinculos`, `links_e_caminhos_recusados` |
+| Programas sem shell, com tempo-limite e grupo encerrado | `process::run`, `process::pipeline` | `argumentos_chegam_literais`, `subprocessos_terminam_e_dizem_como` |
+| Git sem o ambiente de quem chama | `process::git` | `git_sem_o_ambiente_de_quem_chama` |
+| Código isolado, sem fallback silencioso | `core/isolamento` | `tut_002_execucao_isolada`, `tut_002_notae_no_mesmo_executor` |
+| Limites e execuções órfãs | `core/isolamento`, `core/investigatio` | `tut_003_004_limites_e_execucoes_orfas`, `ux_009_operacoes_depois_de_reabrir` |
+| Cópia conferida por inteiro, assinatura que não confere recusada | `core/copia`, `core/assinatura`, `base/tar` | `copia_alterada_e_recusada`, `copia_assinada_alterada_e_recusada`, `tar_recusa_o_que_nao_e_arquivo_nem_pasta` |
+| Chave conhecida só por assinatura que confere; revogada recusa | `core/assinatura`, `core/copia` | `tut_006_chave_nao_conferida_nunca_fica_conhecida`, `tut_019_ciclo_de_confianca` |
+| JSON conferido sem chave repetida nem texto fora do UTF-8 | `Json::parse_strict` | `json_estrito_para_o_que_se_confere` |
+| SHA-256 correto | `base/sha256` | `sha256_vetores_conhecidos`, `sha256_por_partes` |
+| Backup íntegro, cifrável, restaurado só numa pasta nova | `core/backup` | `tut_008_…`, `tut_009_…`, `tut_010_…` |
+| Diagnóstico e auditoria só leem | `app/diagnostico`, `core/integridade` | `tut_011_…`, `tut_012_…` |
+| Registro sem conteúdo | `base/log` | `tut_014_registro_sem_conteudo` |
+| Publicação que não executa conteúdo | `core/praesentatio` | `tut_020_publicacao_nao_executa_conteudo` |
+| Sem imagem de memória num erro grave; máscara 077 | `process::restrict_self` | `sem_imagem_de_memoria_e_mascara_077` |
+| Origem só por acréscimo, conferida pelo histórico | `core/origem` | `origem_alterada_a_mao_e_apontada`, `reg_int_011_origem_trocada_durante_a_importacao` |
+| Configuração duvidosa não apaga nada | `core/settings`, `core/lixeira` | `reg_int_016_configuracao_invalida_falha_fechada` |

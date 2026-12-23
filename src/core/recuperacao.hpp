@@ -12,7 +12,8 @@
 namespace studium::recuperacao {
 
 // "1 operação interrompida: studium recuperacao lista", or "" when there is none (or the folder cannot be read).
-std::string notice(const Workspace& w);
+// In the interface, it points to the screen of the operations (=010) instead.
+std::string notice(const Workspace& w, bool interface = false);
 std::vector<Command> commands();
 
 }  // namespace studium::recuperacao

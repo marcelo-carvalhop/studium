@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.14.1, Integritas: o que o Studium lê, grava e registra nunca perde o que havia. Um arquivo que não pôde ser lido não é regravado; uma operação de vários arquivos é concluída ou desfeita, mesmo depois de uma queda; um projeto novo, uma publicação e os resultados de um experimento aparecem inteiros ou não aparecem; uma restauração guarda antes o estado atual; uma versão leva só o que lhe cabe. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca e o rodapé de quatro teclas; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT de cada pessoa, opcionais; da 0.10.0, a cópia assinada pela chave SSH e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.15.0, Tutela: o que o Studium executa e o que sai dele fica sob guarda. Os experimentos rodam isolados, sem rede e sem a pasta pessoal, com limites de tempo e de recursos, e podem ser cancelados; o espaço inteiro vai para uma cópia de segurança verificada, cifrada se você quiser; confiar numa chave é uma decisão sua, que se confirma ou se revoga; um diagnóstico diz o que falta nesta máquina e uma auditoria aponta o que não confere no espaço, sem alterar nada. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -10,10 +10,10 @@ O Studium reúne referências, notas, experimentos, textos, revisão espaçada, 
 
 ## Instalação
 
-Requisitos: Linux e um compilador de C++20: GCC 10 ou mais novo, ou Clang 18. O Git é necessário para o registro de versões, e o `ssh-keygen` do OpenSSH 8.0 ou mais novo (pacote `openssh-client`) para assinar e conferir cópias; sem ele, as cópias saem e abrem sem assinatura.
+Requisitos: Linux e um compilador de C++20: GCC 10 ou mais novo, ou Clang 18. O Git é necessário para o registro de versões, e o `ssh-keygen` do OpenSSH 8.0 ou mais novo (pacote `openssh-client`) para assinar e conferir cópias; sem ele, as cópias saem e abrem sem assinatura. O Bubblewrap isola os experimentos e o código das notas; sem ele, eles só rodam no perfil local, pedido a cada vez. O `age` cifra os backups, quando você quiser.
 
 ```bash
-sudo apt install g++ git curl pandoc poppler-utils xdg-utils coreutils  # Mint, Ubuntu, Debian
+sudo apt install g++ git curl pandoc poppler-utils xdg-utils coreutils bubblewrap age  # Mint, Ubuntu, Debian
 bash install.sh
 export PATH="$HOME/.local/bin:$PATH"
 studium
@@ -22,6 +22,15 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+### Quem vem da versão 0.14.1
+
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório, e instale o Bubblewrap (`sudo apt install bubblewrap`). Os projetos não mudam. O que muda no uso:
+
+- `investigatio experimento roda` executa o experimento isolado: sem rede, sem a sua pasta pessoal, com o sistema somente para leitura e limites de tempo e de recursos. Um experimento que precise da rede, de um dispositivo ou de algo fora da pasta dele roda com `--local`, que é dito a cada vez. Sem o Bubblewrap, só o perfil local roda.
+- As chaves das cópias recebidas aparecem em STU026 como "anterior à 0.15" até você confirmar cada uma (`a`, ou `studium chave confirma <impressão digital> --confirmar`), de preferência depois de conferir a impressão digital com quem a usa. Na primeira mudança, `.studium/chaves.json` passa ao formato 2, que a 0.14.1 lê como de uma versão mais nova e não regrava.
+- Importar de novo uma cópia que já virou projeto pede `--de-novo`.
+- Novos: `studium backup cria <pasta>` (cópia de segurança do espaço inteiro), `studium diagnostico` (`=027`), `studium integridade verifica`, `=010` e `studium tarefas lista` (o que roda ou parou no meio). As falhas ficam registradas, sem conteúdo, em `~/Studium/.studium/registro.log`.
 
 ### Quem vem da versão 0.14.0
 
@@ -190,6 +199,37 @@ studium espaco limpa --confirmar
 ```
 
 O que se verificou (sanitizadores, Valgrind, fuzzing dos leitores) e o que está fora do alcance do programa: [docs/SEGURANCA.md](docs/SEGURANCA.md).
+
+### Cópias de segurança
+
+O histórico de versões não é uma cópia de segurança: ele está no mesmo disco. `backup cria` grava o espaço de trabalho inteiro num só arquivo, numa pasta fora dele (um disco externo, de preferência), com o SHA-256 de cada arquivo num manifesto e o do arquivo inteiro ao lado, em `.sha256`. Vão os projetos com o histórico, os modelos e a configuração; o Diarium, a Lixeira e as cópias recebidas, só quando você pede. Chaves privadas, vínculos e restos de editores nunca vão, e o backup diz o que ficou de fora e por quê.
+
+```bash
+studium backup cria /media/disco/backups                     # studium-backup-20270322-134200.tar.gz e o .sha256
+studium backup cria /media/disco/backups --diario --senha    # com o Diarium, cifrado por senha (o age pergunta)
+studium backup cria /media/disco/backups --para ~/.ssh/id_ed25519.pub  # cifrado para uma chave age ou SSH
+studium backup verifica /media/disco/backups/studium-backup-20270322-134200.tar.gz
+studium backup restaura /media/disco/backups/studium-backup-20270322-134200.tar.gz ~/Studium-restaurado
+studium backup lista /media/disco/backups
+studium backup poda /media/disco/backups --manter 5 --confirmar
+```
+
+A restauração confere todos os arquivos antes de a pasta aparecer, e nunca escreve sobre uma pasta que existe; `--so Proiecta/tcc` restaura uma parte. A poda nunca remove um backup danificado nem o último íntegro. O diagnóstico (`=027`) diz quando foi o último backup. Detalhes, formato e limites em [docs/TUTELA.md](docs/TUTELA.md).
+
+### Diagnóstico, integridade e operações
+
+`studium diagnostico` (ou `=027` na interface) diz o que este Studium pode fazer aqui: a versão, o espaço, o terminal e cada programa que ele chama, com o que depende de cada um e o que fazer quando falta. Só lê. `--exportar <arquivo>` grava o relatório para mandar a alguém, trocando os caminhos da sua pasta por nomes.
+
+`studium integridade verifica` confere o espaço inteiro, ou um projeto com `-p`: fontes ausentes ou alteradas, `referencias.bib` diferente dos registros, notas e cartões ilegíveis, publicações que não conferem com o manifesto, execuções órfãs, operações interrompidas. Cada achado tem um código estável, o caminho, o que afeta e o que fazer; nada é alterado. `studium integridade repara` diz o que faria, e com `--confirmar` faz só o que tem uma resposta certa, cada reparo numa versão. Em STU027, `i` confere e `r` repara.
+
+`=010` (ou `studium tarefas lista`) mostra o que roda, o que espera uma decisão sua e o que terminou: as execuções dos experimentos, as operações interrompidas e os últimos backups, lidos do disco, iguais depois de fechar e abrir o Studium. `x` cancela uma execução; `r` conclui ou desfaz uma operação interrompida.
+
+```bash
+studium diagnostico --json
+studium integridade verifica --json
+studium tarefas lista
+studium tarefas cancela tcc/EXP01/run03 --confirmar
+```
 
 ### Teclas
 
@@ -424,7 +464,7 @@ Studium/
     └── .studium/                  estado calculado (Memoria, transcrição) e origem.json, a origem do projeto
 ```
 
-**Privacidade.** O Studium não usa a rede sem pedido. O espaço é só do dono, pelas permissões do sistema (STU025 confere). A marca `private` nos documentos é informativa: não é criptografia; o que sai do projeto pela Praesentatio passa pela auditoria, e a cópia do projeto leva tudo, por ser para outra instância. O histórico guarda tudo o que foi registrado: o que não deve ficar tem lugar no Diarium, que não tem versões. A chave SSH e a senha dela ficam com você: o Studium não lê a chave privada nem a senha, e nas cópias vai só a chave pública. Não envie o espaço de trabalho inteiro a um repositório público, e mantenha uma cópia de segurança em outro lugar: o histórico local não a substitui. Mais em [docs/SEGURANCA.md](docs/SEGURANCA.md).
+**Privacidade.** O Studium não usa a rede sem pedido, e os experimentos isolados não a têm. O espaço é só do dono, pelas permissões do sistema (STU025 confere). A marca `private` nos documentos é informativa: não é criptografia; o que sai do projeto pela Praesentatio passa pela auditoria, e a cópia do projeto leva tudo, por ser para outra instância. O histórico guarda tudo o que foi registrado: o que não deve ficar tem lugar no Diarium, que não tem versões. A chave SSH e a senha dela ficam com você: o Studium não lê a chave privada nem a senha, e nas cópias vai só a chave pública. Não envie o espaço de trabalho inteiro a um repositório público, e mantenha uma cópia de segurança em outro lugar (`studium backup cria`): o histórico local não a substitui. Mais em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
 ## Configuração
 
@@ -471,7 +511,8 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 | Versões | Uma por mudança feita pelo Studium e por edição aberta com F4; histórico compactado sozinho, com o tamanho à vista; documentos alterados por último |
 | Configuração | Uma tela e uma tabela para tudo: identidade, assinatura, edição, trabalho, aparência e espaço |
 | Proteção | Espaço só do dono, temporários privados, restos de editores, sem imagem de memória em erro grave |
-| Integridade | Nada se regrava sobre o que não foi lido; operações de vários arquivos concluídas ou desfeitas depois de uma queda (`recuperacao`); restauração que guarda o estado atual; versões que levam só o que lhes cabe; registros ilegíveis isolados; configuração conferida (`config verifica`) |
+| Integridade | Nada se regrava sobre o que não foi lido; operações de vários arquivos concluídas ou desfeitas depois de uma queda (`recuperacao`); restauração que guarda o estado atual; versões que levam só o que lhes cabe; registros ilegíveis isolados; configuração conferida (`config verifica`); auditoria do espaço e reparo do que tem uma resposta (`integridade`) |
+| Tutela | Experimentos e código das notas isolados pelo Bubblewrap, com limites e cancelamento; cópias de segurança do espaço inteiro, verificadas e cifráveis pelo `age`; confiança nas chaves confirmada ou revogada; diagnóstico (STU027); operações em andamento (STU010); registro local sem conteúdo |
 
 Fontes não textuais na Bibliotheca são abertas pelo aplicativo associado no sistema (xdg-open); não há leitor PDF interno.
 
@@ -490,7 +531,7 @@ bash tools/fuzz.sh                                                        # fuzz
 
 - [Guia de design](docs/DESIGN.md): leitura obrigatória antes de alterar ou criar telas.
 - [Arquitetura e roteiro](docs/ARCHITECTURE.md).
-- [Segurança, memória e privacidade](docs/SEGURANCA.md) e [cópia do projeto e origem](docs/COPIA.md).
+- [Segurança, memória e privacidade](docs/SEGURANCA.md), [cópia do projeto e origem](docs/COPIA.md), [integridade dos dados](docs/INTEGRIDADE.md) e [execução isolada, backups e diagnóstico](docs/TUTELA.md).
 
 ### Notae 0.4.1: rastreabilidade e rigor
 

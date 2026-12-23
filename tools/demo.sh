@@ -127,7 +127,7 @@ valor
 1.25
 CSV
 if command -v python3 >/dev/null; then
-  s investigatio experimento roda EXP01 --aguardar -p tcc || true
+  s investigatio experimento roda EXP01 --aguardar -p tcc || s investigatio experimento roda EXP01 --aguardar --local -p tcc || true
 fi
 put Investigatio/experimentos/exp01/desvio.svg <<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240">

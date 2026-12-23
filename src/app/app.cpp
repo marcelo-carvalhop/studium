@@ -20,6 +20,7 @@
 #include "core/investigatio.hpp"
 #include "core/praesentatio.hpp"
 #include "base/files.hpp"
+#include "base/log.hpp"
 #include "base/process.hpp"
 #include "base/text.hpp"
 #include "panels/panels.hpp"
@@ -77,6 +78,7 @@ void App::start(std::string_view address) {
         stack_.push_back(panels::settings(*this, true));
         return;
     }
+    if (live_) log::start(workspace_.root());  // the tests and `studium tela` record nothing
     stack_.push_back(panels::home(*this));
     if (!address.empty()) attempt([&] { go(address); });
     if (!session_) watch();
@@ -98,7 +100,7 @@ int App::run(std::string_view address) {
     start(address);
     if (!expired.empty()) say(Tone::Info, expired);
     if (const std::string wrong = settings::notice(workspace_); !wrong.empty()) say(Tone::Warn, wrong);
-    if (const std::string pending = recuperacao::notice(workspace_); !pending.empty()) say(Tone::Warn, pending);
+    if (const std::string pending = recuperacao::notice(workspace_, true); !pending.empty()) say(Tone::Warn, pending);
     terminal_.enter(workspace_.setting("mouse", "sim") == "sim");
     terminal_.title("Studium");
     // A program that asks the person something only it may read (the passphrase of a key) gets the terminal for
@@ -156,7 +158,11 @@ int App::run(std::string_view address) {
                 dirty = true;
             } else {
                 watcher_.drain();
-                refresh_at = milliseconds() + 90;
+                // A pause of 90 ms after the last change, but never more than a second after the first one: a
+                // stream of changes (a build, a copy) does not hold the screen back.
+                const long long now_ms = milliseconds();
+                if (!refresh_at) first_change_ = now_ms;
+                refresh_at = std::min(now_ms + 90, first_change_ + 1000);
             }
         }
         if (refresh_at && milliseconds() >= refresh_at) {
@@ -204,6 +210,11 @@ void App::watch() {
         watcher_.watch(session_->root, true);
     else
         watcher_.watch(files::join(workspace_.root(), "Proiecta"), false);
+    // Said once for each reason: the screens do not claim to be up to date when they cannot be.
+    if (const std::string& why = watcher_.degraded(); !why.empty() && why != told_degraded_) {
+        told_degraded_ = why;
+        say(Tone::Warn, "As telas podem não se atualizar sozinhas: " + why + ". Tecle r para atualizar.");
+    }
 }
 
 void App::enter_project(std::string_view id) {
@@ -454,6 +465,14 @@ void App::go(std::string_view raw) {
         }
         if (head == "lixeira") {
             open(panels::trash(*this));
+            return;
+        }
+        if (head == "operacoes") {
+            open(panels::operations(*this));
+            return;
+        }
+        if (head == "diagnostico") {
+            open(panels::diagnosis(*this));
             return;
         }
         if (head == "agenda-pessoal") {
@@ -825,35 +844,59 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             command.name == "scriptorium exportar-manuscrito" ||
             (command.name == "investigatio experimento roda" && arguments.has("aguardar")) ||
             ((command.name == "praesentatio publica" || command.name == "praesentatio promove") &&
-             arguments.get("formato") != "md" && arguments.get("formato") != "html");
+             arguments.get("formato") != "md" && arguments.get("formato") != "html") ||
+            // A backup reads the whole workspace; a passphrase, though, is asked in the terminal, here.
+            (command.name == "backup cria" && !arguments.has("senha") && !arguments.has("prever")) ||
+            ((command.name == "backup verifica" || command.name == "backup restaura") &&
+             (arguments.has("identidade") || !text::ends_with(arguments.word(0), ".age")) && !arguments.has("prever"));
         if (live_ && slow) {
             if (command_worker_.joinable()) command_worker_.join();
-            auto project = context.need_project();
+            const bool anywhere = text::starts_with(command.name, "backup ");
+            auto project = anywhere ? context.project : context.need_project();
             command_busy_ = true;
-            say(Tone::Info, "Operação em andamento. Aguarde.");
+            busy_ = Busy{std::string(command.name), project, iso_now()};
+            say(Tone::Info, "Operação em andamento. Aguarde; =010 mostra o que roda.");
             command_worker_ = std::thread([this, command, arguments, project, workspace = workspace_]() mutable {
                 try {
                     Context ctx{workspace, project, true};
-                    Result r = command.run(ctx, arguments);
+                    Result r = [&] {
+                        try {
+                            return command.run(ctx, arguments);
+                        } catch (const std::exception&) {
+                            log::write(log::Level::error, "comando.falhou", command_group(command), command.name);
+                            throw;
+                        }
+                    }();
                     if (const std::string note = unconfirmed_note(); !note.empty()) r.message += " " + note;
                     post([this, project, r] {
                         command_busy_ = false;
+                        busy_.reset();
                         attempt([&] {
-                            if (session_ && session_->id() == project)
+                            if (!project.empty() && session_ && session_->id() == project)
                                 finish_command(r, project);
                             else
                                 say(Tone::Done, r.message);
+                            if (!r.changed) panel().refresh();
                         });
                     });
                 } catch (const std::exception& e) {
                     post([this, reason = std::string(e.what())] {
                         command_busy_ = false;
+                        busy_.reset();
+                        attempt([&] { panel().refresh(); });
                         say(Tone::Error, reason);
                     });
                 }
             });
         } else {
-            auto r = command.run(context, arguments);
+            auto r = [&] {
+                try {
+                    return command.run(context, arguments);
+                } catch (const std::exception&) {
+                    log::write(log::Level::error, "comando.falhou", command_group(command), command.name);
+                    throw;
+                }
+            }();
             if (const std::string note = unconfirmed_note(); !note.empty()) r.message += " " + note;
             finish_command(r, context.project);
         }

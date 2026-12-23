@@ -2,6 +2,7 @@
 
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
 #include <sys/resource.h>
@@ -10,13 +11,16 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <thread>
 
 #include "base/error.hpp"
 #include "base/files.hpp"
+#include "base/log.hpp"
 #include "base/text.hpp"
 
 extern char** environ;
@@ -36,19 +40,32 @@ void restrict_self() {
 
 namespace {
 
-// environ + extra, laid out for exec.
+// True when `name` is one of `list`: a name, or a prefix ending in '*'.
+bool listed(std::string_view name, const std::vector<std::string>& list) {
+    for (const std::string& entry : list) {
+        if (!entry.empty() && entry.back() == '*'
+                ? text::starts_with(name, std::string_view(entry).substr(0, entry.size() - 1))
+                : name == entry)
+            return true;
+    }
+    return false;
+}
+
+// environ + extra, laid out for exec, without what `drop` leaves out (and `keep` does not keep).
 struct Block {
     std::vector<std::string> storage;
     std::vector<char*> pointers;
 
-    explicit Block(const Environment& extra) {
+    explicit Block(const Environment& extra, const std::vector<std::string>& drop = {},
+                   const std::vector<std::string>& keep = {}) {
         for (char** e = environ; *e; ++e) {
             const std::string_view item = *e;
+            const std::string_view name = item.substr(0, item.find('='));
             bool replaced = false;
             for (const auto& [key, value] : extra) {
-                if (item.size() > key.size() && item[key.size()] == '=' && text::starts_with(item, key))
-                    replaced = true;
+                if (name == key) replaced = true;
             }
+            if (!replaced && !drop.empty() && listed(name, drop) && !listed(name, keep)) replaced = true;
             if (!replaced) storage.emplace_back(item);
         }
         for (const auto& [key, value] : extra) storage.push_back(key + "=" + value);
@@ -65,6 +82,24 @@ std::vector<char*> arguments(const std::vector<std::string>& argv) {
 }
 
 int exit_code(int status) { return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status); }
+
+// Writes to the input of a program that may have stopped reading, without the SIGPIPE that would end Studium
+// itself: the signal is held for this thread while it writes, and the one this write raised is taken back.
+ssize_t write_quietly(int fd, const void* data, size_t size) {
+    sigset_t only_pipe, previous;
+    ::sigemptyset(&only_pipe);
+    ::sigaddset(&only_pipe, SIGPIPE);
+    ::pthread_sigmask(SIG_BLOCK, &only_pipe, &previous);
+    const ssize_t n = ::write(fd, data, size);
+    const int error = errno;
+    if (n < 0 && error == EPIPE) {
+        const timespec now{0, 0};
+        ::sigtimedwait(&only_pipe, nullptr, &now);
+    }
+    ::pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+    errno = error;
+    return n;
+}
 
 }  // namespace
 
@@ -119,217 +154,463 @@ std::vector<std::string> split_command(std::string_view line) {
     return out;
 }
 
+std::string Output::reason() const {
+    switch (ending) {
+        case Ending::exited: return "terminou com o código " + std::to_string(code);
+        case Ending::signaled: return "foi encerrado pelo sinal " + std::to_string(signal);
+        case Ending::not_started: return "não pôde ser iniciado" + (err.empty() ? std::string() : ": " + err);
+        case Ending::timed_out: return "passou do tempo-limite e foi encerrado";
+        case Ending::cancelled: return "foi cancelado";
+    }
+    return {};
+}
+
 Output capture(const std::vector<std::string>& argv, const Environment& extra, std::string_view input,
                size_t max_output, const std::string& directory) {
+    Options o;
+    o.extra = extra;
+    o.input = input;
+    o.max_output = max_output;
+    o.directory = directory;
+    return run(argv, o);
+}
+
+bool pandoc_sandbox() {
+    static const bool supported = [] {
+        const std::string pandoc = which("pandoc");
+        if (pandoc.empty()) return false;
+        Options o;
+        o.timeout = std::chrono::seconds(5);
+        o.max_output = 4096;
+        const Output v = run({pandoc, "--version"}, o);
+        // "pandoc 3.1.3", "pandoc.exe 2.9.2.1"
+        const size_t space = v.out.find(' ');
+        if (!v.ok() || space == std::string::npos) return false;
+        int major = 0, minor = 0;
+        if (std::sscanf(v.out.c_str() + space + 1, "%d.%d", &major, &minor) != 2) return false;
+        return major > 2 || (major == 2 && minor >= 15);
+    }();
+    return supported;
+}
+
+Output git(const std::vector<std::string>& argv, const Environment& extra, std::string_view input, size_t max_output,
+           const std::string& directory) {
+    Options o;
+    o.extra = extra;
+    o.drop = {"GIT_*"};
+    o.keep = {"GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM"};
+    o.input = input;
+    o.max_output = max_output;
+    o.directory = directory;
+    return run(argv, o);
+}
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+// The pipes of a run, closed whatever happens.
+struct Pipes {
+    int in[2] = {-1, -1}, out[2] = {-1, -1}, err[2] = {-1, -1};
+    bool open() { return ::pipe2(in, O_CLOEXEC) == 0 && ::pipe2(out, O_CLOEXEC) == 0 && ::pipe2(err, O_CLOEXEC) == 0; }
+    static void shut(int& fd) {
+        if (fd >= 0) ::close(fd);
+        fd = -1;
+    }
+    ~Pipes() {
+        for (int* fd : {&in[0], &in[1], &out[0], &out[1], &err[0], &err[1]}) shut(*fd);
+    }
+};
+
+// The program, its process group, and the end of both. The leader is waited for without being reaped
+// (WNOWAIT): while it is a zombie its number cannot be given to another process, so signalling the group never
+// reaches anyone else. It is reaped last, after the group was emptied.
+struct Group {
+    pid_t pid = -1;
+    bool exited = false, reaped = false;
+    bool stopped = false;  // stopped by the terminal (SIGTTIN, SIGTTOU): it wants a terminal it was not lent
+    int status = 0;
+    bool done() {  // the leader ended (it stays a zombie until reap)
+        if (exited || pid < 0) return true;
+        siginfo_t info{};
+        while (::waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | WSTOPPED | WNOHANG | WNOWAIT) < 0)
+            if (errno != EINTR) return exited = true;
+        if (info.si_pid == pid) {
+            if (info.si_code == CLD_STOPPED)
+                stopped = stopped || info.si_status == SIGTTIN || info.si_status == SIGTTOU;
+            else
+                exited = true;
+        }
+        return exited;
+    }
+    void signal_all(int sig) const {
+        if (pid > 0 && !reaped) ::kill(-pid, sig);
+    }
+    void reap() {
+        if (reaped || pid < 0) return;
+        while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+        reaped = true;
+    }
+    ~Group() {
+        if (pid > 0 && !reaped) {
+            signal_all(SIGKILL);
+            reap();
+        }
+    }
+};
+
+}  // namespace
+
+Output run(const std::vector<std::string>& argv, const Options& options) {
     Output result;
     if (argv.empty()) return result;
-    int in[2], out[2], err[2];
-    if (::pipe2(in, O_CLOEXEC) != 0) return result;
-    if (::pipe2(out, O_CLOEXEC) != 0) {
-        ::close(in[0]);
-        ::close(in[1]);
+    Pipes p;
+    if (!p.open()) {
+        result.code = 127;
+        result.err = std::strerror(errno);
         return result;
     }
-    if (::pipe2(err, O_CLOEXEC) != 0) {
-        for (int fd : {in[0], in[1], out[0], out[1]}) ::close(fd);
+    if (!options.directory.empty() && !files::is_directory(options.directory)) {
+        result.code = 127;
+        result.err = "a pasta " + files::shorten(options.directory) + " não existe";
         return result;
     }
-
     posix_spawn_file_actions_t actions;
     ::posix_spawn_file_actions_init(&actions);
-    ::posix_spawn_file_actions_adddup2(&actions, in[0], 0);
-    ::posix_spawn_file_actions_adddup2(&actions, out[1], 1);
-    ::posix_spawn_file_actions_adddup2(&actions, err[1], 2);
-    if (!directory.empty()) ::posix_spawn_file_actions_addchdir_np(&actions, directory.c_str());
+    ::posix_spawn_file_actions_adddup2(&actions, p.in[0], 0);
+    ::posix_spawn_file_actions_adddup2(&actions, p.out[1], 1);
+    ::posix_spawn_file_actions_adddup2(&actions, p.err[1], 2);
+    if (!options.directory.empty()) ::posix_spawn_file_actions_addchdir_np(&actions, options.directory.c_str());
     posix_spawnattr_t attributes;
     ::posix_spawnattr_init(&attributes);
     sigset_t none;
     ::sigemptyset(&none);
     ::posix_spawnattr_setsigmask(&attributes, &none);
-    ::posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK);
+    sigset_t defaults;  // what the interface ignores or handles comes back to its default in the program
+    ::sigemptyset(&defaults);
+    for (int s : {SIGPIPE, SIGINT, SIGQUIT, SIGTERM, SIGHUP, SIGCHLD}) ::sigaddset(&defaults, s);
+    ::posix_spawnattr_setsigdefault(&attributes, &defaults);
+    ::posix_spawnattr_setpgroup(&attributes, 0);  // a group of its own, led by the program
+    ::posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETPGROUP);
 
-    Block block(extra);
+    Block block(options.extra, options.drop, options.keep);
     auto args = arguments(argv);
-    pid_t pid = 0;
-    const int failed = ::posix_spawnp(&pid, args[0], &actions, &attributes, args.data(), block.pointers.data());
+    Group group;
+    const int failed = ::posix_spawnp(&group.pid, args[0], &actions, &attributes, args.data(), block.pointers.data());
     ::posix_spawn_file_actions_destroy(&actions);
     ::posix_spawnattr_destroy(&attributes);
-    ::close(in[0]);
-    ::close(out[1]);
-    ::close(err[1]);
+    Pipes::shut(p.in[0]);
+    Pipes::shut(p.out[1]);
+    Pipes::shut(p.err[1]);
     if (failed) {
-        for (int fd : {in[1], out[0], err[0]}) ::close(fd);
+        group.pid = -1;
         result.code = 127;
         result.err = std::strerror(failed);
         return result;
     }
 
-    // Feeding and draining in the same loop, so neither side can block the other.
-    ::fcntl(in[1], F_SETFL, O_NONBLOCK);
-    bool writing = !input.empty();
-    if (!writing) ::close(in[1]);
-    pollfd fds[3] = {{out[0], POLLIN, 0}, {err[0], POLLIN, 0}, {writing ? in[1] : -1, POLLOUT, 0}};
-    int open_ends = 2;
+    // Feeding and draining in the same loop, so neither side can block the other; the loop wakes at least every
+    // 100 ms to look at the clock, the cancellation and the program.
+    std::string_view input = options.input;
+    ::fcntl(p.in[1], F_SETFL, O_NONBLOCK);
+    if (input.empty()) Pipes::shut(p.in[1]);
+    const auto started = Clock::now();
+    const bool limited = options.timeout.count() > 0;
+    const auto deadline = started + options.timeout;
+    Clock::time_point ending_at{};     // when the group was asked to end; SIGKILL two seconds later
+    Clock::time_point linger_until{};  // after the program ended, for what it left holding the pipes
     char buffer[65536];
-    while (open_ends > 0) {
-        if (::poll(fds, 3, -1) < 0) {
+    while (p.out[0] >= 0 || p.err[0] >= 0) {
+        const auto now = Clock::now();
+        if (result.ending == Ending::not_started) {
+            if (options.cancel && options.cancel->load())
+                result.ending = Ending::cancelled;
+            else if (limited && now >= deadline)
+                result.ending = Ending::timed_out;
+            if (result.ending != Ending::not_started) {
+                group.signal_all(SIGTERM);
+                ending_at = now;
+            }
+        } else if (ending_at != Clock::time_point{} && now - ending_at >= std::chrono::seconds(2)) {
+            group.signal_all(SIGKILL);
+        }
+        if (group.done() && linger_until == Clock::time_point{}) linger_until = now + std::chrono::seconds(1);
+        if (group.stopped && result.ending == Ending::not_started) {
+            // Waiting for a terminal no one will lend: it ends here instead of at the deadline.
+            result.ending = Ending::signaled;
+            result.signal = SIGTTIN;
+            result.err += result.err.empty() ? "" : "\n";
+            result.err += "o programa pediu o terminal";
+            group.signal_all(SIGKILL);
+            ending_at = now;
+        }
+        if (linger_until != Clock::time_point{} && now >= linger_until) {
+            // The program is gone and something it started still holds the pipes: the group ends now.
+            group.signal_all(SIGKILL);
+            if (now >= linger_until + std::chrono::seconds(1)) break;
+        }
+        pollfd fds[3] = {{p.out[0], POLLIN, 0}, {p.err[0], POLLIN, 0}, {p.in[1], POLLOUT, 0}};
+        const int ready = ::poll(fds, 3, 100);
+        if (ready < 0) {
             if (errno == EINTR) continue;
             break;
         }
         for (int k = 0; k < 2; ++k) {
-            if (fds[k].fd < 0 || !(fds[k].revents & (POLLIN | POLLHUP | POLLERR))) continue;
-            const ssize_t n = ::read(fds[k].fd, buffer, sizeof buffer);
+            int& fd = k == 0 ? p.out[0] : p.err[0];
+            if (fd < 0 || !(fds[k].revents & (POLLIN | POLLHUP | POLLERR))) continue;
+            const ssize_t n = ::read(fd, buffer, sizeof buffer);
             if (n > 0) {
                 // Nothing a program writes grows the memory without bound: what passes the limit is read and
                 // dropped, so the program is never blocked on a full pipe.
                 auto& dst = k == 0 ? result.out : result.err;
-                const size_t limit = k == 0 ? (max_output ? max_output : kCaptureLimit) : kErrorLimit;
+                const size_t limit = k == 0 ? (options.max_output ? options.max_output : kCaptureLimit) : kErrorLimit;
                 auto count = static_cast<size_t>(n);
                 if (count > limit - std::min(limit, dst.size())) {
                     count = limit - std::min(limit, dst.size());
                     result.truncated = true;
                 }
                 dst.append(buffer, count);
-            } else if (n == 0 || errno != EINTR) {
-                ::close(fds[k].fd);
-                fds[k].fd = -1;
-                --open_ends;
+            } else if (n == 0 || (errno != EINTR && errno != EAGAIN)) {
+                Pipes::shut(fd);
             }
         }
-        if (fds[2].fd >= 0 && (fds[2].revents & (POLLOUT | POLLERR | POLLHUP))) {
-            const ssize_t n = ::write(fds[2].fd, input.data(), input.size());
+        if (p.in[1] >= 0 && (fds[2].revents & (POLLOUT | POLLERR | POLLHUP))) {
+            const ssize_t n = write_quietly(p.in[1], input.data(), input.size());
             if (n > 0) input.remove_prefix(static_cast<size_t>(n));
-            if (input.empty() || (n < 0 && errno != EINTR && errno != EAGAIN)) {
-                ::close(fds[2].fd);
-                fds[2].fd = -1;
-            }
+            if (input.empty() || (n < 0 && errno != EINTR && errno != EAGAIN)) Pipes::shut(p.in[1]);
         }
     }
-    if (fds[2].fd >= 0) ::close(fds[2].fd);
-    int status = 0;
-    while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+    Pipes::shut(p.in[1]);
+    // The leader may still run (its pipes closed early, or it is between closing them and ending): it has until
+    // the deadline, then the group ends. The pauses start at a tenth of a millisecond, the usual case.
+    for (useconds_t pause = 100; !group.done(); pause = std::min<useconds_t>(pause * 2, 20000)) {
+        const auto now = Clock::now();
+        if (group.stopped && result.ending == Ending::not_started) {
+            result.ending = Ending::signaled;
+            result.signal = SIGTTIN;
+            result.err += result.err.empty() ? "o programa pediu o terminal" : "\no programa pediu o terminal";
+            group.signal_all(SIGKILL);
+            ending_at = now;
+        }
+        if (result.ending == Ending::not_started) {
+            if (options.cancel && options.cancel->load())
+                result.ending = Ending::cancelled;
+            else if (limited && now >= deadline)
+                result.ending = Ending::timed_out;
+            if (result.ending != Ending::not_started) {
+                group.signal_all(SIGTERM);
+                ending_at = now;
+            }
+        } else if (now - ending_at >= std::chrono::seconds(2)) {
+            group.signal_all(SIGKILL);
+        }
+        ::usleep(pause);
+    }
+    group.signal_all(SIGKILL);  // whatever the program left running in its group
+    group.reap();
+    if (result.ending == Ending::timed_out)
+        log::write(log::Level::warn, "processo.tempo_limite", "processo", files::name(argv[0]));
+    const int status = group.status;
+    if (result.ending == Ending::not_started) {
+        if (WIFEXITED(status)) {
+            result.ending = Ending::exited;
+        } else {
+            result.ending = Ending::signaled;
+            result.signal = WTERMSIG(status);
+        }
+    }
     result.code = exit_code(status);
     return result;
 }
 
 Filtered filter(const std::vector<std::string>& argv, const Source& source, const Sink& sink) {
+    return pipeline({argv}, source, sink);
+}
+
+Filtered pipeline(const std::vector<std::vector<std::string>>& stages, const Source& source, const Sink& sink) {
     Filtered result;
-    if (argv.empty()) return result;
-    int in[2] = {-1, -1}, out[2] = {-1, -1}, err[2] = {-1, -1};
-    const auto close_all = [&] {
-        for (int* fd : {&in[0], &in[1], &out[0], &out[1], &err[0], &err[1]})
-            if (*fd >= 0) {
-                ::close(*fd);
-                *fd = -1;
+    if (stages.empty() || std::any_of(stages.begin(), stages.end(), [](const auto& a) { return a.empty(); }))
+        return result;
+    const size_t n = stages.size();
+    // in: Studium -> first stage; links[i]: stage i -> stage i+1; out: last stage -> Studium; err: all stages.
+    std::vector<int> fds;
+    const auto make_pipe = [&](int(&p)[2]) {
+        if (::pipe2(p, O_CLOEXEC) != 0) return false;
+        fds.push_back(p[0]);
+        fds.push_back(p[1]);
+        return true;
+    };
+    struct Closer {
+        std::vector<int>& fds;
+        ~Closer() {
+            for (int fd : fds)
+                if (fd >= 0) ::close(fd);
+        }
+    } closer{fds};
+    const auto shut = [&](int fd) {
+        for (int& f : fds)
+            if (f == fd && f >= 0) {
+                ::close(f);
+                f = -1;
             }
     };
-    if (::pipe2(in, O_CLOEXEC) != 0 || ::pipe2(out, O_CLOEXEC) != 0 || ::pipe2(err, O_CLOEXEC) != 0) {
-        close_all();
+    int in[2], out[2], err[2];
+    std::vector<std::array<int, 2>> links(n > 1 ? n - 1 : 0);
+    bool piped = make_pipe(in) && make_pipe(out) && make_pipe(err);
+    for (auto& l : links) {
+        int p[2];
+        piped = piped && make_pipe(p);
+        l = {p[0], p[1]};
+    }
+    if (!piped) {
         result.err = std::strerror(errno);
         return result;
     }
-    posix_spawn_file_actions_t actions;
-    ::posix_spawn_file_actions_init(&actions);
-    ::posix_spawn_file_actions_adddup2(&actions, in[0], 0);
-    ::posix_spawn_file_actions_adddup2(&actions, out[1], 1);
-    ::posix_spawn_file_actions_adddup2(&actions, err[1], 2);
-    posix_spawnattr_t attributes;
-    ::posix_spawnattr_init(&attributes);
-    sigset_t none;
-    ::sigemptyset(&none);
-    ::posix_spawnattr_setsigmask(&attributes, &none);
-    sigset_t defaults;  // the program gets SIGPIPE back: a closed output must end it, as in a shell pipeline
-    ::sigemptyset(&defaults);
-    ::sigaddset(&defaults, SIGPIPE);
-    ::posix_spawnattr_setsigdefault(&attributes, &defaults);
-    ::posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF);
-    Block block({});
-    auto args = arguments(argv);
-    pid_t pid = 0;
-    const int failed = ::posix_spawnp(&pid, args[0], &actions, &attributes, args.data(), block.pointers.data());
-    ::posix_spawn_file_actions_destroy(&actions);
-    ::posix_spawnattr_destroy(&attributes);
-    ::close(in[0]);
-    ::close(out[1]);
-    ::close(err[1]);
-    in[0] = out[1] = err[1] = -1;
-    if (failed) {
-        close_all();
-        result.code = 127;
-        result.err = std::strerror(failed);
-        return result;
-    }
-    // Whatever happens from here on, the program does not outlive this call.
+    // Every stage in one process group, led by the first: ended together, with whatever they started.
     struct Reaper {
-        pid_t pid;
+        std::vector<pid_t> pids;
+        std::vector<int> statuses;
         bool waited = false;
-        int status = 0;
-        int wait() {
-            while (!waited && ::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+        void wait() {
+            if (waited || pids.empty()) return;
+            // The leader is waited for without being reaped, so that its number (the group's) stays reserved
+            // while the others and their leftovers are ended; for up to two minutes.
+            const auto limit = std::chrono::steady_clock::now() + std::chrono::minutes(2);
+            for (size_t k = 0; k < pids.size(); ++k) {
+                for (useconds_t pause = 100;; pause = std::min<useconds_t>(pause * 2, 20000)) {
+                    siginfo_t info{};
+                    const int options = WEXITED | WNOHANG | (k == 0 ? WNOWAIT : 0);
+                    const int r = ::waitid(P_PID, static_cast<id_t>(pids[k]), &info, options);
+                    if (r < 0 && errno == EINTR) continue;
+                    if (r < 0 || info.si_pid == pids[k]) {
+                        if (k > 0 && r == 0)
+                            statuses[k] = info.si_code == CLD_EXITED ? info.si_status << 8 : info.si_status;
+                        if (k > 0) pids[k] = -1;  // reaped by waitid
+                        break;
+                    }
+                    if (std::chrono::steady_clock::now() > limit) {
+                        ::kill(-pids[0], SIGKILL);
+                        continue;
+                    }
+                    ::usleep(pause);
+                }
+            }
+            ::kill(-pids[0], SIGKILL);  // leftovers of the group
+            while (::waitpid(pids[0], &statuses[0], 0) < 0 && errno == EINTR) {}
             waited = true;
-            return status;
         }
         ~Reaper() {
-            if (!waited) {
-                ::kill(pid, SIGKILL);
+            if (!waited && !pids.empty()) {
+                ::kill(-pids[0], SIGKILL);
                 wait();
             }
         }
-    } reaper{pid};
-    struct Closer {
-        std::function<void()> run;
-        ~Closer() { run(); }
-    } closer{close_all};
-
-    ::fcntl(in[1], F_SETFL, O_NONBLOCK);
-    std::string pending;  // read from the source, not yet taken by the program
+    } reaper;
+    Block block({});
+    for (size_t k = 0; k < n; ++k) {
+        posix_spawn_file_actions_t actions;
+        ::posix_spawn_file_actions_init(&actions);
+        ::posix_spawn_file_actions_adddup2(&actions, k == 0 ? in[0] : links[k - 1][0], 0);
+        ::posix_spawn_file_actions_adddup2(&actions, k + 1 == n ? out[1] : links[k][1], 1);
+        ::posix_spawn_file_actions_adddup2(&actions, err[1], 2);
+        posix_spawnattr_t attributes;
+        ::posix_spawnattr_init(&attributes);
+        sigset_t none;
+        ::sigemptyset(&none);
+        ::posix_spawnattr_setsigmask(&attributes, &none);
+        sigset_t defaults;  // a closed output must end a stage, as in a shell pipeline
+        ::sigemptyset(&defaults);
+        for (int sig : {SIGPIPE, SIGINT, SIGQUIT, SIGTERM, SIGHUP, SIGCHLD}) ::sigaddset(&defaults, sig);
+        ::posix_spawnattr_setsigdefault(&attributes, &defaults);
+        ::posix_spawnattr_setpgroup(&attributes, k == 0 ? 0 : reaper.pids[0]);
+        ::posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETPGROUP);
+        auto args = arguments(stages[k]);
+        pid_t pid = 0;
+        const int failed = ::posix_spawnp(&pid, args[0], &actions, &attributes, args.data(), block.pointers.data());
+        ::posix_spawn_file_actions_destroy(&actions);
+        ::posix_spawnattr_destroy(&attributes);
+        if (failed) {
+            result.code = 127;
+            result.err = stages[k][0] + ": " + std::strerror(failed);
+            return result;  // the reaper ends the stages already started
+        }
+        reaper.pids.push_back(pid);
+        reaper.statuses.push_back(0);
+    }
+    // Only Studium's ends stay open here: the stages hold the rest.
+    shut(in[0]);
+    shut(out[1]);
+    shut(err[1]);
+    for (const auto& l : links) {
+        shut(l[0]);
+        shut(l[1]);
+    }
+    int feed = in[1], drain = out[0], errors = err[0];
+    ::fcntl(feed, F_SETFL, O_NONBLOCK);
+    std::string pending;  // read from the source, not yet taken by the first stage
     std::vector<char> chunk(1 << 16);
     bool feeding = true;
     char buffer[65536];
-    while (out[0] >= 0 || err[0] >= 0) {
+    // A pipeline that neither takes nor gives anything for two minutes is stuck: it is ended, never waited on.
+    auto active = std::chrono::steady_clock::now();
+    while (drain >= 0 || errors >= 0) {
+        if (std::chrono::steady_clock::now() - active > std::chrono::minutes(2)) {
+            result.stopped = true;
+            result.err += "sem progresso por dois minutos";
+            return result;
+        }
         if (feeding && pending.empty()) {
-            const size_t n = source(chunk.data(), chunk.size());
-            if (n == 0) {
+            const size_t got = source(chunk.data(), chunk.size());
+            if (got == 0) {
                 feeding = false;
-                ::close(in[1]);
-                in[1] = -1;
+                shut(feed);
+                feed = -1;
             } else {
-                pending.assign(chunk.data(), std::min(n, chunk.size()));
+                pending.assign(chunk.data(), std::min(got, chunk.size()));
             }
         }
-        pollfd fds[3] = {{out[0], POLLIN, 0}, {err[0], POLLIN, 0}, {feeding ? in[1] : -1, POLLOUT, 0}};
-        if (::poll(fds, 3, -1) < 0) {
+        pollfd p[3] = {{drain, POLLIN, 0}, {errors, POLLIN, 0}, {feeding ? feed : -1, POLLOUT, 0}};
+        const int ready = ::poll(p, 3, 100);
+        if (ready < 0) {
             if (errno == EINTR) continue;
             break;
         }
+        if (ready > 0) active = std::chrono::steady_clock::now();
         for (int k = 0; k < 2; ++k) {
-            int& fd = k == 0 ? out[0] : err[0];
-            if (fd < 0 || !(fds[k].revents & (POLLIN | POLLHUP | POLLERR))) continue;
-            const ssize_t n = ::read(fd, buffer, sizeof buffer);
-            if (n > 0) {
+            int& fd = k == 0 ? drain : errors;
+            if (fd < 0 || !(p[k].revents & (POLLIN | POLLHUP | POLLERR))) continue;
+            const ssize_t got = ::read(fd, buffer, sizeof buffer);
+            if (got > 0) {
                 if (k == 1) {
-                    if (result.err.size() < 65536) result.err.append(buffer, static_cast<size_t>(n));
-                } else if (!sink(std::string_view(buffer, static_cast<size_t>(n)))) {
+                    if (result.err.size() < 65536) result.err.append(buffer, static_cast<size_t>(got));
+                } else if (!sink(std::string_view(buffer, static_cast<size_t>(got)))) {
                     result.stopped = true;
-                    return result;  // the reaper kills the program, the closer closes the pipes
+                    return result;  // the reaper ends the stages, the closer closes the pipes
                 }
-            } else if (n == 0 || (errno != EINTR && errno != EAGAIN)) {
-                ::close(fd);
+            } else if (got == 0 || (errno != EINTR && errno != EAGAIN)) {
+                shut(fd);
                 fd = -1;
             }
         }
-        if (feeding && in[1] >= 0 && (fds[2].revents & (POLLOUT | POLLERR | POLLHUP))) {
-            const ssize_t n = ::write(in[1], pending.data(), pending.size());
-            if (n > 0)
-                pending.erase(0, static_cast<size_t>(n));
-            else if (n < 0 && errno != EINTR && errno != EAGAIN) {  // the program stopped reading
+        if (feeding && feed >= 0 && (p[2].revents & (POLLOUT | POLLERR | POLLHUP))) {
+            const ssize_t put = write_quietly(feed, pending.data(), pending.size());
+            if (put > 0)
+                pending.erase(0, static_cast<size_t>(put));
+            else if (put < 0 && errno != EINTR && errno != EAGAIN) {  // the first stage stopped reading
                 feeding = false;
-                ::close(in[1]);
-                in[1] = -1;
+                shut(feed);
+                feed = -1;
             }
         }
     }
-    result.code = exit_code(reaper.wait());
+    reaper.wait();
+    // The first stage that did not end well says it; otherwise the last one's code.
+    result.code = 0;
+    for (const int status : reaper.statuses)
+        if (exit_code(status) != 0) {
+            result.code = exit_code(status);
+            break;
+        }
     return result;
 }
 

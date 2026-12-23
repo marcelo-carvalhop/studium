@@ -131,7 +131,7 @@ Result resolve(Context& c, const Arguments& a) {
 
 }  // namespace
 
-std::string notice(const Workspace& w) {
+std::string notice(const Workspace& w, bool interface) {
     try {
         size_t waiting = 0;
         for (const transactions::Interrupted& t : transactions::interrupted(w.root()))
@@ -139,7 +139,8 @@ std::string notice(const Workspace& w) {
         if (waiting == 0) return {};
         return text::count(static_cast<long>(waiting), "operação ficou interrompida",
                            "operações ficaram interrompidas") +
-               " no meio; para ver e concluir: studium recuperacao lista";
+               (interface ? " no meio; =010 mostra e conclui."
+                          : " no meio; para ver e concluir: studium recuperacao lista");
     } catch (const std::exception&) {
         return {};
     }

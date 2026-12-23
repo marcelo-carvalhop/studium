@@ -77,6 +77,12 @@ struct Loaded {
 // For a change: what the file holds, or `missing` when it does not exist yet. Any other reason for not having the
 // bytes throws, naming the file and the reason and saying that nothing was changed.
 [[nodiscard]] Loaded load_for_change(const std::string& path, uintmax_t limit = kMaxText);
+// Opens `relative` inside `base` without passing through any link and without leaving `base`, even when a folder
+// on the way is swapped for a link meanwhile (openat2 with RESOLVE_BENEATH; on older kernels, one component at a
+// time with O_NOFOLLOW). -1 with errno: ELOOP or EXDEV for a link or a way out.
+int open_beneath(const std::string& base, std::string_view relative, int flags);
+// load() of a file inside `base`, opened that way: a link anywhere below `base` makes it not_regular.
+[[nodiscard]] Loaded load_beneath(const std::string& base, std::string_view relative, uintmax_t limit = kMaxText);
 // Writes `content` over a file loaded for change, only if it is still as it was then (or still missing). If it
 // changed in between, an editor saving it say, nothing is replaced: the new content is kept beside it, in
 // "<stem>.conflito-<data>-<hora><ext>", and the error says where, for the person to compare and decide.

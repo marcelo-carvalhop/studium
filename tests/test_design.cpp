@@ -45,9 +45,11 @@ const std::vector<std::string> kAddresses = {"=000",
                                              "=001",
                                              "=008",
                                              "=009",
+                                             "=010",
                                              "=020",
                                              "=025",
                                              "=026",
+                                             "=027",
                                              "=030",
                                              "=031",
                                              "=032",
@@ -310,8 +312,8 @@ TEST(todo_codigo_se_digita) {
     space.complete();
     seed_bibliotheca(space);
     for (const int code :
-         {0,   1,   8,   9,   20,  25,  26,  30,  31,  32,  33,  35,  36,  90,  100, 102, 103, 105, 107, 108, 110,
-          111, 112, 113, 114, 115, 116, 117, 118, 120, 121, 122, 123, 124, 125, 126, 130, 131, 132, 135, 140, 141,
+         {0,   1,   8,   9,   10,  20,  25,  26,  27,  30,  31,  32,  33,  35,  36,  90,  100, 102, 103, 105, 107, 108,
+          110, 111, 112, 113, 114, 115, 116, 117, 118, 120, 121, 122, 123, 124, 125, 126, 130, 131, 132, 135, 140, 141,
           142, 143, 144, 145, 146, 147, 150, 151, 154, 155, 160, 161, 162, 170, 171, 172, 175, 180, 182, 186, 190}) {
         Screen s(space.ws, 100, 30, "tcc");
         char typed[8];
@@ -557,6 +559,12 @@ TEST(orcamento_de_desempenho) {
         Screen trash(space.ws, 120, 36, "lixeira");
         EQUAL(trash.code(), 9);
         budget("lixeira", milliseconds([&] { trash.app.frame(); }, 100), 4);
+    }
+    // The diagnosis asks each tool its version when it opens (refresh); drawing it costs as much as any screen.
+    for (const auto& [address, code] : {std::pair{"operacoes", 10}, std::pair{"diagnostico", 27}}) {
+        Screen screen(space.ws, 120, 36, address);
+        EQUAL(screen.code(), code);
+        budget(address, milliseconds([&] { screen.app.frame(); }, 100), 4);
     }
     // The Diarium reads every project for its materials; that is refresh() work, and drawing stays as cheap.
     for (const char* address : {"diario", "diario-entrada", "diario-materiais", "diario-levar", "agenda-pessoal"}) {

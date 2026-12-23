@@ -3,6 +3,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -75,6 +76,13 @@ public:
     // The folder where the last file was chosen (STU118), so that the next choice starts there.
     std::string chosen_folder;
 
+    // The slow command running in the background of the interface, if any (STU010 shows it): it ends by itself,
+    // and its result comes to the message line.
+    struct Busy {
+        std::string command, project, since;  // since: ISO 8601
+    };
+    const std::optional<Busy>& busy() const { return busy_; }
+
 private:
     bool guessing_ = false;  // go_nearby() is opening what it found
     void draw();
@@ -102,6 +110,8 @@ private:
     Launcher launcher_;
     Terminal terminal_;
     Watcher watcher_;
+    long long first_change_ = 0;  // the first change of a stream, for the longest wait before a refresh
+    std::string told_degraded_;   // the degradation of the watcher already said
     Canvas canvas_;
     ColorMode color_ = ColorMode::TrueColor;
     bool inherit_background_ = false;
@@ -117,6 +127,7 @@ private:
     std::thread worker_;
     std::thread command_worker_;
     bool command_busy_ = false;
+    std::optional<Busy> busy_;
     bool loading_ = false;
     bool load_again_ = false;
     std::mutex mutex_;

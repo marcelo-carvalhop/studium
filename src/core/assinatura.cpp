@@ -64,19 +64,51 @@ std::string hex_to_bytes(const std::string& hex) {
 
 std::string known_file(const Workspace& w) { return files::safe(w.root(), std::string(kKnownFile)); }
 
+std::string_view key_of(Decision d) {
+    switch (d) {
+        case Decision::seen: return "vista";
+        case Decision::confirmed: return "confirmada";
+        case Decision::revoked: return "revogada";
+        case Decision::pending: return "pendente";
+        case Decision::legacy: return "anterior";
+    }
+    return "vista";
+}
+
+std::optional<Decision> decision_of(std::string_view key) {
+    for (const Decision d :
+         {Decision::seen, Decision::confirmed, Decision::revoked, Decision::pending, Decision::legacy})
+        if (key_of(d) == key) return d;
+    return std::nullopt;
+}
+
+// Format 2 (0.15.0) keeps the decisions and the events; format 1 (0.10.0 to 0.14.1) had neither, and an older
+// version that rewrote this file would lose them: 0.14.1 refuses a newer format instead.
 void save_known(const Workspace& w, const std::vector<Known>& all) {
     Json list = Json::array();
-    for (const Known& k : all)
+    for (const Known& k : all) {
+        Json events = Json::array();
+        for (const auto& [when, what] : k.events) events.push(Json::object().set("data", when).set("o_que", what));
         list.push(Json::object()
                       .set("nome", k.name)
                       .set("chave", k.key)
                       .set("impressao", k.fingerprint)
                       .set("desde", k.since)
                       .set("de", k.from)
-                      .set("propria", k.own));
+                      .set("propria", k.own)
+                      .set("decisao", std::string(key_of(k.decision)))
+                      .set("conferida", k.checked)
+                      .set("eventos", std::move(events)));
+    }
     files::make_directories(files::safe(w.root(), ".studium"));
-    files::write_atomic(known_file(w), Json::object().set("formato", 1).set("chaves", std::move(list)).dump() + "\n",
-                        0600);
+    const std::string path = known_file(w);
+    const files::Loaded before = files::load_for_change(path, 4u << 20);
+    files::replace(path, Json::object().set("formato", 2).set("chaves", std::move(list)).dump() + "\n", before, 0600);
+}
+
+void note(Known& k, std::string what) {
+    k.events.emplace_back(iso_now(), std::move(what));
+    if (k.events.size() > 64) k.events.erase(k.events.begin(), k.events.end() - 64);
 }
 
 std::string date_of(const std::string& iso) {
@@ -302,19 +334,24 @@ std::vector<Known> known(const Workspace& w) {
     if (!files::exists(path)) return out;
     const std::string raw = files::read(path, 4u << 20);
     Json j;
+    long long format = 1;
     try {
-        j = Json::parse(raw);
+        j = Json::parse_strict(raw);
         if (!j.is_object()) throw Error("não é um objeto");
-        if (j.num("formato", 1) > 1)
-            throw Error("é de uma versão mais nova do Studium (formato " + std::to_string(j.num("formato")) + ")");
+        format = j.num("formato", 1);
+        if (format > 2) throw Error("é de uma versão mais nova do Studium (formato " + std::to_string(format) + ")");
     } catch (const Error& e) {
         throw Error("Lista de chaves conhecidas ilegível (" + std::string(kKnownFile) + "): " + e.what());
     }
     if (const Json* list = j.find("chaves"); list && list->kind() == Json::Kind::Array)
         for (const Json& item : list->items()) {
-            Known k{item.str("nome"),  item.str("chave"), item.str("impressao"),
-                    item.str("desde"), item.str("de"),    false};
-            if (const Json* own = item.find("propria"); own && own->kind() == Json::Kind::Bool) k.own = own->boolean();
+            Known k{item.str("nome"), item.str("chave"), item.str("impressao"), item.str("desde"), item.str("de")};
+            k.own = item.flag("propria");
+            // Of format 1 nothing says what was checked: an earlier version remembered the key of any signed copy.
+            k.decision = format >= 2 ? decision_of(item.str("decisao")).value_or(Decision::pending) : Decision::legacy;
+            k.checked = format >= 2 && item.flag("conferida");
+            if (const Json* events = item.find("eventos"); events && events->kind() == Json::Kind::Array)
+                for (const Json& e : events->items()) k.events.emplace_back(e.str("data"), e.str("o_que"));
             if (!k.fingerprint.empty()) out.push_back(std::move(k));
         }
     return out;
@@ -324,14 +361,67 @@ void remember(const Workspace& w, Known k) {
     std::vector<Known> all = known(w);
     for (Known& e : all)
         if (e.fingerprint == k.fingerprint && text::plain(e.name) == text::plain(k.name)) {
+            // Known by this name: what was checked is added, and the decision stays the person's.
+            e.checked = e.checked || k.checked;
             if (k.own && !e.own) {  // a key received before and now chosen here
                 e.own = true;
-                save_known(w, all);
+                e.decision = Decision::confirmed;
             }
+            note(e, k.own ? k.from : "assinatura conferida: " + k.from);
+            save_known(w, all);
             return;
         }
+    if (k.own) {
+        k.decision = Decision::confirmed;
+    } else {
+        // A name already known with another key, or this key known by another name: it is recorded, so that the
+        // person can confirm it, and counts for nothing until then.
+        const bool differs = std::any_of(all.begin(), all.end(), [&](const Known& e) {
+            return e.decision != Decision::pending &&
+                   (e.fingerprint == k.fingerprint || text::plain(e.name) == text::plain(k.name));
+        });
+        k.decision = differs ? Decision::pending : Decision::seen;
+    }
+    if (k.since.empty()) k.since = iso_now();
+    note(k, k.own ? k.from : "assinatura conferida: " + k.from);
     all.push_back(std::move(k));
     save_known(w, all);
+}
+
+namespace {
+
+bool decide(const Workspace& w, std::string_view fingerprint, Decision d, const std::string& what) {
+    std::vector<Known> all = known(w);
+    bool found = false;
+    for (Known& k : all)
+        if (k.fingerprint == fingerprint) {
+            k.decision = d;
+            note(k, what);
+            found = true;
+        }
+    if (found) save_known(w, all);
+    return found;
+}
+
+}  // namespace
+
+bool confirm(const Workspace& w, std::string_view fingerprint) {
+    return decide(w, fingerprint, Decision::confirmed, "impressão digital confirmada pela pessoa");
+}
+
+bool revoke(const Workspace& w, std::string_view fingerprint) {
+    return decide(w, fingerprint, Decision::revoked, "revogada pela pessoa");
+}
+
+std::string_view label(Decision d) {
+    switch (d) {
+        case Decision::seen: return "vista";
+        case Decision::confirmed: return "confirmada";
+        case Decision::revoked: return "revogada";
+        case Decision::pending: return "aguarda confirmação";
+        case Decision::legacy: return "anterior à 0.15";
+    }
+    return "";
 }
 
 bool forget(const Workspace& w, std::string_view fingerprint) {
@@ -345,16 +435,28 @@ bool forget(const Workspace& w, std::string_view fingerprint) {
 
 Standing standing(const Workspace& w, std::string_view name, std::string_view fingerprint) {
     const std::vector<Known> all = known(w);
-    // Each detail reads after the label and a comma: "chave nova, a primeira cópia dela aqui; ...".
+    // Each detail reads after the label and a comma: "chave nova, a primeira cópia dela aqui; ...". A key that
+    // waits for confirmation counts for nothing here.
+    const auto same_name = [&](const Known& k) { return text::plain(k.name) == text::plain(name); };
     for (const Known& k : all)
         if (k.fingerprint == fingerprint && k.own) return {Trust::Own, {}};
     for (const Known& k : all)
-        if (k.fingerprint == fingerprint && text::plain(k.name) == text::plain(name))
-            return {Trust::Known, "desde " + date_of(k.since) + (k.from.empty() ? "" : ", " + k.from)};
+        if (k.fingerprint == fingerprint && k.decision == Decision::revoked)
+            return {Trust::Revoked,
+                    "revogada por você" + (k.events.empty() ? std::string() : " em " + date_of(k.events.back().first))};
     for (const Known& k : all)
-        if (k.fingerprint == fingerprint) return {Trust::OtherName, "já assinou como " + k.name};
+        if (k.fingerprint == fingerprint && same_name(k) && k.decision != Decision::pending) {
+            const std::string since = "desde " + date_of(k.since) + (k.from.empty() ? "" : ", " + k.from);
+            if (k.decision == Decision::confirmed) return {Trust::Confirmed, since};
+            if (k.decision == Decision::legacy)
+                return {Trust::Legacy, since + "; confira a impressão digital com a pessoa e confirme"};
+            return {Trust::Known, since + "; a impressão digital ainda não foi confirmada"};
+        }
     for (const Known& k : all)
-        if (text::plain(k.name) == text::plain(name))
+        if (k.fingerprint == fingerprint && k.decision != Decision::pending)
+            return {Trust::OtherName, "já assinou como " + k.name};
+    for (const Known& k : all)
+        if (same_name(k) && k.decision != Decision::pending && k.decision != Decision::revoked)
             return {Trust::OtherKey, k.name + " assinava com " + short_fingerprint(k.fingerprint) +
                                          "; confira a impressão digital com a pessoa"};
     return {Trust::New, "a primeira cópia dela aqui; confira a impressão digital com a pessoa"};
@@ -367,6 +469,9 @@ std::string_view label(Trust t) {
         case Trust::New: return "chave nova";
         case Trust::OtherKey: return "chave diferente da conhecida";
         case Trust::OtherName: return "chave conhecida com outro nome";
+        case Trust::Confirmed: return "chave confirmada";
+        case Trust::Revoked: return "chave revogada";
+        case Trust::Legacy: return "chave conhecida de uma versão anterior";
     }
     return "";
 }
@@ -496,17 +601,59 @@ std::vector<Command> commands() {
              r.heads = {"Nome", "Impressão digital", "Desde", "De onde", "Situação"};
              r.json = Json::array();
              for (const Known& k : known(c.workspace)) {
-                 r.rows.push_back({k.name, k.fingerprint, date_of(k.since), k.from, k.own ? "a sua" : "recebida"});
+                 r.rows.push_back({k.name, k.fingerprint, date_of(k.since), k.from,
+                                   k.own ? "a sua" : std::string(label(k.decision))});
                  r.json.push(Json::object()
                                  .set("nome", k.name)
                                  .set("impressao", k.fingerprint)
                                  .set("desde", k.since)
                                  .set("de", k.from)
-                                 .set("propria", k.own));
+                                 .set("propria", k.own)
+                                 .set("decisao", std::string(label(k.decision)))
+                                 .set("conferida", k.checked));
              }
              if (r.rows.empty()) r.message = "Nenhuma chave conhecida ainda.";
              r.open = "=026";
              return r;
+         }},
+        {"chave confirma",
+         "",
+         "<impressão digital>",
+         "Registra que você conferiu a impressão digital com a pessoa, por outro meio",
+         {{"confirmar", "", "", "registra de fato"}},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const std::string fingerprint = text::trim(a.rest());
+             std::string name;
+             for (const Known& k : known(c.workspace))
+                 if (k.fingerprint == fingerprint) name = k.name;
+             if (name.empty()) throw Error("Chave desconhecida: " + fingerprint + ".");
+             if (!a.has("confirmar"))
+                 throw Error("Você conferiu " + fingerprint + " com " + name +
+                             " por outro meio (telefone, mensagem, pessoalmente)? Se sim, repita com --confirmar.");
+             confirm(c.workspace, fingerprint);
+             return said("Chave de " + name + " confirmada: " + fingerprint +
+                         ". As cópias assinadas por ela aparecem como de chave confirmada.");
+         }},
+        {"chave revoga",
+         "",
+         "<impressão digital>",
+         "Deixa de aceitar uma chave: as cópias que ela assinar passam a ser recusadas",
+         {{"confirmar", "", "", "revoga de fato"}},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const std::string fingerprint = text::trim(a.rest());
+             std::string name;
+             for (const Known& k : known(c.workspace))
+                 if (k.fingerprint == fingerprint) name = k.name;
+             if (name.empty()) throw Error("Chave desconhecida: " + fingerprint + ".");
+             if (!a.has("confirmar"))
+                 throw Error("Revogar " + fingerprint + " (" + name +
+                             ")? As próximas cópias assinadas por ela serão recusadas; os projetos já importados "
+                             "ficam como estão. Repita com --confirmar.");
+             revoke(c.workspace, fingerprint);
+             return said("Chave de " + name + " revogada: " + fingerprint +
+                         ". Para voltar a aceitá-la: chave confirma " + fingerprint + " --confirmar");
          }},
         {"chave esquece",
          "",

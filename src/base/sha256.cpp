@@ -1,5 +1,7 @@
 #include "base/sha256.hpp"
 
+#include "base/error.hpp"
+
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -62,6 +64,9 @@ Sha256::Sha256() {
 }
 
 void Sha256::update(std::string_view piece) {
+    if (done_) throw Error("SHA-256 já concluído: um digest não recebe mais dados depois de lido.");
+    // FIPS 180-4 counts the message in bits, in 64 bits: past 2^61 bytes the count would wrap.
+    if (piece.size() > (UINT64_C(1) << 61) - bytes_) throw Error("Dados grandes demais para o SHA-256.");
     uint32_t* h = state_;
     const auto* p = reinterpret_cast<const unsigned char*>(piece.data());
     size_t n = piece.size();
@@ -82,6 +87,8 @@ void Sha256::update(std::string_view piece) {
 }
 
 std::string Sha256::hex() {
+    if (done_) throw Error("SHA-256 já concluído: o digest só é lido uma vez.");
+    done_ = true;
     uint32_t* h = state_;
     unsigned char tail[128] = {};
     std::memcpy(tail, buffer_, used_);

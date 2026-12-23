@@ -1614,10 +1614,12 @@ Citeproc citeproc(const std::string& bibliography, const std::string& csl, const
         if (const auto it = cache.find(id); it != cache.end()) return it->second;
     }
     Citeproc out;
-    const process::Output run =
-        process::capture({process::which("pandoc"), "--from=markdown", "--to=html", "--citeproc", "--wrap=none",
-                          "--bibliography=" + bibliography, "--csl=" + csl},
-                         {}, input, size_t(8) << 20);
+    // In its sandbox, where it has one: it reads the bibliography and the style it is given, and nothing else.
+    std::vector<std::string> argv = {
+        process::which("pandoc"),         "--from=markdown", "--to=html", "--citeproc", "--wrap=none",
+        "--bibliography=" + bibliography, "--csl=" + csl};
+    if (process::pandoc_sandbox()) argv.insert(argv.begin() + 1, "--sandbox");
+    const process::Output run = process::capture(argv, {}, input, size_t(8) << 20);
     if (run.ok()) {
         const std::string& html = run.out;
         for (size_t i = 0; i < groups.size(); ++i) {

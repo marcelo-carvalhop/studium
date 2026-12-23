@@ -73,21 +73,26 @@ A cópia é assinada pela chave SSH de quem a exporta, a mesma família de chave
 
 | A cópia chega | O Studium |
 |---|---|
-| Assinada, e a assinatura confere | Abre, e diz de quem é a chave: **a sua**, **conhecida** (desde quando, de qual cópia), **nova** (a primeira desta chave aqui) ou **diferente da conhecida** para aquele nome |
-| Assinada, e a assinatura não confere | Recusa: o manifesto mudou depois de assinado, ou não foi assinado pela chave que declara |
+| Assinada, e a assinatura confere | Abre, e diz de quem é a chave: **a sua**, **confirmada** (por você), **conhecida** (vista antes: desde quando, de qual cópia), **nova** (a primeira desta chave aqui) ou **diferente da conhecida** para aquele nome |
+| Assinada por uma chave que você revogou | Recusa, e diz como aceitá-la de novo (`chave confirma`) |
+| Assinada, e a assinatura não confere | Recusa: o manifesto mudou depois de assinado, ou não foi assinado pela chave que declara. A chave não passa a conhecida |
 | Assinada por uma chave que não está na origem | Recusa |
 | Assinada, num computador sem `ssh-keygen`, ou com um anterior ao OpenSSH 8.0 | Abre, e diz que a assinatura não foi conferida, e por quê |
 | Sem assinatura | Abre, como na 0.9.0, e diz que veio sem assinatura |
 
-A primeira cópia de uma chave a torna conhecida, pelo nome com que assinou, como o `~/.ssh/known_hosts` do SSH faz com servidores. Para saber que a chave nova é mesmo da pessoa, compara-se a impressão digital uma vez, por outro meio (uma mensagem, um telefonema): ela aparece em STU008, em `projeto confere` e em STU026. Uma cópia posterior com outra chave para o mesmo nome, ou com a mesma chave sob outro nome, é dita em todas essas telas. A lista fica em `~/Studium/.studium/chaves.json` (0600); `chaves` a mostra e `chave esquece` tira uma delas.
+A primeira cópia de uma chave cuja assinatura confere a torna conhecida, pelo nome com que assinou, como o `~/.ssh/known_hosts` do SSH faz com servidores. Conhecida ainda não é confiável: é **vista**. Para saber que a chave é mesmo da pessoa, compara-se a impressão digital uma vez, por outro meio (uma mensagem, um telefonema): ela aparece em STU008, em `projeto confere` e em STU026. Conferida, você a **confirma** (`a` em STU026, ou `chave confirma`); se ela vazou ou não é de quem diz, você a **revoga** (`x`, ou `chave revoga`), e as cópias dela passam a ser recusadas. Uma cópia posterior com outra chave para o mesmo nome, ou com a mesma chave sob outro nome, deixa a chave **aguardando confirmação** e é dita em todas essas telas. Cada decisão fica registrada, com a data. A lista está em `~/Studium/.studium/chaves.json` (0600, formato 2 desde a 0.15.0); `chaves` a mostra e `chave esquece` tira uma delas. As chaves conhecidas por uma versão anterior aparecem como "anterior à 0.15" até serem confirmadas.
 
 ```text
 studium chave mostra                    a chave que assina, a impressão digital e o que ela pede
 studium chave cria [--sem-senha]        ~/.ssh/id_ed25519_studium
 studium chave usa ~/.ssh/id_ed25519     ou: automatica, nenhuma
-studium chaves                          as conhecidas: a sua e as das cópias recebidas
+studium chaves                          as conhecidas, com a decisão sobre cada uma
+studium chave confirma SHA256:… --confirmar
+studium chave revoga SHA256:… --confirmar
 studium chave esquece SHA256:… --confirmar
 ```
+
+A mesma cópia (o mesmo SHA-256) importada uma segunda vez é recusada: o projeto já veio dela. `projeto importa <cópia> --de-novo --como <outro>` a importa de novo, como outro projeto.
 
 ## A origem
 

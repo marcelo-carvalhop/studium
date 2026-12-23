@@ -1043,7 +1043,7 @@ TEST(int_008_resultados_com_o_protocolo) {
     command(s, "investigatio experimento novo", {"Medição"}, {{"hipotese", "H01"}});
     const std::string root = s.ws.project_path("tcc"), folder = root + "/Investigatio/experimentos/exp01";
     files::write_new(folder + "/entrada.csv", "valor\n1\n2\n3\n4\n");
-    command(s, "investigatio experimento roda", {"EXP01"}, {{"aguardar", "sim"}});
+    command(s, "investigatio experimento roda", {"EXP01"}, fixture::run_options());
     const auto mean = [&] {
         for (const investigatio::Metric& m :
              investigatio::metrics(s.ws, "tcc", investigatio::get(s.ws, "tcc", "EXP01")))
@@ -1067,7 +1067,7 @@ TEST(int_008_resultados_com_o_protocolo) {
         files::faults::arm(files::faults::Call::rename, EIO, after);
         bool done = true;
         try {
-            done = command(s, "investigatio experimento roda", {"EXP01"}, {{"aguardar", "sim"}}).status == 0;
+            done = command(s, "investigatio experimento roda", {"EXP01"}, fixture::run_options()).status == 0;
         } catch (const Error&) {
             done = false;
         }

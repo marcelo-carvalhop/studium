@@ -4,6 +4,10 @@
 #include "core/assinatura.hpp"
 #include "core/credito.hpp"
 #include "core/lixeira.hpp"
+#include "app/diagnostico.hpp"
+#include "app/operacoes.hpp"
+#include "core/backup.hpp"
+#include "core/integridade.hpp"
 #include "core/recuperacao.hpp"
 #include "core/espaco.hpp"
 #include "core/settings.hpp"
@@ -132,9 +136,11 @@ const std::vector<PanelName>& panel_names() {
         {1, "novo-projeto", "Novo projeto", false},
         {8, "copias", "Cópias de projetos", false},
         {9, "lixeira", "Lixeira", false},
+        {10, "operacoes", "Operações", false},
         {20, "configuracoes", "Configuração geral", false},
         {25, "protecao", "Proteção do espaço", false},
         {26, "chaves", "Chaves conhecidas", false},
+        {27, "diagnostico", "Diagnóstico", false},
         {30, "diario", "Diarium", false},
         {31, "diario-nova", "Nova entrada do diário", false},
         {32, "diario-materiais", "Materiais dos projetos", false},
@@ -326,44 +332,6 @@ Result cmd_path(Context& c, const Arguments& a) {
     std::string id = c.project;
     if (!a.words.empty()) id = a.words[0];
     r.text = id.empty() ? c.workspace.root() : c.workspace.project_path(id);
-    return r;
-}
-
-Result cmd_doctor(Context& c, const Arguments&) {
-    Result r;
-    r.heads = {"Verificação", "Situação"};
-    r.rows.push_back({"Studium", std::string(kVersion) + " " + std::string(kRelease)});
-    r.rows.push_back({"Espaço de trabalho",
-                      files::shorten(c.workspace.root()) + (c.workspace.initialized() ? "" : " (não iniciado)")});
-    if (c.workspace.initialized()) {
-        std::string editor;
-        try {
-            editor = text::join(c.workspace.editor_command(), " ");
-            if (process::which(c.workspace.editor_command()[0]).empty()) editor += " (não encontrado)";
-        } catch (const Error& e) {
-            editor = e.what();
-        }
-        r.rows.push_back({"Editor", editor});
-        r.rows.push_back({"Versões", c.workspace.setting("versoes", "automatico")});
-    }
-    const auto tool = [&](const char* name, const char* purpose) {
-        const std::string path = process::which(name);
-        r.rows.push_back({std::string(name), path.empty() ? "ausente (" + std::string(purpose) + ")" : path});
-    };
-    tool("git", "necessário para registrar versões");
-    for (const editors::Status& e : editors::status()) {
-        r.rows.push_back({e.name, e.program.empty()
-                                      ? "ausente (opcional)"
-                                      : e.program + (e.installed ? e.current ? ", integração instalada"
-                                                                             : ", integração desatualizada"
-                                                                 : ", sem integração")});
-    }
-    tool("pandoc", "opcional, conversão e CSL");
-    tool("curl", "captura web e instalação CSL");
-    tool("sha256sum", "integridade de fontes");
-    tool("xdg-open", "abertura de fontes externas");
-    tool("latexmk", "opcional, composição em LaTeX");
-    r.message = "Nenhum programa foi instalado ou alterado.";
     return r;
 }
 
@@ -1240,7 +1208,7 @@ const std::vector<Command>& commands() {
              cmd_init},
             {"indice", "", "", "Lista tudo que pode ser aberto por nome", {}, Scope::Shell, cmd_index},
             {"caminho", "path", "[projeto]", "Mostra o diretório do espaço ou do projeto", {}, Scope::Shell, cmd_path},
-            {"diagnostico", "doctor", "", "Verifica programas e integrações", {}, Scope::Shell, cmd_doctor},
+
             {"completar",
              "",
              "<bash|zsh|fish>",
@@ -1289,6 +1257,14 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), trash.begin(), trash.end());
         auto recovery = recuperacao::commands();
         registered.insert(registered.end(), recovery.begin(), recovery.end());
+        auto backups = backup::commands();
+        registered.insert(registered.end(), backups.begin(), backups.end());
+        auto audit = integridade::commands();
+        registered.insert(registered.end(), audit.begin(), audit.end());
+        auto diagnosis = diagnostico::commands();
+        registered.insert(registered.end(), diagnosis.begin(), diagnosis.end());
+        auto operations = operacoes::commands();
+        registered.insert(registered.end(), operations.begin(), operations.end());
         return registered;
     }();
     return all;

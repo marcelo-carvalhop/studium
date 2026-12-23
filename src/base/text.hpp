@@ -10,6 +10,8 @@ namespace studium::text {
 
 // Decodes the code point at `i` and advances it. Invalid bytes yield U+FFFD.
 char32_t decode(std::string_view s, size_t& i);
+// Well-formed UTF-8: no overlong form, no surrogate, nothing past U+10FFFF, no sequence cut short.
+bool valid_utf8(std::string_view s);
 void encode(char32_t c, std::string& out);
 
 int char_width(char32_t c);  // 0, 1 or 2 terminal columns
@@ -43,6 +45,7 @@ bool has_control(std::string_view s);
 
 std::string repeat(std::string_view s, int times);
 bool starts_with(std::string_view s, std::string_view prefix);
+bool ends_with(std::string_view s, std::string_view suffix);
 std::string join(const std::vector<std::string>& parts, std::string_view separator);
 
 // "1 documento", "3 documentos". The interface never writes "item(ns)".

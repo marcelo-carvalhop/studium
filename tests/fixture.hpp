@@ -6,8 +6,11 @@
 #include <unistd.h>
 
 #include <cstdlib>
+#include <map>
 #include <set>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "app/app.hpp"
 #include "app/commands.hpp"
@@ -16,6 +19,7 @@
 #include "base/text.hpp"
 #include "core/agenda.hpp"
 #include "core/history.hpp"
+#include "core/isolamento.hpp"
 #include "core/workspace.hpp"
 
 namespace fixture {
@@ -91,6 +95,36 @@ struct Programs {
     Programs(const Programs&) = delete;
     Programs& operator=(const Programs&) = delete;
 };
+
+// A PATH with only the programs named, each a stand-in that answers --version with a fixed text and passes anything
+// else to the real program: the diagnosis of a machine where nothing else is installed, the same on every machine.
+struct OnlyPrograms {
+    std::string saved;
+    OnlyPrograms(const std::string& folder, const std::vector<std::pair<std::string, std::string>>& programs) {
+        const char* path = std::getenv("PATH");
+        saved = path ? path : "/usr/local/bin:/usr/bin:/bin";
+        files::make_directories(folder);
+        for (const auto& [name, version] : programs) {
+            const std::string real = process::which(name);
+            const std::string stand_in = folder + "/" + name;
+            files::write_new(stand_in, "#!/bin/sh\nif [ \"$1\" = --version ]; then echo '" + version +
+                                           "'; exit 0; fi\nexec '" + real + "' \"$@\"\n");
+            ::chmod(stand_in.c_str(), 0755);
+        }
+        ::setenv("PATH", folder.c_str(), 1);
+    }
+    ~OnlyPrograms() { ::setenv("PATH", saved.c_str(), 1); }
+    OnlyPrograms(const OnlyPrograms&) = delete;
+    OnlyPrograms& operator=(const OnlyPrograms&) = delete;
+};
+
+// How a test runs an experiment: isolated where Bubblewrap can isolate, in the local profile where it cannot (a
+// container without user namespaces, a CI runner without it). The isolation itself is tested where it works.
+inline std::map<std::string, std::string, std::less<>> run_options() {
+    std::map<std::string, std::string, std::less<>> o = {{"aguardar", "sim"}};
+    if (!isolamento::missing().empty()) o["local"] = "sim";
+    return o;
+}
 
 struct Space : Temporary {
     Workspace ws;

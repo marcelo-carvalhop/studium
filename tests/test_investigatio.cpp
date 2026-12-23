@@ -59,7 +59,7 @@ TEST(execucao_e_transclusao) {
     auto root = s.ws.project_path("tcc"), folder = root + "/Investigatio/experimentos/exp01";
     if (process::which("python3").empty()) return;
     files::write_new(folder + "/entrada.csv", "valor\n1\n2\n3\n4\n");
-    auto result = cmd(s, "investigatio experimento roda", {"EXP01"}, {{"aguardar", "sim"}});
+    auto result = cmd(s, "investigatio experimento roda", {"EXP01"}, fixture::run_options());
     EQUAL(result.status, 0);
     auto e = investigatio::get(s.ws, "tcc", "EXP01");
     EQUAL(e.status, std::string("executado"));
@@ -74,7 +74,7 @@ TEST(execucao_e_transclusao) {
     CHECK(!m.blocks.empty());
     CHECK(m.blocks.front().kind == scriptorium::Kind::Table);
     files::write_atomic(folder + "/experimento.py", "raise RuntimeError('teste')\n");
-    result = cmd(s, "investigatio experimento roda", {"EXP01"}, {{"aguardar", "sim"}});
+    result = cmd(s, "investigatio experimento roda", {"EXP01"}, fixture::run_options());
     EQUAL(result.status, 1);
     CHECK(files::is_file(folder + "/estatisticas.csv"));
     EQUAL(investigatio::get(s.ws, "tcc", "EXP01").status, std::string("falhou"));
@@ -85,8 +85,10 @@ TEST(execucao_assincrona_real) {
     if (process::which("python3").empty()) return;
     auto root = s.ws.project_path("tcc"), folder = root + "/Investigatio/experimentos/exp01";
     files::write_new(folder + "/entrada.csv", "valor\n1\n2\n3\n4\n");
-    auto out = process::capture(
-        {STUDIUM_BINARY, "--root", s.ws.root(), "-p", "tcc", "investigatio", "experimento", "roda", "EXP01"});
+    std::vector<std::string> argv = {STUDIUM_BINARY, "--root",      s.ws.root(), "-p",   "tcc",
+                                     "investigatio", "experimento", "roda",      "EXP01"};
+    if (fixture::run_options().count("local")) argv.emplace_back("--local");
+    auto out = process::capture(argv);
     CHECK(out.ok());
     bool complete = false;
     for (int i = 0; i < 100; ++i) {

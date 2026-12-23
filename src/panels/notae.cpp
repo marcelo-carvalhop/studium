@@ -420,7 +420,7 @@ public:
                 {"W", "abre versão anterior; notae versao restaura ID VERSÃO --confirmar preserva a atual"},
                 {"I", "altera o filtro do índice vivo, quando aplicável"},
                 {"J", "registra decisão metodológica"},
-                {"X", "executa código ou renderiza fórmula explicitamente; exige sandbox"},
+                {"X", "executa código ou renderiza fórmula, isolado pelo Bubblewrap, sem rede e sem a pasta pessoal"},
                 {"O", "abre resultado de execução pelo identificador"},
                 {"Alt+n", "captura rápida sem sair da tela"},
                 {"C", "mostra a chamada para uma linha isolada do Scriptorium"},

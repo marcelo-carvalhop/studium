@@ -43,8 +43,14 @@ public:
         return j;
     }
 
-    // Throws std::runtime_error with a short reason.
+    // Throws Error with a short reason. Never more than 64 levels deep nor more than 4 million values; a lone
+    // UTF-16 surrogate in an escape is refused (it would become bytes that are not UTF-8). A repeated key keeps
+    // its last value.
     static Json parse(std::string_view input);
+    // For what Studium checks before trusting it (a copy's manifest, the origin, the keys, a journal, the
+    // configuration): the same, and a repeated key, text that is not UTF-8 or more than `values` values are
+    // refused, never resolved one way or another.
+    static Json parse_strict(std::string_view input, size_t values = 500'000);
     std::string dump(int indent = 2) const;
 
     Kind kind() const { return kind_; }

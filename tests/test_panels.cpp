@@ -12,6 +12,7 @@
 #include <cstring>
 #include <set>
 
+#include "base/json.hpp"
 #include "check.hpp"
 #include "core/memoria.hpp"
 #include "fixture.hpp"
@@ -673,6 +674,123 @@ TEST(referencia_memoria_praesentatio) {
             ::unsetenv("NO_COLOR");
             reference(name + "-" + std::to_string(w), shown, space.path);
         }
+}
+
+// Tutela: the operations (an orphan run, an interrupted operation, the runs that ended, the backups) and the
+// diagnosis of a machine with only Git, gzip and sha256sum, then with the audit of the space. What depends on
+// the machine itself (the compiler, the free space) is masked; the rest is the same everywhere.
+TEST(referencia_tutela) {
+    Space space;
+    const fixture::Programs programs(space.path);
+    space.simple();
+    Context c{space.ws, "tcc", false};
+    auto run = [&](std::string_view name, Arguments a) {
+        for (auto& cmd : commands())
+            if (cmd.name == name) {
+                cmd.run(c, a);
+                return;
+            }
+        throw Error("Comando ausente.");
+    };
+    run("investigatio objetivo novo", {{"Caracterizar desvio"}, {}});
+    run("investigatio hipotese nova", {{"O desvio permanece limitado"}, {{"objetivo", "O01"}}});
+    run("investigatio experimento novo", {{"Medição CAN FD"}, {{"hipotese", "H01"}}});
+    run("investigatio experimento novo", {{"Calibração do instrumento"}, {{"hipotese", "H01"}}});
+    const std::string root = space.ws.project_path("tcc");
+    const auto plant = [&](const std::string& experiment, const std::string& token, Json state, bool reserved) {
+        const std::string folder = root + "/Investigatio/experimentos/" + experiment;
+        files::make_directories(folder + "/execucoes/" + token);
+        files::write_new(folder + "/execucoes/" + token + "/estado.json", state.dump() + "\n");
+        if (!reserved) files::write_new(folder + "/execucoes/" + token + "/execucao.log", "saída\n");
+        if (reserved) files::write_atomic(folder + "/.execucao", token + "\n");
+    };
+    plant("exp01", "run01",
+          Json::object()
+              .set("estado", "executado")
+              .set("perfil", "isolado")
+              .set("inicio", "2027-03-19T10:02:11-03:00")
+              .set("fim", "2027-03-19T10:03:40-03:00")
+              .set("codigo", 0),
+          false);
+    plant("exp01", "run02",
+          Json::object()
+              .set("estado", "falhou")
+              .set("perfil", "isolado")
+              .set("inicio", "2027-03-21T16:20:00-03:00")
+              .set("fim", "2027-03-21T16:20:09-03:00")
+              .set("codigo", 2),
+          false);
+    const pid_t child = ::fork();
+    if (child == 0) ::_exit(0);
+    ::waitpid(child, nullptr, 0);
+    plant("exp02", "run01",
+          Json::object()
+              .set("estado", "executando")
+              .set("perfil", "local")
+              .set("inicio", "2027-03-22T09:15:00-03:00")
+              .set("processo", static_cast<long long>(child))
+              .set("inicio_processo", "1"),
+          true);
+    // An operation interrupted before it moved anything, with an identifier that does not change.
+    files::make_directories(space.ws.root() + "/.studium/transacoes");
+    files::write_new(space.ws.root() + "/.studium/transacoes/20270321-221500-4242-1.json",
+                     "{\"formato\": 1, \"id\": \"20270321-221500-4242-1\", \"operacao\": \"Bibliotheca: importação de "
+                     "2 referências\", \"escopo\": \"tcc\", \"estado\": \"preparando\", \"inicio\": "
+                     "\"2027-03-21T22:15:00\", \"alvos\": []}\n");
+    // Two backups: one where it was written, one that left its disk.
+    files::make_directories(space.path + "/disco");
+    const std::string kept = space.path + "/disco/studium-backup-20270318-221500.tar.gz";
+    files::write_new(kept, std::string(4096, 'b'));
+    Json made = Json::array();
+    made.push(Json::object()
+                  .set("arquivo", kept)
+                  .set("criado", "2027-03-18T22:15:00-03:00")
+                  .set("bytes", 4096)
+                  .set("sha256", "0")
+                  .set("cifrado", true));
+    made.push(Json::object()
+                  .set("arquivo", space.path + "/pendrive/studium-backup-20270301-090000.tar.gz")
+                  .set("criado", "2027-03-01T09:00:00-03:00")
+                  .set("bytes", 2048)
+                  .set("sha256", "0")
+                  .set("cifrado", false));
+    files::write_new(
+        space.ws.root() + "/.studium/backups.json",
+        Json::object().set("formato", "studium-backups").set("versao_formato", 1).set("backups", made).dump());
+    for (auto [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        ::setenv("NO_COLOR", "1", 1);
+        Screen s(space.ws, w, h, "operacoes");
+        const std::string shown = s.text();
+        ::unsetenv("NO_COLOR");
+        reference("010-" + std::to_string(w), shown, space.path);
+    }
+    // The diagnosis: a terminal and a PATH chosen here, and the two lines that only the machine knows, masked.
+    const auto mask = [](const std::string& screen) {
+        std::vector<std::string> lines = text::lines(screen);
+        for (std::string& l : lines)
+            for (const std::string name : {"Compilado com", "Espaço livre"})
+                if (const size_t at = l.find(name); at != std::string::npos)
+                    if (const size_t value = l.find_first_not_of(' ', at + name.size()); value != std::string::npos)
+                        l = l.substr(0, value) + "(varia com a máquina)";
+        return text::join(lines, "\n") + "\n";
+    };
+    const fixture::OnlyPrograms only(
+        space.path + "/programas-fixos",
+        {{"git", "git version 2.43.0"}, {"gzip", "gzip 1.12"}, {"sha256sum", "sha256sum (GNU coreutils) 9.4"}});
+    ::setenv("TERM", "xterm-256color", 1);
+    ::setenv("LANG", "C.UTF-8", 1);
+    ::unsetenv("LC_ALL");
+    ::unsetenv("LC_CTYPE");
+    for (auto [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        ::setenv("NO_COLOR", "1", 1);
+        Screen s(space.ws, w, h, "diagnostico");
+        const std::string first = mask(s.text());
+        s.press({"i"});
+        const std::string audited = mask(s.text());
+        ::unsetenv("NO_COLOR");
+        reference("027-" + std::to_string(w), first, space.path);
+        reference("027-integridade-" + std::to_string(w), audited, space.path);
+    }
 }
 
 TEST(referencia_diarium_e_composicao_final) {
