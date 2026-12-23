@@ -273,7 +273,7 @@ TEST(secao_vazia_abre_no_editor) {
     CHECK(s.app.session().history.versions()[0].summary.find("edição de") != std::string::npos);
 }
 
-// The ficha has the institution, the department and the course; the overview shows the three, one per line.
+// Institutional metadata stays in the ficha; the overview prioritizes the research and deadline.
 TEST(ficha_com_departamento_e_curso) {
     Space space;
     space.complete();
@@ -285,7 +285,11 @@ TEST(ficha_com_departamento_e_curso) {
     EQUAL(s.code(), 100);
     EQUAL(space.ws.project("tcc").department, std::string("Departamento de Eletrônica"));
     CHECK(files::read(space.ws.project_path("tcc") + "/project.json").find("\"department\"") != std::string::npos);
-    CHECK(s.shows("Departamento  . : Departamento de Eletrônica"));
+    CHECK(!s.shows("Departamento de Eletrônica"));
+    CHECK(s.shows("Natureza") && s.shows("Prazo"));
+    s.press({"f"});
+    EQUAL(s.code(), 103);
+    CHECK(s.shows("Departamento de Eletrônica"));
     CHECK(s.shows("Curso"));
 }
 
@@ -636,6 +640,16 @@ TEST(referencia_investigatio_scriptorium) {
             ::unsetenv("NO_COLOR");
             reference(name + "-" + std::to_string(w), shown, space.path);
         }
+    run("projeto coautoria", {{"Joana Lima"}, {}});
+    run("projeto coautoria", {{"Pedro Azevedo"}, {}});
+    run("scriptorium autoria define", {{"Joana Lima", "Marina Duarte"}, {}});
+    for (auto [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        ::setenv("NO_COLOR", "1", 1);
+        Screen s(space.ws, w, h, "tcc/autoria-editorial");
+        auto shown = s.text();
+        ::unsetenv("NO_COLOR");
+        reference("148-" + std::to_string(w), shown, space.path);
+    }
 }
 
 // Memoria and Praesentatio, as the person meets them: cards waiting, a session, a package with its audit.

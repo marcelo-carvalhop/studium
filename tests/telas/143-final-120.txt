@@ -3,9 +3,9 @@
 
   Obra  . . . . . : TCC — CAN FD
   Arquivo único . : Scriptorium/Estrutura/manuscrito.org
-  Volume  . . . . : 1 palavra · 1 texto pronto
+  Autoria . . . . : Marina Duarte
 
-  CHAMADAS ────────────────────────────────────────────────────────────────────────────────────────────────── 2 textos
+  CHAMADAS ─────────────────────────────────────────────────────────────────────── 2 textos, 1 palavra, 1 texto pronto
   Op   Ordem  Arquivo                 Formato     Título                                         Palavras  Estado
   __       1  resumo.org              resumo      Resumo                                                1  em redação
   __       2  introducao.org          capítulo    Introdução                                            —  pronto

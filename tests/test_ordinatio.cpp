@@ -292,6 +292,18 @@ TEST(ux_004_selecao_pela_chave) {
     t.clamp();
     EQUAL(t.selected_key(), std::string("b"));
     CHECK(t.select("c") && t.cursor == 1 && !t.select("z"));
+    // The list can become empty (filter/refresh), then repopulate with an unrelated target.
+    t.handle(Key::of(U'd'));
+    rows({});
+    CHECK(t.pending_text().find("desfeita") != std::string::npos);
+    rows({"outro"});
+    CHECK(t.handle(Key::of(Key::Enter)).run.empty());
+    // A keyed selection must never degrade to an unkeyed positional action.
+    t.handle(Key::of(U'd'));
+    t.rows = {{{{"sem chave"}}}};
+    t.clamp();
+    CHECK(t.handle(Key::of(Key::Enter)).run.empty());
+
 
     // In a panel: a card created before the one chosen does not move the cursor to another card.
     Space s;

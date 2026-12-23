@@ -12,7 +12,7 @@
 namespace studium::genres {
 
 // Where a text goes in a final composition: the abstract opens it, the conclusion closes it.
-enum class Place { Opening, Body, Closing };
+enum class Place { Opening, Body, Closing, Postscript };
 
 struct Genre {
     std::string_view key;      // written in the file: "poema"

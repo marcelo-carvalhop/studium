@@ -189,6 +189,7 @@ const std::vector<PanelName>& panel_names() {
         {145, "manuscrito", "Leitor de manuscrito", true, 140},
         {146, "exportacao-manuscrito", "Exportação do manuscrito", true, 140},
         {147, "obras", "Obras do projeto", true, 140},
+        {148, "autoria-editorial", "Autoria editorial", true, 143},
         {150, "memoria", "Memoria", true},
         {151, "cartao-novo", "Novo cartão de revisão", true, 150},
         {154, "revisao", "Sessão de revisão", true, 150},

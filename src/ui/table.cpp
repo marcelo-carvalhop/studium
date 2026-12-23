@@ -42,7 +42,7 @@ void Table::clamp() {
         else
             notice_ = "A linha escolhida saiu da lista; o cursor está na mais próxima.";
     }
-    if (keyed && (!pending_keys_.empty() || !mark_keys_.empty())) {
+    if (!pending_keys_.empty() || !mark_keys_.empty()) {
         std::map<int, char> pending;
         bool gone = false;
         for (const auto& [k, op] : pending_keys_) {
@@ -58,6 +58,22 @@ void Table::clamp() {
         pending_ = std::move(pending);
         marks_ = std::move(marks);
         if (gone) notice_ = "Uma operação pendente era de uma linha que saiu da lista: foi desfeita.";
+    }
+    if (!rows.empty()) {
+        const auto count = static_cast<int>(rows.size());
+        for (auto it = pending_.begin(); it != pending_.end();) {
+            if (it->first < 0 || it->first >= count) {
+                it = pending_.erase(it);
+                notice_ = "Uma operação pendente era de uma linha que saiu da lista: foi desfeita.";
+            } else ++it;
+        }
+        for (auto it = marks_.begin(); it != marks_.end();)
+            if (*it < 0 || *it >= count) it = marks_.erase(it);
+            else ++it;
+    }
+    if (rows.empty() && (!pending_.empty() || !marks_.empty())) {
+        clear_pending();
+        notice_ = "A lista ficou vazia; operações e marcas foram desfeitas.";
     }
     const int last = static_cast<int>(rows.size()) - 1;
     cursor = std::clamp(cursor, 0, std::max(0, last));

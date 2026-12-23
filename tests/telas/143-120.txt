@@ -3,9 +3,9 @@
 
   Obra  . . . . . : TCC — CAN FD
   Arquivo único . : Scriptorium/Estrutura/manuscrito.org
-  Volume  . . . . : —
+  Autoria . . . . : Marina Duarte
 
-  CHAMADAS ─────────────────────────────────────────────────────────────────────────────────────────────────── 1 texto
+  CHAMADAS ────────────────────────────────────────────────────────────────── 1 texto, 0 palavras, nenhum texto pronto
   Op   Ordem  Arquivo                 Formato     Título                                         Palavras  Estado
   __       1  resultados.org          texto       Resultados                                            —  em redação
 

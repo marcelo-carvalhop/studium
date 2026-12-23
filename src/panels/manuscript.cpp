@@ -2,6 +2,7 @@
 #include "panels/common.hpp"
 #include "core/scriptorium.hpp"
 #include "core/genres.hpp"
+#include "core/origem.hpp"
 #include "core/bibliotheca.hpp"
 #include "base/text.hpp"
 #include "base/files.hpp"
@@ -23,9 +24,8 @@ class Library : public Panel {
         for (auto& m : all)
             if (m.type == categories[category]) {
                 items.push_back(m);
-                table.rows.push_back({{{m.id, Ink::Link}, {m.title, Ink::Text}, {m.path, Ink::Muted}}});
+                table.rows.push_back({{{m.id, Ink::Link}, {m.title, Ink::Text}, {m.path, Ink::Muted}}, m.id});
             }
-        table.cursor = 0;
         table.clamp();
     }
 
@@ -67,8 +67,10 @@ public:
         table.draw(a.sub(0, 4, a.w(), a.h() - 4), true, [this](int i) { table.cursor = i; });
     }
     bool key(const Key& k) override {
-        if (k.is(Key::Tab)) {
-            category = (category + 1) % categories.size();
+        if (k.is(Key::Tab) || k.code == Key::BackTab) {
+            table.clear_pending();
+            category = (category + (k.is(Key::Tab) ? 1 : categories.size() - 1)) % categories.size();
+            table.cursor = 0;
             select();
             return true;
         }
@@ -77,7 +79,9 @@ public:
             if (path.empty())
                 app.say(Tone::Info, "Abra a biblioteca com B na redação ou use a integração do editor.");
             else {
-                auto id = items[table.cursor].id;
+                const int row = r.run.empty() ? table.cursor : r.run.front().first;
+                if (row < 0 || row >= int(items.size())) return true;
+                const auto id = items[static_cast<size_t>(row)].id;
                 if (run_command(app, "scriptorium inserir", {path, id},
                                 {{"linha", line > 0 ? std::to_string(line) : "fim"}}))
                     app.back();
@@ -98,7 +102,7 @@ public:
         calls_.empty = "Nenhuma chamada. Tab leva aos disponíveis; i inclui.";
         audit_.columns = {{"Nível", 7}, {"Arquivo", 22, false, 1}, {"Detalhe", 0, false, 0, 30}};
         audit_.operations = {{'s', "ler"}, {'e', "editar"}};
-        audit_.empty = "Nenhum alerta. A obra pode ser exportada com x.";
+        audit_.empty = "Nenhuma pendência registrada.";
         available_.columns = {{"Arquivo", 22, false, 2},
                               {"Formato", 10, false, 1},
                               {"Título", 0, false, 0, 18},
@@ -118,6 +122,7 @@ public:
         }
     }
     std::string help() const override {
+        if (!issue_.empty()) return issue_;
         for (const ui::Table* t : {&calls_, &audit_, &available_})
             if (const std::string pending = t->pending_text(); !pending.empty()) return pending;
         if (zone_ == Audit && !findings_.empty()) {
@@ -129,6 +134,7 @@ public:
     }
     std::vector<KeyHint> hints() const override {
         std::vector<KeyHint> h = {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}};
+        if (!issue_.empty()) return h;
         // What the zone does first; then the calls to write, when they are not written yet; then exporting.
         if (zone_ == Available)
             h.push_back({"i", "", "Incluir"});
@@ -136,6 +142,7 @@ public:
             h.push_back({"u/b", "", "Ordenar"});
         if (!work_.written || !work_.current || work_.legacy) h.push_back({"A", "", "Gravar chamadas"});
         h.push_back({"x", "", "Exportar"});
+        h.push_back({"C", "", "Autoria"});
         h.push_back({"F4", "e", "Editar"});
         h.push_back({"O", "", "Obras"});
         h.push_back({"Tab", "", "Zona"});
@@ -152,6 +159,10 @@ public:
                 {"S", "estado do texto: rascunho, revisao ou pronto"},
                 {"F", "formato do texto: capítulo, seção, ensaio, conto, poema, resumo"},
                 {"T", "título da obra"},
+                {"C", "autoria editorial da obra (STU148)"},
+                {"scriptorium autoria lista", "consultar autoria da obra"},
+                {"scriptorium autoria herda", "voltar à autoria do projeto"},
+                {"scriptorium rodape insere", "inserir rodapé em linha e coluna; --nota confere trecho publicável"},
                 {"O", "as obras do projeto: um livro e um artigo dos mesmos textos (STU147)"},
                 {"A", "grava ou regrava o arquivo único de chamadas"},
                 {"E", "edita o arquivo único; Emacs e Pandoc o exportam como está"},
@@ -161,11 +172,15 @@ public:
     }
     void refresh() override {
         const auto p = app.session().id();
+        issue_.clear();
         try {
             work_ = scriptorium::work(app.workspace(), p, slug_);
-        } catch (const Error&) {  // retired meanwhile: the main work, which always exists
-            slug_ = std::string(kMainWork);
-            work_ = scriptorium::work(app.workspace(), p, slug_);
+        } catch (const Error& e) {
+            issue_ = e.what();
+            calls_.clear_pending();
+            available_.clear_pending();
+            audit_.clear_pending();
+            return;
         }
         works_ = scriptorium::work_slugs(app.workspace(), p).size();
         findings_ = scriptorium::audit(app.workspace(), p, work_);
@@ -191,12 +206,18 @@ public:
         for (const Finding& f : findings_)
             audit_.rows.push_back({{{f.critical ? "crítico" : "aviso", f.critical ? Ink::Alert : Ink::Warn},
                                     {files::name(f.path), Ink::Link},
-                                    {f.detail, Ink::Text}}});
+                                    {f.detail, Ink::Text}}, f.path + "\n" + f.detail});
         calls_.clamp();
         audit_.clamp();
         available_.clamp();
     }
     void draw(Area a) override {
+        if (!issue_.empty()) {
+            ui::section(a, 0, 0, a.w(), "COMPOSIÇÃO", "", true);
+            ui::field(a, 0, 2, 16, a.w(), "Obra", slug_, Ink::Label);
+            ui::field(a, 0, 3, 16, a.w(), "Situação", issue_, Ink::Alert);
+            return;
+        }
         const int label = 16;
         const WorkKind* kind = work_.kind.empty() ? nullptr : find_work_kind(work_.kind);
         std::string obra = work_.title;
@@ -213,10 +234,9 @@ public:
         const std::string ready = ready_ == 0                 ? "nenhum texto pronto"
                                   : ready_ == int(in_.size()) ? "todos os textos prontos"
                                                               : text::count(ready_, "texto pronto", "textos prontos");
-        ui::field(a, 0, 2, label, a.w(), "Volume",
-                  in_.empty() || !total_
-                      ? std::string(glyphs().dash)
-                      : text::count(total_, "palavra", "palavras") + " " + std::string(glyphs().dot) + " " + ready);
+        ui::field(a, 0, 2, label, a.w(), "Autoria",
+                  text::join(work_.authors, "; "), work_.authors.empty() ? Ink::Alert : Ink::Text);
+        const std::string volume = n_words_label(ready);
         const int top = 3;
         const int n_calls = int(in_.size()), n_audit = int(findings_.size()), n_out = int(out_.size());
         // The calls are the work: they receive the spare lines first.
@@ -234,11 +254,12 @@ public:
             });
             y += height;
         };
-        zone(Calls, "CHAMADAS", n_calls ? text::count(n_calls, "texto", "textos") : "", calls_, heights[0]);
+        zone(Calls, "CHAMADAS", volume, calls_, heights[0]);
         zone(Audit, "AUDITORIA", audit_count(), audit_, heights[1]);
         zone(Available, "DISPONÍVEIS", n_out ? text::count(n_out, "texto", "textos") : "", available_, heights[2]);
     }
     bool key(const Key& k) override {
+        if (!issue_.empty()) return false;
         if (k.is(Key::Tab) || k.code == Key::BackTab) {
             zone_ = static_cast<Zone>((zone_ + (k.is(Key::Tab) ? 1 : 2)) % 3);
             return true;
@@ -257,6 +278,10 @@ public:
         }
         if (k.is(U'T')) {
             app.ask("scriptorium composicao intitula --obra " + slug_ + " ");
+            return true;
+        }
+        if (k.is(U'C')) {
+            app.open(scriptorium_authors(app, slug_));
             return true;
         }
         if (k.is(U'O')) {
@@ -312,7 +337,7 @@ public:
 
 private:
     enum Zone { Calls, Audit, Available };
-    std::string slug_;
+    std::string slug_, issue_;
     size_t works_ = 1;
 
     ui::Row cells(const Section& s) const {
@@ -331,12 +356,17 @@ private:
                  {s.title, Ink::Text},
                  {it == words_.end() || !it->second.words ? std::string(glyphs().dash) : number(it->second.words),
                   Ink::Text},
-                 st}};
+                 st}, s.path};
     }
     const Section* selected() const {
         if (zone_ == Calls && !in_.empty()) return &in_[size_t(calls_.cursor)];
         if (zone_ == Available && !out_.empty()) return &out_[size_t(available_.cursor)];
         return nullptr;
+    }
+    std::string n_words_label(const std::string& ready) const {
+        if (in_.empty()) return {};
+        return text::count(in_.size(), "texto", "textos") + ", " +
+               text::count(total_, "palavra", "palavras") + ", " + ready;
     }
     std::string audit_count() const {
         long critical = 0, warning = 0;
@@ -429,6 +459,110 @@ public:
         return e == ui::Form::Event::Handled;
     }
 };
+// STU148: publication order is separate from the project's historical authorship.
+class Authors : public Panel {
+    std::string slug_, issue_;
+    Work work_;
+    std::vector<std::string> roster_, rows_;
+    ui::Table table_;
+public:
+    Authors(App& a, std::string slug) : Panel(a), slug_(std::move(slug)) {
+        table_.columns = {{"Ordem", 6, true}, {"Nome de publicação", 0, false, 0, 20}, {"Vínculo", 22}};
+        table_.operations = {{'i', "incluir"}, {'u', "subir"}, {'b', "descer"}, {'r', "retirar da obra", true}};
+        table_.empty = "Nenhum autor cadastrado. n acrescenta uma coautoria ao projeto.";
+        refresh();
+    }
+    int code() const override { return 148; }
+    std::string title() const override { return "Autoria editorial"; }
+    std::string status() const override { return "AUTORES " + table_.position(); }
+    std::string place() const override { return table_.selected_key(); }
+    bool restore(std::string_view key) override { return table_.select(key); }
+    std::string help() const override {
+        if (const auto pending = table_.pending_text(); !pending.empty()) return pending;
+        return issue_.empty() ? "A ordem é da obra. A autoria histórica do projeto permanece." : issue_;
+    }
+    std::vector<KeyHint> hints() const override {
+        if (!issue_.empty()) return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}};
+        return {{"F1", "?", "Ajuda"}, {"u/b", "", "Ordenar"}, {"i", "", "Incluir"}, {"F3", "q", "Voltar"}};
+    }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"i", "inclui autor cadastrado ao fim da lista da obra"},
+                {"u b", "altera a ordem de publicação"},
+                {"r Enter", "retira da obra, sem retirar da autoria histórica"},
+                {"n", "cadastra nova coautoria histórica no projeto"},
+                {"H", "volta a herdar a autoria do projeto; Enter confirma o comando"},
+                {"F3 q", "volta à composição"}};
+    }
+    void refresh() override {
+        const auto p = app.session().id();
+        issue_.clear();
+        try {
+            work_ = scriptorium::work(app.workspace(), p, slug_);
+        } catch (const Error& e) {
+            issue_ = e.what();
+            table_.clear_pending();
+            return;
+        }
+        roster_ = origem::names(origem::read(app.workspace(), p));
+        rows_ = work_.authors;
+        for (const auto& name : roster_)
+            if (std::find(rows_.begin(), rows_.end(), name) == rows_.end()) rows_.push_back(name);
+        table_.rows.clear();
+        for (size_t i = 0; i < rows_.size(); ++i) {
+            const auto& name = rows_[i];
+            const bool included = i < work_.authors.size();
+            const bool registered = std::find(roster_.begin(), roster_.end(), name) != roster_.end();
+            table_.rows.push_back({{{included ? std::to_string(i + 1) : std::string(glyphs().dash), Ink::Label},
+                                    {name, Ink::Text},
+                                    {!registered ? "não cadastrado" : included ? "na obra" : "disponível",
+                                     registered ? Ink::Label : Ink::Alert}}, name});
+        }
+        table_.clamp();
+    }
+    void draw(Area a) override {
+        if (!issue_.empty()) {
+            ui::field(a, 0, 0, 16, a.w(), "Obra", slug_, Ink::Label);
+            ui::field(a, 0, 1, 16, a.w(), "Situação", issue_, Ink::Alert);
+            return;
+        }
+        ui::field(a, 0, 0, 16, a.w(), "Obra", work_.title, Ink::Strong);
+        ui::field(a, 0, 1, 16, a.w(), "Autoria", work_.authors_explicit ? "própria da obra" : "herdada do projeto");
+        ui::section(a, 0, 3, a.w(), "AUTORES", text::count(work_.authors.size(), "autor na obra", "autores na obra"), true);
+        table_.draw(a.sub(0, 4, a.w(), a.h() - 4), true, [this](int i) { table_.cursor = i; });
+    }
+    bool key(const Key& k) override {
+        if (!issue_.empty()) return false;
+        if (k.is(U'n') || k.is(Key::F2)) {
+            app.ask("projeto coautoria ");
+            return true;
+        }
+        if (k.is(U'H')) {
+            app.ask("scriptorium autoria herda --obra " + slug_);
+            return true;
+        }
+        const auto r = table_.handle(k);
+        if (r.activated) {
+            app.say(Tone::Info, "Use i para incluir, u/b para ordenar ou r para retirar da obra.");
+            return true;
+        }
+        if (r.run.empty()) return r.handled;
+        auto names = work_.authors;
+        for (auto [row, op] : r.run) {
+            if (row < 0 || row >= int(rows_.size())) continue;
+            const auto& name = rows_[size_t(row)];
+            auto it = std::find(names.begin(), names.end(), name);
+            if (op == 'i' && it == names.end()) names.push_back(name);
+            else if (it != names.end()) {
+                if (op == 'r') names.erase(it);
+                else if (op == 'u' && it != names.begin()) std::iter_swap(it, it - 1);
+                else if (op == 'b' && it + 1 != names.end()) std::iter_swap(it, it + 1);
+            }
+        }
+        if (names != work_.authors)
+            run_command(app, "scriptorium autoria define", std::move(names), {{"obra", slug_}});
+        return true;
+    }
+};
 // STU147: the works of the project, made of the same texts.
 class Works : public Panel {
 public:
@@ -485,7 +619,7 @@ public:
                   {std::to_string(in), Ink::Text},
                   {total ? number(total) : std::string(glyphs().dash), Ink::Text},
                   {in ? std::to_string(ready) + " de " + std::to_string(in) : std::string(glyphs().dash),
-                   ready == in && in ? Ink::Good : Ink::Label}}});
+                   ready == in && in ? Ink::Good : Ink::Label}}, slug});
             works_.push_back(std::move(w));
         }
         table_.clamp();
@@ -499,7 +633,7 @@ public:
             app.ask("scriptorium composicao nova --tipo artigo ");
             return true;
         }
-        const auto r = table_.handle(k);
+        const auto r = table_.handle(k.is(Key::F4) ? Key::of(U'e') : k);
         if (r.activated && !works_.empty()) {
             app.open(scriptorium_composition(app, works_[static_cast<size_t>(table_.cursor)].slug));
             return true;
@@ -535,5 +669,6 @@ private:
 Made scriptorium_library(App& a, std::string p, int l) { return std::make_unique<Library>(a, std::move(p), l); }
 Made scriptorium_composition(App& a, std::string work) { return std::make_unique<Composition>(a, std::move(work)); }
 Made scriptorium_export(App& a, std::string work) { return std::make_unique<Export>(a, std::move(work)); }
+Made scriptorium_authors(App& a, std::string work) { return std::make_unique<Authors>(a, std::move(work)); }
 Made scriptorium_works(App& a) { return std::make_unique<Works>(a); }
 }  // namespace studium::panels
