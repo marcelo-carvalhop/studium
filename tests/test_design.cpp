@@ -43,6 +43,7 @@ double contrast(Ink a, Ink b) {
 const std::vector<std::string> kAddresses = {"=000",
                                              "=001",
                                              "=008",
+                                             "=009",
                                              "=020",
                                              "=025",
                                              "=026",
@@ -263,6 +264,22 @@ TEST(cada_fato_uma_vez) {
     }
 }
 
+// Section 3.3: what comes by itself, as the Lixeira erasing a project, never runs late, and warns a week ahead.
+TEST(situacao_do_que_vem_sozinho) {
+    const Date today = Date::from(2027, 3, 22);
+    const auto is = [&](int days, std::string_view text, Ink ink) {
+        const ui::Situation s = ui::due(today + days, today);
+        if (s.text != text || s.ink != ink)
+            check::fail("ui::due", days, "esperava " + std::string(text) + ", veio " + s.text);
+    };
+    is(-2, "hoje", Ink::Focus);
+    is(0, "hoje", Ink::Focus);
+    is(1, "amanhã", Ink::Warn);
+    is(7, "em 7 dias", Ink::Warn);
+    is(8, "em 8 dias", Ink::Label);
+    is(30, "em 30 dias", Ink::Label);
+}
+
 // Sections 5.5 and 6.7: the explanation of a field, and every other fixed text, is read whole in 80 columns.
 TEST(ajuda_inteira_em_80_colunas) {
     Space space;
@@ -290,9 +307,9 @@ TEST(todo_codigo_se_digita) {
     space.complete();
     seed_bibliotheca(space);
     for (const int code :
-         {0,   1,   8,   20,  25,  26,  30,  31,  32,  33,  35,  36,  90,  100, 102, 103, 105, 107, 108, 110,
-          111, 112, 113, 114, 115, 116, 117, 120, 121, 122, 123, 124, 125, 126, 130, 131, 132, 135, 140, 141,
-          142, 143, 144, 145, 146, 147, 150, 151, 154, 155, 160, 161, 162, 170, 171, 172, 175, 180, 182, 190}) {
+         {0,   1,   8,   9,   20,  25,  26,  30,  31,  32,  33,  35,  36,  90,  100, 102, 103, 105, 107, 108, 110,
+          111, 112, 113, 114, 115, 116, 117, 120, 121, 122, 123, 124, 125, 126, 130, 131, 132, 135, 140, 141, 142,
+          143, 144, 145, 146, 147, 150, 151, 154, 155, 160, 161, 162, 170, 171, 172, 175, 180, 182, 190}) {
         Screen s(space.ws, 100, 30, "tcc");
         char typed[8];
         std::snprintf(typed, sizeof typed, "=%03d", code);
@@ -448,8 +465,9 @@ TEST(desenho_sem_disco) {
                 if (source[end] == '}' && --depth == 0) break;
             }
             const std::string body = source.substr(open, end - open);
-            for (const char* slow : {"files::read", "files::list", "files::stat", "files::is_directory",
-                                     "process::", "editor_command", ".documents(", ".projects("}) {
+            for (const char* slow :
+                 {"files::read", "files::list", "files::stat", "files::is_directory", "files::is_file", "files::safe",
+                  "lixeira::", "process::", "editor_command", ".documents(", ".projects("}) {
                 if (body.find(slow) != std::string::npos)
                     check::fail(path.c_str(), 0, std::string("draw() não pode usar ") + slow);
             }
@@ -491,6 +509,11 @@ TEST(orcamento_de_desempenho) {
           "tcc/previa", "tcc/contribuicoes", "tcc/papeis"}) {
         Screen manuscript(space.ws, 120, 36, address);
         budget(address, milliseconds([&] { manuscript.app.frame(); }, 100), 4);
+    }
+    {
+        Screen trash(space.ws, 120, 36, "lixeira");
+        EQUAL(trash.code(), 9);
+        budget("lixeira", milliseconds([&] { trash.app.frame(); }, 100), 4);
     }
     // The Diarium reads every project for its materials; that is refresh() work, and drawing stays as cheap.
     for (const char* address : {"diario", "diario-entrada", "diario-materiais", "diario-levar", "agenda-pessoal"}) {

@@ -9,6 +9,7 @@
 #include "core/copia.hpp"
 #include "core/credito.hpp"
 #include "core/espaco.hpp"
+#include "core/lixeira.hpp"
 #include "core/memoria.hpp"
 #include "core/settings.hpp"
 #include "core/notae.hpp"
@@ -564,6 +565,8 @@ protected:
             app.go("protecao");
         } else if (key == "copias") {
             app.go("copias");
+        } else if (key == "lixeira-abre") {
+            app.go("lixeira");
         }
     }
 
@@ -644,6 +647,10 @@ private:
         form_.fields.push_back(std::move(pasta));
         action_field("protecao", "Proteção", "abre", "Permissões e restos de editores (STU025).");
         action_field("copias", "Cópias recebidas", "abre", "As cópias .studium que este espaço pode abrir (STU008).");
+        section_ = "ESPAÇO DE TRABALHO";  // the heading is already above, with the folder
+        field_of("lixeira");
+        action_field("lixeira-abre", "Lixeira", "abre",
+                     "Os projetos excluídos, que voltam ou se apagam de vez (STU009).");
     }
 
     // The keys found, with what each needs to sign: worked out here, so that draw() only reads it.
@@ -741,6 +748,16 @@ private:
                       removable ? text::count(static_cast<long>(removable), "resto removível", "restos removíveis")
                                 : std::string("nada a limpar"),
                       removable ? Ink::Warn : Ink::Muted);
+        });
+        app.attempt([&] {
+            const std::vector<lixeira::Entry> trashed = lixeira::entries(w);
+            std::uintmax_t bytes = 0;
+            for (const lixeira::Entry& e : trashed) bytes += e.bytes;
+            set_state("lixeira-abre",
+                      trashed.empty() ? std::string("vazia")
+                                      : text::count(static_cast<long>(trashed.size()), "projeto", "projetos") + ", " +
+                                            text::size(bytes),
+                      trashed.empty() ? Ink::Muted : Ink::Text);
         });
         app.attempt([&] {
             const size_t n = copia::received(w).size();

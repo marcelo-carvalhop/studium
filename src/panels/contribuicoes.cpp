@@ -28,14 +28,14 @@ public:
         return {{"F1", "?", "Ajuda"},
                 {"F3", "q", "Voltar"},
                 {"Enter", "", "Papéis"},
-                {"t", "", english_ ? "Português" : "Inglês"},
+                {"i", "", english_ ? "Português" : "Inglês"},
                 {"n", "", "Colaboração"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"CRediT", "14 papéis que dizem o que cada pessoa fez (ANSI/NISO Z39.104-2022)"},
                 {"Quando", "se a revista pede a declaração de contribuição; sozinho, não precisa"},
                 {"Enter", "marca os papéis da pessoa; cada mudança fica na origem do projeto"},
-                {"t", "a declaração em inglês, com os nomes do CRediT, ou em português"},
+                {"i", "a declaração em inglês, com os nomes do CRediT, ou em português"},
                 {"n", "alguém que colaborou sem estar na autoria (--colaborador)"},
                 {"Shell", "projeto papeis --declaracao [--ingles]; projeto papeis --lista"}};
     }
@@ -92,7 +92,7 @@ public:
     }
 
     bool key(const Key& k) override {
-        if (k.is(U't')) {
+        if (k.is(U'i')) {  // not t, which is Hoje on every screen (docs/DESIGN.md, 8.1)
             english_ = !english_;
             return true;
         }

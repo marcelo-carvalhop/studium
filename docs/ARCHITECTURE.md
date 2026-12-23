@@ -1,6 +1,6 @@
 # Arquitetura e roteiro
 
-Studium 0.11.0, Officia et Nomina.
+Studium 0.12.0, Abitus et Reditus.
 
 ## Princípios
 
@@ -54,6 +54,7 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `core/origem` | A origem do projeto em `.studium/origem.json`: autoria original, data de criação, coautorias e eventos, só por acréscimo; conferida contra a cadeia de versões registradas |
 | `core/copia` | A cópia do projeto inteiro (`.studium`): tar com gzip, manifesto com o SHA-256 de cada arquivo, histórico em pacote do Git; a conferência e a importação, que verificam tudo antes de tocar no espaço |
 | `core/assinatura` | A assinatura das cópias com a chave SSH da pessoa, pelo `ssh-keygen` (`-Y sign` e `-Y verify`, uso `studium`); as chaves encontradas, a chave do Studium, as chaves conhecidas e como uma chave é conhecida. Nenhuma senha passa por ele |
+| `core/lixeira` | A Lixeira dos projetos excluídos: levar um projeto inteiro (um `rename` no mesmo disco), listar, restaurar com outro identificador, apagar de vez, esvaziar, e o apagamento automático depois do prazo, chamado ao abrir o Studium e antes de cada comando do shell |
 | `core/credito` | Os 14 papéis do CRediT (identificador, nome em português e em inglês, o que cada um quer dizer), os papéis em vigor de cada pessoa, lidos dos eventos da origem, a declaração de contribuição e os comandos `projeto papel` e `projeto papeis` |
 | `core/settings` | A tabela das configurações do espaço: nome, chave guardada, rótulo, seção, opções e ajuda. A Configuração geral, `config define` e `config mostra` a leem |
 | `core/espaco` | A proteção do espaço: permissões, temporários de processos encerrados, cópias de editores, trocas, travas e vínculos; sem seguir vínculos e sem remover o que guarda algo da pessoa |
@@ -109,9 +110,11 @@ A data da entrega existe só aqui. Títulos com data em outros documentos Org do
 
 **Composição final.** `Scriptorium/Estrutura/manuscrito.org` tem o título da obra e uma chamada por texto: `* Título` seguido de `#+INCLUDE: "../texto.org" :lines "N-" :minlevel 2`, em que `N` é a primeira linha depois do cabeçalho do texto. A lista de links da 0.7.0 continua sendo lida e vira chamadas na primeira mudança. Cada obra além da principal é outro arquivo da mesma pasta, `Scriptorium/Estrutura/<obra>.org`, com `#+STUDIUM_OBRA: artigo` (ou `livro`, `texto`) no cabeçalho; as retiradas vão para `Scriptorium/Estrutura/Retiradas/`.
 
-**Origem.** `.studium/origem.json`, somente leitura (0400), formato 1: `projeto`, `titulo`, `autoria` (os nomes originais), `criacao`, `coautoria` (nome, data, quem acrescentou), `chaves` (as que assinaram cópias: nome, chave pública, impressão digital, data; um complemento dos eventos `chave`, que são o registro e que a 0.9.0 conserva) e `eventos` (entre eles `papel` e `papel retirado`, os papéis CRediT: "Supervisão (supervision): Heitor Lima") (criação, adoção, exportação, importação, coautoria; tipo, data, quem e detalhe). Só cresce. `project.json` repete a autoria, para leitura; a origem é que vale. Formato e regras em [docs/COPIA.md](COPIA.md).
+**Origem.** `.studium/origem.json`, somente leitura (0400), formato 1: `projeto`, `titulo`, `autoria` (os nomes originais), `criacao`, `coautoria` (nome, data, quem acrescentou), `chaves` (as que assinaram cópias: nome, chave pública, impressão digital, data; um complemento dos eventos `chave`, que são o registro e que a 0.9.0 conserva) e `eventos` (entre eles `papel` e `papel retirado`, os papéis CRediT: "Supervisão (supervision): Heitor Lima"; `exclusão` e `restauração`, a ida e a volta da Lixeira) (criação, adoção, exportação, importação, coautoria; tipo, data, quem e detalhe). Só cresce. `project.json` repete a autoria, para leitura; a origem é que vale. Formato e regras em [docs/COPIA.md](COPIA.md).
 
 **Cópia do projeto.** `~/Studium/Copias/<id>-<data>.studium`: tar (ustar com pax) comprimido por gzip. Primeiro `studium/manifesto.json` (formato `studium-copia`, versão 1, ou 2 quando assinada: quem e quando exportou, a origem, o histórico, cada arquivo com tamanho, SHA-256, data e a versão que o trouxe, e `assinatura`: nome, chave pública e impressão digital), depois `studium/manifesto.sig` (a assinatura SSH do manifesto, quando há), `studium/historico.bundle` (`git bundle --all`) e os arquivos do projeto em `projeto/`. Lê-se com qualquer `tar`.
+
+**Lixeira.** `~/Studium/Lixeira/<projeto>-<aaaa-mm-dd-hhmm>/`: a pasta do projeto como estava, com o histórico, e `exclusao.json` (formato 1: projeto, título, autoria, quando e por quem foi excluído, arquivos e bytes, a versão do Studium). O prazo não é gravado: vale o da configuração `lixeira` no momento. A exclusão entra na origem e numa versão só depois que a entrada da Lixeira está pronta, e um `rename` leva a pasta; se ele falhar, o projeto fica onde estava, a entrada some, e a origem diz também que a exclusão não se completou (`restauração`).
 
 **Chaves conhecidas.** `~/Studium/.studium/chaves.json` (0600), formato 1: para cada chave, o nome com que assinou, a chave pública, a impressão digital, desde quando é conhecida, de onde veio e se é da própria pessoa.
 
@@ -164,7 +167,8 @@ O PDF é compilado com `latexmk` ou `pdflatex`, sem `--shell-escape`, numa pasta
 | 0.8 Diarium et Compositio | Diário e agenda pessoais fora dos projetos; formatos de texto e composição final de chamadas; FSRS ajustado à pessoa; cartões de fichamentos; CSL e modelos de pauta na Praesentatio. Concluída |
 | 0.9 Transitus et Origo | Cópia do projeto inteiro para outra instância, com histórico e origem imutável; várias obras por projeto; busca no diário e trecho levado a um projeto; proteção do espaço, fuzzing e verificação de memória. Concluída |
 | 0.10 Sigillum et Ordo | Cópia assinada pela chave SSH da pessoa, chaves na origem e chaves conhecidas; a Configuração geral reunida numa tabela, com a retenção da Memoria e o e-mail. Concluída |
-| 0.11 Officia et Nomina | Papéis CRediT de cada pessoa, opcionais, como eventos da origem, e a declaração de contribuição em português e em inglês; o pacote só com o necessário. Esta versão |
+| 0.11 Officia et Nomina | Papéis CRediT de cada pessoa, opcionais, como eventos da origem, e a declaração de contribuição em português e em inglês; o pacote só com o necessário. Concluída |
+| 0.12 Abitus et Reditus | Exclusão de projetos para uma Lixeira, com restauração e apagamento automático depois do prazo. Esta versão |
 | Próxima | Versões assinadas pela mesma chave; os papéis por obra, quando um artigo e a tese do mesmo projeto dividem o trabalho de outro modo; cópia do diário para a própria pessoa; comparação entre duas cópias do mesmo projeto |
 
 As fases são uma proposta, não um calendário. Se a busca direta deixar de bastar, uma base SQLite poderá servir de índice, sempre reconstruível a partir dos arquivos.

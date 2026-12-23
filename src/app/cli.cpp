@@ -14,6 +14,7 @@
 #include "base/process.hpp"
 #include "base/text.hpp"
 #include "core/history.hpp"
+#include "core/lixeira.hpp"
 #include "core/bibliotheca.hpp"
 
 namespace studium {
@@ -201,6 +202,15 @@ int dispatch(Words words) {
         return 0;
     }
     if (!words.empty() && (words[0] == "--help" || words[0] == "-h")) words = {"ajuda"};
+    // A project kept in the Lixeira past its time goes before a command reads the workspace; the interface says it
+    // on its first screen, the shell on the terminal.
+    const bool interface = words.empty() || words[0] == "tui" || (words[0] == "-p" && words.size() == 2);
+    if (!interface && workspace.initialized()) {
+        try {
+            if (const std::string expired = lixeira::expire(workspace); !expired.empty() && ::isatty(STDERR_FILENO))
+                std::fprintf(stderr, "studium: %s\n", expired.c_str());
+        } catch (const std::exception&) {}
+    }
     if (words.empty() || words[0] == "tui")
         return open_interface(std::move(workspace), project_from_surroundings(workspace));
     if (words[0] == "-p" && words.size() == 2) return open_interface(std::move(workspace), words[1]);

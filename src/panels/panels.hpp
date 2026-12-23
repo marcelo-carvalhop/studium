@@ -24,6 +24,7 @@ Made diarium_materials(App& app, std::string entry = {});                       
 Made diarium_take(App& app, std::string entry);                                             // STU033
 Made protection(App& app);                                                                  // STU025
 Made known_keys(App& app);                                                                  // STU026
+Made trash(App& app);                                                                       // STU009
 Made diarium_reader(App& app, std::string path);                                            // STU035
 Made diarium_agenda(App& app);                                                              // STU036
 Made copies(App& app);                                                                      // STU008

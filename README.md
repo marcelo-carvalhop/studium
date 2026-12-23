@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.11.0, Officia et Nomina: os papéis de cada pessoa no projeto, pela taxonomia CRediT, opcionais, com a declaração de contribuição que as revistas pedem. Da 0.10.0 vêm a cópia do projeto assinada pela chave SSH de quem a exporta e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.12.0, Abitus et Reditus: um projeto se exclui e vai inteiro, com o histórico, para a Lixeira, de onde volta enquanto ela o guarda (30 dias, a menos que você mude). Da 0.11.0 vêm os papéis CRediT de cada pessoa, opcionais; da 0.10.0, a cópia assinada pela chave SSH e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -22,6 +22,10 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+### Quem vem da versão 0.11.0
+
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. Nada muda nos seus arquivos. Em Contribuições (STU102), a declaração em inglês passou de `t` para `i`, porque `t` é Hoje em todas as telas.
 
 ### Quem vem da versão 0.10.0
 
@@ -118,11 +122,26 @@ studium chaves                          # as conhecidas: a sua e as das cópias 
 
 Formato, conferência, assinatura e o limite da garantia (de quem é uma chave, na primeira vez, se confere pela impressão digital, com a pessoa) em [docs/COPIA.md](docs/COPIA.md).
 
+### Excluir um projeto
+
+Só projetos se excluem; dentro de um projeto, referências, notas, textos e entradas do diário se retiram ou se arquivam, e as versões guardam o que mudou. Na tela inicial, `d` na linha do projeto e Enter levam o projeto inteiro, com o histórico, para a **Lixeira** (`~/Studium/Lixeira`). Ele fica lá pelo prazo da Configuração geral (30 dias, a menos que você mude; ou até esvaziar) e depois se apaga sozinho, ao abrir o Studium ou antes de um comando do shell. `L` abre a Lixeira (STU009), que mostra quando cada projeto se apaga. Lá, `r` e Enter trazem o projeto de volta, `d` e Enter o apagam de vez, `E` esvazia tudo. A origem do projeto registra a exclusão e a volta, com quem e quando.
+
+```bash
+studium projeto exclui tcc                 # diz o que seria levado, e como confirmar
+studium projeto exclui tcc --confirmar     # para a Lixeira
+studium lixeira                            # o que está lá, e quando cada um se apaga
+studium lixeira restaura tcc               # de volta; --como outro-id, se o nome já estiver tomado
+studium lixeira apaga tcc --confirmar      # de vez, sem esperar o prazo
+studium lixeira esvazia --confirmar
+```
+
+Para um projeto com dados sensíveis, apagar de vez não espera o prazo. Uma cópia `.studium` gravada antes, ou uma cópia de segurança do sistema, ainda guardam o projeto.
+
 ### Papéis de cada pessoa (CRediT), opcional
 
 A taxonomia CRediT (ANSI/NISO Z39.104-2022) tem 14 papéis que dizem o que cada pessoa fez numa pesquisa: Conceitualização, Metodologia, Investigação, Análise formal, Curadoria de dados, Software, Validação, Visualização, Recursos, Administração do projeto, Supervisão, Aquisição de financiamento e Escrita (esboço original; revisão e edição). Muitas revistas pedem, na submissão de um artigo com mais de uma pessoa, a declaração de contribuição feita com esses papéis. Num trabalho só seu, como um TCC ou uma dissertação, ela não costuma ser pedida, e nada no Studium a exige.
 
-Na ficha do projeto (STU103), Enter em Papéis (CRediT) abre as Contribuições (STU102): cada pessoa da autoria, os papéis dela e a declaração, em português ou em inglês (`t`). Enter numa pessoa marca os papéis (STU108), e a linha de baixo diz o que cada um quer dizer. Cada papel dado ou retirado é um evento da origem, com quem e quando: viaja com a cópia, e uma correção é um evento a mais, nunca um apagamento.
+Na ficha do projeto (STU103), Enter em Papéis (CRediT) abre as Contribuições (STU102): cada pessoa da autoria, os papéis dela e a declaração, em português ou em inglês (`i`). Enter numa pessoa marca os papéis (STU108), e a linha de baixo diz o que cada um quer dizer. Cada papel dado ou retirado é um evento da origem, com quem e quando: viaja com a cópia, e uma correção é um evento a mais, nunca um apagamento.
 
 ```bash
 studium projeto papeis --lista                                # os 14 papéis, com o que cada um quer dizer
@@ -341,6 +360,7 @@ Studium/
 │   └── Praesentatio/              modelos de pauta das instituições
 ├── Bibliotheca/referencias.bib    biblioteca compartilhada
 ├── Copias/                        cópias .studium gravadas e recebidas
+├── Lixeira/                       projetos excluídos, inteiros, à espera do prazo para sumir de vez
 ├── Diarium/                       diário pessoal, fora dos projetos e sem versões
 │   ├── 2027/2027-03-22.org        uma entrada por dia, e outras com título
 │   └── Agenda/agenda.org          notas para uma data: a agenda pessoal
@@ -363,7 +383,7 @@ Studium/
 
 ## Configuração
 
-Tudo o que se configura está num só lugar: a **Configuração geral** (STU020), `c` na tela inicial. Ela reúne, por seções, a identidade, a assinatura, a edição, o trabalho, a aparência e o espaço de trabalho; ao lado das configurações, campos de ação fazem o que não é uma configuração (Enter cria a chave do Studium, lista as chaves conhecidas, instala as integrações dos editores, ajusta o FSRS, abre a proteção e as cópias). A tela inicial mostra o essencial: autoria, instituição, editor, versões, a chave que assina e se o espaço é só seu.
+Tudo o que se configura está num só lugar: a **Configuração geral** (STU020), `c` na tela inicial. Ela reúne, por seções, a identidade, a assinatura, a edição, o trabalho, a aparência e o espaço de trabalho; ao lado das configurações, campos de ação fazem o que não é uma configuração (Enter cria a chave do Studium, lista as chaves conhecidas, instala as integrações dos editores, ajusta o FSRS, abre a proteção, as cópias e a Lixeira). A tela inicial mostra o essencial: autoria, instituição, editor, versões, a chave que assina e se o espaço é só seu.
 
 ![Configuração geral](docs/telas/stu020-configuracao.svg)
 
@@ -379,6 +399,7 @@ No shell, a mesma tabela: `studium config mostra` lista tudo, e `studium config 
 | `semana` | `segunda`, `domingo` |
 | `retencao` | `90`, `85`, `95`: a chance de lembrar no dia da revisão da Memoria |
 | `caderno` | `A4`, `B5`: a folha da transcrição, quando o texto não diz |
+| `lixeira` | `30` (dias), `7`, `15`, `60`, `90`, `manual`: quanto tempo um projeto excluído espera antes de sumir de vez |
 | `rodape` | `funcao` (F1, F2), `letras` |
 | `cor` | `auto`, `24bit`, `256`, `16`, `mono` |
 | `fundo` | `studium`, `terminal` (mantém a transparência) |
@@ -401,6 +422,7 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 | Diarium | Diário e agenda pessoais fora dos projetos, busca, materiais dos projetos, trecho levado a um projeto |
 | Cópia e origem | O projeto inteiro numa cópia `.studium`, conferida por inteiro ao importar e assinada pela chave SSH de quem exporta; autoria original e criação imutáveis; chaves conhecidas |
 | Contribuições | Os papéis CRediT de cada pessoa, opcionais, registrados na origem, e a declaração de contribuição em português e em inglês |
+| Lixeira | Projetos excluídos, inteiros e com o histórico, que voltam ou se apagam de vez; apagamento automático depois do prazo |
 | Configuração | Uma tela e uma tabela para tudo: identidade, assinatura, edição, trabalho, aparência e espaço |
 | Proteção | Espaço só do dono, temporários privados, restos de editores, sem imagem de memória em erro grave |
 

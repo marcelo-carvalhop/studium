@@ -75,6 +75,12 @@ Situation situation(const Entry& e, Date today) {
     return {relative(e.date, today), d > 0 && d <= 7 && e.open() ? Ink::Warn : Ink::Label};
 }
 
+Situation due(Date date, Date today) {
+    const int d = date - today;
+    if (d <= 0) return {"hoje", Ink::Focus};  // it never runs late: it happens, at the latest, at the next start
+    return {relative(date, today), d <= 7 ? Ink::Warn : Ink::Label};
+}
+
 // ---------------------------------------------------------------- ruler
 
 void ruler(Area a, const RulerModel& m, const std::function<void(Date)>& on_click) {

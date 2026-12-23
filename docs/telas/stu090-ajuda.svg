@@ -118,7 +118,7 @@
 <text x="482.00" y="608.60" textLength="126.00" fill="#ebdbb2">agenda entrega</text>
 <text x="617.00" y="608.60" textLength="54.00" fill="#928374">&lt;data&gt;</text>
 <text x="770.00" y="608.60" textLength="270.00" fill="#a89984">Define a data da entrega final</text>
-<text x="32.00" y="668.60" textLength="513.00" fill="#928374">Studium 0.11.0 Officia et Nomina. No shell: studium ajuda</text>
+<text x="32.00" y="668.60" textLength="513.00" fill="#928374">Studium 0.12.0 Abitus et Reditus. No shell: studium ajuda</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
@@ -137,7 +137,7 @@
 <text x="419.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="428.00" y="708.60" textLength="63.00" fill="#a89984">Comando</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.11.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.12.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="968.00" y="728.60" textLength="108.00" fill="#a89984">AJUDA início</text>
 </svg>

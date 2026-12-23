@@ -12,6 +12,7 @@
 #include "app/editors.hpp"
 #include "core/bibliotheca.hpp"
 #include "core/diarium.hpp"
+#include "core/lixeira.hpp"
 #include "core/notae.hpp"
 #include "core/scriptorium.hpp"
 #include "core/investigatio.hpp"
@@ -87,7 +88,13 @@ int App::run(std::string_view address) {
     live_ = true;
     const std::string_view term = std::getenv("TERM") ? std::getenv("TERM") : "";
     use_ascii_glyphs(!terminal_speaks_utf8() || term == "linux" || workspace_.setting("simbolos", "auto") == "ascii");
+    // A project kept in the Lixeira past its time goes now, and the first screen says so.
+    std::string expired;
+    try {
+        expired = lixeira::expire(workspace_);
+    } catch (const std::exception&) {}
     start(address);
+    if (!expired.empty()) say(Tone::Info, expired);
     terminal_.enter(workspace_.setting("mouse", "sim") == "sim");
     terminal_.title("Studium");
     // A program that asks the person something only it may read (the passphrase of a key) gets the terminal for
@@ -421,6 +428,10 @@ void App::go(std::string_view raw) {
         }
         if (head == "chaves") {
             open(panels::known_keys(*this));
+            return;
+        }
+        if (head == "lixeira") {
+            open(panels::trash(*this));
             return;
         }
         if (head == "agenda-pessoal") {

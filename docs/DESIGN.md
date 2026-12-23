@@ -135,9 +135,10 @@ O contraste é medido sobre `tela`. `fio` e `tenue` não chegam ao mínimo de le
 | Pacote da Praesentatio | `privado`, `revisão`, `publicado` | `Muted`, `Warn`, `Good` |
 | Achado da auditoria | `crítico`, `aviso` | `Alert`, `Warn` |
 | Não registrado | `1 arquivo não registrado` | `Warn` |
+| Projeto na Lixeira (STU009) | `em 30 dias`, `amanhã`, `hoje`; sem prazo, `ao esvaziar` | `Label`; a 7 dias, `Warn`; hoje, `Focus`; sem prazo, `Muted` |
 | Ausente | `—` | `Faint` |
 
-Use `ui::situation(entry, today)` e `ui::deadline_ink(days)`. Não reescreva esta lógica em um painel.
+Use `ui::situation(entry, today)`, `ui::due(date, today)` e `ui::deadline_ink(days)`. Não reescreva esta lógica em um painel.
 
 ---
 
@@ -503,6 +504,7 @@ STU 1 6 2
 | STU000 | Início | STU110 a STU170 | Módulos 1 a 7 |
 | STU001 | Novo projeto | STU1m1 | Novo documento do módulo m |
 | STU008 | Cópias de projetos recebidas | STU1m5 | Leitura de um documento do módulo m |
+| STU009 | Lixeira: projetos excluídos | | |
 | STU020 | Configuração geral | STU160 | Agenda |
 | STU021 | Primeira configuração | STU161, STU163 | Novo agendamento, alterar |
 | STU025 | Proteção do espaço | STU162 | Um dia |
@@ -538,7 +540,9 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 
 | Painel | Teclas |
 |---|---|
-| STU000 | `c` configuração geral (STU020); `D` Diarium; `A` agenda pessoal; `I` cópias recebidas (STU008); `P` proteção do espaço (STU025); `x` na linha, cópia do projeto (STU107) |
+| STU000 | `c` configuração geral (STU020); `D` Diarium; `A` agenda pessoal; `I` cópias recebidas (STU008); `P` proteção do espaço (STU025); `L` Lixeira (STU009); `x` na linha, cópia do projeto (STU107); `d` na linha exclui o projeto, para a Lixeira (Enter confirma) |
+| STU009 | `r` traz o projeto de volta e `d` o apaga de vez (os dois esperam Enter); `E` esvazia (a linha de comando mostra `lixeira esvazia --confirmar`); `c` configuração geral, onde fica o prazo |
+| STU102 | Enter marca os papéis da pessoa (STU108); `i` a declaração em inglês ou em português; `n` alguém que colaborou sem autoria |
 | STU020 | Enter num campo de ação faz o que ele diz: cria a chave do Studium, lista as chaves conhecidas (STU026), instala as integrações, ajusta o FSRS, abre a proteção e as cópias |
 | STU026 | `d` esquece a chave (a linha de comando mostra `chave esquece … --confirmar`; Enter confirma); `c` configuração geral |
 | STU008 | `i` (Enter) confere e importa a cópia; `c` só confere |
@@ -630,13 +634,13 @@ studium tela 100 -p tcc --teclas "tab,j,d"          # depois de algumas teclas
 
 O C++ está aqui pela eficiência do código, não por um número de bytes. O que se testa é o que a pessoa sente: desenhar uma tela e responder a uma tecla (`orcamento_de_desempenho`). Abrir um projeto tem só um limite de sanidade, contra um custo que cresça por engano; o tamanho do executável é medido e informado, sem limite. Desde a 0.9.0 nenhum dos dois é requisito.
 
-| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 |
-|---|---|---|---|---|---|---|
-| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms |
-| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms |
-| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms |
-| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms |
-| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB |
+| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 |
+|---|---|---|---|---|---|---|---|
+| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms |
+| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms |
+| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms |
+| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB |
 
 Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio.
 
@@ -736,6 +740,7 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | A cópia assinada pela chave SSH da pessoa | Assinar não cifra nem impede ninguém de abrir, editar ou repassar: prova quem exportou e que nada mudou depois. A chave SSH é a que a pessoa já tem (a do Git e do GitHub), sem servidor; quem não tem cria a do Studium com uma tecla. O `ssh-keygen` assina e confere; o Studium nunca vê a senha |
 | Chaves conhecidas pelo primeiro uso | Como o `known_hosts` do SSH: a primeira cópia de uma chave a torna conhecida pelo nome com que assinou, e outra chave para o mesmo nome é dita, nunca escondida. Um nome não é uma identidade; a impressão digital, conferida uma vez com a pessoa, é |
 | Assinatura que não confere é recusada; sem assinatura, abre | Uma assinatura quebrada quer dizer manifesto alterado depois de assinado, o que a rastreabilidade não admite. Uma cópia sem assinatura, ou num computador sem `ssh-keygen`, abre como antes e diz isso |
+| Só projetos se excluem, e para uma Lixeira | Dentro de um projeto, o que sai se retira ou se arquiva, e as versões guardam o que houve: a rastreabilidade não perde nada. O projeto inteiro é a única coisa que sai do Studium, e vai com o histórico para a Lixeira, que o guarda pelo prazo da Configuração geral (30 dias) e o apaga ao abrir o programa depois disso. A origem registra a exclusão e a volta |
 | Papéis CRediT opcionais, como eventos da origem | Nada os pede: a ficha abre no título, como antes, e os papéis estão a um Enter. Cada papel dado ou retirado é um evento, com quem e quando, que viaja com a cópia e que as versões anteriores conservam; os papéis em vigor se leem dos eventos. Os nomes em português são os da tradução que o CRediT lista, e a declaração sai também em inglês, com os nomes do padrão |
 | Uma tabela de configurações | A Configuração geral, `config define` e `config mostra` leem a mesma tabela: nada configurável fica perdido numa tela, e cada configuração diz para que serve |
 | Sem login | O Studium serve a um usuário do sistema por vez, no `~/Studium` dele, sem rede nem compartilhamento. Quem protege o espaço é o próprio sistema: a pasta é 0700, tudo nasce 0600 e 0700 (máscara 077), e STU025 confere. Uma senha do programa protegeria menos que isso e esqueceria-se mais |

@@ -39,6 +39,7 @@ struct Situation {
     Ink ink;
 };
 Situation situation(const Entry& entry, Date today);  // "em 2 dias", "atrasada 3 dias", "concluída"
+Situation due(Date date, Date today);  // of what comes by itself, as the Lixeira's: "em 30 dias", "amanhã", "hoje"
 
 // ---- Ruler: the life of the project, from start to delivery, on one graduated line.
 struct RulerMark {

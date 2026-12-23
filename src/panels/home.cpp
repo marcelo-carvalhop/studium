@@ -7,6 +7,7 @@
 #include "base/files.hpp"
 #include "base/text.hpp"
 #include "core/assinatura.hpp"
+#include "core/lixeira.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
 
@@ -31,7 +32,8 @@ public:
     explicit Home(App& a) : Panel(a) {
         table_.columns = {{"Projeto", 18},           {"Título"},    {"Natureza", 12, false, 5},
                           {"Entrega", 10, false, 1}, {"Prazo", 14}, {"Decorrido", 16, false, 4}};
-        table_.operations = {{'s', "abrir"}, {'e', "editar projeto.org"}, {'f', "ficha"}, {'x', "cópia"}};
+        table_.operations = {
+            {'s', "abrir"}, {'e', "editar projeto.org"}, {'f', "ficha"}, {'x', "cópia"}, {'d', "excluir", true}};
         table_.empty = "Nenhum projeto. Tecle n para criar o primeiro.";
         next_.columns = {{"", 1},     {"Data", 10},    {"Hora", 5, false, 3}, {"Projeto", 18, false, 2},
                          {"Assunto"}, {"Situação", 16}};
@@ -43,9 +45,9 @@ public:
     std::string title() const override { return "Studium"; }
 
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},       {"F2", "n", "Novo"}, {"Enter", "", "Abrir"},      {"F4", "e", "Editar"},
-                {"c", "c", "Configuração"}, {"D", "", "Diário"}, {"A", "", "Agenda pessoal"}, {"I", "", "Cópias"},
-                {"P", "", "Proteção"},      {"Tab", "", "Zona"}, {"F3", "q", "Encerrar"}};
+        return {{"F1", "?", "Ajuda"},       {"F2", "n", "Novo"},  {"Enter", "", "Abrir"},      {"F4", "e", "Editar"},
+                {"c", "c", "Configuração"}, {"D", "", "Diário"},  {"A", "", "Agenda pessoal"}, {"I", "", "Cópias"},
+                {"P", "", "Proteção"},      {"L", "", "Lixeira"}, {"Tab", "", "Zona"},         {"F3", "q", "Encerrar"}};
     }
 
     std::vector<std::pair<std::string, std::string>> guide() const override {
@@ -54,6 +56,8 @@ public:
                 {"e  F4", "edita projeto.org"},
                 {"f", "abre a ficha do projeto"},
                 {"x", "grava uma cópia do projeto inteiro, para outra instância (STU107)"},
+                {"d", "exclui o projeto: vai inteiro para a Lixeira, de onde volta (Enter confirma)"},
+                {"L", "a Lixeira: projetos excluídos, que voltam ou se apagam de vez (STU009)"},
                 {"I", "abre uma cópia recebida de outra instância (STU008)"},
                 {"D", "diário pessoal (STU030)"},
                 {"A", "agenda pessoal (STU036)"},
@@ -67,6 +71,7 @@ public:
         return zone_ == 0 ? "PROJETOS " + table_.position() : "COMPROMISSOS " + next_.position();
     }
     std::string help() const override {
+        if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
         if (projects_.empty()) return "Um projeto reúne referências, notas, experimentos, textos, agenda e versões.";
         const Summary& s = projects_[static_cast<size_t>(table_.cursor)];
         if (zone_ == 1) return "Enter abre o dia no projeto correspondente.";
@@ -102,6 +107,10 @@ public:
         }
         struct ::stat st {};
         open_ = ::lstat(w.root().c_str(), &st) == 0 && ((st.st_mode & 077) != 0 || st.st_uid != ::getuid());
+        trashed_ = 0;
+        try {
+            trashed_ = static_cast<int>(lixeira::entries(w).size());
+        } catch (const std::exception&) {}
 
         projects_.clear();
         upcoming_.clear();
@@ -183,7 +192,9 @@ public:
             }
         }
         y += heights[0];
-        ui::section(a, 0, y, a.w(), "PROJETOS", count ? text::count(count, "ativo", "ativos") : "", zone_ == 0);
+        std::string aside = count ? text::count(count, "ativo", "ativos") : "";
+        if (trashed_) aside += (aside.empty() ? "" : ", ") + std::to_string(trashed_) + " na Lixeira";
+        ui::section(a, 0, y, a.w(), "PROJETOS", aside, zone_ == 0);
         table_.draw(a.sub(0, y + 1, a.w(), heights[1] - 1), zone_ == 0, [this](int row) {
             zone_ = 0;
             table_.cursor = row;
@@ -228,6 +239,10 @@ public:
             app.open(copies(app));
             return true;
         }
+        if (k.is(U'L')) {
+            app.open(trash(app));
+            return true;
+        }
         if (zone_ == 1) {
             const auto r = next_.handle(k);
             if (r.activated) {
@@ -252,6 +267,11 @@ private:
         if (op == 's') app.go(id);
         if (op == 'f') app.go(id + "/ficha");
         if (op == 'x') app.go(id + "/copia");
+        // To the Lixeira, whole, with its history; the command records it and says until when it waits there.
+        if (op == 'd') {
+            run_command(app, "projeto exclui", {id}, {{"confirmar", "sim"}});
+            refresh();
+        }
         if (op == 'e') {
             app.go(id);
             app.edit("projeto.org");
@@ -263,6 +283,7 @@ private:
     std::string signing_;
     Ink signing_ink_ = Ink::Muted;
     bool open_ = false;
+    int trashed_ = 0;  // projects in the Lixeira
     std::vector<Summary> projects_;
     std::vector<Upcoming> upcoming_;
     ui::Table table_;

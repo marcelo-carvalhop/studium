@@ -1,5 +1,20 @@
 # Mudanças
 
+## 0.12.0 — Abitus et Reditus
+
+Exclusão de projetos:
+
+- Só projetos se excluem: o resto continua como estava (retirar, arquivar, remover), com as versões guardando o que mudou.
+- `projeto exclui <projeto> --confirmar` leva o projeto inteiro, com o histórico, para a Lixeira (`~/Studium/Lixeira`); sem `--confirmar`, diz o que seria levado (versões, arquivos, tamanho) e como confirmar. Na tela inicial, `d` na linha do projeto e Enter.
+- A Lixeira guarda o projeto pelo prazo da Configuração geral (`lixeira`: 30 dias; 7, 15, 60 ou 90; ou até esvaziar) e o apaga de vez ao abrir o Studium, ou antes de um comando do shell, passado o prazo. A tela inicial diz quantos estão lá.
+- STU009, Lixeira (`L` na tela inicial, e na Configuração geral): o prazo, a pasta e, para cada projeto, quando ele se apaga de vez (a uma semana, em laranja); `r` traz de volta, `d` apaga de vez, `E` esvazia; `lixeira`, `lixeira restaura` (com `--como` quando o identificador já existe), `lixeira apaga` e `lixeira esvazia`.
+- A origem do projeto registra a exclusão e a volta (eventos `exclusão` e `restauração`), cada uma numa versão: um projeto que volta diz onde esteve, com quem e quando.
+
+Correções:
+
+- STU102: a declaração em inglês passa a `i`; `t` é Hoje em todas as telas (guia de design, 8.1).
+- Na tela inicial, uma operação pendente aparece na linha de mensagem, como nas outras tabelas.
+
 ## 0.11.0 — Officia et Nomina
 
 Papéis de cada pessoa (CRediT), opcionais:

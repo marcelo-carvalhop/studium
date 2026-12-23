@@ -27,4 +27,4 @@
   Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  F2=Novo  F3=Encerrar  F4=Editar  Enter=Abrir  c=Configuração  D=Diário
-  Studium 0.11.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 PROJETOS 1/2
+  Studium 0.12.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 PROJETOS 1/2

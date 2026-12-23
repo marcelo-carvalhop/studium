@@ -1,9 +1,11 @@
-// STU107, the copy of the whole project, and STU008, the copies of projects that can be opened here.
+// STU107, the copy of the whole project; STU008, the copies of projects that can be opened here; STU026, the keys
+// known here; STU009, the Lixeira, where a deleted project waits.
 #include <algorithm>
 
 #include "base/files.hpp"
 #include "base/text.hpp"
 #include "core/copia.hpp"
+#include "core/lixeira.hpp"
 #include "core/origem.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
@@ -402,8 +404,111 @@ private:
     ui::Table table_;
 };
 
+// ---------------------------------------------------------------- STU009
+
+class Trash : public Panel {
+public:
+    explicit Trash(App& a) : Panel(a) {
+        table_.columns = {{"Projeto", 18},       {"Título", 0, false, 0, 20}, {"Excluído em", 11, false, 2},
+                          {"Por", 18, false, 3}, {"Apagado em", 12},          {"Tamanho", 9, true, 1}};
+        table_.operations = {{'r', "restaurar", true}, {'d', "apagar de vez", true}};
+        refresh();
+    }
+
+    int code() const override { return 9; }
+    std::string title() const override { return "Lixeira"; }
+    std::vector<KeyHint> hints() const override {
+        if (all_.empty()) return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"c", "", "Configuração"}};
+        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"r", "", "Restaurar"},
+                {"d", "", "Apagar"},  {"E", "", "Esvaziar"}, {"c", "", "Configuração"}};
+    }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"Lixeira", "projetos excluídos na tela inicial (d), inteiros, com o histórico"},
+                {"Prazo", "passado o prazo da Configuração geral, o projeto se apaga de vez"},
+                {"Pasta", "onde o projeto continua, inteiro, até voltar ou se apagar"},
+                {"r", "traz o projeto de volta (Enter confirma); com o nome tomado, pede outro"},
+                {"d", "apaga o projeto de vez deste computador; Enter confirma"},
+                {"E", "esvazia a Lixeira inteira; o comando pede --confirmar"},
+                {"c", "a Configuração geral, onde o prazo se escolhe"}};
+    }
+    std::string status() const override { return "PROJETOS " + table_.position(); }
+    std::string help() const override {
+        if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
+        if (all_.empty()) return "";
+        const lixeira::Entry& e = all_[static_cast<size_t>(table_.cursor)];
+        if (!e.readable) return e.name + ": sem o registro ou sem o projeto dentro; d apaga o que houver.";
+        return e.project + (e.expires ? ": apagado de vez, com o histórico, em " + e.expires->br() + "."
+                                      : ": fica, com o histórico, até a Lixeira ser esvaziada.");
+    }
+
+    void refresh() override {
+        all_.clear();
+        days_ = lixeira::retention(app.workspace());
+        folder_ = files::shorten(files::join(app.workspace().root(), std::string(lixeira::kFolder)));
+        app.attempt([&] { all_ = lixeira::entries(app.workspace()); });
+        const Date today = app.today();
+        table_.rows.clear();
+        for (const lixeira::Entry& e : all_) {
+            const ui::Situation when =
+                e.expires ? ui::due(*e.expires, today) : ui::Situation{"ao esvaziar", Ink::Muted};
+            table_.rows.push_back({{{e.project, e.readable ? Ink::Text : Ink::Alert},
+                                    {e.readable ? e.title : "registro ilegível", e.readable ? Ink::Text : Ink::Alert},
+                                    {date_of(e.deleted), Ink::Label},
+                                    {e.by, Ink::Muted},
+                                    {when.text, when.ink},
+                                    {text::size(e.bytes), Ink::Label}}});
+        }
+        table_.empty = "Nenhum projeto na Lixeira. Na tela inicial, d leva um para cá.";
+        table_.clamp();
+    }
+
+    void draw(Area a) override {
+        const int half = a.w() / 2 - 2;
+        ui::field(a, 0, 0, 16, half, "Prazo", days_ ? text::count(days_, "dia", "dias") : "até esvaziar");
+        // Where what was deleted still is, and not a total that one row alone would repeat (docs/DESIGN.md, 13).
+        ui::field(a, a.w() - half, 0, 12, half, "Pasta", folder_, Ink::Muted);
+        ui::section(a, 0, 2, a.w(), "PROJETOS EXCLUÍDOS",
+                    all_.empty() ? "" : text::count(static_cast<long>(all_.size()), "projeto", "projetos"), true);
+        table_.draw(a.sub(0, 3, a.w(), a.h() - 3), true, [this](int row) { table_.cursor = row; });
+    }
+
+    bool key(const Key& k) override {
+        if (k.is(U'c')) {
+            app.go("configuracoes");
+            return true;
+        }
+        if (k.is(U'E')) {
+            app.ask("lixeira esvazia --confirmar");
+            return true;
+        }
+        const auto r = table_.handle(k);
+        for (const auto& [row, op] : r.run) {
+            if (row < 0 || row >= static_cast<int>(all_.size())) continue;
+            const std::string name = all_[static_cast<size_t>(row)].name;
+            if (op == 'r') {
+                // The name taken: the command says how to bring it under another one, on the command line.
+                if (!run_command(app, "lixeira restaura", {name})) {
+                    const std::string id = all_[static_cast<size_t>(row)].project;
+                    if (app.workspace().has_project(id)) app.ask("lixeira restaura " + name + " --como " + id + "-2");
+                }
+                break;
+            }
+            if (op == 'd') run_command(app, "lixeira apaga", {name}, {{"confirmar", "sim"}});
+        }
+        if (!r.run.empty()) refresh();
+        return r.handled;
+    }
+
+private:
+    std::vector<lixeira::Entry> all_;
+    std::string folder_;
+    int days_ = 30;
+    ui::Table table_;
+};
+
 }  // namespace
 
+Made trash(App& app) { return std::make_unique<Trash>(app); }
 Made project_copy(App& app) { return std::make_unique<ProjectCopy>(app); }
 Made copies(App& app) { return std::make_unique<Copies>(app); }
 Made known_keys(App& app) { return std::make_unique<KnownKeys>(app); }

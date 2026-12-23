@@ -12,6 +12,7 @@
 #include "core/assinatura.hpp"
 #include "core/copia.hpp"
 #include "core/credito.hpp"
+#include "core/lixeira.hpp"
 #include "core/history.hpp"
 #include "core/origem.hpp"
 #include "fixture.hpp"
@@ -431,6 +432,167 @@ TEST(chave_na_origem_sobrevive_a_versao_anterior) {
           std::string("uma chave foi retirada em relação às versões registradas"));
 }
 
+// Only projects are deleted, and to the Lixeira first: whole, with the history, and back again with what happened
+// recorded in the origin.
+TEST(projeto_excluido_vai_para_a_lixeira) {
+    Space s;
+    const std::string root = project_with_history(s);
+    Context c{s.ws, "", false};
+    fixture::clock("2027-03-22T13:42");
+    const Result asked = run(c, "projeto exclui", {"tcc"});
+    CHECK(asked.message.find("Para confirmar: projeto exclui tcc --confirmar") != std::string::npos);
+    CHECK(s.ws.has_project("tcc"));  // nothing happens without --confirmar
+    const Result gone = run(c, "projeto exclui", {"tcc"}, {{"confirmar", "sim"}});
+    EQUAL(gone.message,
+          std::string("Projeto tcc na Lixeira, até 21/04/2027. Para trazê-lo de volta: lixeira restaura tcc"));
+    CHECK(!s.ws.has_project("tcc"));
+    const auto all = lixeira::entries(s.ws);
+    EQUAL(all.size(), size_t{1});
+    const lixeira::Entry& e = all[0];
+    EQUAL(e.name, std::string("tcc-2027-03-22-1342"));
+    CHECK(e.readable && e.project == "tcc" && e.by == "Marina Duarte" && e.files > 0);
+    CHECK(e.expires && e.expires->iso() == "2027-04-21");
+    struct ::stat st {};
+    CHECK(::stat(e.path.c_str(), &st) == 0 && (st.st_mode & 0777) == 0700);
+    CHECK(::stat((e.path + "/exclusao.json").c_str(), &st) == 0 && (st.st_mode & 0777) == 0600);
+    // The history went with it, and says the deletion; the origin, too.
+    bool ok = false;
+    CHECK(History(e.path + "/tcc").ask({"log", "--format=%s", "-1"}, &ok).find("Projeto excluído") !=
+          std::string::npos);
+    CHECK(files::read(e.path + "/tcc/" + std::string(origem::kFile)).find("\"exclusão\"") != std::string::npos);
+
+    fixture::clock("2027-03-25T10:00");
+    const Result back = run(c, "lixeira restaura", {"tcc"});
+    CHECK(back.message.find("Projeto tcc de volta") != std::string::npos);
+    CHECK(s.ws.has_project("tcc"));
+    CHECK(lixeira::entries(s.ws).empty());  // the entry leaves with the project
+    std::vector<std::string> kinds;
+    for (const origem::Event& ev : origem::read(s.ws, "tcc").events) kinds.push_back(ev.kind);
+    CHECK(kinds.size() >= 2 && kinds[kinds.size() - 2] == "exclusão" && kinds.back() == "restauração");
+    EQUAL(origem::divergence(s.ws, "tcc"), std::string());
+    CHECK(History(root).ask({"log", "--format=%s", "-1"}, &ok).find("Projeto de volta da Lixeira") !=
+          std::string::npos);
+
+    // With the name taken, it comes back under another, and the origin keeps the identifier it was created with.
+    run(c, "projeto exclui", {"tcc"}, {{"confirmar", "sim"}});
+    s.simple("tcc", "Outro TCC");
+    CHECK(refused([&] { run(c, "lixeira restaura", {"tcc"}); }, "--como tcc-2"));
+    run(c, "lixeira restaura", {"tcc"}, {{"como", "tcc-antigo"}});
+    EQUAL(s.ws.project("tcc-antigo").id, std::string("tcc-antigo"));
+    EQUAL(origem::read(s.ws, "tcc-antigo").project, std::string("tcc"));
+    EQUAL(origem::divergence(s.ws, "tcc-antigo"), std::string());
+    EQUAL(s.ws.project("tcc").title, std::string("Outro TCC"));
+
+    // For good: one entry, or all of them; never outside the Lixeira.
+    run(c, "projeto exclui", {"tcc"}, {{"confirmar", "sim"}});
+    run(c, "projeto exclui", {"tcc-antigo"}, {{"confirmar", "sim"}});
+    EQUAL(lixeira::entries(s.ws).size(), size_t{2});
+    CHECK(run(c, "lixeira apaga", {"tcc"}).message.find("--confirmar") != std::string::npos);
+    EQUAL(lixeira::entries(s.ws).size(), size_t{2});
+    run(c, "lixeira apaga", {"tcc"}, {{"confirmar", "sim"}});
+    EQUAL(lixeira::entries(s.ws).size(), size_t{1});
+    CHECK(refused([&] { lixeira::erase(s.ws, "../Proiecta"); }, "inválida"));
+    run(c, "lixeira esvazia", {}, {{"confirmar", "sim"}});
+    CHECK(lixeira::entries(s.ws).empty());
+    CHECK(s.ws.projects().empty());
+    fixture::clock("2027-03-22T13:42");
+}
+
+// A deletion that cannot happen leaves the project as it was: no event in the origin, no version, nothing in the
+// Lixeira. When the move fails after the record, the project stays and the Lixeira is left clean.
+TEST(exclusao_que_falha_nao_deixa_rastro) {
+    Space s;
+    const std::string root = project_with_history(s);
+    Context c{s.ws, "", false};
+    fixture::clock("2027-03-22T13:42");
+    const auto events = [&] { return origem::read(s.ws, "tcc").events.size(); };
+    bool ok = false;
+    const std::string head = History(root).head();
+    const size_t before = events();
+
+    // A file where the Lixeira should be: the deletion does not start.
+    files::write_atomic(s.ws.root() + "/Lixeira", "não é uma pasta\n", 0600);
+    CHECK(refused([&] { run(c, "projeto exclui", {"tcc"}, {{"confirmar", "sim"}}); }, ""));
+    CHECK(s.ws.has_project("tcc"));
+    EQUAL(events(), before);
+    EQUAL(History(root).head(), head);
+    files::remove_tree(s.ws.root() + "/Lixeira");
+
+    // The move refused after the record: the project stays whole, and the entry goes.
+    bool called = false;
+    CHECK(refused(
+        [&] {
+            lixeira::remove(s.ws, "tcc", [&] {
+                called = true;
+                files::make_directories(lixeira::folder(s.ws) + "/tcc-2027-03-22-1342/tcc/ocupado");
+            });
+        },
+        ""));
+    CHECK(called && s.ws.has_project("tcc"));
+    CHECK(lixeira::entries(s.ws).empty());
+    CHECK(files::list(lixeira::folder(s.ws)).empty());
+    EQUAL(History(root).ask({"status", "--porcelain"}, &ok), std::string());
+    EQUAL(origem::divergence(s.ws, "tcc"), std::string());
+}
+
+// The Lixeira empties itself: what passed the time chosen goes for good, the day it is due, and not before.
+TEST(lixeira_esvazia_no_prazo) {
+    Space s;
+    s.simple("tcc");
+    s.simple("artigo", "Artigo");
+    Context c{s.ws, "", false};
+    fixture::clock("2027-03-01T09:00");
+    run(c, "projeto exclui", {"tcc"}, {{"confirmar", "sim"}});
+    fixture::clock("2027-03-30T23:59");
+    EQUAL(lixeira::expire(s.ws), std::string());
+    EQUAL(lixeira::entries(s.ws).size(), size_t{1});
+    fixture::clock("2027-03-31T08:00");
+    EQUAL(lixeira::expire(s.ws),
+          std::string("A Lixeira apagou de vez, passado o prazo de 30 dias: tcc (excluído em 01/03/2027)."));
+    CHECK(lixeira::entries(s.ws).empty());
+    // Until emptied: nothing goes by itself; 7 days: what is older goes.
+    run(c, "projeto exclui", {"artigo"}, {{"confirmar", "sim"}});
+    s.ws.configure("lixeira", "manual");
+    fixture::clock("2028-01-01T08:00");
+    EQUAL(lixeira::expire(s.ws), std::string());
+    CHECK(!lixeira::entries(s.ws)[0].expires);
+    s.ws.configure("lixeira", "7");
+    CHECK(lixeira::expire(s.ws).find("artigo") != std::string::npos);
+    CHECK(lixeira::entries(s.ws).empty());
+    // A folder put there by hand, without a record, is listed and never emptied by itself.
+    files::make_directories(lixeira::folder(s.ws) + "/feito-a-mao");
+    EQUAL(lixeira::expire(s.ws), std::string());
+    const auto odd = lixeira::entries(s.ws);
+    CHECK(odd.size() == 1 && !odd[0].readable);
+    fixture::clock("2027-03-22T13:42");
+}
+
+TEST(lixeira_nas_telas) {
+    Space s;
+    s.simple("tcc");
+    Screen screen(s.ws, 100, 30);
+    screen.press({"d"});
+    CHECK(screen.shows("operação pendente"));
+    screen.press({"enter"});
+    CHECK(screen.shows("Projeto tcc na Lixeira"));
+    CHECK(screen.shows("1 na Lixeira"));
+    CHECK(!s.ws.has_project("tcc"));
+    screen.press({"L"});
+    EQUAL(screen.code(), 9);
+    CHECK(screen.shows("PROJETOS EXCLUÍDOS"));
+    CHECK(screen.shows("em 30 dias"));
+    screen.press({"r"});
+    CHECK(!s.ws.has_project("tcc"));  // restaurar waits for Enter, as in every table (docs/DESIGN.md, 8.2)
+    screen.press({"enter"});
+    CHECK(s.ws.has_project("tcc"));
+    EQUAL(screen.code(), 100);  // the project that came back opens
+    // The configuration screen holds the time and the way to the Lixeira.
+    screen.app.go("configuracoes");
+    screen.press({"backtab"});  // the last field: the Lixeira, at the end of the workspace section
+    CHECK(screen.shows("Prazo da Lixeira"));
+    CHECK(screen.shows("Lixeira . . . . . . . : vazia"));
+}
+
 // CRediT: fourteen roles, each with its identifier, its Portuguese and English names and a line that says it.
 TEST(papeis_credit_a_tabela) {
     const auto& all = credito::roles();
@@ -575,7 +737,7 @@ TEST(papeis_credit_nas_telas) {
     EQUAL(screen.code(), 102);
     CHECK(screen.shows("Papéis de Marina Duarte: Conceitualização e Metodologia."));
     CHECK(screen.shows("Marina Duarte: Conceitualização, Metodologia."));
-    screen.press({"t"});
+    screen.press({"i"});
     CHECK(screen.shows("Marina Duarte: Conceptualization, Methodology."));
     screen.press({"q"});
     EQUAL(screen.code(), 103);

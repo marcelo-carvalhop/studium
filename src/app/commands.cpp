@@ -3,6 +3,7 @@
 #include "core/copia.hpp"
 #include "core/assinatura.hpp"
 #include "core/credito.hpp"
+#include "core/lixeira.hpp"
 #include "core/espaco.hpp"
 #include "core/settings.hpp"
 #include "core/diarium.hpp"
@@ -111,6 +112,7 @@ const std::vector<PanelName>& panel_names() {
         {0, "inicio", "Início", false},
         {1, "novo-projeto", "Novo projeto", false},
         {8, "copias", "Cópias de projetos", false},
+        {9, "lixeira", "Lixeira", false},
         {20, "configuracoes", "Configuração geral", false},
         {25, "protecao", "Proteção do espaço", false},
         {26, "chaves", "Chaves conhecidas", false},
@@ -1148,6 +1150,8 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), keys.begin(), keys.end());
         auto roles = credito::commands();
         registered.insert(registered.end(), roles.begin(), roles.end());
+        auto trash = lixeira::commands();
+        registered.insert(registered.end(), trash.begin(), trash.end());
         return registered;
     }();
     return all;
