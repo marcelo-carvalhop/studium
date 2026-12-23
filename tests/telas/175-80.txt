@@ -2,7 +2,7 @@
   ────────────────────────────────────────────────────────────────────────────
   Pacote  . . . . : Relatório parcial
   Auditoria . . . : 2 avisos
-  Citações  . . . : ABNT, forma interna: STU116 instala o estilo CSL
+  Citações  . . . : ABNT, forma interna: o estilo CSL pede o Pandoc
 
   TEXTO FINAL ──────────────────────────────────────────────────── 13 palavras
   Relatório parcial

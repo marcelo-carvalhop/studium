@@ -304,6 +304,9 @@ std::vector<Known> known(const Workspace& w) {
     Json j;
     try {
         j = Json::parse(raw);
+        if (!j.is_object()) throw Error("não é um objeto");
+        if (j.num("formato", 1) > 1)
+            throw Error("é de uma versão mais nova do Studium (formato " + std::to_string(j.num("formato")) + ")");
     } catch (const Error& e) {
         throw Error("Lista de chaves conhecidas ilegível (" + std::string(kKnownFile) + "): " + e.what());
     }

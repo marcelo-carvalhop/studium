@@ -738,8 +738,9 @@ std::vector<Command> manuscript_commands() {
              auto p = c.need_project(), path = a.word(0);
              if (!manuscript_path(path)) throw Error("Informe um arquivo Org de redação.");
              auto f = safe(c.workspace, p, path);
-             if (!files::is_file(f)) throw Error("Arquivo ausente.");
-             auto raw = files::read(f);
+             const files::Loaded before = files::load_for_change(f);
+             if (before.missing()) throw Error("Arquivo ausente.");
+             auto raw = before.bytes;
              auto ls = library(c.workspace, p);
              auto it = std::find_if(ls.begin(), ls.end(), [&](auto& m) { return m.id == a.word(1); });
              if (it == ls.end()) throw Error("Material indisponível.");
@@ -763,7 +764,7 @@ std::vector<Command> manuscript_commands() {
              auto insert = it->insertion;
              if (pos == raw.size() && !raw.empty() && raw.back() != '\n') insert = "\n" + insert;
              raw.insert(pos, insert);
-             files::write_atomic(f, raw);
+             files::replace(f, raw, before);
              record_change(c, "Scriptorium: inserir " + it->id, {path});
              return changed("Material inserido: " + it->id);
          }},

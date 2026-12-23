@@ -27,4 +27,4 @@
   Dia da entrada: 22/12, ontem, sexta.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  Ctrl+S=Escrever  Esc=Cancelar
-  Studium 0.14.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 NOVA ENTRADA
+  Studium 0.14.1   /tmp/studium-teste-XXXXXX/Pesquisa                                 NOVA ENTRADA

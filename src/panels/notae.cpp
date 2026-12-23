@@ -30,7 +30,11 @@ std::string quoted(std::string_view input) {
     return out + "\"";
 }
 std::string state(const notae::Note& n) {
-    return n.legacy ? "legada" : n.missing ? "ausente" : n.archived ? "arquivada" : "ativa";
+    return !n.problem.empty() ? "ilegível"
+           : n.legacy         ? "legada"
+           : n.missing        ? "ausente"
+           : n.archived       ? "arquivada"
+                              : "ativa";
 }
 std::string date_text(std::string_view stamp, Date today) {
     auto d = Date::parse(stamp.substr(0, 10), today);
@@ -84,6 +88,8 @@ public:
         if (auto p = table_.pending_text(); !p.empty()) return p;
         if (rows_.empty()) return "";
         const auto& n = rows_[static_cast<size_t>(table_.cursor)];
+        if (!n.problem.empty())
+            return text::clip("ilegível: " + n.problem + " " + std::string(glyphs().dot) + " " + n.path, 76);
         return text::clip(
             (state_visible_ ? "" : notae::state_label(n.epistemic) + " " + std::string(glyphs().dot) + " ") + n.path,
             76);
@@ -92,6 +98,7 @@ public:
     void refresh() override {
         std::string keep = rows_.empty() ? "" : rows_[static_cast<size_t>(table_.cursor)].path;
         all_ = notae::list(app.workspace(), app.session().id());
+        for (notae::Note& n : notae::unreadable(app.workspace(), app.session().id())) all_.push_back(std::move(n));
         fill(keep);
     }
     void draw(Area a) override {
@@ -216,8 +223,9 @@ private:
         table_.empty = filter_.empty() ? "Nenhuma nota. F2 cria uma nota de pesquisa."
                                        : "Nenhuma nota corresponde ao filtro. b altera.";
         for (auto& n : all_) {
-            if ((hide_ && n.archived) || !notae::matches(n, criteria_) ||
-                (criteria_.has("agenda") && !agenda.count(n.id)))
+            // An unreadable record is always shown: it asks for attention, whatever the filter.
+            if (n.problem.empty() && ((hide_ && n.archived) || !notae::matches(n, criteria_) ||
+                                      (criteria_.has("agenda") && !agenda.count(n.id))))
                 continue;
             rows_.push_back(n);
             if (n.path == keep) table_.cursor = int(rows_.size()) - 1;
@@ -225,15 +233,20 @@ private:
             auto val = [&](std::string s, Ink ink) {
                 return ui::Value{std::move(s), n.archived ? Ink::Muted : ink, attr};
             };
-            table_.rows.push_back(
-                {{val(n.id.empty() ? std::string(glyphs().dash) : n.id, Ink::Link),
-                  val(notae::type_label(n.type), Ink::Label),
-                  val(n.title, Ink::Text),
-                  val(notae::format_label(n.format), Ink::Label),
-                  {state(n), n.missing ? Ink::Warn : Ink::Label},
-                  val(notae::state_label(n.epistemic), n.epistemic == "confirmado" ? Ink::Record : Ink::Label),
-                  val(n.tags, Ink::Label),
-                  val(n.modified ? Moment::from_unix(n.modified).date.br() : "", Ink::Label)}});
+            // Of a record that could not be read only the name is known: the rest is a dash, never a guess.
+            const bool known = n.problem.empty();
+            const std::string dash(glyphs().dash);
+            table_.rows.push_back({{val(n.id.empty() ? dash : n.id, Ink::Link),
+                                    val(known ? notae::type_label(n.type) : dash, Ink::Label),
+                                    val(n.title, Ink::Text),
+                                    val(known ? notae::format_label(n.format) : dash, Ink::Label),
+                                    {state(n), !known      ? Ink::Alert
+                                               : n.missing ? Ink::Warn
+                                                           : Ink::Label},
+                                    val(known ? notae::state_label(n.epistemic) : dash,
+                                        n.epistemic == "confirmado" ? Ink::Record : Ink::Label),
+                                    val(n.tags, Ink::Label),
+                                    val(n.modified ? Moment::from_unix(n.modified).date.br() : "", Ink::Label)}});
         }
         table_.clamp();
         load_preview();
@@ -248,6 +261,10 @@ private:
     }
     void operate(notae::Note n, char op) {
         app.attempt([&] {
+            if (!n.problem.empty())
+                throw Error(n.path + " não pôde ser lido (" + n.problem +
+                            "). Nada foi alterado; o histórico do projeto guarda as versões anteriores dele: "
+                            "versao lista.");
             if (op == 's' || op == 'e') {
                 if (n.missing) throw Error("Arquivo ausente: " + n.path + ".");
                 if (op == 's')

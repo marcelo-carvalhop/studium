@@ -1,9 +1,12 @@
 // A workspace in a temporary directory, with a fixed clock: the same input always draws the same screen.
 #pragma once
+#include <dirent.h>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <cstdlib>
+#include <set>
 #include <string>
 
 #include "app/app.hpp"
@@ -48,6 +51,45 @@ struct Temporary {
         clock("2027-03-22T13:42");
     }
     ~Temporary() { files::remove_tree(path); }
+};
+
+// The programs that only some machines have, and that change what a screen says (an editor found or not, the
+// Pandoc and LaTeX of an export, a PDF reader): while this lives, they are absent, and the three editors are
+// stand-ins that only answer to being found. Every other program on the PATH stays. A reference screen is then
+// the same on any machine, the one that keeps the code and the one that checks it.
+struct Programs {
+    std::string saved;
+    explicit Programs(const std::string& folder) {
+        const char* path = std::getenv("PATH");
+        saved = path ? path : "/usr/local/bin:/usr/bin:/bin";
+        const std::string bin = folder + "/programas";
+        ::mkdir(bin.c_str(), 0700);
+        static const std::set<std::string> optional = {
+            "emacs",    "emacsclient",  "vim",     "vi",        "nvim",     "gvim",    "vim.basic",
+            "vim.gtk3", "vim.tiny",     "pandoc",  "latexmk",   "pdflatex", "xelatex", "lualatex",
+            "typst",    "rsvg-convert", "pdfinfo", "pdftotext", "mpv",      "xreader", "evince"};
+        std::set<std::string> taken;
+        for (const std::string& dir : text::split(saved, ':')) {
+            if (dir.empty() || dir == bin) continue;
+            DIR* d = ::opendir(dir.c_str());
+            if (!d) continue;
+            while (const dirent* e = ::readdir(d)) {
+                const std::string name = e->d_name;
+                if (name == "." || name == ".." || optional.count(name) || !taken.insert(name).second) continue;
+                if (::symlink((dir + "/" + name).c_str(), (bin + "/" + name).c_str()) != 0) taken.erase(name);
+            }
+            ::closedir(d);
+        }
+        for (const char* editor : {"emacs", "vim", "nvim"}) {
+            const std::string stand_in = bin + "/" + editor;
+            files::write_new(stand_in, "#!/bin/sh\nexit 0\n");
+            ::chmod(stand_in.c_str(), 0755);
+        }
+        ::setenv("PATH", bin.c_str(), 1);
+    }
+    ~Programs() { ::setenv("PATH", saved.c_str(), 1); }
+    Programs(const Programs&) = delete;
+    Programs& operator=(const Programs&) = delete;
 };
 
 struct Space : Temporary {

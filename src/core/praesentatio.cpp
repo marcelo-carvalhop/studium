@@ -176,6 +176,9 @@ Json read_manifest(const std::string& root, const std::string& slug) {
     try {
         Json j = Json::parse(raw);
         if (!j.is_object()) throw Error("não é um objeto");
+        if (j.num("formato_manifesto", 1) > 1)
+            throw Error("é de uma versão mais nova do Studium (formato " + std::to_string(j.num("formato_manifesto")) +
+                        ")");
         return j;
     } catch (const std::exception& e) {
         throw Error(manifest_path(slug) + " não pôde ser lido: " + e.what() + ". Nada foi alterado.");
@@ -2801,23 +2804,28 @@ Result publish(Context& c, Package p, std::string format) {
     for (int n = 2; files::exists(files::join(root, folder)); ++n)
         folder = std::string(kPublished) + "/" + today.iso() + "-" + p.slug + "-" + std::to_string(n);
     const std::string target = files::join(root, folder);
-    files::make_directories(target);
+    // Everything is written and checked in a folder of its own beside the publications, then renamed into place:
+    // a publication that exists is whole, and an earlier one is never replaced.
+    files::make_directories(files::parent(target));
+    const files::Temporary staging(files::parent(target));
+    const std::string work = staging.path();
     std::vector<std::pair<std::string, std::string>> written;  // name, content
     const auto keep = [&](const std::string& name, std::string content) {
-        files::make_directories(files::parent(files::join(target, name)));
-        files::write_atomic(files::join(target, name), content, 0400);
+        files::make_directories(files::parent(files::join(work, name)));
+        files::write_atomic(files::join(work, name), content, 0400);
         written.emplace_back(name, std::move(content));
     };
-    try {
+    // Nothing half written stays behind: on any error the staging folder goes with everything in it.
+    {
         for (const Asset& x : compiled.assets) {
             keep(x.name, read_project(root, x.source, kMaxAsset));
             if (latex && files::extension(x.name) == ".svg") {
                 const std::string pdf = latex_figure(x.name);
                 const auto o = process::capture({process::which("rsvg-convert"), "-f", "pdf", "-o",
-                                                 files::join(target, pdf), files::join(target, x.name)});
+                                                 files::join(work, pdf), files::join(work, x.name)});
                 if (!o.ok()) throw Error("rsvg-convert não converteu " + x.name + ": " + text::trim(o.err) + ".");
-                std::string bytes = files::read(files::join(target, pdf), kMaxAsset);
-                ::chmod(files::join(target, pdf).c_str(), 0400);
+                std::string bytes = files::read(files::join(work, pdf), kMaxAsset);
+                ::chmod(files::join(work, pdf).c_str(), 0400);
                 written.emplace_back(pdf, std::move(bytes));
             }
         }
@@ -2844,9 +2852,9 @@ Result publish(Context& c, Package p, std::string format) {
                                  : std::vector<std::string>{
                                        process::which("pdflatex"), "-interaction=nonstopmode",      "-halt-on-error",
                                        "-no-shell-escape",         "-output-directory=.compilacao", main};
-            files::make_directories(files::join(target, ".compilacao"));
+            files::make_directories(files::join(work, ".compilacao"));
             for (int pass = 0; pass < (latexmk.empty() ? 2 : 1); ++pass) {
-                const auto o = process::capture(run, {}, {}, 1 << 20, target);
+                const auto o = process::capture(run, {}, {}, 1 << 20, work);
                 if (!o.ok()) {
                     std::string reason;
                     for (const std::string& line : text::lines(o.out))
@@ -2857,10 +2865,10 @@ Result publish(Context& c, Package p, std::string format) {
                     throw Error("O LaTeX não compilou " + main + (reason.empty() ? "." : ": " + reason + "."));
                 }
             }
-            const std::string pdf = files::join(target, ".compilacao/" + p.slug + ".pdf");
+            const std::string pdf = files::join(work, ".compilacao/" + p.slug + ".pdf");
             std::string bytes = files::read(pdf, kMaxAsset);
             if (bytes.empty()) throw Error("O LaTeX terminou sem produzir " + p.slug + ".pdf.");
-            files::remove_tree(files::join(target, ".compilacao"));
+            files::remove_tree(files::join(work, ".compilacao"));
             keep(p.slug + ".pdf", std::move(bytes));
         }
         // The manifest of the publication: what went out, from where, and the fingerprint of each file.
@@ -2882,10 +2890,12 @@ Result publish(Context& c, Package p, std::string format) {
         }
         m.set("arquivos", std::move(list));
         keep("manifesto.json", m.dump(2) + "\n");
-    } catch (...) {
-        // Nothing half written stays behind.
-        for (const auto& [name, content] : written) ::chmod(files::join(target, name).c_str(), 0600);
-        files::remove_tree(target);
+    }
+    try {
+        files::rename_new(work, target);
+    } catch (const Error&) {
+        if (files::exists(target))
+            throw Error("Já existe " + folder + ": outra publicação foi feita ao mesmo tempo. Nada foi substituído.");
         throw;
     }
 

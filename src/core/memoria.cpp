@@ -11,6 +11,7 @@
 
 #include "base/error.hpp"
 #include "base/files.hpp"
+#include "base/transaction.hpp"
 #include "base/json.hpp"
 #include "base/text.hpp"
 #include "core/catalog.hpp"
@@ -192,8 +193,11 @@ bool copies(const std::string& path) {
            (text::starts_with(path, "Investigatio/experimentos/") && files::name(path) == "execucoes");
 }
 
+// Visits each text file under `relative`. With `problems`, a text file that cannot be read (too large, no
+// permission) is said there, never passed over in silence: its cards would vanish from the deck without a word.
 void walk(const std::string& root, const std::string& relative,
-          const std::function<void(const std::string&, const std::string&)>& visit) {
+          const std::function<void(const std::string&, const std::string&)>& visit,
+          std::vector<std::string>* problems = nullptr) {
     const std::string full = files::join(root, relative);
     if (!files::is_directory(full) || files::is_link(full)) return;
     std::vector<files::Entry> entries = files::list(full);
@@ -203,9 +207,14 @@ void walk(const std::string& root, const std::string& relative,
         if (e.name.empty() || e.name[0] == '.' || e.link) continue;
         const std::string path = files::join(relative, e.name);
         if (e.directory) {
-            if (!copies(path)) walk(root, path, visit);
-        } else if (e.regular && e.size <= files::kMaxText && is_text(e.name)) {
-            visit(path, files::read(files::join(root, path)));
+            if (!copies(path)) walk(root, path, visit, problems);
+        } else if (e.regular && is_text(e.name)) {
+            if (!problems && e.size > files::kMaxText) continue;
+            const files::Loaded l = files::load(files::join(root, path));
+            if (l.ok())
+                visit(path, l.bytes);
+            else if (problems && !l.missing() && files::extension(path) == ".org")
+                problems->push_back(path + " não pôde ser lido (" + l.reason() + "); os cartões dele não aparecem.");
         }
     }
 }
@@ -269,32 +278,41 @@ Json write_state(const State& s) {
     return j;
 }
 
-// The state file, read for a change. Never overwritten when it could not be read.
-Json open_state(const std::string& root) {
+// The state file, read for a change: what it had, and the file as it was, so that the change is written only over
+// that (files::replace). Never overwritten when it could not be read, nor when it is of a newer format.
+struct Opened {
+    Json data;
+    files::Loaded before;
+};
+Opened open_state(const std::string& root) {
     const std::string path = files::safe(root, std::string(kStateFile));
-    if (!files::exists(path)) {
-        Json j = Json::object();
-        j.set("formato", 1)
+    Opened o;
+    o.before = files::load_for_change(path);
+    if (o.before.missing()) {
+        o.data = Json::object();
+        o.data.set("formato", 1)
             .set("algoritmo", "FSRS-6")
             .set("retencao", number(kRetention))
             .set("cartoes", Json::object());
-        return j;
+        return o;
     }
     try {
-        Json j = Json::parse(files::read(path));
-        if (!j.is_object()) throw Error("não é um objeto");
-        if (!j.has("cartoes")) j.set("cartoes", Json::object());
-        if (!j.find("cartoes")->is_object()) throw Error("\"cartoes\" não é um objeto");
-        return j;
+        o.data = Json::parse(o.before.bytes);
+        if (!o.data.is_object()) throw Error("não é um objeto");
+        if (o.data.num("formato", 1) > 1)
+            throw Error("é de uma versão mais nova do Studium (formato " + std::to_string(o.data.num("formato")) + ")");
+        if (!o.data.has("cartoes")) o.data.set("cartoes", Json::object());
+        if (!o.data.find("cartoes")->is_object()) throw Error("\"cartoes\" não é um objeto");
+        return o;
     } catch (const std::exception& e) {
         throw Error(std::string(kStateFile) + " não pôde ser lido: " + e.what() + ". Nada foi alterado.");
     }
 }
 
-void store_state(const std::string& root, const Json& j) {
+void store_state(const std::string& root, const Opened& o, const Json& j) {
     const std::string path = files::safe(root, std::string(kStateFile));
     files::make_directories(files::parent(path));
-    files::write_atomic(path, j.dump(2) + "\n");
+    files::replace(path, j.dump(2) + "\n", o.before);
 }
 
 // ------------------------------------------------------------------ FSRS-6
@@ -345,9 +363,12 @@ const State& Deck::state(const std::string& id) const {
 
 Deck load(const std::string& root) {
     Deck deck;
-    walk(root, "Memoria", [&](const std::string& path, const std::string& content) {
-        if (files::extension(path) == ".org") read_card_file(path, content, deck.cards, deck.problems);
-    });
+    walk(
+        root, "Memoria",
+        [&](const std::string& path, const std::string& content) {
+            if (files::extension(path) == ".org") read_card_file(path, content, deck.cards, deck.problems);
+        },
+        &deck.problems);
     std::set<std::string> known;
     for (const Reference& r : parse_bibtex(files::read(files::join(root, "Bibliotheca/referencias.bib"))))
         known.insert(r.key);
@@ -707,6 +728,7 @@ Parameters parameters(const std::string& workspace_root) {
     if (!files::is_file(path)) return p;
     try {
         const Json j = Json::parse(files::read(path));
+        if (j.num("formato", 1) > 1) return p;  // of a newer Studium: its parameters are not understood here
         const Json* list = j.find("parametros");
         if (!list || list->kind() != Json::Kind::Array || list->items().size() != size_t(fsrs::kCount)) return p;
         fsrs::Weights w{};
@@ -751,18 +773,29 @@ void save_parameters(const std::string& workspace_root, const Parameters& p) {
     j.set("rmse_padrao", number(p.rmse_before)).set("rmse_ajustado", number(p.rmse_after));
     j.set("parametros", std::move(list));
     const std::string path = files::join(workspace_root, std::string(kParametersFile));
+    const files::Loaded before = files::load_for_change(path);
+    if (before.ok()) {
+        long long format = 1;
+        try {
+            format = Json::parse(before.bytes).num("formato", 1);
+        } catch (const Error&) {}  // not JSON: the fit of nobody, and the new fit takes its place
+        if (format > 1)
+            throw Error(std::string(kParametersFile) +
+                        " é de uma versão mais nova do Studium. Nada foi alterado; o ajuste fica para ela.");
+    }
     files::make_directories(files::parent(path));
-    files::write_atomic(path, j.dump(2) + "\n");
+    files::replace(path, j.dump(2) + "\n", before);
 }
 
 void grade(const std::string& root, const Card& card, int value, Date today) {
-    Json j = open_state(root);
+    const Opened opened = open_state(root);
+    Json j = opened.data;
     Json cards = *j.find("cartoes");
     const Json* current = cards.find(card.id);
     const State before = current ? read_state(*current) : State{};
     cards.set(card.id, write_state(schedule(before, value, today, parameters_of(root))));
     j.set("cartoes", std::move(cards));
-    store_state(root, j);
+    store_state(root, opened, j);
 }
 
 void remove(const std::string& root, const Card& card) {
@@ -780,16 +813,20 @@ void remove(const std::string& root, const Card& card) {
     size_t end = at + 1;
     while (end < lines.size() && (heading_level(lines[end]) == 0 || heading_level(lines[end]) > level)) ++end;
     lines.erase(lines.begin() + static_cast<long>(at), lines.begin() + static_cast<long>(end));
-    files::replace(path, text::join(lines, "\n") + "\n", before);
-
+    // The card and its review state go together, or neither (a transaction, with a journal).
+    Transaction tx("Memoria: cartão " + card.id + " removido", files::name(root));
+    tx.write(path, text::join(lines, "\n") + "\n", before);
     const std::string state_path = files::join(root, std::string(kStateFile));
     if (files::is_file(state_path)) {
-        Json j = open_state(root);
+        const Opened opened = open_state(root);
+        Json j = opened.data;
         Json cards = *j.find("cartoes");
         cards.erase(card.id);
         j.set("cartoes", std::move(cards));
-        store_state(root, j);
+        files::make_directories(files::parent(state_path));
+        tx.write(files::safe(root, std::string(kStateFile)), j.dump(2) + "\n", opened.before);
     }
+    tx.commit();
 }
 
 // ------------------------------------------------------------------ commands

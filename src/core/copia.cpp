@@ -917,7 +917,13 @@ Imported import(const Workspace& w, const std::string& file, const std::string& 
     }
     ::chmod(files::join(project, "project.json").c_str(), 0600);
     ::chmod(files::join(project, std::string(origem::kFile)).c_str(), 0400);
-    files::rename(project, files::join(projects, id));
+    try {
+        files::rename_new(project, files::join(projects, id));  // never over a project made there meanwhile
+    } catch (const Error&) {
+        if (files::exists(files::join(projects, id)))
+            throw Error("Já existe o projeto " + id + ": ele foi criado durante a importação. Nada foi substituído.");
+        throw;
+    }
     Summary s;
     s.file = file;
     s.manifest = *r.manifest;

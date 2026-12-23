@@ -4,6 +4,7 @@
 namespace studium::notae {
 struct Note {
     std::string id, path, title, type, format, reference, tags, page, created, diary;
+    std::string problem;  // the record could not be read: why, in a few words; listed, and never written over
     std::string epistemic = "nao-classificada";
     bool legacy = false, missing = false, archived = false;
     long long modified = 0;
@@ -26,6 +27,8 @@ const std::vector<std::pair<std::string, std::string>>& formats();
 std::string type_label(std::string_view);
 std::string format_label(std::string_view);
 std::vector<Note> list(const Workspace&, const std::string&);
+// The records that could not be read, each with the reason (Note::problem): never part of list().
+std::vector<Note> unreadable(const Workspace& w, const std::string& project);
 Note get(const Workspace&, const std::string&, std::string_view);
 std::vector<std::string> links(const Note&);
 std::vector<Note> backlinks(const Workspace&, const std::string&, std::string_view);

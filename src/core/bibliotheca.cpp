@@ -1963,6 +1963,10 @@ std::vector<Record> list(const Workspace& w, const std::string& p) {
             if (!raw.ok()) throw Error(raw.reason());
             rec.data = Json::parse(raw.bytes);
             if (!rec.data.is_object()) throw Error("não é um objeto JSON");
+            // A record of a newer Studium may mean something this one does not know: read-only for it.
+            if (rec.data.num("schema", 1) > 1)
+                throw Error("é de uma versão mais nova do Studium (esquema " + std::to_string(rec.data.num("schema")) +
+                            ")");
         } catch (const std::exception& e) {
             rec.problem = e.what();
             rec.data = Json::object().set("title", "Registro ilegível: " + text::printable(rec.problem));

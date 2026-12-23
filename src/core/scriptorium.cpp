@@ -553,20 +553,23 @@ std::string progress_file(const Workspace& w, const std::string& p) {
 }
 Json state(const Workspace& w, const std::string& p) {
     auto file = progress_file(w, p);
-    if (!files::is_file(file)) return Json::object();
-    auto j = Json::parse(files::read(file));
+    const files::Loaded raw = files::load_for_change(file);
+    if (raw.missing()) return Json::object();
+    auto j = Json::parse(raw.bytes);
     if (!j.is_object()) throw Error("Estado de transcrição inválido.");
     return j;
 }
 void save(const Workspace& w, const std::string& p, const std::string& path, const Progress& pr) {
-    auto j = state(w, p);
+    auto file = progress_file(w, p);
+    const files::Loaded before = files::load_for_change(file);
+    auto j = before.missing() ? Json::object() : Json::parse(before.bytes);
+    if (!j.is_object()) throw Error("Estado de transcrição inválido.");
     Json item = Json::object(), done = Json::array();
     for (const auto& d : pr.done) done.push(d);
     item.set("formato", pr.format).set("ancora", pr.anchor).set("indice", pr.index).set("concluidos", done);
     j.set(path, item);
-    auto file = progress_file(w, p);
     files::make_directories(files::parent(file));
-    files::write_atomic(file, j.dump() + "\n");
+    files::replace(file, j.dump() + "\n", before);
 }
 std::vector<const Piece*> flat(const std::vector<Page>& pages) {
     std::vector<const Piece*> v;
@@ -931,13 +934,13 @@ std::vector<Command> commands() {
              const genres::Genre* g = genres::find(a.rest(1));
              if (!g) throw Error("Formato desconhecido: " + a.rest(1) + ". Consulte: scriptorium formatos");
              auto full = files::safe(root(c.workspace, p), path);
-             auto st = files::stat(full);
-             if (!st || !st->regular || st->size > files::kMaxText) throw Error("Arquivo ausente: " + path);
-             const std::string raw = files::read(full);
+             const files::Loaded before = files::load_for_change(full);
+             if (before.missing()) throw Error("Arquivo ausente: " + path);
+             const std::string& raw = before.bytes;
              const std::string next =
                  genres::set_keyword(raw, "STUDIUM_FORMATO", g->key == "texto" ? "" : std::string(g->key));
              if (next == raw) return changed(files::name(path) + " já é " + text::fold(g->label) + ".");
-             files::write_atomic(full, next);
+             files::replace(full, next, before);
              record_change(c, "Scriptorium: formato de " + files::name(path), {path});
              return changed(files::name(path) + ": " + text::fold(g->label) + ".");
          }},
@@ -952,14 +955,14 @@ std::vector<Command> commands() {
              const auto state = genres::parse_state(a.rest(1));
              if (!state) throw Error("Estado: rascunho, revisao ou pronto.");
              auto full = files::safe(root(c.workspace, p), path);
-             auto st = files::stat(full);
-             if (!st || !st->regular || st->size > files::kMaxText) throw Error("Arquivo ausente: " + path);
-             const std::string raw = files::read(full);
+             const files::Loaded before = files::load_for_change(full);
+             if (before.missing()) throw Error("Arquivo ausente: " + path);
+             const std::string& raw = before.bytes;
              const std::string next = genres::set_keyword(
                  raw, "STUDIUM_ESTADO", *state == genres::State::Draft ? "" : std::string(genres::state_key(*state)));
              const std::string label(genres::state_label(*state));
              if (next == raw) return changed(files::name(path) + " já está " + label + ".");
-             files::write_atomic(full, next);
+             files::replace(full, next, before);
              record_change(c, "Scriptorium: " + files::name(path) + " " + label, {path});
              return changed(files::name(path) + ": " + label + ".");
          }},

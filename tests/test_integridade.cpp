@@ -8,6 +8,7 @@
 #include <sys/file.h>
 
 #include <cerrno>
+#include <cmath>
 #include <csignal>
 #include <cstring>
 #include <fstream>
@@ -20,8 +21,13 @@
 #include "app/commands.hpp"
 #include "core/agenda.hpp"
 #include "core/bibliotheca.hpp"
+#include "core/espaco.hpp"
 #include "core/history.hpp"
+#include "core/investigatio.hpp"
 #include "core/lixeira.hpp"
+#include "core/memoria.hpp"
+#include "core/notae.hpp"
+#include "core/praesentatio.hpp"
 #include "core/recuperacao.hpp"
 #include "core/settings.hpp"
 #include "fixture.hpp"
@@ -875,6 +881,396 @@ TEST(restauracao_recria_a_pasta) {
     h.restore(id, "Notae/sub/x.org", "Marina Duarte");
     EQUAL(bytes_of(root + "/Notae/sub/x.org"), std::string("x\n"));
     EQUAL(h.kept(), std::string());  // nothing was there to keep
+}
+
+namespace {
+
+Result command(Space& s, std::string_view name, std::vector<std::string> words = {},
+               std::map<std::string, std::string, std::less<>> options = {}) {
+    Context c{s.ws, "tcc", false};
+    for (const Command& cmd : commands())
+        if (cmd.name == name) return cmd.run(c, Arguments{std::move(words), std::move(options)});
+    throw Error("Comando ausente: " + std::string(name));
+}
+
+// Every operation still open in the workspace, finished: what a person does with studium recuperacao.
+void resolve_all(Space& s) {
+    for (const transactions::Interrupted& t : transactions::interrupted(s.ws.root()))
+        transactions::resolve(s.ws.root(), t.id);
+}
+
+std::vector<std::string> temporaries(const std::string& folder) {
+    std::vector<std::string> out;
+    if (!files::is_directory(folder)) return out;
+    for (const files::Entry& e : files::list(folder))
+        if (files::temporary_name(e.name)) out.push_back(e.name);
+    return out;
+}
+
+}  // namespace
+
+// INT-008: a project is made whole in a folder of its own and renamed into place. A creation that fails at any
+// write leaves no project and no temporary; a folder of the same name is never replaced; what a creation cut short
+// by the end of its process leaves is a temporary, never listed as a project, that Espaço can remove.
+TEST(int_008_projeto_inteiro_ou_nada) {
+    Space s;
+    const std::string proiecta = s.ws.root() + "/Proiecta";
+    Draft d;
+    d.title = "Projeto interrompido";
+    d.id = "interrompido";
+    d.nature = "tcc";
+    d.delivery = Date::from(2027, 6, 30);
+    d.milestones = true;
+    int failed = 0;
+    for (int after = 0; after < 200; ++after) {
+        files::faults::arm(files::faults::Call::write, EIO, after);
+        bool made = true;
+        try {
+            s.ws.create(d);
+        } catch (const Error&) {
+            made = false;
+        }
+        files::faults::disarm();
+        if (made) break;
+        ++failed;
+        CHECK(!files::exists(proiecta + "/interrompido"));
+        CHECK(temporaries(proiecta).empty());
+        CHECK(s.ws.projects().empty() && s.ws.unreadable_projects().empty());
+    }
+    CHECK(failed >= 5);
+    CHECK(files::is_file(proiecta + "/interrompido/project.json"));
+    CHECK(files::is_file(proiecta + "/interrompido/.studium/origem.json"));
+    CHECK(files::is_file(proiecta + "/interrompido/Agenda/agenda.org"));
+    EQUAL(s.ws.projects().size(), size_t{1});
+
+    // A folder of the same name, made by hand: refused, and nothing in it changes.
+    files::make_directories(proiecta + "/manual");
+    files::write_new(proiecta + "/manual/notas.txt", "minhas notas\n");
+    d.id = "manual";
+    THROWS(s.ws.create(d));
+    EQUAL(bytes_of(proiecta + "/manual/notas.txt"), std::string("minhas notas\n"));
+    EQUAL(files::list(proiecta + "/manual").size(), size_t{1});
+
+    // The process that was making a project ended in the middle: its folder stays as a temporary of a process that
+    // is gone. It is no project, and Espaço offers to remove it.
+    const pid_t child = ::fork();
+    if (child == 0) ::_exit(0);
+    ::waitpid(child, nullptr, 0);
+    const std::string left = proiecta + "/.studium-tmp-" + std::to_string(child) + "-abc123";
+    files::make_directories(left + "/.studium");
+    files::write_new(left + "/project.json", "{\"id\": \"meio\", \"title\": \"Meio feito\"}\n");
+    EQUAL(s.ws.projects().size(), size_t{1});
+    CHECK(s.ws.unreadable_projects().empty());
+    bool offered = false;
+    for (const espaco::Leftover& l : espaco::survey(s.ws).leftovers)
+        if (l.path.find(".studium-tmp-" + std::to_string(child)) != std::string::npos) offered = l.removable;
+    CHECK(offered);
+}
+
+// INT-008: a publication is written and checked in a folder of its own, then renamed into place. Cut at any write,
+// what exists in publicados is whole (every file its manifest lists, with the same SHA-256), and an earlier
+// publication is never touched.
+TEST(int_008_publicacao_inteira_ou_nenhuma) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    command(s, "investigatio objetivo novo", {"Caracterizar o desvio"});
+    command(s, "investigatio hipotese nova", {"O desvio permanece limitado"}, {{"objetivo", "O01"}});
+    command(s, "investigatio hipotese estado", {"H01", "corroborada"});
+    command(s, "praesentatio novo", {"Relatório"}, {{"data", "05/04/2027"}});
+    command(s, "praesentatio inclui", {"relatorio", "H01"});
+    command(s, "praesentatio promove", {"relatorio"});
+    const std::string published = root + "/Praesentatio/publicados";
+    const auto whole = [&](const std::string& folder) {
+        const files::Loaded m = files::load(folder + "/manifesto.json");
+        if (!m.ok()) return false;
+        const Json manifest = Json::parse(m.bytes);
+        const Json* list = manifest.find("arquivos");
+        if (!list || list->items().empty()) return false;
+        for (const Json& f : list->items())
+            if (sha256(bytes_of(folder + "/" + f.str("arquivo"))) != f.str("sha256")) return false;
+        return true;
+    };
+    const auto check_folders = [&] {
+        CHECK(temporaries(published).empty());
+        if (!files::is_directory(published)) return;
+        for (const files::Entry& e : files::list(published)) CHECK(whole(published + "/" + e.name));
+    };
+    int failed = 0;
+    for (int after = 0; after < 200; ++after) {
+        files::faults::arm(files::faults::Call::write, EIO, after);
+        bool done = true;
+        try {
+            command(s, "praesentatio publica", {"relatorio"}, {{"formato", "md"}});
+        } catch (const Error&) {
+            done = false;
+        }
+        files::faults::disarm();
+        resolve_all(s);
+        check_folders();
+        if (done) break;
+        ++failed;
+    }
+    CHECK(failed >= 3);
+    const std::string first = published + "/2027-03-22-relatorio";
+    CHECK(whole(first));
+    const std::string before = bytes_of(first + "/relatorio.md");
+    for (int after = 0; after < 200; ++after) {
+        files::faults::arm(files::faults::Call::rename, EIO, after);
+        bool done = true;
+        try {
+            command(s, "praesentatio publica", {"relatorio"}, {{"formato", "html"}});
+        } catch (const Error&) {
+            done = false;
+        }
+        files::faults::disarm();
+        resolve_all(s);
+        check_folders();
+        EQUAL(bytes_of(first + "/relatorio.md"), before);
+        if (done) break;
+    }
+    CHECK(whole(published + "/2027-03-22-relatorio-2"));
+}
+
+// INT-008: the canonical results of an experiment and its protocol change together. Cut at any rename, and after
+// the interrupted operation is finished, the results on disk are those of the run the protocol says executed last.
+TEST(int_008_resultados_com_o_protocolo) {
+    Space s;
+    s.simple();
+    if (process::which("python3").empty()) return;
+    command(s, "investigatio objetivo novo", {"Medir desvio"});
+    command(s, "investigatio hipotese nova", {"Desvio limitado"}, {{"objetivo", "O01"}});
+    command(s, "investigatio experimento novo", {"Medição"}, {{"hipotese", "H01"}});
+    const std::string root = s.ws.project_path("tcc"), folder = root + "/Investigatio/experimentos/exp01";
+    files::write_new(folder + "/entrada.csv", "valor\n1\n2\n3\n4\n");
+    command(s, "investigatio experimento roda", {"EXP01"}, {{"aguardar", "sim"}});
+    const auto mean = [&] {
+        for (const investigatio::Metric& m :
+             investigatio::metrics(s.ws, "tcc", investigatio::get(s.ws, "tcc", "EXP01")))
+            return m.mean;
+        return std::string();
+    };
+    EQUAL(mean(), std::string("2.5"));
+    int cut = 0;
+    for (int after = 0; after < 40; ++after) {
+        // A new input each time: its results can be told apart from those of every earlier run.
+        std::string input = "valor\n";
+        for (int v = 1; v <= after + 5; ++v) input += std::to_string(v) + "\n";
+        const double expected = (after + 6) / 2.0;
+        const auto is_expected = [&] {
+            const std::string m = mean();
+            return !m.empty() && std::abs(std::stod(m) - expected) < 1e-9;
+        };
+        files::write_atomic(folder + "/entrada.csv", input);
+        const std::string results_before = bytes_of(folder + "/estatisticas.csv");
+        const std::string protocol_before = bytes_of(root + "/Investigatio/experimentos/exp01.org");
+        files::faults::arm(files::faults::Call::rename, EIO, after);
+        bool done = true;
+        try {
+            done = command(s, "investigatio experimento roda", {"EXP01"}, {{"aguardar", "sim"}}).status == 0;
+        } catch (const Error&) {
+            done = false;
+        }
+        files::faults::disarm();
+        resolve_all(s);
+        const std::string results_after = bytes_of(folder + "/estatisticas.csv");
+        const std::string protocol_after = bytes_of(root + "/Investigatio/experimentos/exp01.org");
+        const investigatio::Experiment e = investigatio::get(s.ws, "tcc", "EXP01");
+        if (protocol_after == protocol_before) {
+            CHECK(results_after == results_before);  // nothing of the run went in
+        } else if (e.status == "executado") {
+            CHECK(is_expected());  // the protocol says this run: the results are its own
+        } else {
+            CHECK(results_after == results_before);  // a run that failed publishes nothing
+        }
+        if (done) {
+            CHECK(is_expected());
+            break;
+        }
+        ++cut;
+    }
+    CHECK(cut >= 3);
+}
+
+// INT-008 in Notae: restoring a version changes the text and its record together, or neither; the version made
+// of the current text before restoring exists only if the record lists it.
+TEST(int_008_restauracao_de_nota_inteira) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    command(s, "notae nova", {"dados"}, {{"id", "dados"}, {"tipo", "tabela"}, {"texto", "v1"}});
+    command(s, "notae versao salva", {"dados", "Dados originais"});
+    const notae::Note n = notae::get(s.ws, "tcc", "dados");
+    files::write_atomic(root + "/" + n.path, "v2\n");
+    const auto listed = [&] {
+        const notae::Note now = notae::get(s.ws, "tcc", "dados");
+        const Json* list = now.data.find("snapshots");
+        return list ? list->items().size() : size_t{0};
+    };
+    const auto on_disk = [&] { return files::list(root + "/Notae/Versoes/dados").size(); };
+    int failed = 0;
+    for (int after = 0; after < 60; ++after) {
+        files::faults::arm(files::faults::Call::write, EIO, after);
+        bool done = true;
+        try {
+            command(s, "notae versao restaura", {"dados", "v0001"}, {{"confirmar", "sim"}});
+        } catch (const Error&) {
+            done = false;
+        }
+        files::faults::disarm();
+        resolve_all(s);
+        EQUAL(listed(), on_disk());
+        const std::string body = bytes_of(root + "/" + n.path);
+        const notae::Note now = notae::get(s.ws, "tcc", "dados");
+        if (done) {
+            EQUAL(body, std::string("v1\n"));
+            EQUAL(now.epistemic, std::string("em-verificacao"));
+            break;
+        }
+        ++failed;
+        EQUAL(body, std::string("v2\n"));
+    }
+    CHECK(failed >= 2);
+}
+
+// INT-012 in Notae: of three records, one malformed. The two others are listed and usable, the malformed one is
+// listed apart with its path and reason, and nothing is written over it, by the listing or by changes to the others.
+TEST(int_012_nota_ilegivel_isolada) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    for (const char* id : {"alfa", "beta", "gama"})
+        command(s, "notae nova", {id}, {{"id", id}, {"texto", std::string("Texto ") + id}});
+    const std::string bad = root + "/Notae/Registros/beta.json";
+    { std::ofstream(bad, std::ios::binary | std::ios::trunc) << "{ \"id\": \"beta\", "; }
+    const std::string bad_before = bytes_of(bad);
+    int managed = 0;
+    for (const notae::Note& n : notae::list(s.ws, "tcc")) managed += !n.legacy;
+    EQUAL(managed, 2);
+    const std::vector<notae::Note> broken = notae::unreadable(s.ws, "tcc");
+    EQUAL(broken.size(), size_t{1});
+    CHECK(!broken.empty() && broken.front().id == "beta" && broken.front().path == "Notae/Registros/beta.json" &&
+          !broken.front().problem.empty());
+    const Result listed = command(s, "notae lista");
+    bool shown = false;
+    for (const auto& row : listed.rows) shown = shown || (row.size() > 4 && row[0] == "beta" && row[4] == "ilegível");
+    CHECK(shown);
+    command(s, "notae altera", {"alfa"}, {{"etiquetas", "nova"}});
+    command(s, "notae versao salva", {"gama", "Primeira"});
+    EQUAL(notae::get(s.ws, "tcc", "alfa").tags, std::string("nova"));
+    bool told = false;
+    try {
+        notae::get(s.ws, "tcc", "beta");
+    } catch (const Error& e) {
+        told = std::string(e.what()).find("não pôde ser lido") != std::string::npos;
+    }
+    CHECK(told);
+    EQUAL(bytes_of(bad), bad_before);
+}
+
+// INT-012 in Memoria: a card file that cannot be read is said, never passed over in silence.
+TEST(int_012_arquivo_de_cartoes_ilegivel_e_dito) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    command(s, "memoria novo", {"Qual a taxa do CAN?"}, {{"resposta", "1 Mbit/s"}});
+    files::make_directories(root + "/Memoria");
+    grow(root + "/Memoria/grande.org", files::kMaxText + 1024, 'x');
+    const memoria::Deck deck = memoria::load(root);
+    EQUAL(deck.cards.size(), size_t{1});
+    bool said = false;
+    for (const std::string& p : deck.problems) said = said || p.find("Memoria/grande.org") != std::string::npos;
+    CHECK(said);
+}
+
+// INT-013: a record written by a newer Studium is read-only here. It is listed with the reason and nothing writes
+// over it: a note record, a reference record, a package manifest, the review state and the list of known keys.
+TEST(int_013_esquema_mais_novo_nao_e_sobrescrito) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    command(s, "notae nova", {"futuro"}, {{"id", "futuro"}, {"texto", "Texto"}});
+    const std::string note = root + "/Notae/Registros/futuro.json";
+    {
+        Json j = Json::parse(bytes_of(note));
+        j.set("schema", 2);
+        std::ofstream(note, std::ios::binary | std::ios::trunc) << j.dump() << "\n";
+    }
+    const std::string note_before = bytes_of(note);
+    const std::vector<notae::Note> broken = notae::unreadable(s.ws, "tcc");
+    CHECK(broken.size() == 1 && broken.front().problem.find("versão mais nova") != std::string::npos);
+    THROWS(command(s, "notae altera", {"futuro"}, {{"etiquetas", "x"}}));
+    EQUAL(bytes_of(note), note_before);
+
+    files::write_new(s.path + "/fonte.txt", "Fonte.\n");
+    command(s, "referencia nova", {"Título"},
+            {{"chave", "nova"}, {"arquivo", s.path + "/fonte.txt"}, {"date", "2020"}});
+    const std::string record = root + "/Bibliotheca/Referencias/nova/registro.json";
+    {
+        Json j = Json::parse(bytes_of(record));
+        j.set("schema", 2);
+        std::ofstream(record, std::ios::binary | std::ios::trunc) << j.dump() << "\n";
+    }
+    const std::string record_before = bytes_of(record);
+    bool flagged = false;
+    for (const bib::Record& r : bib::list(s.ws, "tcc"))
+        flagged = flagged || (r.key == "nova" && r.problem.find("versão mais nova") != std::string::npos);
+    CHECK(flagged);
+    THROWS(command(s, "referencia altera", {"nova"}, {{"tags", "x"}}));
+    EQUAL(bytes_of(record), record_before);
+
+    command(s, "praesentatio novo", {"Relatório"});
+    const std::string manifest = root + "/Praesentatio/relatorio.json";
+    CHECK(files::is_file(manifest));
+    {
+        Json j = Json::parse(bytes_of(manifest));
+        j.set("formato_manifesto", 2);
+        std::ofstream(manifest, std::ios::binary | std::ios::trunc) << j.dump() << "\n";
+    }
+    const std::string manifest_before = bytes_of(manifest);
+    CHECK(praesentatio::get(root, "relatorio").problem.find("versão mais nova") != std::string::npos);
+    THROWS(command(s, "praesentatio altera", {"relatorio"}, {{"titulo", "Outro"}}));
+    EQUAL(bytes_of(manifest), manifest_before);
+
+    command(s, "memoria novo", {"Pergunta"}, {{"resposta", "Resposta"}});
+    const memoria::Deck deck = memoria::load(root);
+    CHECK(!deck.cards.empty());
+    const std::string state = root + "/" + std::string(memoria::kStateFile);
+    files::make_directories(files::parent(state));
+    files::write_atomic(state, "{\"formato\": 2, \"cartoes\": {}}\n");
+    THROWS(memoria::grade(root, deck.cards.front(), 3, Moment::now().date));
+    EQUAL(bytes_of(state), std::string("{\"formato\": 2, \"cartoes\": {}}\n"));
+}
+
+// INT-013: fields this version does not know survive a change made by it (a note record, a reference record).
+TEST(int_013_campos_desconhecidos_preservados) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    command(s, "notae nova", {"campo"}, {{"id", "campo"}, {"texto", "Texto"}});
+    const std::string note = root + "/Notae/Registros/campo.json";
+    {
+        Json j = Json::parse(bytes_of(note));
+        j.set("campo_futuro", Json::object().set("valor", 7));
+        std::ofstream(note, std::ios::binary | std::ios::trunc) << j.dump() << "\n";
+    }
+    command(s, "notae altera", {"campo"}, {{"etiquetas", "x"}});
+    const Json after = Json::parse(bytes_of(note));
+    const Json* kept = after.find("campo_futuro");
+    CHECK(kept && kept->num("valor") == 7);
+    EQUAL(after.str("tags"), std::string("x"));
+
+    files::write_new(s.path + "/fonte.txt", "Fonte.\n");
+    command(s, "referencia nova", {"Título"},
+            {{"chave", "campo"}, {"arquivo", s.path + "/fonte.txt"}, {"date", "2020"}});
+    const std::string record = root + "/Bibliotheca/Referencias/campo/registro.json";
+    {
+        Json j = Json::parse(bytes_of(record));
+        j.set("campo_futuro", "guardado");
+        std::ofstream(record, std::ios::binary | std::ios::trunc) << j.dump() << "\n";
+    }
+    command(s, "referencia altera", {"campo"}, {{"tags", "y"}});
+    EQUAL(Json::parse(bytes_of(record)).str("campo_futuro"), std::string("guardado"));
 }
 
 int main(int argc, char** argv) { return check::run(argc, argv); }

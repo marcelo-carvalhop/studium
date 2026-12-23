@@ -2,7 +2,9 @@
 #include "base/csv.hpp"
 #include "base/files.hpp"
 #include "base/process.hpp"
+#include "base/sha256.hpp"
 #include "base/text.hpp"
+#include "base/transaction.hpp"
 #include "core/history.hpp"
 #include <algorithm>
 #include <cstdio>
@@ -52,12 +54,9 @@ std::string set_header(std::string body, std::string_view key, std::string_view 
     return "#+" + std::string(key) + ": " + std::string(value) + "\n" + body;
 }
 std::string read(const std::string& path) {
-    auto st = files::stat(path);
-    if (!st || !st->regular || st->size > files::kMaxText)
-        throw Error("Arquivo indisponível ou muito grande: " + files::name(path));
-    auto s = files::read(path);
-    if (s.size() != st->size) throw Error("Não foi possível ler " + files::name(path));
-    return s;
+    const files::Loaded l = files::load(path);
+    if (!l.ok()) throw Error("Não foi possível ler " + files::name(path) + " (" + l.reason() + ").");
+    return l.bytes;
 }
 void append(std::string& target, std::string_view block) {
     if (!target.empty() && target.back() != '\n') target += '\n';
@@ -140,7 +139,17 @@ bool running(const Workspace& w, const std::string& p, const Experiment& e) {
 void set_protocol(const Workspace& w, const std::string& p, const Experiment& e, std::string_view key,
                   std::string_view val) {
     auto full = safe(w, p, e.path);
-    files::write_atomic(full, set_header(read(full), key, val));
+    const files::Loaded before = files::load_for_change(full);
+    if (before.missing()) throw Error("Arquivo ausente: " + files::name(full));
+    files::replace(full, set_header(before.bytes, key, val), before);
+}
+// True while an interrupted operation still has `path` among its files: recuperacao finishes it, and nothing else
+// writes there in the meantime.
+bool pending(const Workspace& w, const std::string& path) {
+    for (const transactions::Interrupted& t : transactions::interrupted(w.root()))
+        for (const transactions::Target& target : t.targets)
+            if (target.path == path) return true;
+    return false;
 }
 std::string template_code() {
     return R"PY(# Protocolo executável: coloque as observações reais em entrada.csv, coluna valor.
@@ -377,7 +386,9 @@ Result hypothesis_state(Context& c, const Arguments& a) {
     if (std::none_of(all.begin(), all.end(), [&](auto& h) { return !h.objective_record && h.id == id; }))
         throw Error("Hipótese não encontrada.");
     auto file = safe(c.workspace, p, hypotheses_file);
-    auto raw = read(file);
+    const files::Loaded before = files::load_for_change(file);
+    if (before.missing()) throw Error("Arquivo ausente: " + files::name(file));
+    auto raw = before.bytes;
     auto start = raw.find("\n* " + id + " ");
     if (start == raw.npos) throw Error("Registro não encontrado.");
     auto end = raw.find("\n* ", start + 1);
@@ -385,7 +396,7 @@ Result hypothesis_state(Context& c, const Arguments& a) {
     if (pos == raw.npos || pos >= end) throw Error("Propriedade SITUACAO ausente.");
     auto line_end = raw.find('\n', pos + 1);
     raw.replace(pos + 1, line_end - pos - 1, ":SITUACAO: " + state);
-    files::write_atomic(file, raw);
+    files::replace(file, raw, before);
     record_change(c, "Investigatio: situação de " + id, {std::string(hypotheses_file)});
     return changed("Hipótese atualizada: " + id);
 }
@@ -473,6 +484,8 @@ Result worker(Context& c, const Arguments& a) {
     auto run = e.folder + "/execucoes/" + token, runfull = safe(c.workspace, p, run);
     std::vector<std::string> versions{e.path};
     std::string log, metadata, final = "falhou";
+    std::vector<std::pair<std::string, std::string>> published;  // name, content: what goes to the canonical place
+    std::vector<std::pair<std::string, std::string>> retired;    // canonical path, SHA-256 of the copy kept
     bool truncated = false;
     int code = 1;
     try {
@@ -531,24 +544,25 @@ Result worker(Context& c, const Arguments& a) {
                 if (raw.size() != f.size) throw Error("Artefato incompleto: " + f.name);
                 outputs.emplace_back(f.name, std::move(raw));
             }
-        // Preserve previous canonical results in their run directory. Publish only validated outputs.
+        // Only validated outputs are published, together with the protocol, below. A canonical output this run
+        // did not make is retired: first copied, verified, into the run folder, which is never changed again.
         for (auto& [name, raw] : outputs) {
-            auto to = safe(c.workspace, p, e.folder + "/" + name);
-            files::write_atomic(to, raw);
             versions.push_back(e.folder + "/" + name);
             versions.push_back(run + "/" + name);
         }
-        // Retire obsolete canonical outputs without deleting them; last successful run is immutable.
         for (auto& f : files::list(src))
             if (f.regular && output_name(f.name) &&
                 std::none_of(outputs.begin(), outputs.end(), [&](auto& x) { return x.first == f.name; }) &&
                 f.name != "resultado.ipynb") {
                 auto previous = run + "/anteriores/" + f.name;
                 files::make_directories(files::parent(safe(c.workspace, p, previous)));
-                files::rename(safe(c.workspace, p, e.folder + "/" + f.name), safe(c.workspace, p, previous));
+                const files::Copied copy =
+                    files::copy_verified(safe(c.workspace, p, e.folder + "/" + f.name), safe(c.workspace, p, previous));
+                retired.emplace_back(e.folder + "/" + f.name, copy.sha256);
                 versions.push_back(e.folder + "/" + f.name);
                 versions.push_back(previous);
             }
+        published = std::move(outputs);
         final = "executado";
     } catch (const std::exception& ex) {
         log += "\n" + std::string(ex.what()) + "\n";
@@ -559,7 +573,9 @@ Result worker(Context& c, const Arguments& a) {
             versions.push_back(run + "/execucao.log");
         }
         auto full = safe(c.workspace, p, e.path);
-        auto raw = set_header(read(full), "SITUACAO", final);
+        const files::Loaded protocol = files::load_for_change(full);
+        if (protocol.missing()) throw Error("Protocolo do experimento ausente: " + e.path);
+        auto raw = set_header(protocol.bytes, "SITUACAO", final);
         raw = set_header(raw, "ULTIMA_EXECUCAO", iso_now());
         raw = set_header(raw, "ULTIMO_CODIGO", std::to_string(code));
         std::string entry = "** Execução " + token + " · " + final + "\n" + metadata +
@@ -570,10 +586,28 @@ Result worker(Context& c, const Arguments& a) {
             append(raw, entry);
         else
             raw.insert(summary, "\n" + entry);
-        files::write_atomic(full, raw);
+        // The protocol and the canonical results change together, or none of them (a transaction, with a journal).
+        Transaction tx("Investigatio: execução " + token + " de " + e.id, p);
+        tx.write(full, raw, protocol);
+        for (auto& [name, content] : published) {
+            const std::string to = safe(c.workspace, p, e.folder + "/" + name);
+            tx.write(to, std::move(content), files::load_for_change(to, 64 * 1024 * 1024));
+        }
+        tx.commit();
+        // A retired output leaves its place only while it is still what was copied.
+        for (const auto& [path, sha] : retired) {
+            const std::string place = safe(c.workspace, p, path);
+            const files::Loaded now = files::load(place, 64 * 1024 * 1024);
+            if (now.ok() && sha256(now.bytes) == sha) files::remove_file(place);
+        }
         files::remove_file(lock);
         record_change(c, "Investigatio: execução " + e.id + " " + final, versions);
     } catch (...) {
+        // An operation cut in the middle of its renames is finished by recuperacao, and nothing writes over its
+        // files meanwhile; otherwise nothing of the run went in, and the protocol says it failed.
+        if (!pending(c.workspace, safe(c.workspace, p, e.path))) try {
+                set_protocol(c.workspace, p, e, "SITUACAO", "falhou");
+            } catch (...) {}
         files::remove_file(lock);
         throw;
     }
@@ -596,7 +630,13 @@ Result start(Context& c, const Arguments& a) {
     files::write_new(lock, token + "\n");
     try {
         set_protocol(c.workspace, p, e, "SITUACAO", "em execução");
-        if (a.has("aguardar")) return worker(c, Arguments{{e.id}, {{"token", token}}});
+    } catch (...) {
+        files::remove_file(lock);
+        throw;
+    }
+    // In the shell the run happens here, and the worker settles the protocol and the lock itself, also on failure.
+    if (a.has("aguardar")) return worker(c, Arguments{{e.id}, {{"token", token}}});
+    try {
         // The worker is a separate Studium process so closing the TUI does not terminate the experiment.
         std::string executable;
 #ifdef __linux__

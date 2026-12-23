@@ -1,6 +1,6 @@
 # Arquitetura e roteiro
 
-Studium 0.14.0, Integritas.
+Studium 0.14.1, Integritas.
 
 ## Princípios
 
@@ -174,7 +174,7 @@ O PDF é compilado com `latexmk` ou `pdflatex`, sem `--shell-escape`, numa pasta
 | 0.11 Officia et Nomina | Papéis CRediT de cada pessoa, opcionais, como eventos da origem, e a declaração de contribuição em português e em inglês; o pacote só com o necessário. Concluída |
 | 0.12 Abitus et Reditus | Exclusão de projetos para uma Lixeira, com restauração e apagamento automático depois do prazo. Concluída |
 | 0.13 Accessio et Historia | Importação de um arquivo de Downloads para a Bibliotheca, movido para o projeto; fontes fora do histórico e histórico compactado; rodapé de quatro teclas e ajuda por função; F6 abre as Versões; documentos recentes em tela própria; departamento e curso na ficha. Concluída |
-| 0.14 Integritas | Leitura tipada, gravação durável e conferida, transações com recuperação, bloqueio de escrita, histórico com índice próprio e restauração que guarda o estado atual, registros ilegíveis isolados, configuração conferida. Esta versão |
+| 0.14 Integritas | Leitura tipada, gravação durável e conferida, transações com recuperação, bloqueio de escrita, histórico com índice próprio e restauração que guarda o estado atual, registros ilegíveis isolados, configuração conferida; na 0.14.1, projeto, publicação e resultados inteiros ou nada, versões dos arquivos conferidas e espaços das versões 0.6 a 0.13 testados. Esta versão |
 | 0.15 a 1.0 | Segurança e cópias de segurança (Tutela), arquitetura e índices (Ordinatio), Bibliotheca e Investigatio (Scientia), Notae, Memoria, Agenda e Diarium (Eruditio), Scriptorium e Praesentatio (Editio), candidata e 1.0, conforme a especificação de consolidação |
 | Depois | Versões assinadas pela mesma chave; os papéis por obra, quando um artigo e a tese do mesmo projeto dividem o trabalho de outro modo; cópia do diário para a própria pessoa; comparação entre duas cópias do mesmo projeto |
 

@@ -1,5 +1,34 @@
 # Mudanças
 
+## 0.14.1 — Integritas
+
+Conclusão da Integritas: o que a 0.14.0 deixou parcial. Nenhum formato de arquivo muda; espaços das versões 0.6.0 a 0.14.0 abrem sem conversão.
+
+Operações de vários arquivos, inteiras ou nada:
+
+- Um projeto novo é montado numa pasta temporária ao lado dos outros e só então posto no lugar, sem nunca substituir uma pasta de mesmo nome. Uma criação interrompida não deixa projeto pela metade; o que uma queda deixa é um temporário que nunca aparece como projeto e que a proteção do espaço (STU025) remove.
+- A publicação da Praesentatio é escrita e conferida numa pasta temporária e posta no lugar inteira: uma pasta de publicação que existe tem todos os arquivos do manifesto, com o SHA-256 listado, e uma publicação anterior nunca é tocada.
+- Os resultados de uma execução do Investigatio e o protocolo do experimento mudam juntos, numa transação. Um resultado que a execução nova não produziu é antes copiado, conferido, para a pasta da execução, e só então sai do lugar.
+- Corrigido: uma execução no shell (`--aguardar`) interrompida no meio da troca de arquivos tinha o protocolo marcado como "falhou" por cima da operação pendente, e a recuperação deixava protocolo e resultados em desacordo. Agora nada escreve sobre os arquivos de uma operação pendente; `recuperacao resolve` a conclui.
+- Na Notae, restaurar uma versão troca o texto e o registro da nota juntos; atualizar um espelho troca o espelho e o manifesto juntos. Na Memoria, retirar um cartão retira o estado das revisões dele na mesma operação.
+- A importação de uma cópia (`projeto importa`) nunca põe o projeto por cima de uma pasta criada durante a importação.
+
+Leitura antes de gravar:
+
+- Scriptorium (formato e estado do texto, progresso da transcrição, inserção de material), Investigatio (protocolo e situação das hipóteses) e o estado das revisões da Memoria passam a ler de forma estrita e a conferir, logo antes de gravar, que o arquivo não mudou por fora.
+
+Registros ilegíveis e de versões mais novas:
+
+- Um registro de nota ilegível não impede a listagem da Notae: aparece como "ilegível", com o motivo, e as outras notas seguem utilizáveis; nada é gravado sobre ele.
+- Um arquivo de cartões que não pode ser lido é avisado na Memoria, em vez de seus cartões sumirem em silêncio.
+- Registros de nota e de referência, manifestos de pacote, o estado das revisões, os parâmetros da Memoria e a lista de chaves conhecidas gravados por uma versão mais nova do Studium são lidos como ilegíveis por esta, com o motivo, e nunca regravados. Campos desconhecidos continuam preservados nas alterações.
+
+Desenvolvimento:
+
+- A integração contínua passou a rodar no GitHub e revelou que as telas de referência dependiam dos programas instalados (Emacs, Neovim, Pandoc, LaTeX). Os testes de tela agora rodam com um conjunto fixo de programas, e os 14 grupos passam também numa máquina sem esses programas.
+- Espaços de teste gravados pelos executáveis das versões 0.6.0, 0.8.0, 0.10.0, 0.12.0 e 0.13.0 (`tests/fixtures/compat`, gerados por `tools/fixtures.sh`): abertos por esta versão, são lidos inteiros, a leitura não altera nenhum byte, e a primeira alteração preserva os campos desconhecidos (`tests/test_compatibilidade.cpp`).
+- Testes de falha em cada gravação e em cada troca de arquivo da criação de projeto, da publicação, da execução de experimento e da restauração de nota.
+
 ## 0.14.0 — Integritas
 
 Versão de correção e preservação de dados, a primeira da especificação de consolidação até a 1.0. Nenhuma tela nova; os arquivos dos projetos não mudam de formato.

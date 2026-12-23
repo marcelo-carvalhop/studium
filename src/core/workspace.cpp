@@ -314,11 +314,15 @@ Project Workspace::create(const Draft& draft) {
     p.start = start.iso();
     if (draft.delivery && *draft.delivery < start) throw Error("Entrega final: a data é anterior ao início.");
 
-    const std::string folder = files::safe(root_, "Proiecta/" + p.id);
-    if (!files::make_directory(folder)) {
-        throw Error("Já existe um projeto com o identificador " + p.id + ". Nada foi substituído.");
-    }
-    try {
+    const std::string target = files::safe(root_, "Proiecta/" + p.id);
+    const std::string taken = "Já existe um projeto com o identificador " + p.id + ". Nada foi substituído.";
+    if (files::exists(target) || files::is_link(target)) throw Error(taken);
+    // The project is made whole in a folder of its own beside the others, and renamed into place at the end:
+    // a project that exists is complete, and a creation cut short leaves only a temporary that sweep() collects.
+    files::make_directories(files::parent(target));
+    const files::Temporary staging(files::parent(target));
+    const std::string folder = staging.path();
+    {
         for (const Module& m : kModules) files::make_directories(files::join(folder, m.name));
         for (const char* sub : {"Bibliotheca/Fichamentos", "Bibliotheca/Anexos", "Investigatio/Hipoteses",
                                 "Investigatio/Experimentos", "Investigatio/Dados", "Agenda/Reunioes"}) {
@@ -336,7 +340,7 @@ Project Workspace::create(const Draft& draft) {
         readme += "\n* Objetivos\n\n* Fundamentação teórica\n\n* Metodologia\n\n* Próximas atividades\n";
         files::write_new(files::join(folder, "projeto.org"), readme);
         files::write_atomic(files::join(folder, "project.json"), p.json().dump() + "\n", 0600);
-        origem::begin(*this, p);  // who created it and when: never changed afterwards
+        origem::begin(*this, p, folder);  // who created it and when: never changed afterwards
 
         if (draft.delivery) {
             Agenda agenda(folder);
@@ -352,8 +356,11 @@ Project Workspace::create(const Draft& draft) {
                         {},
                         {}});
         }
-    } catch (...) {
-        files::remove_tree(folder);  // only the directory reserved by this call
+    }
+    try {
+        files::rename_new(folder, target);  // never over a project made there in the meantime
+    } catch (const Error&) {
+        if (files::exists(target) || files::is_link(target)) throw Error(taken);
         throw;
     }
     return p;

@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.14.0, Integritas: o que o Studium lê, grava e registra nunca perde o que havia. Um arquivo que não pôde ser lido não é regravado; uma operação de vários arquivos é concluída ou desfeita, mesmo depois de uma queda; uma restauração guarda antes o estado atual; uma versão leva só o que lhe cabe. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca e o rodapé de quatro teclas; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT de cada pessoa, opcionais; da 0.10.0, a cópia assinada pela chave SSH e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.14.1, Integritas: o que o Studium lê, grava e registra nunca perde o que havia. Um arquivo que não pôde ser lido não é regravado; uma operação de vários arquivos é concluída ou desfeita, mesmo depois de uma queda; um projeto novo, uma publicação e os resultados de um experimento aparecem inteiros ou não aparecem; uma restauração guarda antes o estado atual; uma versão leva só o que lhe cabe. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca e o rodapé de quatro teclas; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT de cada pessoa, opcionais; da 0.10.0, a cópia assinada pela chave SSH e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -23,9 +23,17 @@ O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve in
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
 
+### Quem vem da versão 0.14.0
+
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. Nada muda nos arquivos. O que muda no uso:
+
+- Criar um projeto, publicar um pacote da Praesentatio e terminar uma execução do Investigatio deixam de poder parar pela metade: o resultado aparece inteiro, ou nada aparece. Uma pasta `.studium-tmp-…` deixada por uma queda não é um projeto; a proteção do espaço (`P` na tela inicial, STU025) a mostra, e `L` a remove.
+- Uma nota cujo registro não pode ser lido aparece na Notae como "ilegível", com o motivo, e as outras seguem utilizáveis. Um arquivo de cartões que não pode ser lido é avisado na Memoria.
+- Registros gravados por uma versão mais nova do Studium são mostrados como ilegíveis por esta, e nunca regravados.
+
 ### Quem vem da versão 0.13.0
 
-Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. Nada muda nos arquivos: a 0.14.0 lê os projetos como estão. O que muda no uso:
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. Nada muda nos arquivos: a 0.14 lê os projetos como estão. O que muda no uso:
 
 - Um arquivo que o Studium não consegue ler inteiro (acima do limite, sem permissão, um link) não é mais regravado: a operação para e diz qual arquivo e por quê, e nada é alterado.
 - Um arquivo alterado por fora, por exemplo salvo no editor, enquanto o Studium o altera não é sobrescrito: a versão do Studium fica ao lado, num arquivo `nome.conflito-<data>-<hora>.org`, para você comparar e escolher.

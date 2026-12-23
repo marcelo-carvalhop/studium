@@ -18,12 +18,13 @@ std::string file_of(const Workspace& w, const std::string& id) {
     return files::safe(w.project_path(id), std::string(kFile));
 }
 
-void write(const Workspace& w, const std::string& id, const Origin& o) {
-    const std::string root = w.project_path(id);
+void write_in(const std::string& root, const Origin& o) {
     files::make_directories(files::safe(root, ".studium"));
     // Read-only for people: an editor warns before anyone types into it. Studium replaces it whole.
-    files::write_atomic(file_of(w, id), to_json(o).dump() + "\n", 0400);
+    files::write_atomic(files::safe(root, std::string(kFile)), to_json(o).dump() + "\n", 0400);
 }
+
+void write(const Workspace& w, const std::string& id, const Origin& o) { write_in(w.project_path(id), o); }
 
 // project.json says the same authorship as the record, for readers that know only the ficha.
 void mirror(const Workspace& w, const std::string& id, const Origin& o) {
@@ -173,7 +174,7 @@ Origin read(const Workspace& w, const std::string& id) {
     return o;
 }
 
-void begin(const Workspace& w, const Project& p) {
+void begin(const Workspace& w, const Project& p, const std::string& folder) {
     Origin o;
     o.project = p.id;
     o.title = p.title;
@@ -181,7 +182,7 @@ void begin(const Workspace& w, const Project& p) {
     o.authors = p.authors;
     o.events.push_back({"criação", p.created, w.setting("author"), "Studium " + std::string(kVersion)});
     o.recorded = true;
-    write(w, p.id, o);
+    write_in(folder.empty() ? w.project_path(p.id) : folder, o);
 }
 
 bool ensure(const Workspace& w, const std::string& id) {

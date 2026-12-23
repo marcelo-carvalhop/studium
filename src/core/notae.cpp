@@ -3,6 +3,7 @@
 #include "core/markup.hpp"
 #include "core/bibliotheca.hpp"
 #include "base/files.hpp"
+#include "base/transaction.hpp"
 #include "base/process.hpp"
 #include <cstdlib>
 #include <charconv>
@@ -103,6 +104,8 @@ Note decode(const std::string& root, const std::string& id, Json data) {
     n.id = check_id(id);
     n.data = std::move(data);
     if (!n.data.is_object() || n.data.str("id") != n.id) throw Error("Registro Notae incompatível: " + id + ".");
+    if (n.data.num("schema", 1) > 1)
+        throw Error("é de uma versão mais nova do Studium (esquema " + std::to_string(n.data.num("schema")) + ")");
     n.path = n.data.str("path");
     validate_body_path(root, n.path);
     n.title = n.data.str("title");
@@ -127,15 +130,57 @@ Note decode(const std::string& root, const std::string& id, Json data) {
     }
     return n;
 }
-std::vector<Note> managed(const std::string& root) {
-    std::vector<Note> result;
+// A record read for use into `out`, or the reason it cannot be: never an empty record in its place.
+std::string try_record(const std::string& root, const std::string& id, Note& out) {
+    try {
+        const files::Loaded raw = files::load(safe(root, metadata(id)), 16 * 1024 * 1024);
+        if (!raw.ok()) return raw.reason();
+        out = decode(root, id, Json::parse(raw.bytes));
+        return {};
+    } catch (const std::exception& e) {
+        std::string why = e.what();
+        if (!why.empty() && why.back() == '.') why.pop_back();
+        return why;
+    }
+}
+std::string unreadable_text(const std::string& id, const std::string& relative, const std::string& why) {
+    return "O registro da nota " + id + " (" + relative + ") não pôde ser lido: " + why +
+           ". Nada foi alterado; o histórico do projeto guarda as versões anteriores dele: versao lista.";
+}
+Note read_record(const std::string& root, const std::string& id) {
+    Note n;
+    if (const std::string why = try_record(root, id, n); !why.empty())
+        throw Error(unreadable_text(id, metadata(id), why));
+    return n;
+}
+// Every record of the registry: the readable ones in `result`, each one that is not in `broken`, with the reason.
+// A malformed record is never silently ignored nor overwritten, and it does not stop the others.
+void scan(const std::string& root, std::vector<Note>& result, std::vector<Note>* broken) {
     auto dir = safe(root, registry);
     for (auto& e : files::list(dir)) {
         if (e.link || !e.regular || files::extension(e.name) != ".json") continue;
         auto id = files::stem(e.name);
-        // A malformed record must not be silently ignored or overwritten.
-        result.push_back(decode(root, id, Json::parse(files::read(safe(root, metadata(id)), 16 * 1024 * 1024))));
+        Note read;
+        const std::string why = try_record(root, id, read);
+        if (why.empty()) {
+            result.push_back(std::move(read));
+        } else {
+            if (!broken) continue;
+            Note n;
+            try {
+                n.id = check_id(id);
+            } catch (const Error&) {}  // a name that is no identifier: the record is listed by its file alone
+            n.path = std::string(registry) + "/" + e.name;
+            n.title = "Registro ilegível: " + id;
+            n.problem = why;
+            n.missing = true;
+            broken->push_back(std::move(n));
+        }
     }
+}
+std::vector<Note> managed(const std::string& root) {
+    std::vector<Note> result;
+    scan(root, result, nullptr);
     return result;
 }
 std::string choose_id(const std::string& root, std::string requested, std::string title) {
@@ -180,8 +225,8 @@ void save(const std::string& root, const Note& n, std::string event) {
 Note get_managed(const std::string& root, std::string_view id) {
     auto key = check_id(id);
     auto p = safe(root, metadata(key));
-    if (!files::is_file(p)) throw Error("Nota não encontrada: " + key + ". Use notae lista.");
-    return decode(root, key, Json::parse(files::read(p, 16 * 1024 * 1024)));
+    if (!files::exists(p) && !files::is_link(p)) throw Error("Nota não encontrada: " + key + ". Use notae lista.");
+    return read_record(root, key);
 }
 std::string inferred_reference(std::string_view path) {
     auto parts = text::split(path, '/');
@@ -944,15 +989,20 @@ Result snapshot_open(Context& c, const Arguments& a, bool restore) {
     }
     if (!a.has("confirmar")) throw Error("Use --confirmar para restaurar. A versão corrente será preservada.");
     if (n.archived) throw Error("Restaure a nota arquivada antes de alterar seu conteúdo.");
-    auto previous = read_body(root, n);
+    // The current text is kept as a version first; then the text and its record change together, or neither.
+    const files::Loaded old_body = files::load_for_change(safe(root, n.path), limit);
+    const files::Loaded old_meta = files::load_for_change(safe(root, metadata(n.id)), 16 * 1024 * 1024);
     auto backup = add_snapshot(root, n, "Antes de restaurar " + v->str("id"));
     try {
-        files::write_atomic(safe(root, n.path), body);
         n.data.set("epistemic", "em-verificacao");
         n.data.erase("confirmed_sha256");
-        save(root, n, "Versão restaurada: " + v->str("id"));
+        auto data = n.data;
+        append(data, "Versão restaurada: " + v->str("id"));
+        Transaction tx("Notae: " + n.id + " — versão " + v->str("id") + " restaurada", c.project);
+        tx.write(safe(root, n.path), body, old_body);
+        tx.write(safe(root, metadata(n.id)), data.dump() + "\n", old_meta);
+        tx.commit();
     } catch (...) {
-        files::write_atomic(safe(root, n.path), previous);
         files::remove_file(safe(root, backup));
         throw;
     }
@@ -1010,13 +1060,11 @@ Result mirror(Context& c, const Arguments& a, bool update) {
         return r;
     }
     if (update) {
-        files::write_atomic(target, rendered.content);
-        try {
-            files::write_atomic(meta, j.dump() + "\n");
-        } catch (...) {
-            files::write_atomic(target, previous);
-            throw;
-        }
+        // The mirror and its manifest change together, or neither (a transaction, with a journal).
+        Transaction tx("Notae: espelho " + path + " atualizado", c.project);
+        tx.write(target, rendered.content, files::load_for_change(target, limit));
+        tx.write(meta, j.dump() + "\n", files::load_for_change(meta));
+        tx.commit();
     } else {
         files::write_new(target, rendered.content);
         try {
@@ -1444,6 +1492,7 @@ Json json_note(const Note& n) {
         .set("epistemic", n.epistemic)
         .set("legacy", n.legacy)
         .set("missing", n.missing)
+        .set("problema", n.problem)
         .set("archived", n.archived)
         .set("modified", n.modified);
 }
@@ -1565,6 +1614,11 @@ std::vector<Note> list(const Workspace& w, const std::string& p) {
         return a.path < b.path;
     });
     return result;
+}
+std::vector<Note> unreadable(const Workspace& w, const std::string& p) {
+    std::vector<Note> valid, broken;
+    scan(w.project_path(p), valid, &broken);
+    return broken;
 }
 Note get(const Workspace& w, const std::string& p, std::string_view id) { return get_managed(w.project_path(p), id); }
 std::vector<std::string> links(const Note& n) {
@@ -1927,14 +1981,18 @@ std::vector<Command> commands() {
                      if (!e) throw Error("Entrada não encontrada.");
                      filter.insert(e->note_links.begin(), e->note_links.end());
                  }
-                 for (auto& n : list(c.workspace, c.project))
-                     if (matches(n, a) && (!a.has("agenda") || filter.count(n.id))) {
+                 std::vector<Note> all = list(c.workspace, c.project);
+                 if (!a.has("agenda"))
+                     for (Note& n : unreadable(c.workspace, c.project)) all.push_back(std::move(n));
+                 for (auto& n : all)
+                     if ((!n.problem.empty() || matches(n, a)) && (!a.has("agenda") || filter.count(n.id))) {
                          r.rows.push_back({n.id, type_label(n.type), n.title, format_label(n.format),
-                                           n.legacy     ? "legada"
-                                           : n.missing  ? "ausente"
-                                           : n.archived ? "arquivada"
-                                                        : "ativa",
-                                           state_label(n.epistemic), n.tags, n.path});
+                                           !n.problem.empty() ? "ilegível"
+                                           : n.legacy         ? "legada"
+                                           : n.missing        ? "ausente"
+                                           : n.archived       ? "arquivada"
+                                                              : "ativa",
+                                           n.problem.empty() ? state_label(n.epistemic) : "", n.tags, n.path});
                          r.json.push(json_note(n));
                      }
                  if (c.interactive) {

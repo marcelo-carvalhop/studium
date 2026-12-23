@@ -9,10 +9,10 @@
 
   REGISTRADO ─────────────────────────────────────────────────────────────────────────── 4 versões
   Versão    Quando        Descrição                                                         Linhas
-  f358116   19/03 17:00   Agenda: compromissos de março                                      +7 −0
-  5178ac6   18/03 22:30   Notae: arbitragem                                                 +78 −0
-  f2f37d3   03/03 22:47   Scriptorium: fundamentação teórica                                +47 −0
-  a4cd99c   01/02 09:10   Projeto iniciado                                                  +90 −0
+  b0cf43e   19/03 17:00   Agenda: compromissos de março                                      +7 −0
+  733b6ce   18/03 22:30   Notae: arbitragem                                                 +78 −0
+  2b928f8   03/03 22:47   Scriptorium: fundamentação teórica                                +47 −0
+  6ab262d   01/02 09:10   Projeto iniciado                                                  +90 −0
 
 
 

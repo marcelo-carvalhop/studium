@@ -467,8 +467,33 @@ TEST(teclas_ao_acaso) {
     std::printf("        %zu painéis visitados:%s\n", visited.size(), codes.c_str());
 }
 
+// Compares a screen with its reference in tests/telas, or writes the reference with ATUALIZAR=1. A difference is
+// reported with the file, the line and both texts, so a failure on another machine says what changed.
+void reference(const std::string& name, std::string shown, const std::string& temporary) {
+    for (size_t at; !temporary.empty() && (at = shown.find(temporary)) != std::string::npos;)
+        shown.replace(at, temporary.size(), "/tmp/studium-teste-XXXXXX");
+    const std::string file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + ".txt";
+    if (std::getenv("ATUALIZAR")) {
+        files::make_directories(files::parent(file));
+        files::write_atomic(file, shown);
+        return;
+    }
+    const std::string expected = files::read(file);
+    if (shown == expected) return;
+    const auto got = text::lines(shown), want = text::lines(expected);
+    for (size_t i = 0; i < std::max(got.size(), want.size()); ++i) {
+        const std::string g = i < got.size() ? got[i] : "", w = i < want.size() ? want[i] : "";
+        if (g != w) {
+            check::fail(file.c_str(), static_cast<int>(i + 1),
+                        "a tela mudou\n        esperado: " + w + "\n        obtido:   " + g);
+            return;
+        }
+    }
+}
+
 TEST(referencia_das_telas) {
     Space space;
+    const fixture::Programs programs(space.path);
     space.complete();
     const struct {
         const char* name;
@@ -498,38 +523,19 @@ TEST(referencia_das_telas) {
         {"190", "tcc/busca/prioridade", 100, 30, {}},
         {"comando", "tcc", 100, 30, {":", "a", "g", "e"}},
     };
-    const bool update = std::getenv("ATUALIZAR") != nullptr;
     for (const auto& item : screens) {
         Screen s(space.ws, item.w, item.h);
         if (text::starts_with(item.address, "tcc")) s.app.go("tcc");
         s.app.go(item.address);
         s.app.frame();
         for (const char* k : item.keys) s.press({k});
-        std::string shown = s.text();
-        for (size_t at; (at = shown.find(space.path)) != std::string::npos;)
-            shown.replace(at, space.path.size(), "/tmp/studium-teste-XXXXXX");
-        const std::string file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + item.name + ".txt";
-        if (update) {
-            files::make_directories(files::parent(file));
-            files::write_atomic(file, shown);
-            continue;
-        }
-        const std::string expected = files::read(file);
-        if (shown == expected) continue;
-        const auto got = text::lines(shown), want = text::lines(expected);
-        for (size_t i = 0; i < std::max(got.size(), want.size()); ++i) {
-            const std::string g = i < got.size() ? got[i] : "", w = i < want.size() ? want[i] : "";
-            if (g != w) {
-                check::fail(file.c_str(), static_cast<int>(i + 1),
-                            "a tela mudou\n        esperado: " + w + "\n        obtido:   " + g);
-                break;
-            }
-        }
+        reference(item.name, s.text(), space.path);
     }
 }
 
 TEST(referencia_bibliotheca) {
     Space space;
+    const fixture::Programs programs(space.path);
     space.simple();
     files::write_new(space.path + "/fonte.txt", "Fonte sintética de teste.");
     Context c{space.ws, "tcc", false};
@@ -549,17 +555,13 @@ TEST(referencia_bibliotheca) {
         {"117", "tcc/referencia-auditoria"}};
     for (const auto& [name, address] : screens) {
         Screen screen(space.ws, 100, 30, address);
-        auto shown = screen.text();
-        const std::string file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + ".txt";
-        if (std::getenv("ATUALIZAR"))
-            files::write_atomic(file, shown);
-        else
-            CHECK(shown == files::read(file));
+        reference(name, screen.text(), space.path);
     }
 }
 
 TEST(referencia_notae) {
     Space space;
+    const fixture::Programs programs(space.path);
     space.simple();
     Context c{space.ws, "tcc", false};
     Arguments a;
@@ -586,17 +588,13 @@ TEST(referencia_notae) {
                                                                       {"126", "tcc/nota-tarefas"}};
     for (const auto& [name, address] : screens) {
         Screen screen(space.ws, 100, 30, address);
-        auto shown = screen.text();
-        const std::string file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + ".txt";
-        if (std::getenv("ATUALIZAR"))
-            files::write_atomic(file, shown);
-        else
-            CHECK(shown == files::read(file));
+        reference(name, screen.text(), space.path);
     }
 }
 
 TEST(referencia_investigatio_scriptorium) {
     Space space;
+    const fixture::Programs programs(space.path);
     space.simple();
     Context c{space.ws, "tcc", false};
     auto run = [&](std::string_view name, Arguments a) {
@@ -633,17 +631,14 @@ TEST(referencia_investigatio_scriptorium) {
             Screen s(space.ws, w, h, address);
             auto shown = s.text();
             ::unsetenv("NO_COLOR");
-            auto file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + "-" + std::to_string(w) + ".txt";
-            if (std::getenv("ATUALIZAR"))
-                files::write_atomic(file, shown);
-            else
-                CHECK(shown == files::read(file));
+            reference(name + "-" + std::to_string(w), shown, space.path);
         }
 }
 
 // Memoria and Praesentatio, as the person meets them: cards waiting, a session, a package with its audit.
 TEST(referencia_memoria_praesentatio) {
     Space space;
+    const fixture::Programs programs(space.path);
     space.simple();
     Context c{space.ws, "tcc", false};
     auto run = [&](std::string_view name, Arguments a) {
@@ -676,16 +671,13 @@ TEST(referencia_memoria_praesentatio) {
             Screen s(space.ws, w, h, address);
             auto shown = s.text();
             ::unsetenv("NO_COLOR");
-            auto file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + "-" + std::to_string(w) + ".txt";
-            if (std::getenv("ATUALIZAR"))
-                files::write_atomic(file, shown);
-            else
-                CHECK(shown == files::read(file));
+            reference(name + "-" + std::to_string(w), shown, space.path);
         }
 }
 
 TEST(referencia_diarium_e_composicao_final) {
     Space space;
+    const fixture::Programs programs(space.path);
     space.simple();
     Context c{space.ws, "tcc", false};
     auto run = [&](std::string_view name, Arguments a) {
@@ -728,13 +720,7 @@ TEST(referencia_diarium_e_composicao_final) {
             s.app.go(address);
             auto shown = s.text();
             ::unsetenv("NO_COLOR");
-            for (size_t at; (at = shown.find(space.path)) != std::string::npos;)
-                shown.replace(at, space.path.size(), "/tmp/studium-teste-XXXXXX");
-            auto file = std::string(STUDIUM_SOURCE) + "/tests/telas/" + name + "-" + std::to_string(w) + ".txt";
-            if (std::getenv("ATUALIZAR"))
-                files::write_atomic(file, shown);
-            else
-                CHECK(shown == files::read(file));
+            reference(name + "-" + std::to_string(w), shown, space.path);
         }
 }
 

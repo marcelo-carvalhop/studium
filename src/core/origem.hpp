@@ -58,7 +58,8 @@ Origin from_json(const Json& j);  // throws Error when the record is not one
 // configured here, and the date of creation of project.json.
 Origin read(const Workspace& w, const std::string& id);
 // Writes the record of a project just created.
-void begin(const Workspace& w, const Project& p);
+// `folder` is where the project is being made, when it is not yet in its place ("": its place).
+void begin(const Workspace& w, const Project& p, const std::string& folder = {});
 // Writes the record when the project has none yet (an older project): the adoption. Returns true when it wrote.
 bool ensure(const Workspace& w, const std::string& id);
 // Appends an event, or a coauthor with its event, and keeps project.json saying the same authorship.
