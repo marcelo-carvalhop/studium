@@ -9,7 +9,7 @@ Nada disso impede alguém de abrir, ler, editar ou repassar um projeto. A cópia
 | Leva | Não leva |
 |---|---|
 | Todos os arquivos do projeto, também as notas privadas, a agenda, o diário científico e o estado da Memoria | O Diarium: é pessoal e fica fora dos projetos |
-| O histórico inteiro das versões, com autor e data de cada uma (`git bundle --all`) | Cópias de editores (`arquivo~`, `#arquivo#`), trocas do Vim, temporários |
+| O histórico inteiro das versões, com autor e data de cada uma (`git bundle --all`); as fontes da Bibliotheca, que não estão no histórico, vão como arquivos da pasta | Cópias de editores (`arquivo~`, `#arquivo#`), trocas do Vim, temporários |
 | A origem (`.studium/origem.json`) e as cópias de que o projeto já veio | Vínculos simbólicos, que são listados antes de gravar |
 | Um manifesto com tamanho, SHA-256, data e versão de criação de cada arquivo | A pasta `.git`, que volta a nascer do histórico ao importar |
 

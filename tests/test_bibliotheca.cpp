@@ -3,6 +3,8 @@
 #include "core/bibliotheca.hpp"
 #include "base/process.hpp"
 #include <unistd.h>
+#include <utime.h>
+#include "core/history.hpp"
 using namespace studium;
 using fixture::Screen;
 using fixture::Space;
@@ -383,6 +385,173 @@ esac
         ::setenv("PATH", old.c_str(), 1);
         throw;
     }
+    ::setenv("PATH", old.c_str(), 1);
+}
+
+// A file chosen in Downloads comes into the project and leaves where it was: a short name in the folder, the long
+// one kept in the ficha. The sources stay out of the history, which keeps their SHA-256 in the ficha; a project of an
+// older version learns it at its first change in the Bibliotheca, in a version of its own.
+TEST(fonte_movida_para_o_projeto_e_fora_do_historico) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    History(root).start("Marina Duarte");
+    CHECK(files::read(root + "/.gitignore").find(std::string(History::kSources)) != std::string::npos);
+    // As an older version left it: no rule, and a source in the history.
+    files::write_atomic(root + "/.gitignore", "*~\n");
+    files::make_directories(root + "/Bibliotheca/Referencias/antiga/Fontes");
+    files::write_new(root + "/Bibliotheca/Referencias/antiga/Fontes/0001.txt", "Fonte antiga.\n");
+    History(root).record("Projeto de uma versão anterior", "Marina Duarte");
+    bool ok = false;
+    CHECK(History(root).ask({"ls-files"}, &ok).find("antiga/Fontes/0001.txt") != std::string::npos);
+
+    const std::string downloads = files::home() + "/Downloads";
+    files::make_directories(downloads);
+    const std::string original = "Um nome muito longo vindo da internet - Davis et al 2007 (1).txt";
+    files::write_new(downloads + "/" + original, "Fonte baixada.\n");
+    Arguments a;
+    a.words = {"Fonte baixada"};
+    a.options = {{"arquivo", downloads + "/" + original}, {"mover", "sim"}, {"chave", "baixada"}};
+    const Result r = run(s, "referencia nova", a);
+    CHECK(r.message.find("saiu de ~/Downloads") != std::string::npos);
+    CHECK(!files::exists(downloads + "/" + original));
+    const auto rec = bib::get(s.ws, "tcc", "baixada");
+    EQUAL(rec.get("file"), std::string("Bibliotheca/Referencias/baixada/Fontes/0001.txt"));
+    EQUAL(files::read(root + "/" + rec.get("file")), std::string("Fonte baixada.\n"));
+    const Json* sources = rec.data.find("sources");
+    CHECK(sources && !sources->items().empty() && sources->items().back().str("original") == original);
+
+    const std::string tracked = History(root).ask({"ls-files"}, &ok);
+    CHECK(tracked.find("Fontes/") == std::string::npos);  // the old source too, which stays in the folder
+    CHECK(tracked.find("baixada/registro.json") != std::string::npos);
+    CHECK(files::is_file(root + "/Bibliotheca/Referencias/antiga/Fontes/0001.txt"));
+    CHECK(files::read(root + "/.gitignore").find("*~\n") == 0);  // the lines of the person stay first
+    CHECK(History(root).ask({"log", "--format=%s"}, &ok).find("fontes fora do histórico") != std::string::npos);
+    EQUAL(History(root).ask({"status", "--porcelain"}, &ok), std::string());
+    CHECK(History(root).size() > 0);
+
+    // Without --mover, the file is copied and stays where it was.
+    files::write_new(downloads + "/outra.txt", "Outra fonte.\n");
+    Arguments b;
+    b.words = {"Outra fonte"};
+    b.options = {{"arquivo", downloads + "/outra.txt"}, {"chave", "outra"}};
+    run(s, "referencia nova", b);
+    CHECK(files::exists(downloads + "/outra.txt"));
+
+    // An old version of a source, restored, comes back to the folder and stays out of the history.
+    const std::string added = text::trim(History(root).ask(
+        {"log", "--format=%h", "--diff-filter=A", "--", "Bibliotheca/Referencias/antiga/Fontes/0001.txt"}, &ok));
+    History h(root);
+    h.load();
+    h.restore(added, "Bibliotheca/Referencias/antiga/Fontes/0001.txt", "Marina Duarte");
+    CHECK(History(root).ask({"ls-files"}, &ok).find("Fontes/") == std::string::npos);
+}
+
+// The short key of an imported reference, as citation keys are usually written, even for a long title.
+TEST(chave_curta_na_importacao) {
+    Space s;
+    fixture_source(s);
+    const std::string bin = s.path + "/bin";
+    files::make_directories(bin);
+    files::write_new(bin + "/pdfinfo",
+                     "#!/bin/sh\nprintf 'Title: Controller Area Network (CAN) schedulability analysis: Refuted, "
+                     "revisited and revised\\nAuthor: Davis, Robert I. and Burns, Alan\\n'\n");
+    files::write_new(bin + "/pdftotext", "#!/bin/sh\nexit 0\n");
+    for (auto f : {"pdfinfo", "pdftotext"}) ::chmod((bin + "/" + f).c_str(), 0755);
+    const std::string old = ::getenv("PATH");
+    ::setenv("PATH", (bin + ":" + old).c_str(), 1);
+    files::write_new(s.path + "/artigo.pdf", "PDF sintético");
+    Arguments a;
+    a.words = {s.path + "/artigo.pdf"};
+    run(s, "referencia importa-pdf", a);
+    CHECK(bib::get(s.ws, "tcc", "daviscontroller").get("title").find("Refuted") != std::string::npos);
+
+    // Without an author: the first words of the title that say something.
+    files::write_atomic(bin + "/pdfinfo",
+                        "#!/bin/sh\nprintf 'Title: Trends in the Automotive Communication Systems\\n'\n");
+    ::chmod((bin + "/pdfinfo").c_str(), 0755);
+    files::write_new(s.path + "/outro.pdf", "Outro PDF sintético");
+    a.words = {s.path + "/outro.pdf"};
+    run(s, "referencia importa-pdf", a);
+    ::setenv("PATH", old.c_str(), 1);
+    EQUAL(bib::get(s.ws, "tcc", "trends-automotive-communication-systems").get("title"),
+          std::string("Trends in the Automotive Communication Systems"));
+}
+
+// STU118: the folder of downloads, the newest file first, its long name cut in the middle; Enter brings it in and
+// the file leaves Downloads. A PDF without a title is named after the file, to be confirmed in the ficha.
+TEST(importacao_pela_tela) {
+    Space s;
+    fixture_source(s);
+    run(s, "referencia nova", reference(s));
+    const std::string bin = s.path + "/bin";
+    files::make_directories(bin);
+    files::write_new(bin + "/pdfinfo", "#!/bin/sh\nprintf 'Producer: teste\\n'\n");
+    files::write_new(bin + "/pdftotext", "#!/bin/sh\nexit 0\n");
+    for (auto f : {"pdfinfo", "pdftotext"}) ::chmod((bin + "/" + f).c_str(), 0755);
+    const std::string old = ::getenv("PATH");
+    ::setenv("PATH", (bin + ":" + old).c_str(), 1);
+    const std::string downloads = files::home() + "/Downloads";
+    files::make_directories(downloads + "/Artigos");
+    const std::string name = "Davis_2007_Controller_Area_Network_(CAN)_schedulability_analysis_revised (1).pdf";
+    files::write_new(downloads + "/" + name, "PDF sintético sem título");
+    files::write_new(downloads + "/anotacoes.txt", "Anotações.");
+    struct ::utimbuf older {
+        1600000000, 1600000000
+    };
+    ::utime((downloads + "/anotacoes.txt").c_str(), &older);
+
+    Screen screen(s.ws, 100, 30, "tcc/bibliotheca");
+    screen.press({"i"});
+    EQUAL(screen.code(), 118);
+    CHECK(screen.shows("~/Downloads"));
+    CHECK(screen.shows("Artigos/"));
+    CHECK(screen.shows("Davis_2007_Controller"));
+    CHECK(screen.shows("(1).pdf"));  // the middle went, the end stayed
+    CHECK(screen.shows(name));       // the whole name on the message line
+    screen.press({"u"});
+    CHECK(screen.shows("Downloads/"));
+    screen.press({"enter"});
+    CHECK(screen.shows("Artigos/"));
+
+    screen.press({"i"});  // the newest file: the PDF
+    EQUAL(screen.code(), 112);
+    CHECK(!files::exists(downloads + "/" + name));
+    CHECK(screen.shows("Davis 2007 Controller Area Network (CAN) schedulability analysis revised"));
+    CHECK(screen.shows("veio do nome do arquivo"));
+
+    // Any other file opens the new reference, with the file as its source and a title to confirm.
+    screen.press({"q"});
+    EQUAL(screen.code(), 110);  // the ficha opened over the catalogue
+    screen.press({"i"});
+    EQUAL(screen.code(), 118);
+    screen.press({"G", "i"});
+    EQUAL(screen.code(), 111);
+    CHECK(screen.shows("anotacoes.txt"));
+    screen.press({"ctrl+s"});
+    CHECK(!files::exists(downloads + "/anotacoes.txt"));
+
+    // In the ficha, u brings a new source of the same reference.
+    files::write_new(downloads + "/nova-versao.txt", "Segunda versão.");
+    struct ::utimbuf newer {
+        1900000000, 1900000000
+    };
+    ::utime((downloads + "/nova-versao.txt").c_str(), &newer);
+    Screen detail(s.ws, 100, 30, "tcc/referencia/can2027");
+    detail.press({"u"});
+    EQUAL(detail.code(), 118);
+    CHECK(detail.shows("nova fonte de can2027"));
+    detail.press({"i"});
+    EQUAL(detail.code(), 112);
+    CHECK(!files::exists(downloads + "/nova-versao.txt"));
+    EQUAL(bib::get(s.ws, "tcc", "can2027").get("file"), std::string("Bibliotheca/Referencias/can2027/Fontes/0002.txt"));
+
+    // An empty folder says so, and the way back.
+    Screen empty(s.ws, 100, 30, "tcc/referencia-importar");
+    EQUAL(empty.code(), 118);
+    empty.press({"enter"});  // only Artigos/ is left in Downloads, and the cursor is on it
+    CHECK(empty.shows("pasta vazia"));
+    CHECK(empty.shows("Nenhum arquivo nesta pasta. Enter sobe para ~/Downloads."));
     ::setenv("PATH", old.c_str(), 1);
 }
 

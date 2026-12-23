@@ -20,5 +20,5 @@
 
 
   Comando ===> _______________________________________________________________
-  F1=Ajuda  F2=Novo  F3=Voltar  F4=Editar  Tab=Zona  Enter=Abrir  x=Executar
+  F1=Ajuda  F2=Novo  F3=Voltar  x=Executar
   tcc   sem histórico                                         EXPERIMENTOS 1/1

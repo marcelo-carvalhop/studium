@@ -26,5 +26,5 @@
 
   Enter prepara a instalação. Arquivo local: --arquivo.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F7=Acima  F8=Abaixo  Enter=Instalar  x=Exportar
+  F1=Ajuda  F3=Voltar  i=Instalar  x=Exportar
   tcc   sem histórico                                                                  ESTILOS 1/7

@@ -236,13 +236,13 @@ Projete para 80×24, 100×30 e 120×36, nesta ordem. Acima disso, use o espaço 
 | Janela | O que muda |
 |---|---|
 | menor que 72×20 | Aviso com o tamanho necessário |
-| 80×24 | Régua sai; módulos em duas colunas; agenda com data curta, colorida pela situação |
-| 100×30 | Régua entra; ficha com três linhas |
-| 120×36 | Tela de referência: respiro acima e abaixo do corpo, módulos com descrição |
+| 80×24 | Régua sai; módulos em três colunas, só nome e contagem; agenda com data curta, colorida pela situação |
+| 100×30 | Régua entra; ficha com cinco linhas (até instituição, departamento e curso); módulos em quatro colunas |
+| 120×36 | Tela de referência: respiro acima e abaixo do corpo, módulos com descrição em duas colunas |
 | 134 colunas ou mais | Leitura rápida ao lado da lista de documentos |
 | 154 colunas ou mais | Segundo mês no calendário |
-| 42 linhas ou mais | Resumo, área e palavras-chave na ficha |
-| 46 linhas ou mais | Documentos recentes; listas mais longas |
+| 42 linhas ou mais | Resumo do projeto abaixo da pergunta |
+| 36 linhas ou mais | A agenda ganha as linhas que sobram, até dezoito compromissos; os documentos recentes têm tela própria (STU186) |
 
 `ui::distribute()` reparte a altura: cada bloco declara mínimo, ideal e prioridade, e os menos importantes saem primeiro. Em tabelas, a prioridade de cada coluna faz o mesmo com a largura.
 
@@ -303,6 +303,7 @@ __  ◆  01/04/2027  Metodologia definida        em 10 dias
 - A linha atual recebe `selecao` de ponta a ponta, e só na zona ativa.
 - Cada coluna declara uma prioridade de saída. A que identifica o item nunca sai.
 - A coluna que repetiria o título do painel ou a linha de mensagem é ocultada (`hidden`): em STU162, a data; ao lado da leitura rápida, o nome do arquivo.
+- Uma coluna de nomes de arquivo corta no meio (`middle`): o começo diz o que é, e o fim guarda o número da cópia e a extensão (`Davis_2007_Contr…revised (1).pdf`); o nome inteiro vai à linha de mensagem. É o caso de STU118, onde os nomes vêm da internet.
 - Sem linhas, a tabela diz o fato e o próximo passo: "Nada agendado. Tecle n para agendar."
 - Sem linhas de grade, sem zebra, sem ordenar por cor.
 
@@ -445,7 +446,7 @@ As teclas de função têm o mesmo significado em todos os painéis. Cada uma te
 | F3 | `q`, Esc | `C-g` | Voltar |
 | F4 | `e` | | Editar no Emacs, Vim ou Neovim |
 | F5 | `6` | | Calendário |
-| F6 | `v` | | Registrar versão |
+| F6 | `v` | | Versões (STU180), sobre a tela atual; lá, F6 registra uma versão |
 | F7, F8 | | `M-v`, `C-v` | Página acima, página abaixo |
 | F9 | `/` | | Buscar no projeto |
 | | `:` | `M-x` | Linha de comando |
@@ -461,7 +462,9 @@ As teclas de função têm o mesmo significado em todos os painéis. Cada uma te
 - F7 e F8 percorrem o que a zona mostra em páginas: linhas em uma tabela, meses no calendário, dias em STU162.
 - Um painel pode acrescentar letras. **Nunca** pode mudar o significado das que estão acima.
 - A exceção é a sessão de trabalho (função 4), que toma as teclas do seu ritmo enquanto dura: em STU144, Espaço e `j` avançam e `v` conclui a folha; em STU154, Espaço mostra a resposta e `1` a `4` avaliam. O rodapé mostra essas teclas enquanto valem, e F3 encerra a sessão.
-- O rodapé mostra só o que funciona agora, com F1 e F3 (ou Esc) sempre presentes.
+- O rodapé mostra só o que funciona agora, e no máximo quatro teclas: F1, F3 (ou Esc) e as duas primeiras ações que o painel lista em `hints()`; por isso cada painel põe ali primeiro o que mais se faz nele. As outras teclas estão em F1, agrupadas por função (STU090). A visão geral do projeto (STU100) e a tela inicial (STU000), onde o trabalho começa, mostram todas as que couberem. O teste `rodape_enxuto` confere.
+- Tab e Enter não aparecem no rodapé: valem em toda tela (próxima zona; abrir ou executar). Quando Enter tem uma letra equivalente, o rodapé mostra a letra (`s=Ler`, `i=Importar`).
+- No guia do painel (`guide()`), um par sem tecla é o título de um grupo (`{"", "IMPORTAR"}`): é assim que STU090 separa as teclas por função.
 - Em um campo de texto, letras escrevem. Valem as teclas de edição do Emacs: `C-a`, `C-e`, `C-w`, `C-k`, `C-u`, `M-b`, `M-f`.
 
 ### 8.2 Operações na linha
@@ -511,7 +514,7 @@ STU 1 6 2
 | STU026 | Chaves conhecidas | | |
 | STU030 | Diarium | STU031, STU032, STU033 | Nova entrada, materiais dos projetos, levar ao projeto |
 | STU035 | Entrada do diário | STU036 | Agenda pessoal |
-| STU090 | Ajuda | STU180, STU182 | Versões, uma versão |
+| STU090 | Ajuda | STU180, STU182, STU186 | Versões, uma versão, recentes |
 | STU100 | Visão geral | STU190 | Busca |
 | STU102 | Contribuições (papéis CRediT) | STU103 | Ficha do projeto |
 | STU105 | Leitura de projeto.org | STU107 | Cópia do projeto |
@@ -523,7 +526,7 @@ Cada módulo ocupa a sua dezena. O código sem identificador abre o mais natural
 
 | Módulo | Painéis |
 |---|---|
-| Bibliotheca | STU110 catálogo, STU111 cadastro, STU112 ficha, STU113 alteração, STU114 histórico, STU115 leitura da fonte, STU116 estilos CSL, STU117 auditoria |
+| Bibliotheca | STU110 catálogo, STU111 cadastro, STU112 ficha, STU113 alteração, STU114 histórico, STU115 leitura da fonte, STU116 estilos CSL, STU117 auditoria, STU118 importar arquivo |
 | Notae | STU120 catálogo, STU121 nova nota, STU122 ficha, STU123 alteração, STU124 linha do tempo, STU125 leitura, STU126 agenda da nota |
 | Investigatio | STU130 painel geral, STU131 novo registro, STU132 ficha experimental, STU135 diário científico |
 | Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 composição final, STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto |
@@ -549,14 +552,15 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU025 | `P` tira de outros toda permissão; `L` remove os restos removíveis (a linha de comando mostra `espaco limpa --confirmar`; Enter confirma) |
 | STU030 | `E` escreve a página de hoje; `M` materiais dos projetos; `A` agenda pessoal; `t` a entrada de hoje; `b` e `/` filtram (Enter aplica, Esc limpa) |
 | STU035 | `[` `]` entrada anterior e seguinte; `M` insere material; `C` completa as bibliografias do cabeçalho; `L` leva a entrada a um projeto (STU033); `N` abre a nota que veio dela |
-| STU100 | `X` cópia do projeto (STU107) |
+| STU100 | `X` cópia do projeto (STU107); `R` documentos alterados por último (STU186) |
 | STU107 | Enter e Ctrl+S gravam a cópia; `I` cópias recebidas |
 | STU036 | `E` escreve a página do dia selecionado; `n` nota para uma data |
-| STU110 | `b` filtro; `D` importa por DOI; `i` importa biblioteca; `p` importa PDF; `I` identificador exato; `L` leitura; `A` auditoria (STU117); `h` mostra retiradas |
-| STU112 | `D` completa campos; `p` extrai do PDF; `O`, `U` acesso aberto; `V` notas; `n` nota; `a` ensaio; `o` pasta da referência; `M` cartões dos fichamentos |
+| STU110 | `b` filtro; `i` e `p` importam um arquivo de Downloads (STU118); `D` importa por DOI; `I` identificador exato; `L` leitura; `A` auditoria (STU117); `h` mostra retiradas |
+| STU112 | `u` nova fonte, de Downloads (STU118), ou de novo a página numa captura web; `D` completa campos; `p` extrai do PDF; `O`, `U` acesso aberto; `V` notas; `n` nota; `a` ensaio; `o` pasta da referência; `M` cartões dos fichamentos |
+| STU118 | `i` e Enter trazem o arquivo da linha (numa pasta, entram nela); `u` e Backspace sobem; `~` pasta pessoal; `D` volta à de downloads |
 | STU120, STU122 | `S` estado; `B`, `E` âncora e evidência; `K`, `W` versão; `J` decisão; `X`, `O` execução e resultado; `I` índice vivo; `P` arquivos; `D` (STU122) a entrada do Diarium de onde a nota veio; Alt+n captura em qualquer painel |
 | STU130, STU132 | `x` executa; `D` diário; `P` arquivos; `E` código; `l` leitura do protocolo |
-| STU140 | `S` estado do texto; `F` formato; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos |
+| STU140 | `S` estado do texto; `F` formato; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos. `v` e F6 são as versões do projeto, como em toda tela; a versão de uma só seção é `scriptorium versao` |
 | STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` formato; `T` título da obra; `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147) |
 | STU147 | `n` (F2) nova obra; Enter abre a composição da obra; `s` composição; `e` exportação; `d` retira a obra (a principal não sai) |
 | STU144 | Espaço e `j` avançam; `k` recua; `v` conclui a folha; `[` `]` folhas; `m` A4 ou B5 |
@@ -565,6 +569,8 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU154 | Espaço mostra a resposta; `1` a `4` avaliam; `o` abre a origem |
 | STU155 | `r` revisa o cartão agora; `o` abre a origem |
 | STU172 | Tab alterna itens, auditoria e disponíveis; `p` prévia; `c` promove; F4 edita a pauta |
+| STU180 | F6, `v` e `n` registram uma versão (a linha de comando mostra `versao registra`); Enter mostra a versão; `R` recentes (STU186); `i` inicia o histórico |
+| STU186 | `s` e Enter leem o documento; `e` e F4 editam |
 | STU175 | `c` promove |
 
 ### 8.5 Linguagem de comandos
@@ -634,13 +640,13 @@ studium tela 100 -p tcc --teclas "tab,j,d"          # depois de algumas teclas
 
 O C++ está aqui pela eficiência do código, não por um número de bytes. O que se testa é o que a pessoa sente: desenhar uma tela e responder a uma tecla (`orcamento_de_desempenho`). Abrir um projeto tem só um limite de sanidade, contra um custo que cresça por engano; o tamanho do executável é medido e informado, sem limite. Desde a 0.9.0 nenhum dos dois é requisito.
 
-| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 |
-|---|---|---|---|---|---|---|---|
-| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms |
-| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms |
-| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms |
-| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms |
-| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB |
+| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 |
+|---|---|---|---|---|---|---|---|---|
+| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms |
+| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms |
+| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms |
+| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB |
 
 Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio.
 
@@ -742,6 +748,13 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | Assinatura que não confere é recusada; sem assinatura, abre | Uma assinatura quebrada quer dizer manifesto alterado depois de assinado, o que a rastreabilidade não admite. Uma cópia sem assinatura, ou num computador sem `ssh-keygen`, abre como antes e diz isso |
 | Só projetos se excluem, e para uma Lixeira | Dentro de um projeto, o que sai se retira ou se arquiva, e as versões guardam o que houve: a rastreabilidade não perde nada. O projeto inteiro é a única coisa que sai do Studium, e vai com o histórico para a Lixeira, que o guarda pelo prazo da Configuração geral (30 dias) e o apaga ao abrir o programa depois disso. A origem registra a exclusão e a volta |
 | Papéis CRediT opcionais, como eventos da origem | Nada os pede: a ficha abre no título, como antes, e os papéis estão a um Enter. Cada papel dado ou retirado é um evento, com quem e quando, que viaja com a cópia e que as versões anteriores conservam; os papéis em vigor se leem dos eventos. Os nomes em português são os da tradução que o CRediT lista, e a declaração sai também em inglês, com os nomes do padrão |
+| Quatro teclas no rodapé; as outras em F1, por função | Uma linha com dezesseis teclas não ajuda a escolher nenhuma. O rodapé mostra a volta, a ajuda e as duas ações que mais se fazem ali; F1 mostra todas, agrupadas pelo que fazem, com os comandos do módulo ao lado. A visão geral e a tela inicial ficam com todas, porque são telas de partida |
+| Tab e Enter fora do rodapé | Valem em toda tela, como num terminal qualquer; o espaço vai para o que é próprio da tela |
+| F6 abre as Versões | "Registrar versão" numa tecla não dizia o que era uma versão nem quando ela se faz. A tela das versões mostra o histórico, quando uma versão é registrada e quanto ele ocupa; F6 de novo registra. Abre sobre a tela atual, e F3 volta a ela |
+| Versões e documentos recentes em telas próprias | A visão geral responde onde o projeto está; o que mudou e quando tem as suas telas (STU180, STU186), e o espaço vai para a ficha e a agenda |
+| Fontes da Bibliotheca fora do histórico | Um PDF no Git ficava duas vezes no projeto e duas vezes na cópia. A fonte fica na pasta e viaja na cópia; a ficha, que está no histórico, guarda o SHA-256, que prova qual arquivo era e acusa uma troca. Um projeto antigo passa a isso numa versão própria |
+| O histórico se compacta sozinho | O Git guarda cada versão em arquivos pequenos até milhares deles, e cada um ocupa um bloco do disco: 83 versões ocupavam 2,7 MB soltas e 62 kB num pacote. O Studium pede o pacote quando há mais de 256, depois de uma versão e ao fechar o projeto |
+| O arquivo importado é movido | Quem baixa um PDF para a pesquisa o quer no projeto, não em dois lugares; o nome longo da internet fica na ficha, e a pasta guarda um nome curto. No shell, `--mover` é opcional, e sem ela o arquivo é copiado |
 | Uma tabela de configurações | A Configuração geral, `config define` e `config mostra` leem a mesma tabela: nada configurável fica perdido numa tela, e cada configuração diz para que serve |
 | Sem login | O Studium serve a um usuário do sistema por vez, no `~/Studium` dele, sem rede nem compartilhamento. Quem protege o espaço é o próprio sistema: a pasta é 0700, tudo nasce 0600 e 0700 (máscara 077), e STU025 confere. Uma senha do programa protegeria menos que isso e esqueceria-se mais |
 | A cópia do projeto leva tudo, até as notas privadas | Ela vai de um Studium a outro da mesma pessoa ou de quem continua o trabalho; a Praesentatio é que escolhe o que sai para outros. A tela da cópia diz isso antes de gravar |

@@ -26,5 +26,5 @@
 
   Texto limpo, sem comentários nem regiões privadas. Figuras: nenhuma.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Editar pauta  F7=Acima  F8=Abaixo  c=Promover
+  F1=Ajuda  F3=Voltar  F4=Editar pauta  c=Promover
   tcc   sem histórico                                                                  PRÉVIA tudo

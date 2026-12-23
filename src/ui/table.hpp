@@ -21,6 +21,7 @@ struct Column {
     int priority = 0;     // the highest ones disappear first when the panel is narrow
     int minimum = 24;     // flexible columns: optional ones leave before this is squeezed
     bool hidden = false;  // the same table in a panel whose title already says it
+    bool middle = false;  // file names: the middle leaves, so that the beginning and the extension stay
 };
 
 struct Value {

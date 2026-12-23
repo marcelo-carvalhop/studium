@@ -66,6 +66,7 @@ const std::vector<std::string> kAddresses = {"=000",
                                              "tcc/referencia-historico/exemplo",
                                              "tcc/referencia-estilos",
                                              "tcc/referencia-auditoria",
+                                             "tcc/referencia-importar",
                                              "tcc/notae",
                                              "tcc/nota-nova",
                                              "tcc/nota-ficha/exemplo-nota",
@@ -96,6 +97,7 @@ const std::vector<std::string> kAddresses = {"=000",
                                              "tcc/novo-agendamento",
                                              "tcc/dia/2027-03-19",
                                              "tcc/versoes",
+                                             "tcc/recentes",
                                              "tcc/busca/prioridade",
                                              "tcc/Notae/arbitragem.org"};
 void seed_bibliotheca(Space& space) {
@@ -308,8 +310,8 @@ TEST(todo_codigo_se_digita) {
     seed_bibliotheca(space);
     for (const int code :
          {0,   1,   8,   9,   20,  25,  26,  30,  31,  32,  33,  35,  36,  90,  100, 102, 103, 105, 107, 108, 110,
-          111, 112, 113, 114, 115, 116, 117, 120, 121, 122, 123, 124, 125, 126, 130, 131, 132, 135, 140, 141, 142,
-          143, 144, 145, 146, 147, 150, 151, 154, 155, 160, 161, 162, 170, 171, 172, 175, 180, 182, 190}) {
+          111, 112, 113, 114, 115, 116, 117, 118, 120, 121, 122, 123, 124, 125, 126, 130, 131, 132, 135, 140, 141,
+          142, 143, 144, 145, 146, 147, 150, 151, 154, 155, 160, 161, 162, 170, 171, 172, 175, 180, 182, 186, 190}) {
         Screen s(space.ws, 100, 30, "tcc");
         char typed[8];
         std::snprintf(typed, sizeof typed, "=%03d", code);
@@ -362,6 +364,31 @@ TEST(teclas_de_funcao) {
             if (text::width(hint.label) > 18) check::fail(address.c_str(), 0, "rótulo longo: " + hint.label);
         }
         if (!way_back) check::fail(address.c_str(), 0, "falta F3 ou Esc");
+    }
+}
+
+// Section 8.1: four keys in the footer, F1 and the way back among them, everywhere but on the two screens where
+// work starts; and never Tab or Enter, which work on every screen.
+TEST(rodape_enxuto) {
+    Space space;
+    space.complete();
+    seed_bibliotheca(space);
+    for (const std::string& address : kAddresses) {
+        Screen s(space.ws, 200, 50);
+        if (address[0] != '=') s.app.go("tcc");
+        s.app.go(address);
+        const int code = s.app.panel().code();
+        const auto shown = arranged_hints(s.app.panel().hints(), 196, false, true, footer_limit(code));
+        bool help = false, back = false;
+        for (const KeyHint& h : shown) {
+            help = help || h.key == "F1";
+            back = back || h.key == "F3" || h.key == "Esc";
+            if (h.key == "Tab" || h.key == "Enter")
+                check::fail(address.c_str(), 0, "Tab e Enter não vão ao rodapé: " + h.key + "=" + h.label);
+        }
+        if (!help || !back) check::fail(address.c_str(), 0, "rodapé sem F1 ou sem volta");
+        if (code != 0 && code != 100 && shown.size() > 4)
+            check::fail(address.c_str(), 0, "rodapé com " + std::to_string(shown.size()) + " teclas");
     }
 }
 
@@ -502,11 +529,26 @@ TEST(orcamento_de_desempenho) {
                },
                100),
            6);
-    for (const char* address :
-         {"tcc/scriptorium", "tcc/manuscrito", "tcc/transcricao", "tcc/investigatio", "tcc/experimento-novo",
-          "tcc/experimento", "tcc/diario-cientifico", "tcc/bibliotecas-redacao", "tcc/composicao",
-          "tcc/exportacao-manuscrito", "tcc/memoria", "tcc/revisao", "tcc/cartao", "tcc/praesentatio", "tcc/pacote",
-          "tcc/previa", "tcc/contribuicoes", "tcc/papeis"}) {
+    for (const char* address : {"tcc/scriptorium",
+                                "tcc/manuscrito",
+                                "tcc/transcricao",
+                                "tcc/investigatio",
+                                "tcc/experimento-novo",
+                                "tcc/experimento",
+                                "tcc/diario-cientifico",
+                                "tcc/bibliotecas-redacao",
+                                "tcc/composicao",
+                                "tcc/exportacao-manuscrito",
+                                "tcc/memoria",
+                                "tcc/revisao",
+                                "tcc/cartao",
+                                "tcc/praesentatio",
+                                "tcc/pacote",
+                                "tcc/previa",
+                                "tcc/contribuicoes",
+                                "tcc/papeis",
+                                "tcc/referencia-importar",
+                                "tcc/recentes"}) {
         Screen manuscript(space.ws, 120, 36, address);
         budget(address, milliseconds([&] { manuscript.app.frame(); }, 100), 4);
     }

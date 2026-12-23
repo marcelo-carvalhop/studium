@@ -26,5 +26,5 @@
 
   Conferir: periódico.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F7=Acima  F8=Abaixo  Enter=Abrir  r=Atualizar
+  F1=Ajuda  F3=Voltar  F7=Acima  r=Atualizar
   tcc   sem histórico                                                                AUDITORIA 1/1

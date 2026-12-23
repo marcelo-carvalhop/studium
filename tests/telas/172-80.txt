@@ -20,5 +20,5 @@
 
   Investigatio/hipoteses.org::H01
   Comando ===> _______________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Editar pauta  Tab=Zona  p=Prévia  c=Promover
+  F1=Ajuda  F3=Voltar  p=Prévia  c=Promover
   tcc   sem histórico                                                ITENS 1/1

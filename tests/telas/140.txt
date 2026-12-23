@@ -26,5 +26,5 @@
 
   Scriptorium/fundamentacao-teorica.org  Texto livre
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  F6=Versão  Enter=Ler  c=Transcrever  M=Composição
+  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar
   tcc   main   1 arquivo não registrado                                                 SEÇÕES 1/1

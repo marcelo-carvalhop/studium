@@ -20,6 +20,8 @@ struct Entry {
 };
 
 std::string home();
+// Where the browser saves: XDG_DOWNLOAD_DIR of user-dirs.dirs, then ~/Downloads and its translations, then ~.
+std::string downloads();
 std::string expand(std::string_view path);   // ~ and relative paths -> absolute, resolved when it exists
 std::string shorten(std::string_view path);  // $HOME -> ~
 std::string join(std::string_view base, std::string_view relative);

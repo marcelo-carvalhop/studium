@@ -26,5 +26,5 @@
 
 
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Protocolo  Tab=Zona  o=Abrir artefato  x=Executar  D=Diário
+  F1=Ajuda  F3=Voltar  F4=Protocolo  x=Executar
   tcc   sem histórico                                                               RESULTADOS 1/1

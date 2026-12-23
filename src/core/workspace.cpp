@@ -47,6 +47,7 @@ Project load_project(const std::string& folder) {
     p.nature = raw.str("nature");
     p.area = raw.str("area");
     p.institution = raw.str("institution");
+    p.department = raw.str("department");
     p.programme = raw.str("programme");
     p.advisor = raw.str("advisor");
     p.co_advisor = raw.str("co_advisor");
@@ -128,10 +129,10 @@ Json Project::json() const {
     j.set("id", id).set("title", title).set("description", description).set("created", created);
     j.set("status", status).set("visibility", visibility);
     const std::pair<std::string_view, const std::string*> extended[] = {
-        {"nature", &nature},       {"area", &area},         {"institution", &institution},
-        {"programme", &programme}, {"advisor", &advisor},   {"co_advisor", &co_advisor},
-        {"question", &question},   {"keywords", &keywords}, {"citation_style", &citation},
-        {"start_date", &start}};
+        {"nature", &nature},           {"area", &area},           {"institution", &institution},
+        {"department", &department},   {"programme", &programme}, {"advisor", &advisor},
+        {"co_advisor", &co_advisor},   {"question", &question},   {"keywords", &keywords},
+        {"citation_style", &citation}, {"start_date", &start}};
     for (const auto& [key, value] : extended) j.set(key, *value);
     if (!authors.empty()) {
         Json names = Json::array();
@@ -265,7 +266,8 @@ Project Workspace::create(const Draft& draft) {
     p.nature = draft.nature;
     p.area = single_line(draft.area, "Área", 160, true);
     p.institution = single_line(draft.institution, "Instituição", 160, true);
-    p.programme = single_line(draft.programme, "Curso ou programa", 160, true);
+    p.department = single_line(draft.department, "Departamento", 160, true);
+    p.programme = single_line(draft.programme, "Curso", 160, true);
     p.advisor = single_line(draft.advisor, "Orientação", 160, true);
     p.co_advisor = single_line(draft.co_advisor, "Coorientação", 160, true);
     p.question = single_line(draft.question, "Pergunta", 500, true);

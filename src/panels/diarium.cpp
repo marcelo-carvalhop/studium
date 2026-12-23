@@ -53,8 +53,8 @@ public:
     std::string title() const override { return "Diarium"; }
 
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"}, {"F2", "n", "Nova"},        {"F3", "q", "Voltar"},       {"F4", "e", "Editar"},
-                {"Enter", "", "Ler"}, {"E", "", "Escrever hoje"}, {"A", "", "Agenda pessoal"}, {"M", "", "Materiais"}};
+        return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"}, {"E", "", "Escrever hoje"},  {"F2", "n", "Nova"},
+                {"F4", "e", "Editar"}, {"Enter", "", "Ler"},  {"A", "", "Agenda pessoal"}, {"M", "", "Materiais"}};
     }
 
     bool typing() const override { return filtering_; }
@@ -513,8 +513,8 @@ public:
     std::string title() const override { return "Entrada do diário"; }
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"},  {"F4", "e", "Editar"},
-                {"F7", "", "Acima"},   {"F8", "", "Abaixo"},   {"[", "", "Anterior"},
-                {"]", "", "Seguinte"}, {"M", "", "Materiais"}, {"L", "", "Levar"}};
+                {"L", "", "Levar"},    {"M", "", "Materiais"}, {"[", "", "Anterior"},
+                {"]", "", "Seguinte"}, {"F7", "", "Acima"},    {"F8", "", "Abaixo"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"F7  F8", "rola o texto"},

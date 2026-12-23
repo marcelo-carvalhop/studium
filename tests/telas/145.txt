@@ -26,5 +26,5 @@
 
   Scriptorium/fundamentacao-teorica.org:8
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Editar  j=Bloco seguinte  k=Anterior  c=Transcrever  o=Figura
+  F1=Ajuda  F3=Voltar  F4=Editar  c=Transcrever
   tcc   main   1 arquivo não registrado                                                LEITURA 1/7

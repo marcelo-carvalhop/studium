@@ -59,7 +59,9 @@ void History::start(std::string_view author) {
     if (!files::exists(ignore)) {
         files::write_new(ignore,
                          "# Arquivos temporários de editores e de compilação\n*~\n\\#*\\#\n.\\#*\n*.swp\n*.swo\n"
-                         ".studium-*\n*.aux\n*.log\n*.synctex.gz\n");
+                         ".studium-*\n*.aux\n*.log\n*.synctex.gz\n"
+                         "# Fontes da Bibliotheca: ficam na pasta e na cópia; a ficha guarda o SHA-256\n" +
+                             std::string(kSources) + "\n");
     }
     record("Projeto iniciado", author);
 }
@@ -196,8 +198,58 @@ std::string History::record(std::string_view message, std::string_view author, c
     if (clean.empty())
         clean = "Alterações em " + text::count(static_cast<long>(pending_.size()), "arquivo", "arquivos");
     const std::string id = commit(clean, author);
+    pack();
     load();
     return id;
+}
+
+void History::pack() const {
+    // Git keeps each version as small files until thousands of them pile up, and on disk each one costs a whole
+    // block: 83 versions took 2,7 MB loose and 62 kB packed. Packing early keeps a project small; when there is
+    // little to pack, Git answers at once.
+    const std::string limit = "gc.auto=" + std::to_string(kPackAfter);
+    process::capture(command({"-c", limit, "-c", "gc.autoDetach=false", "-c", "maintenance.autoDetach=false", "gc",
+                              "--auto", "--quiet"}),
+                     kQuiet);
+}
+
+unsigned long long History::size() const {
+    if (!active()) return 0;
+    unsigned long long kib = 0;
+    for (const std::string& line : text::lines(ask({"count-objects", "-v"}))) {
+        const size_t colon = line.find(':');
+        if (colon == std::string::npos) continue;
+        const std::string name = line.substr(0, colon);
+        if (name != "size" && name != "size-pack") continue;
+        kib += std::strtoull(text::trim(line.substr(colon + 1)).c_str(), nullptr, 10);
+    }
+    return kib * 1024;
+}
+
+bool History::leave_out(std::string_view pattern, std::string_view why, std::string_view message,
+                        std::string_view author) {
+    if (!active()) return false;
+    const std::string ignore = files::join(root_, ".gitignore");
+    const std::string current = files::read(ignore);
+    if (files::exists(ignore) && current.empty() && files::stat(ignore) && files::stat(ignore)->size > 0)
+        return false;  // unreadable: better to leave it as it is than to write over the person's lines
+    for (const std::string& line : text::lines(current))
+        if (text::trim(line) == pattern) return false;
+    std::string next = current;
+    if (!next.empty() && next.back() != '\n') next += '\n';
+    next += "# " + std::string(why) + "\n" + std::string(pattern) + "\n";
+    files::write_atomic(ignore, next);
+    // What was recorded before leaves the index, never the folder.
+    std::string glob(pattern);
+    if (!glob.empty() && glob.front() == '/') glob.erase(0, 1);
+    process::capture(command({"rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", ":(glob)" + glob + "**"}),
+                     kQuiet);
+    process::capture(command({"add", "--", ".gitignore"}), kQuiet);
+    if (process::capture(command({"diff", "--cached", "--quiet"}), kQuiet).code == 0) return false;
+    commit(message, author);
+    pack();
+    load();
+    return true;
 }
 
 std::string History::ask(const std::vector<std::string>& arguments, bool* ok) const {
@@ -253,6 +305,10 @@ void History::restore(std::string_view id, std::string_view path, std::string_vi
     record("Estado anterior à restauração de " + std::string(path), author);  // nothing is lost by restoring
     const auto out = process::capture(command({"checkout", "-q", id, "--", path}), kQuiet);
     if (!out.ok()) throw Error("Não foi possível restaurar: " + first_line(out.err) + ".");
+    // A file that the history no longer follows (a source of the Bibliotheca, recorded by an older version) comes
+    // back to the folder and stays out of the history.
+    if (process::capture(command({"check-ignore", "-q", "--no-index", "--", path}), kQuiet).code == 0)
+        process::capture(command({"rm", "-q", "--cached", "--ignore-unmatch", "--", path}), kQuiet);
     record("Restaurado " + std::string(path) + " da versão " + std::string(id), author);
     load();
 }

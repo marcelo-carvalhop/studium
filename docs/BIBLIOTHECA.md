@@ -46,7 +46,7 @@ Use nomes separados por ` and `, preferencialmente “Sobrenome, Nome”. Dados 
 
 ## Aquisição automática de metadados
 
-No catálogo, `D` prepara a importação por DOI; `p` prepara a importação de PDF. Na ficha, `D` complementa e `p` extrai os dados do PDF vinculado. Também é possível trabalhar diretamente no shell:
+No catálogo, `D` prepara a importação por DOI; `i` e `p` abrem a escolha de arquivo (STU118), na pasta de downloads, com o arquivo mais recente primeiro. Um PDF escolhido ali vira referência com o que o arquivo diz (sem título, vale o nome do arquivo, para conferir na ficha), e o arquivo é movido para o projeto: sai de Downloads e fica com nome curto (`Fontes/0001.pdf`), e o nome de origem fica na ficha. Na ficha, `D` complementa, `p` extrai os dados do PDF vinculado e `u` traz uma nova fonte pela mesma tela. Também é possível trabalhar diretamente no shell; `--mover` faz o que a tela faz:
 
 ```bash
 studium referencia consulta-doi 10.1145/359545.359563 -p tcc
@@ -56,6 +56,7 @@ studium referencia completa lamport1978 -p tcc
 studium referencia completa lamport1978 -p tcc --doi 10.1145/359545.359563
 studium referencia importa-pdf artigo.pdf -p tcc --online
 studium referencia importa-pdf artigo.pdf -p tcc --titulo "Título conferido"
+studium referencia importa-pdf ~/Downloads/s41586-023-0664.pdf -p tcc --mover --titulo-padrao "Artigo da Nature"
 studium referencia extrai lamport1978 -p tcc --online
 ```
 
@@ -65,7 +66,7 @@ Poppler (`pdfinfo` e `pdftotext`, pacote `poppler-utils`) usa título/autoria em
 
 ## Importar biblioteca externa
 
-Exporte a biblioteca do Zotero, Mendeley ou outro gerenciador em BibTeX, BibLaTeX, RIS ou CSL JSON. Não são aceitos seus bancos de dados internos. No catálogo, use `i`, ou no shell:
+Exporte a biblioteca do Zotero, Mendeley ou outro gerenciador em BibTeX, BibLaTeX, RIS ou CSL JSON. Não são aceitos seus bancos de dados internos. No catálogo, use `i` e escolha o arquivo (ele é movido para `Bibliotheca/Importacoes/`), ou no shell:
 
 ```bash
 studium referencia importa ~/Downloads/biblioteca.bib -p tcc --prever
@@ -208,7 +209,8 @@ O repositório de estilos por projeto reconhece ABNT, APA, IEEE, Vancouver, Chic
 
 - Os cadastros são locais ao projeto. Não há sincronização em nuvem, telemetria, biblioteca global compartilhada automática ou busca de PDFs em bases licenciadas.
 - O JSON por chave é a fonte de verdade; não edite manualmente a região gerada do BibTeX. Os dados antigos são preservados fora da região gerenciada. A incorporação preserva a entrada legada original na íntegra; campos BibTeX complexos/macros não têm conversão semântica integral.
-- O Git do Studium não registra fontes acima de 20 MB. Elas continuam no diretório do projeto: inclua-o no backup.
+- O histórico do projeto não registra as fontes (desde a 0.13.0): elas ficam no diretório da referência e na cópia `.studium`, e a ficha, que está no histórico, guarda o SHA-256 de cada uma. Uma fonte apagada à mão não volta pelas versões: inclua o espaço de trabalho no backup. Outros arquivos acima de 20 MB também ficam fora do registro automático.
+- A chave derivada de uma referência importada é sobrenome, ano e primeira palavra do título (`davis2007controller`); sem autoria, as quatro primeiras palavras do título, sem artigos nem preposições (`navet-2005-trends-automotive`). `--chave` escolhe outra.
 - Execute apenas uma instância que altere a biblioteca do mesmo projeto por vez.
 - A integração com o Notae e Scriptorium é estrutural: não implementa ainda revisão de notas, anotação PDF, mesclagem de duplicatas ou geração de manuscrito.
 

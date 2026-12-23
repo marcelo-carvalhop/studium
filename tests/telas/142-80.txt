@@ -20,5 +20,5 @@
 
   Inserção no cursor do editor: consulte F1.
   Comando ===> _______________________________________________________________
-  F1=Ajuda  F3=Voltar  Tab=Biblioteca  Enter=Inserir
+  F1=Ajuda  F3=Voltar  s=Inserir
   tcc   sem histórico                                             CITAÇÕES 1/1

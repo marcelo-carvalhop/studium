@@ -43,7 +43,7 @@ TEST(inicio_e_novo_projeto) {
     CHECK(s.shows("Título: obrigatório."));
     s.type("TCC — CAN FD");
     CHECK(s.shows("tcc-can-fd"));
-    for (int i = 0; i < 13; ++i) s.press({"tab"});
+    for (int i = 0; i < 14; ++i) s.press({"tab"});  // to the delivery, past institution, department and course
     s.type("30 set");
     CHECK(s.shows("30/09/2027, quinta-feira"));
     CHECK(s.shows("CRONOGRAMA PROPOSTO"));
@@ -248,6 +248,64 @@ TEST(edicao_externa_vira_versao) {
     EQUAL(s.app.session().history.versions().size(), before + 1);
 }
 
+// A text created a moment ago has nothing to show; e opens the file itself, and the edit becomes a version.
+TEST(secao_vazia_abre_no_editor) {
+    Space space;
+    space.complete();
+    const std::string editor = space.path + "/editor.sh";
+    files::write_new(editor, "#!/bin/sh\nfor last; do :; done\necho 'Primeira linha.' >> \"$last\"\n");
+    ::chmod(editor.c_str(), 0755);
+    ::setenv("STUDIUM_EDITOR", editor.c_str(), 1);
+    Context c{space.ws, "tcc", false};
+    for (const Command& k : commands())
+        if (k.name == "scriptorium nova") k.run(c, Arguments{{"Considerações finais"}, {}});
+    Screen s(space.ws, 100, 30, "tcc");
+    s.app.go("Scriptorium/consideracoes-finais.org");
+    EQUAL(s.code(), 145);
+    CHECK(s.shows("Nenhum conteúdo"));
+    s.press({"e"});
+    ::setenv("STUDIUM_EDITOR", "true", 1);
+    CHECK(files::read(space.ws.project_path("tcc") + "/Scriptorium/consideracoes-finais.org").find("Primeira linha.") !=
+          std::string::npos);
+    CHECK(s.app.session().history.versions()[0].summary.find("edição de") != std::string::npos);
+}
+
+// The ficha has the institution, the department and the course; the overview shows the three, one per line.
+TEST(ficha_com_departamento_e_curso) {
+    Space space;
+    space.complete();
+    Screen s(space.ws, 100, 30, "tcc");
+    s.press({"f"});
+    EQUAL(s.code(), 103);
+    for (int i = 0; i < 4; ++i) s.press({"tab"});  // from the title to the department
+    s.type("Departamento de Eletrônica").press({"ctrl+s"});
+    EQUAL(s.code(), 100);
+    EQUAL(space.ws.project("tcc").department, std::string("Departamento de Eletrônica"));
+    CHECK(files::read(space.ws.project_path("tcc") + "/project.json").find("\"department\"") != std::string::npos);
+    CHECK(s.shows("Departamento  . : Departamento de Eletrônica"));
+    CHECK(s.shows("Curso"));
+}
+
+// F6 opens the versions, over the screen where it was pressed; there, F6 registers a version. R, the documents
+// changed last.
+TEST(f6_abre_as_versoes) {
+    Space space;
+    space.complete();
+    Screen s(space.ws, 100, 30, "tcc");
+    s.press({"1", "F6"});
+    EQUAL(s.code(), 180);
+    CHECK(s.shows("a cada mudança feita pelo Studium"));
+    s.press({"F6"});
+    CHECK(s.shows("versao registra"));
+    s.press({"esc", "R"});
+    EQUAL(s.code(), 186);
+    CHECK(s.shows("ALTERADOS POR ÚLTIMO"));
+    s.press({"q", "q"});
+    EQUAL(s.code(), 110);  // back where F6 was pressed
+    s.press({"q", "R"});
+    EQUAL(s.code(), 186);
+}
+
 TEST(configuracao_preserva_documentos) {
     Space space;
     space.simple();
@@ -269,7 +327,7 @@ TEST(ficha_altera_a_entrega_na_agenda) {
     Screen s(space.ws, 120, 36, "tcc");
     s.press({"f"});
     EQUAL(s.code(), 103);
-    for (int i = 0; i < 10; ++i) s.press({"tab"});
+    for (int i = 0; i < 11; ++i) s.press({"tab"});  // from the title to the delivery, past the department
     s.press({"ctrl+u"}).type("15/07/2027").press({"ctrl+s"});
     CHECK(s.app.session().delivery() == Date::from(2027, 7, 15));
     CHECK(files::read(space.ws.project_path("tcc") + "/Agenda/agenda.org")

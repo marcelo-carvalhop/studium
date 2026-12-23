@@ -29,8 +29,9 @@ public:
         ht.operations = {{'e', "editar"}};
         et.columns = {
             {"Código", 8}, {"Título", 0}, {"Hipótese", 9, false, 2}, {"Prazo", 12, false, 1}, {"Situação", 15}};
-        et.operations = {{'s', "abrir"},         {'e', "editar"},         {'x', "executar"}, {'v', "registrar versão"},
-                         {'d', "retirar", true}, {'r', "restaurar", true}};
+        // No "v" here: v and F6 are the versions of the project on every screen (docs/DESIGN.md, 8.1).
+        et.operations = {
+            {'s', "abrir"}, {'e', "editar"}, {'x', "executar"}, {'d', "retirar", true}, {'r', "restaurar", true}};
         ht.empty = "Nenhum objetivo ou hipótese. Tecle n para criar.";
         et.empty = "Nenhum experimento. Tecle n para criar.";
         refresh();
@@ -42,20 +43,22 @@ public:
     }
     std::string help() const override { return exp ? et.pending_text() : ht.pending_text(); }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},  {"F2", "n", "Novo"},   {"Tab", "", "Zona"}, {"Enter", "s", "Abrir"},
-                {"F4", "e", "Editar"}, {"x", "", "Executar"}, {"D", "", "Diário"}, {"F3", "q", "Voltar"}};
+        return {{"F1", "?", "Ajuda"},    {"F3", "q", "Voltar"}, {"F2", "n", "Novo"}, {"x", "", "Executar"},
+                {"Enter", "s", "Abrir"}, {"F4", "e", "Editar"}, {"D", "", "Diário"}, {"Tab", "", "Zona"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"Tab", "alternar objetivos e experimentos"},
+        return {{"", "CRIAR E EXECUTAR"},
                 {"F2 n", "criar objetivo, hipótese ou experimento"},
-                {"Enter s", "abrir ficha experimental"},
-                {"F4 e", "editar script, notebook ou hipóteses"},
                 {"x", "executar código local confiável em segundo plano"},
-                {"F6 v", "registrar versão"},
-                {"d Enter", "retirar sem excluir"},
-                {"r Enter", "restaurar"},
+                {"F4 e", "editar script, notebook ou hipóteses"},
+                {"", "CONSULTAR"},
+                {"Tab", "alternar objetivos e experimentos"},
+                {"Enter s", "abrir ficha experimental"},
                 {"D", "abrir diário científico"},
                 {"P", "abrir arquivos da área"},
+                {"", "ORGANIZAR"},
+                {"d Enter", "retirar sem excluir; r restaura"},
+                {"F6 v", "versões do projeto; só de um experimento: investigatio experimento versao <id>"},
                 {"investigatio hipotese estado", "classificar hipótese mediante análise humana"}};
     }
     void refresh() override {
@@ -132,7 +135,7 @@ public:
             return true;
         }
         auto& t = exp ? et : ht;
-        auto out = t.handle(k.is(Key::F4) ? Key::of(U'e') : k.is(Key::F6) ? Key::of(U'v') : k);
+        auto out = t.handle(k.is(Key::F4) ? Key::of(U'e') : k);
         if (!exp) {
             if ((out.activated || !out.run.empty()) && !hs.empty()) app.edit("Investigatio/hipoteses.org", 1);
             return out.handled;
@@ -151,8 +154,6 @@ public:
                 run_command(app, "investigatio experimento edita", {id});
             else if (c == 'x')
                 run_command(app, "investigatio experimento roda", {id});
-            else if (c == 'v')
-                run_command(app, "investigatio experimento versao", {id});
             else if (c == 'd' || c == 'r')
                 run_command(app, c == 'd' ? "investigatio experimento retira" : "investigatio experimento restaura",
                             {id}, {{"confirmar", "sim"}});
@@ -260,8 +261,8 @@ public:
     }
     std::string help() const override { return msg; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},     {"Tab", "", "Zona"}, {"o", "", "Abrir artefato"}, {"x", "", "Executar"},
-                {"F4", "e", "Protocolo"}, {"D", "", "Diário"}, {"F3", "q", "Voltar"}};
+        return {{"F1", "?", "Ajuda"},        {"F3", "q", "Voltar"}, {"x", "", "Executar"}, {"F4", "e", "Protocolo"},
+                {"o", "", "Abrir artefato"}, {"D", "", "Diário"},   {"Tab", "", "Zona"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"Tab", "alternar resultados e artefatos"},

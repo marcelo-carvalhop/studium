@@ -8,7 +8,8 @@
 
   VÍNCULO ────────────────────────────────────────────────────────────────────────────────────────
   Instituição . . . . . : Universidade Federal________________________________________
-  Curso ou programa . . : Engenharia Eletrônica_______________________________________
+  Departamento  . . . . : ____________________________________________________________
+  Curso . . . . . . . . : Engenharia Eletrônica_______________________________________
   Orientação  . . . . . : ________________________________________________
   Coorientação  . . . . : ________________________________________________
 
@@ -23,8 +24,7 @@
   Entrega final . . . . : ________________  sem prazo definido
   Propor marcos . . . . : sim
   Registrar versões . . : sim
-
   Único campo obrigatório. O restante pode ser completado depois, na ficha.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Criar  Esc=Cancelar
-  Studium 0.12.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/16
+  F1=Ajuda  Ctrl+S=Criar  Esc=Cancelar
+  Studium 0.13.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/17

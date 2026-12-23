@@ -62,24 +62,12 @@
 <text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
 <text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="149.00" y="708.60" textLength="72.00" fill="#a89984">Encerrar</text>
-<text x="239.00" y="708.60" textLength="18.00" fill="#ebdbb2">F4</text>
-<text x="257.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="266.00" y="708.60" textLength="54.00" fill="#a89984">Editar</text>
-<text x="338.00" y="708.60" textLength="9.00" fill="#ebdbb2">1</text>
-<text x="347.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="356.00" y="708.60" textLength="108.00" fill="#a89984">Não lembrado</text>
-<text x="482.00" y="708.60" textLength="9.00" fill="#ebdbb2">2</text>
-<text x="491.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="500.00" y="708.60" textLength="63.00" fill="#a89984">Difícil</text>
-<text x="581.00" y="708.60" textLength="9.00" fill="#ebdbb2">3</text>
-<text x="590.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="599.00" y="708.60" textLength="27.00" fill="#a89984">Bom</text>
-<text x="644.00" y="708.60" textLength="9.00" fill="#ebdbb2">4</text>
-<text x="653.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="662.00" y="708.60" textLength="45.00" fill="#a89984">Fácil</text>
-<text x="725.00" y="708.60" textLength="9.00" fill="#ebdbb2">o</text>
-<text x="734.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="743.00" y="708.60" textLength="54.00" fill="#a89984">Origem</text>
+<text x="239.00" y="708.60" textLength="45.00" fill="#ebdbb2">1 a 4</text>
+<text x="284.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="293.00" y="708.60" textLength="63.00" fill="#a89984">Avaliar</text>
+<text x="374.00" y="708.60" textLength="9.00" fill="#ebdbb2">o</text>
+<text x="383.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="392.00" y="708.60" textLength="54.00" fill="#a89984">Origem</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>

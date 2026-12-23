@@ -1,18 +1,18 @@
   STU180  tcc                                 VERSÕES                        seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
+  Registro  . . . : a cada mudança feita pelo Studium e a cada edição com F4
+  Histórico . . . : 106 kB
+
   NÃO REGISTRADO ─────────────────────────────────────────────────────────────────────── 1 arquivo
   Situação    Arquivo
   alterado    Notae/arbitragem.org
 
   REGISTRADO ─────────────────────────────────────────────────────────────────────────── 4 versões
   Versão    Quando        Descrição                                                         Linhas
-  17b9cee   19/03 17:00   Agenda: compromissos de março                                      +7 −0
-  f1ab5f9   18/03 22:30   Notae: arbitragem                                                 +78 −0
-  1d5e348   03/03 22:47   Scriptorium: fundamentação teórica                                +47 −0
-  35179d8   01/02 09:10   Projeto iniciado                                                  +87 −0
-
-
-
+  295e3d6   19/03 17:00   Agenda: compromissos de março                                      +7 −0
+  eda5ade   18/03 22:30   Notae: arbitragem                                                 +78 −0
+  b19760e   03/03 22:47   Scriptorium: fundamentação teórica                                +47 −0
+  90cbab0   01/02 09:10   Projeto iniciado                                                  +90 −0
 
 
 
@@ -26,5 +26,5 @@
 
   Descreva a versão com F6. Uma boa descrição diz por que o texto mudou.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F6=Registrar versão  F7=Acima  F8=Abaixo  Enter=Ver mudanças
+  F1=Ajuda  F3=Voltar  F6=Registrar versão  R=Recentes
   tcc   main   1 arquivo não registrado                                                VERSÕES 1/4

@@ -20,5 +20,5 @@
 
   Diarium/2027/2027-03-22.org
   Comando ===> _______________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Editar  F7=Acima  F8=Abaixo  [=Anterior  ]=Seguinte
-  Studium 0.12.0   /tmp/studium-teste-XXXXXX/Pesquisa             LEITURA tudo
+  F1=Ajuda  F3=Voltar  F4=Editar  L=Levar
+  Studium 0.13.0   /tmp/studium-teste-XXXXXX/Pesquisa             LEITURA tudo

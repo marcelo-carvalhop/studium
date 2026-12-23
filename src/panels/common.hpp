@@ -30,6 +30,8 @@ std::string when(long long unix_seconds, Date today);
 std::string number(long n);              // 4.210
 std::string size_text(uintmax_t bytes);  // 1,2 kB
 std::string change_text(int added, int removed);
+// "Davis_2007_Controller_Area_Network (1).pdf" -> "Davis 2007 Controller Area Network": a title to start from.
+std::string title_from_file(std::string_view name);
 
 // Agenda table: the same columns and operations in the overview, the agenda and the day panel.
 ui::Table entry_table();

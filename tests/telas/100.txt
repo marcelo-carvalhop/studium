@@ -6,6 +6,8 @@
   Natureza  . . . : TCC, ABNT                       Entrega final . : ■ 30/06/2027, quarta-feira
   Orientação  . . : Prof. Dr. Heitor Valadares      Prazo . . . . . : 100 dias, 14 semanas
   Instituição . . : Universidade Federal            Acervo  . . . . : 25 palavras
+  Departamento  . : —                               Área  . . . . . : —
+  Curso . . . . . : Engenharia Eletrônica           Palavras-chave  : —
 
   fev 2027          mar                 abr                mai                 jun
   ├───┴────┴───┴────┼───┴─◆──┴─●─┴─●──┴─◆─┴────┴───┴────┴──┼┴──◆┴────┴───┴────◆┼──┴────◆───┴────┴■
@@ -19,12 +21,10 @@
   S12 ○22   23  ●24   25   26   27   28           __  ●  24/03  Reunião de orientação  em 2 dias
   S13  29   30   31  ◆ 1    2    3    4           __  ◆  01/04  Metodologia definida   em 10 dias
 
-  MÓDULOS ────────────────────── 4 documentos     VERSÕES ────────────────────────────── 4 versões
-  1  Bibliotheca     1   5  Memoria         —     Quando        Descrição
-  2  Notae           1   6  Agenda          1     19/03 17:00   Agenda: compromissos de março
-  3  Investigatio    —   7  Praesentatio    —     18/03 22:30   Notae: arbitragem
-  4  Scriptorium     1                            03/03 22:47   Scriptorium: fundamentação teórica
+  MÓDULOS ─────────────────────────────────────────────────────────────────────────── 4 documentos
+  1  Bibliotheca      1   2  Notae            1   3  Investigatio     —   4  Scriptorium      1
+  5  Memoria          —   6  Agenda           1   7  Praesentatio     —
   22/03/2027, segunda-feira, hoje.  Usar o carimbo do controlador.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Agendar  F3=Fechar  F4=Editar  F5=Calendário  F6=Versão  F9=Buscar  Tab=Zona
+  F1=Ajuda  F2=Agendar  F3=Fechar  F4=Editar  F5=Calendário  F6=Versões  F9=Buscar  R=Recentes
   tcc   main   1 arquivo não registrado                                           CALENDÁRIO 22/03

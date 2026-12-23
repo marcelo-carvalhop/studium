@@ -39,6 +39,10 @@ struct DayActivity {
 class History {
 public:
     static constexpr long long kLargeFile = 20 * 1024 * 1024;  // left out of the automatic record
+    // The files the Bibliotheca keeps as sources stay in the folder and travel in the copy; the history keeps their
+    // SHA-256 in the ficha of each reference, which proves what was attached without storing it twice.
+    static constexpr std::string_view kSources = "/Bibliotheca/Referencias/*/Fontes/";
+    static constexpr int kPackAfter = 256;  // loose objects before the history is packed
 
     explicit History(std::string project_root) : root_(std::move(project_root)) {}
 
@@ -61,6 +65,15 @@ public:
     void restore(std::string_view id, std::string_view path, std::string_view author);
 
     const std::vector<std::string>& skipped() const { return skipped_; }  // large files left out of the last record
+
+    // From now on `pattern` (a line of .gitignore) stays out of the history: the line is added once, and what was
+    // already recorded stops being followed, staying in the folder. Recorded as a version; false when nothing changed.
+    bool leave_out(std::string_view pattern, std::string_view why, std::string_view message, std::string_view author);
+    // What the history occupies, packed or not, in bytes; 0 without a history.
+    unsigned long long size() const;
+    // The small files Git keeps for each version become one pack, once there are many: after each version, and
+    // when a project is closed. Quick when there is nothing to pack.
+    void pack() const;
 
     // Any other question to Git, with the same quiet environment: the output, or "" when it failed.
     std::string ask(const std::vector<std::string>& arguments, bool* ok = nullptr) const;

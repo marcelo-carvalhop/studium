@@ -32,5 +32,5 @@
 
   Scriptorium/resumo.org  Resumo
   Comando ===> _______________________________________________________________________________________________________
-  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  F6=Versão  Enter=Ler  c=Transcrever  M=Composição  B=Biblioteca
+  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar
   tcc   sem histórico                                                                                       SEÇÕES 1/3

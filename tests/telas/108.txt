@@ -20,5 +20,5 @@
 
   Ideias; formular ou fazer evoluir os objetivos gerais da pesquisa.
   Comando ===> _______________________________________________________________
-  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Gravar  Esc=Cancelar
+  F1=Ajuda  Ctrl+S=Gravar  Esc=Cancelar
   tcc   main   1 arquivo não registrado                             CAMPO 1/14

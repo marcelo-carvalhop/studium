@@ -1,6 +1,6 @@
 # Arquitetura e roteiro
 
-Studium 0.12.0, Abitus et Reditus.
+Studium 0.13.0, Accessio et Historia.
 
 ## Princípios
 
@@ -50,7 +50,7 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `core/praesentatio` | Pacotes, modelos de pauta, composição seletiva, auditoria, escrita em Markdown, LaTeX e HTML, citações pelo CSL do projeto (Pandoc), publicação congelada |
 | `core/scriptorium`, `core/manuscript` | Compilação dos textos (versos, citações longas, cenas), transcrição, bibliotecas de redação, a composição final como arquivo de `#+INCLUDE:` e a sua auditoria |
 | `core/agenda` | Lê datas de todo `.org` do projeto; altera só as linhas envolvidas |
-| `core/history` | Chama o Git com argumentos, sem shell, sem ganchos e sem paginador |
+| `core/history` | Chama o Git com argumentos, sem shell, sem ganchos e sem paginador; junta as versões num pacote quando há muitos arquivos soltos (depois de cada versão e ao fechar o projeto), diz quanto o histórico ocupa, e deixa de fora o que uma linha do `.gitignore` manda (as fontes da Bibliotheca) |
 | `core/origem` | A origem do projeto em `.studium/origem.json`: autoria original, data de criação, coautorias e eventos, só por acréscimo; conferida contra a cadeia de versões registradas |
 | `core/copia` | A cópia do projeto inteiro (`.studium`): tar com gzip, manifesto com o SHA-256 de cada arquivo, histórico em pacote do Git; a conferência e a importação, que verificam tudo antes de tocar no espaço |
 | `core/assinatura` | A assinatura das cópias com a chave SSH da pessoa, pelo `ssh-keygen` (`-Y sign` e `-Y verify`, uso `studium`); as chaves encontradas, a chave do Studium, as chaves conhecidas e como uma chave é conhecida. Nenhuma senha passa por ele |
@@ -82,7 +82,7 @@ O histórico do Git é lido em outra linha de execução e entregue ao laço pri
 
 ## Formatos
 
-**`project.json`, formato 2.** Acrescenta ao formato 1 os campos `nature`, `area`, `institution`, `programme`, `advisor`, `co_advisor`, `question`, `keywords`, `citation_style` e `start_date`. O formato 1 é lido como está e só muda quando a ficha é gravada. Chaves desconhecidas são preservadas.
+**`project.json`, formato 2.** Acrescenta ao formato 1 os campos `nature`, `area`, `institution`, `department` (desde a 0.13.0), `programme` (o curso), `advisor`, `co_advisor`, `question`, `keywords`, `citation_style` e `start_date`. O formato 1 é lido como está e só muda quando a ficha é gravada. Chaves desconhecidas são preservadas.
 
 **`Agenda/agenda.org`.** Cada entrada é um título com data:
 
@@ -102,7 +102,7 @@ DEADLINE: <2027-05-03 seg>
 
 A data da entrega existe só aqui. Títulos com data em outros documentos Org do projeto também entram na agenda. `#+TODO:` é respeitado.
 
-**Versões.** Um repositório Git por projeto, em `Proiecta/<id>/.git`. Se o projeto já for um repositório seu, o Studium usa o que existe.
+**Versões.** Um repositório Git por projeto, em `Proiecta/<id>/.git`. Se o projeto já for um repositório seu, o Studium usa o que existe. Uma versão a cada mudança feita pelo Studium e a cada edição aberta por ele que mudou o arquivo; nada a cada abertura. As fontes da Bibliotheca ficam fora: a linha `/Bibliotheca/Referencias/*/Fontes/` do `.gitignore` (o Studium a escreve num projeto novo e a acrescenta, com um comentário, na primeira mudança da Bibliotheca de um projeto antigo, tirando do índice o que já estava registrado, sem tocar na pasta). O histórico não é reescrito: as versões antigas guardam as fontes que já tinham. Depois de cada versão, e ao fechar o projeto, `git gc --auto` com `gc.auto=256` junta os arquivos soltos num pacote.
 
 **Memoria.** Cartões são títulos de `Memoria/*.org` com `:cartao:`, `:questao:` ou `:exercicio:`, e linhas `#+MEMORIA:` em Notae, Investigatio e Scriptorium. O estado de cada cartão (estabilidade, dificuldade, próxima revisão, histórico) fica em `.studium/memoria_estado.json`, chaveado pelo identificador do cartão. Formato em [docs/MEMORIA.md](MEMORIA.md).
 
@@ -118,7 +118,7 @@ A data da entrega existe só aqui. Títulos com data em outros documentos Org do
 
 **Chaves conhecidas.** `~/Studium/.studium/chaves.json` (0600), formato 1: para cada chave, o nome com que assinou, a chave pública, a impressão digital, desde quando é conhecida, de onde veio e se é da própria pessoa.
 
-**Configuração.** `~/Studium/.studium/config.json` (0600): as chaves da tabela de `core/settings` (`author`, `email`, `institution`, `programme`, `chave`, `editor`, `versoes`, `semana`, `retencao`, `caderno`, `rodape`, `cor`, `fundo`, `simbolos`, `mouse`).
+**Configuração.** `~/Studium/.studium/config.json` (0600): as chaves da tabela de `core/settings` (`author`, `email`, `institution`, `department`, `programme`, `chave`, `editor`, `versoes`, `semana`, `retencao`, `caderno`, `rodape`, `cor`, `fundo`, `simbolos`, `mouse`).
 
 **Diarium.** `<espaço de trabalho>/Diarium/AAAA/AAAA-MM-DD[-nome].org`, pasta 0700, sem Git. As citações usam `#+BIBLIOGRAPHY:` com o caminho relativo da bibliografia de cada projeto; as notas, links relativos. As notas para uma data ficam em `Diarium/Agenda/agenda.org`, no formato das agendas.
 
@@ -168,7 +168,8 @@ O PDF é compilado com `latexmk` ou `pdflatex`, sem `--shell-escape`, numa pasta
 | 0.9 Transitus et Origo | Cópia do projeto inteiro para outra instância, com histórico e origem imutável; várias obras por projeto; busca no diário e trecho levado a um projeto; proteção do espaço, fuzzing e verificação de memória. Concluída |
 | 0.10 Sigillum et Ordo | Cópia assinada pela chave SSH da pessoa, chaves na origem e chaves conhecidas; a Configuração geral reunida numa tabela, com a retenção da Memoria e o e-mail. Concluída |
 | 0.11 Officia et Nomina | Papéis CRediT de cada pessoa, opcionais, como eventos da origem, e a declaração de contribuição em português e em inglês; o pacote só com o necessário. Concluída |
-| 0.12 Abitus et Reditus | Exclusão de projetos para uma Lixeira, com restauração e apagamento automático depois do prazo. Esta versão |
+| 0.12 Abitus et Reditus | Exclusão de projetos para uma Lixeira, com restauração e apagamento automático depois do prazo. Concluída |
+| 0.13 Accessio et Historia | Importação de um arquivo de Downloads para a Bibliotheca, movido para o projeto; fontes fora do histórico e histórico compactado; rodapé de quatro teclas e ajuda por função; F6 abre as Versões; documentos recentes em tela própria; departamento e curso na ficha. Esta versão |
 | Próxima | Versões assinadas pela mesma chave; os papéis por obra, quando um artigo e a tese do mesmo projeto dividem o trabalho de outro modo; cópia do diário para a própria pessoa; comparação entre duas cópias do mesmo projeto |
 
 As fases são uma proposta, não um calendário. Se a busca direta deixar de bastar, uma base SQLite poderá servir de índice, sempre reconstruível a partir dos arquivos.
@@ -180,7 +181,7 @@ O catálogo gerenciado tem um diretório por chave em `Bibliotheca/Referencias/`
 
 Os comandos são registrados em `src/core/bibliotheca.cpp` e incorporados por `src/app/commands.cpp` ao registro comum. A interface usa `ui::Table`, `ui::Form` e `ui::Pager` e lê informações apenas na atualização. Captura web, download de CSL e formatação Pandoc usam o executor em segundo plano no modo interativo; em CLI aguardam a conclusão. As operações são locais salvo solicitações explícitas de rede.
 
-`Notae/Referencias/<chave>/Notas` e `Ensaios` são espaços distintos, vinculados por cabeçalhos Org. As edições feitas pelo editor aberto via Studium registram um evento bibliográfico. O histórico individual usa texto Org sem entradas de agenda ativas. A versão Git segue a configuração do projeto; fontes acima de 20 MB ficam fora dos registros Git conforme a regra anterior, mas permanecem armazenadas.
+`Notae/Referencias/<chave>/Notas` e `Ensaios` são espaços distintos, vinculados por cabeçalhos Org. As edições feitas pelo editor aberto via Studium registram um evento bibliográfico. O histórico individual usa texto Org sem entradas de agenda ativas. A versão Git segue a configuração do projeto. Desde a 0.13.0, nenhuma fonte entra no histórico: ficam na pasta e na cópia do projeto, e o `registro.json`, que está no histórico, guarda o SHA-256 e, para um arquivo local, o nome que ele tinha (`original`). Com `--mover`, o arquivo de origem é removido depois que tudo foi gravado. A chave derivada de uma referência importada é sobrenome, ano e primeira palavra do título.
 
 A captura web é uma cópia da resposta HTTP, não uma gravação WARC nem uma renderização do navegador. Em modo offline a leitura da cópia não altera `accessed`. Requisições mal-sucedidas não alteram registros existentes. Evite processos concorrentes modificando a mesma biblioteca, pois não há bloqueio transacional entre instâncias nesta versão.
 

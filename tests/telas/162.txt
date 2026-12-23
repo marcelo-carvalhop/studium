@@ -9,7 +9,7 @@
 
   REALIZADO ───────────────────────────────────────────────────────────────────────────── 1 versão
   Versão    Hora   Descrição                                                                Linhas
-  17b9cee   17:00  Agenda: compromissos de março                                             +7 −0
+  295e3d6   17:00  Agenda: compromissos de março                                             +7 −0
 
 
 
@@ -26,5 +26,5 @@
 
   Agenda/agenda.org:20
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Agendar  F3=Voltar  F4=Editar  F7=Dia anterior  F8=Próximo dia  Tab=Zona
+  F1=Ajuda  F2=Agendar  F3=Voltar  F4=Editar
   tcc   main   1 arquivo não registrado                                                 AGENDA 1/1

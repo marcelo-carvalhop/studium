@@ -406,10 +406,10 @@ public:
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"},
                 {"F3", "q", "Voltar"},
-                {"F4", "", "Editar pauta"},
-                {"Tab", "", "Zona"},
                 {"p", "", "Prévia"},
                 {"c", "", "Promover"},
+                {"F4", "", "Editar pauta"},
+                {"Tab", "", "Zona"},
                 {"Enter", "", zone_ == Available ? "Incluir" : "Abrir"}};
     }
 
@@ -647,8 +647,8 @@ public:
     int code() const override { return 175; }
     std::string title() const override { return "Prévia da publicação"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"F4", "e", "Editar pauta"},
-                {"F7", "", "Acima"},  {"F8", "", "Abaixo"},  {"c", "", "Promover"}};
+        return {{"F1", "?", "Ajuda"},        {"F3", "q", "Voltar"}, {"c", "", "Promover"},
+                {"F4", "e", "Editar pauta"}, {"F7", "", "Acima"},   {"F8", "", "Abaixo"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"F7  F8", "rolam o texto"},

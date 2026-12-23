@@ -102,18 +102,9 @@
 <text x="203.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
 <text x="221.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="230.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
-<text x="302.00" y="708.60" textLength="18.00" fill="#ebdbb2">F4</text>
-<text x="320.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="329.00" y="708.60" textLength="54.00" fill="#a89984">Editar</text>
-<text x="401.00" y="708.60" textLength="9.00" fill="#ebdbb2">r</text>
-<text x="410.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="419.00" y="708.60" textLength="108.00" fill="#a89984">Revisar hoje</text>
-<text x="545.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
-<text x="590.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="599.00" y="708.60" textLength="126.00" fill="#a89984">Revisar cartão</text>
-<text x="743.00" y="708.60" textLength="9.00" fill="#ebdbb2">A</text>
-<text x="752.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="761.00" y="708.60" textLength="108.00" fill="#a89984">Ajustar FSRS</text>
+<text x="302.00" y="708.60" textLength="9.00" fill="#ebdbb2">r</text>
+<text x="311.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="320.00" y="708.60" textLength="108.00" fill="#a89984">Revisar hoje</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>

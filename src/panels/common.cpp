@@ -1,5 +1,6 @@
 #include "panels/common.hpp"
 
+#include "base/files.hpp"
 #include "base/text.hpp"
 
 namespace studium::panels {
@@ -144,6 +145,23 @@ ui::CalendarModel calendar_model(App& app, Date cursor, bool active) {
     m.monday_first = monday_first(app);
     m.mark = [&s](Date d) { return s.mark(d); };
     return m;
+}
+
+std::string title_from_file(std::string_view name) {
+    std::string stem = files::stem(name);
+    // "(1)", "(2)": the copy number a browser adds when the same file is saved again.
+    if (stem.size() > 4 && stem.back() == ')') {
+        const size_t open = stem.rfind(" (");
+        if (open != std::string::npos && stem.find_first_not_of("0123456789", open + 2) == stem.size() - 1)
+            stem.erase(open);
+    }
+    std::string out;
+    for (const char c : stem) {
+        const char shown = c == '_' || c == '+' ? ' ' : c;
+        if (shown == ' ' && (out.empty() || out.back() == ' ')) continue;
+        out += shown;
+    }
+    return text::clip(text::trim(text::printable(out)), 200);
 }
 
 bool run_command(App& app, std::string_view name, std::vector<std::string> words,

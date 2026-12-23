@@ -26,5 +26,5 @@
 
   Op: s fonte, f ficha, e editar, d retirar, r restaurar. b filtra.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  F7=Acima  F8=Abaixo  Enter=Ficha  h=Retiradas
+  F1=Ajuda  F2=Nova  F3=Voltar  i=Importar
   tcc   sem histórico                                                              REFERÊNCIAS 1/1

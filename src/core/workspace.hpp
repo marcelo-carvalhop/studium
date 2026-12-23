@@ -27,7 +27,8 @@ struct Project {
     std::string nature;  // key of natures()
     std::string area;
     std::string institution;
-    std::string programme;
+    std::string department;
+    std::string programme;  // the course, or the graduate programme
     std::string advisor;
     std::string co_advisor;
     std::string question;
@@ -43,7 +44,7 @@ struct Project {
 };
 
 struct Draft {  // answers of the "novo projeto" panel
-    std::string title, id, description, nature, area, institution, programme, advisor, co_advisor;
+    std::string title, id, description, nature, area, institution, department, programme, advisor, co_advisor;
     std::string question, keywords, citation;
     std::optional<Date> start, delivery;
     bool milestones = false;

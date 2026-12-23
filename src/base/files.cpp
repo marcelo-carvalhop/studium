@@ -44,6 +44,24 @@ std::string home() {
     return h && *h ? h : "/";
 }
 
+std::string downloads() {
+    const std::string house = home();
+    const char* config = std::getenv("XDG_CONFIG_HOME");
+    const std::string dirs = join(config && *config == '/' ? config : join(house, ".config"), "user-dirs.dirs");
+    for (const std::string& raw : text::lines(read(dirs, 64 * 1024))) {
+        const std::string line = text::trim(raw);
+        if (!text::starts_with(line, "XDG_DOWNLOAD_DIR=")) continue;
+        std::string value = line.substr(17);
+        if (value.size() >= 2 && value.front() == '"' && value.back() == '"') value = value.substr(1, value.size() - 2);
+        if (text::starts_with(value, "$HOME")) value = house + value.substr(5);
+        if (!value.empty() && value.front() == '/' && value.find("/../") == std::string::npos && is_directory(value))
+            return value;
+    }
+    for (const char* folder : {"Downloads", "Transferências", "Descargas"})
+        if (const std::string d = join(house, folder); is_directory(d)) return d;
+    return house;
+}
+
 std::string join(std::string_view base, std::string_view relative) {
     if (relative.empty()) return std::string(base);
     if (base.empty()) return std::string(relative);

@@ -18,7 +18,12 @@
 namespace studium {
 
 // The footer: function keys by number, then the panel's keys; F1 and F3 (or Esc) always present.
-std::vector<KeyHint> arranged_hints(std::vector<KeyHint> hints, int width, bool letters, bool panel = true);
+// The footer of a panel: F1 and the way back always, Tab and Enter never (they work on every screen), and, with a
+// limit, only the first actions the panel lists (docs/DESIGN.md, 8.1). Then as many as fit in `width`.
+std::vector<KeyHint> arranged_hints(std::vector<KeyHint> hints, int width, bool letters, bool panel = true,
+                                    int limit = 0);
+// Keys a panel shows in the footer: four, or all that fit on the screens where work starts (STU000, STU100).
+int footer_limit(int code);
 
 enum class Tone { Info, Done, Warn, Error };
 
@@ -34,6 +39,7 @@ public:
     void press(const Key& key);
     const Canvas& frame();
     void start(std::string_view address = {});
+    void sketch() { sketch_ = true; }  // `studium tela`: an editor would wait for a terminal that is not there
 
     // ---- services for panels
     Workspace& workspace() { return workspace_; }
@@ -65,6 +71,9 @@ public:
     Panel& panel() { return *stack_.back(); }
     int width() const { return canvas_.width(); }
     size_t depth() const { return stack_.size(); }
+
+    // The folder where the last file was chosen (STU118), so that the next choice starts there.
+    std::string chosen_folder;
 
 private:
     bool guessing_ = false;  // go_nearby() is opening what it found
@@ -98,6 +107,7 @@ private:
     bool inherit_background_ = false;
     bool letters_ = false;
     bool live_ = false;
+    bool sketch_ = false;
     bool running_ = false;
     Tone tone_ = Tone::Info;
     std::string message_;

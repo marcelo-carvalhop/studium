@@ -20,5 +20,5 @@
   ○ nota  ▅ escrita do dia
   22/03/2027, segunda-feira, hoje. Página do dia; Canção do exílio.
   Comando ===> _______________________________________________________________
-  F1=Ajuda  F2=Nota  F3=Voltar  F7=Mês anterior  F8=Próximo mês  Tab=Zona
-  Studium 0.12.0   /tmp/studium-teste-XXXXXX/Pesquisa         CALENDÁRIO 22/03
+  F1=Ajuda  F2=Nota  F3=Voltar  E=Escrever
+  Studium 0.13.0   /tmp/studium-teste-XXXXXX/Pesquisa         CALENDÁRIO 22/03

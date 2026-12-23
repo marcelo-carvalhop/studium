@@ -1,4 +1,5 @@
-// STU180: every version of the project. STU182: what changed in one of them, and how to recover a file.
+// STU180: every version of the project, when they are made and what the history occupies. STU182: what changed in
+// one of them, and how to recover a file. STU186: the documents changed last, recorded or not.
 #include <algorithm>
 
 #include "base/text.hpp"
@@ -58,13 +59,21 @@ public:
     std::string title() const override { return "Versões"; }
 
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},          {"F3", "q", "Voltar"}, {"F6", "v", "Registrar versão"},
-                {"Enter", "", "Ver mudanças"}, {"F7", "", "Acima"},   {"F8", "", "Abaixo"}};
+        return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"},         {"F6", "v", "Registrar versão"},
+                {"R", "", "Recentes"}, {"Enter", "", "Ver mudanças"}, {"F7", "", "Acima"},
+                {"F8", "", "Abaixo"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"v  F6", "registra uma versão de tudo que mudou"},
-                {"Enter", "mostra as mudanças da versão"},
-                {"i", "inicia o histórico, se o projeto ainda não tiver"}};
+        return {{"", "REGISTRAR"},
+                {"F6  v  n", "registra uma versão de tudo o que mudou, com uma descrição"},
+                {"i", "inicia o histórico, se o projeto ainda não tiver"},
+                {"", "CONSULTAR"},
+                {"Enter", "mostra as mudanças da versão e restaura um arquivo"},
+                {"R", "documentos alterados por último (STU186)"},
+                {"", "QUANDO HÁ VERSÃO"},
+                {"automático", "cada mudança feita pelo Studium e cada edição aberta com F4"},
+                {"manual", "só o que se registra aqui: config define versoes manual"},
+                {"fora", "fontes da Bibliotheca: ficam na pasta, com o SHA-256 na ficha"}};
     }
     std::string status() const override { return "VERSÕES " + table_.position(); }
     std::string help() const override {
@@ -76,6 +85,8 @@ public:
 
     void refresh() override {
         const History& h = app.session().history;
+        automatic_ = app.workspace().setting("versoes", "automatico") == "automatico";
+        bytes_ = h.size();
         fill_versions(table_, h.versions(), app.today());
         table_.empty = !app.session().history_ready ? "Lendo versões."
                        : h.active()                 ? "Nenhuma versão registrada."
@@ -91,14 +102,20 @@ public:
     }
 
     void draw(Area a) override {
+        // When a version is made, and what the history occupies: the two questions this screen used to leave open.
+        const int half = a.w() / 2 - 2;
+        ui::field(a, 0, 0, 16, a.w(), "Registro",
+                  automatic_ ? "a cada mudança feita pelo Studium e a cada edição com F4" : "manual: só com F6, aqui");
+        ui::field(a, 0, 1, 16, half, "Histórico", bytes_ ? text::size(bytes_) : "", bytes_ ? Ink::Text : Ink::Faint);
+        const int top = 3;
         const int waiting = static_cast<int>(pending_.rows.size());
         const auto heights =
-            ui::distribute(a.h(), {{waiting ? 4 : 0, waiting ? std::min(waiting, 8) + 3 : 0, 1}, {6, 400, 0}});
+            ui::distribute(a.h() - top, {{waiting ? 4 : 0, waiting ? std::min(waiting, 8) + 3 : 0, 1}, {6, 400, 0}});
         if (heights[0]) {
-            ui::section(a, 0, 0, a.w(), "NÃO REGISTRADO", text::count(waiting, "arquivo", "arquivos"));
-            pending_.draw(a.sub(0, 1, a.w(), heights[0] - 2), false);
+            ui::section(a, 0, top, a.w(), "NÃO REGISTRADO", text::count(waiting, "arquivo", "arquivos"));
+            pending_.draw(a.sub(0, top + 1, a.w(), heights[0] - 2), false);
         }
-        const int y = heights[0];
+        const int y = top + heights[0];
         ui::section(a, 0, y, a.w(), "REGISTRADO",
                     table_.rows.empty() ? "" : text::count(static_cast<long>(table_.rows.size()), "versão", "versões"),
                     true);
@@ -110,6 +127,14 @@ public:
             app.execute("versao inicia");
             return true;
         }
+        if (k.is(Key::F6) || k.is(U'v') || k.is(Key::F2) || k.is(U'n')) {
+            app.ask("versao registra ");
+            return true;
+        }
+        if (k.is(U'R')) {
+            app.open(recent(app));
+            return true;
+        }
         const auto r = table_.handle(k);
         if (r.activated)
             app.open(version(app, app.session().history.versions()[static_cast<size_t>(table_.cursor)].id));
@@ -119,6 +144,85 @@ public:
 private:
     ui::Table table_;
     ui::Table pending_;
+    bool automatic_ = true;
+    unsigned long long bytes_ = 0;
+};
+
+// What was touched last, recorded or not: the documents of every module, the newest first.
+class RecentPanel : public Panel {
+public:
+    explicit RecentPanel(App& a) : Panel(a) {
+        table_.columns = {{"Módulo", 13, false, 2},
+                          {"Documento", 0, false, 0, 24},
+                          {"Arquivo", 34, false, 3},
+                          {"Alterado", 12, true},
+                          {"Situação", 15, false, 1}};
+        table_.operations = {{'s', "ler"}, {'e', "editar"}};
+        table_.empty = "Nenhum documento no projeto. Os módulos (1 a 7) criam com n.";
+        refresh();
+    }
+
+    int code() const override { return 186; }
+    std::string title() const override { return "Recentes"; }
+    std::vector<KeyHint> hints() const override {
+        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"Enter", "s", "Ler"}, {"F4", "e", "Editar"}};
+    }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"s  Enter", "lê o documento"},
+                {"e  F4", "abre no editor; ao voltar, a edição vira uma versão"},
+                {"Situação", "não registrado: mudou depois da última versão; F6 leva às versões"}};
+    }
+    std::string status() const override { return "DOCUMENTOS " + table_.position(); }
+    std::string help() const override {
+        const auto& documents = app.session().documents;
+        return documents.empty() ? "" : documents[static_cast<size_t>(table_.cursor)].path;
+    }
+
+    void refresh() override {
+        const Session& s = app.session();
+        table_.rows.clear();
+        for (const Document& d : s.documents) {
+            const std::string module = d.path.substr(0, d.path.find('/'));
+            const bool pending = s.history.state(d.path) != 0;
+            table_.rows.push_back({{{d.path.find('/') == std::string::npos ? "Projeto" : module, Ink::Link},
+                                    {d.title, Ink::Text},
+                                    {d.path, Ink::Muted},
+                                    {when(d.modified, app.today()), Ink::Label},
+                                    {pending ? "não registrado" : "registrado", pending ? Ink::Warn : Ink::Muted}}});
+        }
+        table_.clamp();
+    }
+
+    void draw(Area a) override {
+        ui::section(a, 0, 0, a.w(), "ALTERADOS POR ÚLTIMO",
+                    text::count(static_cast<long>(table_.rows.size()), "documento", "documentos"), true);
+        table_.draw(a.sub(0, 1, a.w(), a.h() - 1), true, [this](int row) { table_.cursor = row; });
+    }
+
+    bool key(const Key& k) override {
+        const auto& documents = app.session().documents;
+        if (k.is(Key::F4) && !documents.empty()) {
+            app.edit(documents[static_cast<size_t>(table_.cursor)].path);
+            return true;
+        }
+        const auto r = table_.handle(k);
+        std::vector<std::pair<std::string, char>> ops;
+        for (const auto& [row, op] : r.run)
+            if (row >= 0 && row < static_cast<int>(documents.size()))
+                ops.emplace_back(documents[static_cast<size_t>(row)].path, op);
+        for (const auto& [path, op] : ops) {
+            if (op == 'e')
+                app.edit(path);
+            else
+                app.open(reader(app, path));
+        }
+        if (r.activated && !documents.empty())
+            app.open(reader(app, documents[static_cast<size_t>(table_.cursor)].path));
+        return r.handled;
+    }
+
+private:
+    ui::Table table_;
 };
 
 class VersionPanel : public Panel {
@@ -221,5 +325,6 @@ private:
 
 Made versions(App& app) { return std::make_unique<VersionsPanel>(app); }
 Made version(App& app, std::string id) { return std::make_unique<VersionPanel>(app, std::move(id)); }
+Made recent(App& app) { return std::make_unique<RecentPanel>(app); }
 
 }  // namespace studium::panels

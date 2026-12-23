@@ -18,6 +18,7 @@ s iniciar --autor "Marina Duarte" --editor "nvim"
 s config define email "marina@exemplo.org"
 s chave cria --sem-senha
 s config define instituicao "Instituto de Engenharia Elétrica"
+s config define departamento "Departamento de Eletrônica e Sistemas"
 s config define programa "Engenharia Eletrônica"
 s projeto novo "IoT sobre CAN FD: sincronização lógica em redes veiculares" --id tcc --natureza tcc --entrega 30/06/2027 --marcos \
   --orientacao "Prof. Dr. Heitor Valadares" --pergunta "Qual é o menor desvio de relógio que uma rede CAN FD heterogênea consegue garantir sob falha de um nó?" \

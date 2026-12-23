@@ -45,6 +45,35 @@ TEST(largura_e_corte) {
     EQUAL(text::pad_left("42", 5), std::string("   42"));
 }
 
+// A name from the internet loses its middle: the beginning says what it is, the end keeps the copy number and the
+// extension.
+TEST(nome_longo_cortado_no_meio) {
+    const std::string name = "Davis_2007_Controller_Area_Network_(CAN)_schedulability_analysis (1).pdf";
+    const std::string shown = text::clip_middle(name, 30);
+    EQUAL(text::width(shown), 30);
+    CHECK(text::starts_with(shown, "Davis_2007_"));
+    CHECK(shown.find("…") != std::string::npos);
+    CHECK(shown.size() > 8 && shown.compare(shown.size() - 8, 8, " (1).pdf") == 0);
+    EQUAL(text::clip_middle("curto.pdf", 30), std::string("curto.pdf"));
+    const std::string accents = "Relatório_de_avaliação_" + std::string(40, 'x') + "_versão_final.pdf";
+    EQUAL(text::width(text::clip_middle(accents, 20)), 20);
+}
+
+// Where the browser saves: the folder named in user-dirs.dirs, then ~/Downloads, then the home itself.
+TEST(pasta_de_downloads) {
+    fixture::Temporary t;
+    const std::string home = files::home();
+    EQUAL(files::downloads(), home);
+    files::make_directories(home + "/Downloads");
+    EQUAL(files::downloads(), home + "/Downloads");
+    files::make_directories(home + "/Baixados");
+    files::make_directories(home + "/.config");
+    files::write_new(home + "/.config/user-dirs.dirs", "# gerado\nXDG_DOWNLOAD_DIR=\"$HOME/Baixados\"\n");
+    EQUAL(files::downloads(), home + "/Baixados");
+    files::write_atomic(home + "/.config/user-dirs.dirs", "XDG_DOWNLOAD_DIR=\"$HOME/Sumiu\"\n");
+    EQUAL(files::downloads(), home + "/Downloads");  // a folder that is not there is not a choice
+}
+
 TEST(quebra_de_linha) {
     const auto lines = text::wrap("a ordem dos eventos não depende de relógio", 12);
     for (const auto& l : lines) CHECK(text::width(l) <= 12);

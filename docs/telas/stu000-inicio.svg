@@ -166,23 +166,23 @@
 <text x="320.00" y="708.60" textLength="18.00" fill="#ebdbb2">F4</text>
 <text x="338.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="347.00" y="708.60" textLength="54.00" fill="#a89984">Editar</text>
-<text x="419.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
-<text x="464.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="473.00" y="708.60" textLength="45.00" fill="#a89984">Abrir</text>
-<text x="536.00" y="708.60" textLength="9.00" fill="#ebdbb2">c</text>
-<text x="545.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="554.00" y="708.60" textLength="108.00" fill="#a89984">Configuração</text>
-<text x="680.00" y="708.60" textLength="9.00" fill="#ebdbb2">D</text>
-<text x="689.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="698.00" y="708.60" textLength="54.00" fill="#a89984">Diário</text>
-<text x="770.00" y="708.60" textLength="9.00" fill="#ebdbb2">A</text>
-<text x="779.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="788.00" y="708.60" textLength="126.00" fill="#a89984">Agenda pessoal</text>
-<text x="932.00" y="708.60" textLength="9.00" fill="#ebdbb2">I</text>
-<text x="941.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="950.00" y="708.60" textLength="54.00" fill="#a89984">Cópias</text>
+<text x="419.00" y="708.60" textLength="9.00" fill="#ebdbb2">c</text>
+<text x="428.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="437.00" y="708.60" textLength="108.00" fill="#a89984">Configuração</text>
+<text x="563.00" y="708.60" textLength="9.00" fill="#ebdbb2">D</text>
+<text x="572.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="581.00" y="708.60" textLength="54.00" fill="#a89984">Diário</text>
+<text x="653.00" y="708.60" textLength="9.00" fill="#ebdbb2">A</text>
+<text x="662.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="671.00" y="708.60" textLength="126.00" fill="#a89984">Agenda pessoal</text>
+<text x="815.00" y="708.60" textLength="9.00" fill="#ebdbb2">I</text>
+<text x="824.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="833.00" y="708.60" textLength="54.00" fill="#a89984">Cópias</text>
+<text x="905.00" y="708.60" textLength="9.00" fill="#ebdbb2">P</text>
+<text x="914.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="923.00" y="708.60" textLength="72.00" fill="#a89984">Proteção</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.12.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.13.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="968.00" y="728.60" textLength="108.00" fill="#a89984">PROJETOS 1/3</text>
 </svg>

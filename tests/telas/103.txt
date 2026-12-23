@@ -12,7 +12,8 @@
 
   VÍNCULO ────────────────────────────────────────────────────────────────────────────────────────
   Instituição . . . . . : Universidade Federal________________________________________
-  Curso ou programa . . : Engenharia Eletrônica_______________________________________
+  Departamento  . . . . : ____________________________________________________________
+  Curso . . . . . . . . : Engenharia Eletrônica_______________________________________
   Orientação  . . . . . : Prof. Dr. Heitor Valadares______________________
   Coorientação  . . . . : ________________________________________________
 
@@ -23,8 +24,7 @@
 
   PRAZO E NORMA ──────────────────────────────────────────────────────────────────────────────────
   Entrega final . . . . : 30/06/2027______  30/06/2027, quarta-feira, 100 dias, 14 semanas
-  Citação . . . . . . . : ABNT
   O identificador e o diretório não mudam quando o título muda.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Gravar  Esc=Cancelar
-  tcc   main   1 arquivo não registrado                                                 CAMPO 2/13
+  F1=Ajuda  Ctrl+S=Gravar  Esc=Cancelar
+  tcc   main   1 arquivo não registrado                                                 CAMPO 2/14

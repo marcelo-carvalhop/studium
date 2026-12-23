@@ -7,13 +7,13 @@
 #include <vector>
 
 #ifndef STUDIUM_VERSION
-#define STUDIUM_VERSION "0.12.0"
+#define STUDIUM_VERSION "0.13.0"
 #endif
 
 namespace studium {
 
 inline constexpr std::string_view kVersion = STUDIUM_VERSION;
-inline constexpr std::string_view kRelease = "Abitus et Reditus";
+inline constexpr std::string_view kRelease = "Accessio et Historia";
 
 struct Module {
     std::string_view name;      // directory on disk; never translated

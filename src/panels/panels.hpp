@@ -1,5 +1,6 @@
 // Constructors of the panels. A new sub-application adds its own line here.
 #pragma once
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -35,6 +36,10 @@ Made contributions(App& app);                                                   
 Made roles_of(App& app, std::string person);  // STU108; "" for the person who uses Studium, or the first author
 Made bibliotheca(App& app, const Arguments& filter = {});
 Made bib_form(App& app, std::string key = {});
+Made bib_form_with(App& app, std::string file, std::string title);  // STU111, with a source chosen in STU118
+// STU118: a file from Downloads into the Bibliotheca, moved into the project. With `key`, a new source of that
+// reference; with `chosen`, only the path, for the form that asked for it.
+Made bib_import(App& app, std::string key = {}, std::function<void(const std::string&)> chosen = {});
 Made bib_detail(App& app, std::string key);
 Made bib_history(App& app, std::string key);
 Made bib_styles(App& app);
@@ -70,6 +75,7 @@ Made entry(App& app, std::optional<Entry> existing, Date date, std::string title
 Made day(App& app, Date date);                                                           // STU162
 Made versions(App& app);                                                                 // STU180
 Made version(App& app, std::string id);                                                  // STU182
+Made recent(App& app);                                                                   // STU186
 Made search(App& app, std::string query = {});                                           // STU190
 Made reader(App& app, std::string path, int line = 0);                                   // STU1m5
 

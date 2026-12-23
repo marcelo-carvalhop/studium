@@ -32,5 +32,5 @@
 
   Identifique o registro.
   Comando ===> _______________________________________________________________________________________________________
-  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Criar  Esc=Cancelar
+  F1=Ajuda  Ctrl+S=Criar  Esc=Cancelar
   tcc   sem histórico                                                                                    NOVO REGISTRO

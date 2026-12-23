@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.12.0, Abitus et Reditus: um projeto se exclui e vai inteiro, com o histórico, para a Lixeira, de onde volta enquanto ela o guarda (30 dias, a menos que você mude). Da 0.11.0 vêm os papéis CRediT de cada pessoa, opcionais; da 0.10.0, a cópia assinada pela chave SSH e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.13.0, Accessio et Historia: um arquivo baixado entra na Bibliotheca escolhido numa tela que abre em Downloads, e sai de lá para o projeto; o rodapé de cada tela mostra quatro teclas, e F1 reúne as outras por função; F6 abre as versões, que dizem quando são registradas e quanto ocupam. Da 0.12.0 vem a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT de cada pessoa, opcionais; da 0.10.0, a cópia assinada pela chave SSH e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -22,6 +22,16 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+### Quem vem da versão 0.12.0
+
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. O que muda no uso:
+
+- `F6` (e `v`) abre as Versões (STU180), sobre a tela em que você estava; lá, `F6` de novo registra uma versão. No Scriptorium e no Investigatio, `v` deixou de registrar a versão de uma seção ou de um experimento: para isso, `scriptorium versao <arquivo>` e `investigatio experimento versao <id>`.
+- O rodapé mostra no máximo quatro teclas: `F1`, `F3` e as duas ações principais da tela. As outras estão em `F1`, agrupadas por função. `Tab` e `Enter` não aparecem mais, mas valem como antes. A visão geral do projeto e a tela inicial continuam mostrando todas as que couberem.
+- A visão geral não tem mais as seções VERSÕES e RECENTES: as versões estão em `F6`, e os documentos alterados por último em `R` (STU186).
+- As fontes da Bibliotheca (PDFs e capturas) saem do histórico na primeira mudança que você fizer na Bibliotheca, numa versão própria: ficam na pasta e na cópia, e a ficha guarda o SHA-256 de cada uma. As versões antigas continuam com as fontes que já tinham, porque o histórico não é reescrito. O histórico passa a ser compactado sozinho.
+- A ficha do projeto ganha Departamento, e "Curso ou programa" passa a se chamar Curso.
 
 ### Quem vem da versão 0.11.0
 
@@ -60,18 +70,18 @@ Dois pontos a saber:
 
 ### Criar um projeto
 
-Tecle `n` na tela inicial. O painel pergunta título, natureza, instituição, orientação, pergunta de pesquisa, prazo e norma de citação. Só o título é obrigatório. Com a data de entrega, o Studium propõe marcos intermediários conforme a natureza do trabalho, e mostra o cronograma enquanto você digita.
+Tecle `n` na tela inicial. O painel pergunta título, natureza, instituição, departamento, curso, orientação, pergunta de pesquisa, prazo e norma de citação. Só o título é obrigatório. Com a data de entrega, o Studium propõe marcos intermediários conforme a natureza do trabalho, e mostra o cronograma enquanto você digita.
 
 ![Novo projeto](docs/telas/stu001-novo-projeto.svg)
 
 ### A tela do projeto
 
-É uma tela de informação: ficha, régua do tempo, calendário, agenda, módulos (os diretórios do projeto) e versões. Em janelas altas entram também o resumo, a área e as palavras-chave. O calendário mostra, à esquerda de cada dia, o que está planejado e, à direita, o volume do que foi feito. O dia da entrega fica em destaque.
+É uma tela de informação: ficha (com instituição, departamento e curso), régua do tempo, calendário, agenda e módulos (os diretórios do projeto). Em janelas altas entram também o resumo e mais compromissos na agenda. As versões ficam em `F6` (STU180), e os documentos alterados por último em `R` (STU186). O calendário mostra, à esquerda de cada dia, o que está planejado e, à direita, o volume do que foi feito. O dia da entrega fica em destaque.
 
 - `h j k l` ou as setas movem o dia; `[` e `]` mudam o mês; `t` volta para hoje.
 - `n` agenda no dia selecionado. Aceita tudo em uma linha: `Reunião de orientação 23/12 14h`.
 - `Enter` abre o dia, com o que foi planejado e o que foi registrado.
-- `Tab` passa para agenda, módulos e versões.
+- `Tab` passa para agenda e módulos.
 
 Na agenda, a coluna `Op` recebe a letra da operação: `c` conclui, `e` altera, `a` adia, `d` remove. Remover espera o Enter.
 
@@ -166,17 +176,23 @@ O que se verificou (sanitizadores, Valgrind, fuzzing dos leitores) e o que está
 
 | Tecla | Ação | Tecla | Ação |
 |---|---|---|---|
-| `F1` `?` | Ajuda da tela atual | `F6` `v` | Registrar versão |
+| `F1` `?` | Teclas da tela, por função, e ajuda | `F6` `v` | Versões, onde se registra uma |
 | `F2` `n` | Criar | `F7` `F8` | Página acima, abaixo |
 | `F3` `q` | Voltar | `F9` `/` | Buscar no projeto |
 | `F4` `e` | Editar | `:` `M-x` | Linha de comando |
 | `F5` `6` | Calendário | `0` a `7` | Visão geral e módulos |
 
+O rodapé de cada tela mostra quatro teclas: `F1`, `F3` e as duas ações principais. `F1` abre a ajuda da tela, com todas as teclas dela agrupadas por função e, ao lado, os comandos do módulo. `Tab` (próxima zona) e `Enter` (abrir) valem em toda tela e não ocupam o rodapé.
+
 ### Bibliotheca
 
 Abra o projeto e pressione `1`. `F2` abre o cadastro manual com fonte obrigatória; `Enter` abre a ficha, `s` abre a fonte, `e` altera a ficha, `d` e Enter retiram, `r` e Enter restauram. `h` alterna a visibilidade das retiradas.
 
-No catálogo STU110, `D` importa DOI, `p` extrai metadados de PDF, `i` importa BibTeX/BibLaTeX/RIS/CSL JSON, `b` combina filtros. Na ficha, `D` completa campos por DOI e `p` extrai do PDF associado. Os arquivos recebidos por importação bibliográfica sem anexo ficam pendentes até a vinculação de uma fonte.
+**Importar um arquivo baixado.** `i` (ou `p`) abre a escolha de arquivo (STU118) na sua pasta de downloads (a `XDG_DOWNLOAD_DIR`, ou `~/Downloads`), com o mais recente primeiro. `Enter` entra numa pasta e `u` sobe. Sobre um arquivo, `Enter` o traz: um PDF vira referência, com título, autoria e DOI lidos do arquivo (sem título no PDF, vale o nome do arquivo, para conferir na ficha); um BibTeX, RIS ou CSL JSON traz as referências dele; qualquer outro arquivo abre a nova referência com ele como fonte. O arquivo é **movido**: sai de Downloads e fica só no projeto, com nome curto (`Fontes/0001.pdf`); o nome longo de origem fica na ficha. Na ficha, `u` traz do mesmo modo uma nova fonte, e no cadastro o campo Procurar arquivo abre a mesma tela. No shell, `--mover` faz o mesmo em `referencia nova`, `importa`, `importa-pdf` e `atualiza`. A chave de citação de uma referência importada segue a forma usual, sobrenome, ano e primeira palavra do título (`davis2007controller`).
+
+![Importar arquivo](docs/telas/stu118-importar.svg)
+
+No catálogo STU110, `D` importa DOI, `I` um identificador exato, `b` combina filtros. Na ficha, `D` completa campos por DOI e `p` extrai do PDF associado. Os arquivos recebidos por importação bibliográfica sem anexo ficam pendentes até a vinculação de uma fonte.
 
 Exemplo de filtro: `autor=Lamport; tipo=article; de=1970; ate=1990`. A ficha e a linha do tempo mostram as aberturas registradas pelo Studium, separadas da data de acesso web. A consulta de DOI não exige chave de API ou assinatura; a disponibilidade do serviço e a completude dos dados podem variar.
 
@@ -226,9 +242,9 @@ eval "$(studium completar zsh)"
 
 ### Versões
 
-Cada projeto é um repositório Git local. Criar, editar e agendar pelo Studium registra uma versão com descrição; o que você altera por fora aparece como "não registrado" até que tecle `v`. Em Versões, `Enter` mostra o que mudou e `r` recupera um arquivo. O estado anterior é registrado antes, e nada se perde. Para registrar só quando quiser: `studium config define versoes manual`.
+Cada projeto é um repositório Git local. **Quando há versão:** cada mudança feita pelo Studium (uma nota, um compromisso, uma referência, a ficha) registra uma, com descrição; e, quando você volta do editor aberto pelo Studium (`F4`), a edição vira uma versão, se o arquivo mudou. Entrar e sair de um projeto não cria versão. O que você altera por fora do Studium aparece como "não registrado" até que você o registre: `F6` abre as Versões (STU180), e lá `F6` de novo pede a descrição. `Enter` mostra o que mudou numa versão, e `r` recupera um arquivo; o estado anterior é registrado antes, e nada se perde. Para registrar só quando quiser: `studium config define versoes manual`.
 
-Arquivos acima de 20 MB ficam fora do registro automático, e o Studium avisa.
+**Quanto ocupa:** a tela de Versões diz o tamanho do histórico. Texto pesa pouco: as 83 versões do projeto de exemplo cabem em 62 kB. O Git guarda cada versão nova em arquivos pequenos, que no disco ocupam bem mais do que o conteúdo; o Studium os junta num pacote depois de cada versão, quando são muitos, e ao fechar o projeto. As fontes da Bibliotheca (PDFs, capturas) não entram no histórico: ficam na pasta e na cópia do projeto, e a ficha de cada referência guarda o SHA-256, que prova qual arquivo era e acusa uma troca. As fontes que já estavam em versões anteriores continuam nelas: o Studium não reescreve o histórico, para não apagar as autorias e as datas registradas. Outros arquivos acima de 20 MB também ficam fora do registro automático, e o Studium avisa.
 
 ## Notae
 
@@ -391,7 +407,7 @@ No shell, a mesma tabela: `studium config mostra` lista tudo, e `studium config 
 
 | Nome | Valores |
 |---|---|
-| `autor`, `instituicao`, `programa` | o nome que assina documentos, versões e cópias; preenchem os próximos projetos |
+| `autor`, `instituicao`, `departamento`, `programa` | o nome que assina documentos, versões e cópias; a instituição, o departamento e o curso preenchem os próximos projetos |
 | `email` | o e-mail do Unpaywall e da chave nova; fica só neste computador |
 | `chave` | `automatica` (a do Studium, ou a padrão do sistema), `nenhuma`, ou o caminho de uma chave SSH |
 | `editor` | `nvim`, `vim`, `"emacs -nw"`; vazio detecta |
@@ -412,7 +428,7 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 
 | Módulo | Disponível |
 |---|---|
-| Bibliotheca | Catálogo versionado, fontes locais e web, histórico, retirada reversível, duplicatas, etiquetas, notas e ensaios vinculados; BibTeX, BibLaTeX, RIS e CSL |
+| Bibliotheca | Catálogo versionado, fontes locais e web (fora do histórico, com o SHA-256 na ficha), importação de um arquivo de Downloads que é movido para o projeto, histórico, retirada reversível, duplicatas, etiquetas, notas e ensaios vinculados; BibTeX, BibLaTeX, RIS e CSL |
 | Notae | Catálogo, notas tipadas, etiquetas, vínculos, diário, tarefas e chamadas no manuscrito; notas vindas do Diarium, com o vínculo de volta |
 | Investigatio | Objetivos, hipóteses, experimentos executáveis, resultados e diário científico |
 | Scriptorium | Redação por formatos, composição final de chamadas, várias obras por projeto, biblioteca, transcrição e exportação |
@@ -423,6 +439,7 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 | Cópia e origem | O projeto inteiro numa cópia `.studium`, conferida por inteiro ao importar e assinada pela chave SSH de quem exporta; autoria original e criação imutáveis; chaves conhecidas |
 | Contribuições | Os papéis CRediT de cada pessoa, opcionais, registrados na origem, e a declaração de contribuição em português e em inglês |
 | Lixeira | Projetos excluídos, inteiros e com o histórico, que voltam ou se apagam de vez; apagamento automático depois do prazo |
+| Versões | Uma por mudança feita pelo Studium e por edição aberta com F4; histórico compactado sozinho, com o tamanho à vista; documentos alterados por último |
 | Configuração | Uma tela e uma tabela para tudo: identidade, assinatura, edição, trabalho, aparência e espaço |
 | Proteção | Espaço só do dono, temporários privados, restos de editores, sem imagem de memória em erro grave |
 

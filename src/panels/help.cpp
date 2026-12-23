@@ -1,4 +1,8 @@
-// STU090: generated from the panels and from the command registry, so it cannot be out of date.
+// STU090: generated from the panels and from the command registry, so it cannot be out of date. Opened from a
+// screen, it is that screen's support: its keys first, grouped by what they do, and the commands of its module
+// before the others. The footer of each screen shows only four keys (docs/DESIGN.md, 8.1); everything is here.
+#include <algorithm>
+
 #include "base/text.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
@@ -59,8 +63,17 @@ private:
         out.push_back({{title, {Ink::Label, Ink::Canvas, kBold}},
                        {" " + text::repeat(glyphs().rule, width - text::width(title) - 1), {Ink::Trace}}});
     }
+    // A pair with no key is the title of a group: "IMPORTAR", "LER E ANOTAR".
     static void pairs(std::vector<ui::Line>& out, const Pairs& items, int width, int first) {
+        bool opened = false;
         for (const auto& [name, meaning] : items) {
+            if (name.empty()) {
+                if (opened) out.emplace_back();
+                out.push_back({{text::clip(meaning, width), {Ink::Label}}});
+                opened = true;
+                continue;
+            }
+            opened = true;
             const auto wrapped = text::wrap(meaning, width - first - 2);
             for (size_t i = 0; i < wrapped.size(); ++i) {
                 out.push_back({{text::pad(i == 0 ? name : "", first) + "  ", {Ink::Text}}, {wrapped[i], {Ink::Label}}});
@@ -103,10 +116,23 @@ private:
                                 {Ink::Record}},
                                {"volume de mudanças registradas no dia", {Ink::Label}}});
 
-        heading(commands_, "COMANDOS", right);
+        // The commands of the module of this screen first: the same actions as its keys, and the ones that have none.
+        const std::vector<std::string_view> own = groups_of(from_);
+        const auto mine = [&](const Command& c) {
+            const std::string_view group = command_group(c).empty() ? c.name : command_group(c);
+            return std::find(own.begin(), own.end(), group) != own.end();
+        };
+        bool any = false;
+        for (const Command& c : commands()) {
+            if (c.name.front() == '_' || c.scope == Scope::Shell || !mine(c)) continue;
+            if (!any) heading(commands_, "COMANDOS DESTA TELA", right);
+            any = true;
+            entry(c, right);
+        }
+        heading(commands_, any ? "OUTROS COMANDOS" : "COMANDOS", right);
         std::string_view group = command_group(commands().front());
         for (const Command& c : commands()) {
-            if (c.name.front() == '_' || c.scope == Scope::Shell) continue;
+            if (c.name.front() == '_' || c.scope == Scope::Shell || mine(c)) continue;
             if (command_group(c) != group) commands_.emplace_back();
             group = command_group(c);
             entry(c, right);
@@ -114,6 +140,25 @@ private:
         heading(commands_, "SOMENTE NO SHELL", right);
         for (const Command& c : commands())
             if (c.scope == Scope::Shell && c.name.front() != '_') entry(c, right);
+    }
+
+    // The command groups that belong to the screen a help was opened from.
+    static std::vector<std::string_view> groups_of(int code) {
+        if (code >= 110 && code < 120) return {"referencia", "referencias"};
+        if (code >= 120 && code < 130) return {"notae", "nota", "indice"};
+        if (code >= 130 && code < 140) return {"investigatio"};
+        if (code >= 140 && code < 150) return {"scriptorium"};
+        if (code >= 150 && code < 160) return {"memoria"};
+        if (code >= 160 && code < 170) return {"agenda"};
+        if (code >= 170 && code < 180) return {"praesentatio"};
+        if (code >= 180 && code < 190) return {"versao"};
+        if (code >= 100 && code < 110) return {"projeto", "agenda", "versao"};
+        if (code >= 30 && code < 40) return {"diario"};
+        if (code == 9) return {"lixeira"};
+        if (code == 8 || code == 0) return {"projeto", "copias", "lixeira"};
+        if (code >= 20 && code < 30) return {"config", "editor", "chave", "chaves", "espaco"};
+        if (code == 190) return {"busca"};
+        return {};
     }
 
     void entry(const Command& c, int width) {

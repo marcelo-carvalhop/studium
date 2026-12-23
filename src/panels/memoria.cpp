@@ -117,9 +117,8 @@ public:
     std::string title() const override { return "Memoria"; }
 
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},     {"F2", "n", "Novo"},       {"F3", "q", "Voltar"},
-                {"F4", "e", "Editar"},    {"r", "", "Revisar hoje"}, {"Enter", "", "Revisar cartão"},
-                {"A", "", "Ajustar FSRS"}};
+        return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"},           {"r", "", "Revisar hoje"}, {"F2", "n", "Novo"},
+                {"F4", "e", "Editar"}, {"Enter", "", "Revisar cartão"}, {"A", "", "Ajustar FSRS"}};
     }
 
     std::vector<std::pair<std::string, std::string>> guide() const override {
@@ -380,11 +379,15 @@ public:
         if (!revealed_)
             return {{"F1", "?", "Ajuda"},
                     {"F3", "q", "Encerrar"},
-                    {"F4", "e", "Editar"},
                     {"Espaço", "", "Resposta"},
-                    {"o", "", "Origem"}};
-        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Encerrar"}, {"F4", "e", "Editar"}, {"1", "", "Não lembrado"},
-                {"2", "", "Difícil"}, {"3", "", "Bom"},        {"4", "", "Fácil"},    {"o", "", "Origem"}};
+                    {"o", "", "Origem"},
+                    {"F4", "e", "Editar"}};
+        // The four grades are on the screen, with what each one does; the footer only points at them.
+        return {{"F1", "?", "Ajuda"},
+                {"F3", "q", "Encerrar"},
+                {"1 a 4", "", "Avaliar"},
+                {"o", "", "Origem"},
+                {"F4", "e", "Editar"}};
     }
 
     std::vector<std::pair<std::string, std::string>> guide() const override {
@@ -615,8 +618,8 @@ public:
     int code() const override { return 155; }
     std::string title() const override { return "Cartão de revisão"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"F4", "e", "Editar"}, {"F7", "", "Acima"},
-                {"F8", "", "Abaixo"}, {"r", "", "Revisar"},  {"o", "", "Origem"}};
+        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"r", "", "Revisar"}, {"F4", "e", "Editar"},
+                {"o", "", "Origem"},  {"F7", "", "Acima"},   {"F8", "", "Abaixo"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"r", "revisa este cartão agora, antes dos de hoje"},

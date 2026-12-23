@@ -120,6 +120,39 @@ std::string clip(std::string_view s, int columns) {
     return out;
 }
 
+std::string clip_middle(std::string_view s, int columns) {
+    if (columns <= 0) return {};
+    if (width(s) <= columns) return std::string(s);
+    if (columns < 8) return clip(s, columns);
+    // About two thirds of the room for the beginning, which names the thing; the rest for the end.
+    const int tail_room = (columns - 1) / 3, head_room = columns - 1 - tail_room;
+    std::string head;
+    int used = 0;
+    for (size_t i = 0; i < s.size();) {
+        const size_t start = i;
+        const int w = char_width(decode(s, i));
+        if (used + w > head_room) break;
+        head.append(s.substr(start, i - start));
+        used += w;
+    }
+    std::vector<std::string_view> pieces;  // the end, read backwards one character at a time
+    int tail_used = 0;
+    size_t end = s.size();
+    while (end > 0) {
+        size_t start = end - 1;
+        while (start > 0 && (static_cast<unsigned char>(s[start]) & 0xC0) == 0x80) --start;
+        size_t at = start;
+        const int w = char_width(decode(s, at));
+        if (tail_used + w > tail_room) break;
+        pieces.push_back(s.substr(start, end - start));
+        tail_used += w;
+        end = start;
+    }
+    std::string tail;
+    for (auto it = pieces.rbegin(); it != pieces.rend(); ++it) tail.append(*it);
+    return head + "…" + tail;
+}
+
 std::string fit(std::string_view parts, int columns, bool keep_last) {
     while (width(parts) > columns) {
         const size_t comma = keep_last ? parts.find(", ") : parts.rfind(", ");

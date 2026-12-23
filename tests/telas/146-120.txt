@@ -32,5 +32,5 @@
 
   A obra exportada: a principal ou outra do projeto.
   Comando ===> _______________________________________________________________________________________________________
-  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Exportar  Esc=Cancelar
+  F1=Ajuda  Ctrl+S=Exportar  Esc=Cancelar
   tcc   sem histórico                                                                                       EXPORTAÇÃO

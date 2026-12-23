@@ -26,5 +26,5 @@
 
   Data limite: Revisar método
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F7=Acima  F8=Abaixo  Enter=Ficha
+  F1=Ajuda  F3=Voltar  F7=Acima  F8=Abaixo
   tcc   sem histórico                                                                  EVENTOS 1/3

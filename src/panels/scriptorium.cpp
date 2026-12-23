@@ -37,32 +37,35 @@ public:
         table.columns = {{"Ordem", 7, true},        {"Seção", 19, false, 4},   {"Título", 0, false, 0, 18},
                          {"Formato", 10, false, 1}, {"Palavras", 10, true, 2}, {"A4/B5", 8, true, 5},
                          {"Cópia", 10, true, 3},    {"Estado", 11, false, 0}};
-        table.operations = {
-            {'s', "ler"}, {'c', "transcrever"}, {'e', "editar"}, {'v', "registrar versão"}, {'d', "retirar", true}};
+        // No "v" here: v and F6 are the versions of the project on every screen (docs/DESIGN.md, 8.1).
+        table.operations = {{'s', "ler"}, {'c', "transcrever"}, {'e', "editar"}, {'d', "retirar", true}};
         table.empty = "Nenhuma seção. Tecle n para criar.";
         refresh();
     }
     int code() const override { return 140; }
     std::string title() const override { return "Scriptorium"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},     {"F2", "n", "Nova"},     {"Enter", "s", "Ler"},
-                {"c", "", "Transcrever"}, {"F4", "e", "Editar"},   {"F6", "v", "Versão"},
-                {"M", "", "Composição"},  {"B", "", "Biblioteca"}, {"F3", "q", "Voltar"}};
+        return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"},    {"F2", "n", "Nova"},     {"F4", "e", "Editar"},
+                {"Enter", "s", "Ler"}, {"c", "", "Transcrever"}, {"M", "", "Composição"}, {"B", "", "Biblioteca"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"s  Enter", "ler a seção compilada"},
-                {"c", "retomar sessão de transcrição"},
-                {"e  F4", "editar arquivo Org"},
-                {"v  F6", "registrar versão da seção"},
-                {"d  Enter", "retirar a seção; restaurar com scriptorium restaurar"},
+        return {{"", "ESCREVER"},
                 {"n  F2", "criar seção"},
-                {"P", "abrir os demais arquivos e diretórios"},
-                {"x", "exportar manuscrito principal"},
-                {"M", "composição final: os textos prontos num arquivo único de chamadas"},
+                {"e  F4", "editar arquivo Org; uma seção vazia também abre"},
+                {"N", "criar vários arquivos independentes"},
                 {"B", "biblioteca de materiais para arquivo selecionado"},
+                {"", "LER E TRANSCREVER"},
+                {"s  Enter", "ler a seção compilada"},
+                {"c", "retomar sessão de transcrição"},
+                {"", "ORGANIZAR"},
                 {"S", "estado do texto: rascunho, revisao ou pronto"},
                 {"F", "formato do texto: capítulo, seção, ensaio, conto, poema, resumo"},
-                {"N", "criar vários arquivos independentes"}};
+                {"d  Enter", "retirar a seção; restaurar com scriptorium restaurar"},
+                {"P", "abrir os demais arquivos e diretórios"},
+                {"", "COMPOR E EXPORTAR"},
+                {"M", "composição final: os textos prontos num arquivo único de chamadas"},
+                {"x", "exportar manuscrito principal"},
+                {"v  F6", "versões do projeto; só de uma seção: scriptorium versao <arquivo>"}};
     }
     std::string status() const override { return "SEÇÕES " + table.position(); }
     std::string help() const override {
@@ -153,7 +156,7 @@ public:
             app.open(scriptorium_export(app));
             return true;
         }
-        auto r = table.handle(k.is(Key::F4) ? Key::of(U'e') : k.is(Key::F6) ? Key::of(U'v') : k);
+        auto r = table.handle(k.is(Key::F4) ? Key::of(U'e') : k);
         if (r.activated && !docs.empty()) {
             app.open(scriptorium_reader(app, docs[table.cursor].path));
             return true;
@@ -169,8 +172,6 @@ public:
                 app.open(scriptorium_reader(app, p, true));
             else if (op == 'e')
                 app.edit(p, 1);
-            else if (op == 'v')
-                run_command(app, "scriptorium versao", {p});
             else if (op == 'd')
                 run_command(app, "scriptorium remover", {p}, {{"confirmar", "sim"}});
         }
@@ -287,10 +288,10 @@ public:
     std::string title() const override { return trans ? "Sessão de transcrição" : "Leitor de manuscrito"; }
     std::vector<KeyHint> hints() const override {
         if (trans)
-            return {{"F1", "?", "Ajuda"}, {"j", "", "Avançar"},  {"k", "", "Recuar"}, {"v", "", "Concluir folha"},
-                    {"m", "", "A4/B5"},   {"F4", "e", "Editar"}, {"o", "", "Figura"}, {"F3", "q", "Voltar"}};
-        return {{"F1", "?", "Ajuda"},  {"j", "", "Bloco seguinte"}, {"k", "", "Anterior"}, {"c", "", "Transcrever"},
-                {"F4", "e", "Editar"}, {"o", "", "Figura"},         {"F3", "q", "Voltar"}};
+            return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"j", "", "Avançar"},  {"v", "", "Concluir folha"},
+                    {"k", "", "Recuar"},  {"m", "", "A4/B5"},    {"F4", "e", "Editar"}, {"o", "", "Figura"}};
+        return {{"F1", "?", "Ajuda"},        {"F3", "q", "Voltar"}, {"F4", "e", "Editar"}, {"c", "", "Transcrever"},
+                {"j", "", "Bloco seguinte"}, {"k", "", "Anterior"}, {"o", "", "Figura"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         if (trans)
@@ -366,7 +367,12 @@ public:
     }
     bool key(const Key& k) override {
         if (k.is(U'e') || k.is(Key::F4)) {
-            if (auto s = source()) app.edit(s->path, s->line);
+            if (auto s = source())
+                app.edit(s->path, s->line);
+            else if (!path.empty() && path.front() != '@')  // a text with nothing in it yet: the file itself
+                app.edit(path, 1);
+            else
+                app.say(Tone::Info, "A obra ainda não tem textos. Tecle M no Scriptorium para compô-la.");
             return true;
         }
         if (k.is(U'o')) {

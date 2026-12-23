@@ -26,5 +26,5 @@
 
   Scriptorium/fundamentacao-teorica.org:8
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Editar  j=Avançar  k=Recuar  v=Concluir folha  m=A4/B5  o=Figura
+  F1=Ajuda  F3=Voltar  j=Avançar  v=Concluir folha
   tcc                                                     TRANSCRIÇÃO A4 · FOLHA 01/01 · BLOCO 1/7

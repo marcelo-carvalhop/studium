@@ -40,10 +40,10 @@
 <text x="140.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="168.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="168.60" textLength="441.00" fill="#ebdbb2">id_ed25519_studium · SHA256:DAprUHIU… · sem senha</text>
+<text x="194.00" y="168.60" textLength="441.00" fill="#ebdbb2">id_ed25519_studium · SHA256:6mFSHgrC… · sem senha</text>
 <text x="32.00" y="208.60" textLength="162.00" fill="#a89984" font-weight="600">O QUE A CÓPIA LEVA</text>
 <rect x="203.00" y="203.50" width="684.00" height="1.00" fill="#504945"/>
-<text x="896.00" y="208.60" textLength="180.00" fill="#928374">58 arquivos, 43,4 kB</text>
+<text x="896.00" y="208.60" textLength="180.00" fill="#928374">58 arquivos, 43,6 kB</text>
 <text x="32.00" y="228.60" textLength="9.00" fill="#928374">·</text>
 <text x="50.00" y="228.60" textLength="648.00" fill="#ebdbb2">Todos os arquivos, até as notas privadas, a agenda e o diário científico</text>
 <text x="32.00" y="248.60" textLength="9.00" fill="#928374">·</text>
@@ -62,8 +62,8 @@
 <rect x="32.00" y="354.00" width="1044.00" height="20.00" fill="#3c3836"/>
 <text x="32.00" y="368.60" textLength="90.00" fill="#fbf1c7">22/03/2027</text>
 <text x="140.00" y="368.60" textLength="198.00" fill="#83a598">tcc-2027-03-22.studium</text>
-<text x="761.00" y="368.60" textLength="144.00" fill="#fbf1c7">SHA256:DAprUHIU…</text>
-<text x="932.00" y="368.60" textLength="144.00" fill="#a89984">d1d8b95d3cdea76…</text>
+<text x="761.00" y="368.60" textLength="144.00" fill="#fbf1c7">SHA256:6mFSHgrC…</text>
+<text x="932.00" y="368.60" textLength="144.00" fill="#a89984">c2d27ba8f722f54…</text>
 <text x="32.00" y="668.60" textLength="396.00" fill="#928374">A cópia leva o projeto inteiro. Enter grava.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
@@ -73,12 +73,12 @@
 <text x="122.00" y="708.60" textLength="18.00" fill="#ebdbb2">F3</text>
 <text x="140.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="149.00" y="708.60" textLength="54.00" fill="#a89984">Voltar</text>
-<text x="221.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
-<text x="266.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="275.00" y="708.60" textLength="126.00" fill="#a89984">Gravar a cópia</text>
-<text x="419.00" y="708.60" textLength="9.00" fill="#ebdbb2">I</text>
-<text x="428.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="437.00" y="708.60" textLength="54.00" fill="#a89984">Cópias</text>
+<text x="221.00" y="708.60" textLength="54.00" fill="#ebdbb2">Ctrl+S</text>
+<text x="275.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="284.00" y="708.60" textLength="126.00" fill="#a89984">Gravar a cópia</text>
+<text x="428.00" y="708.60" textLength="9.00" fill="#ebdbb2">I</text>
+<text x="437.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="446.00" y="708.60" textLength="54.00" fill="#a89984">Cópias</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>

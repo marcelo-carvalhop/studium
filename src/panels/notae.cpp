@@ -54,9 +54,9 @@ public:
     int code() const override { return 120; }
     std::string title() const override { return "Notae"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"}, {"F2", "n", "Nova"},   {"F3", "q", "Voltar"},   {"Enter", "", "Ler"},
-                {"f", "", "Ficha"},   {"b", "", "Filtrar"},  {"H", "", "Histórico"},  {"T", "", "Tarefas"},
-                {"D", "", "Diário"},  {"F4", "e", "Editar"}, {"h", "", "Arquivadas"}, {"P", "", "Arquivos"}};
+        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"F2", "n", "Nova"},     {"F4", "e", "Editar"},
+                {"Enter", "", "Ler"}, {"f", "", "Ficha"},    {"b", "", "Filtrar"},    {"H", "", "Histórico"},
+                {"T", "", "Tarefas"}, {"D", "", "Diário"},   {"h", "", "Arquivadas"}, {"P", "", "Arquivos"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {

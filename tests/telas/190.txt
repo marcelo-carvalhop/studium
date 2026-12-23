@@ -26,5 +26,5 @@
   __  Notae/arbitragem.org                       38  O identificador 20 define a prioridade no ba…
   Procura o texto como foi escrito. Maiúsculas não importam; acentos, sim.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Editar  F7=Acima  F8=Abaixo  F9=Nova busca  Enter=Abrir
+  F1=Ajuda  F3=Voltar  F4=Editar  F9=Nova busca
   tcc   main   1 arquivo não registrado                                            RESULTADOS 1/60

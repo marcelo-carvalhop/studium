@@ -26,5 +26,5 @@
 
   Aceita tudo em uma linha: Reunião com a orientação 23/12 14h
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Agendar  Esc=Cancelar
+  F1=Ajuda  Ctrl+S=Agendar  Esc=Cancelar
   tcc   main   1 arquivo não registrado                                                  CAMPO 1/5

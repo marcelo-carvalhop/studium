@@ -26,5 +26,5 @@
 
   Enter marca os papéis de Marina Duarte; nenhum é obrigatório.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  Enter=Papéis  i=Inglês  n=Colaboração
+  F1=Ajuda  F3=Voltar  i=Inglês  n=Colaboração
   tcc   main   1 arquivo não registrado                                                PESSOAS 1/1

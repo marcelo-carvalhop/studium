@@ -135,6 +135,7 @@ const std::vector<PanelName>& panel_names() {
         {114, "referencia-historico", "Histórico da referência", true, 110},
         {116, "referencia-estilos", "Estilos bibliográficos", true, 110},
         {117, "referencia-auditoria", "Auditoria bibliográfica", true, 110},
+        {118, "referencia-importar", "Importar arquivo", true, 110},
         {120, "notae", "Notae", true},
         {121, "nota-nova", "Nova nota", true, 120},
         {122, "nota-ficha", "Ficha da nota", true, 120},
@@ -165,6 +166,7 @@ const std::vector<PanelName>& panel_names() {
         {172, "pacote", "Composição do pacote", true, 170},
         {175, "previa", "Prévia da publicação", true, 170},
         {180, "versoes", "Versões", true},
+        {186, "recentes", "Recentes", true, 180},
         {190, "busca", "Busca", true},
     };
     return all;
@@ -462,6 +464,7 @@ Result cmd_project_new(Context& c, const Arguments& a) {
     d.keywords = a.get("palavras");
     d.citation = a.get("norma", "ABNT");
     d.institution = a.get("instituicao", c.workspace.setting("institution"));
+    d.department = a.get("departamento", c.workspace.setting("department"));
     d.programme = a.get("programa", c.workspace.setting("programme"));
     const Date today = Moment::now().date;
     if (a.has("natureza")) {
@@ -884,7 +887,8 @@ const std::vector<Command>& commands() {
               {"marcos", "", "", "propõe marcos intermediários até a entrega"},
               {"orientacao", "", "<nome>", "quem orienta"},
               {"instituicao", "", "<nome>", "instituição"},
-              {"programa", "", "<nome>", "curso ou programa"},
+              {"departamento", "", "<nome>", "departamento, faculdade ou centro"},
+              {"programa", "", "<nome>", "curso ou programa de pós-graduação"},
               {"area", "", "<área>", "área do conhecimento"},
               {"pergunta", "", "<texto>", "pergunta de pesquisa"},
               {"resumo", "description", "<texto>", "resumo em uma linha"},

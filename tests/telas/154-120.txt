@@ -32,5 +32,5 @@
 
   Memoria/cartoes.org, linha 11
   Comando ===> _______________________________________________________________________________________________________
-  F1=Ajuda  F3=Encerrar  F4=Editar  Espaço=Resposta  o=Origem
+  F1=Ajuda  F3=Encerrar  Espaço=Resposta  o=Origem
   tcc   sem histórico                                                                                      REVISÃO 1/3

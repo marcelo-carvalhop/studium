@@ -4,7 +4,8 @@
   Autoria . . . . . . . : Marina Duarte___________________________________
   E-mail  . . . . . . . : ________________________________________
   Instituição . . . . . : Universidade Federal________________________________________
-  Curso ou programa . . : Engenharia Eletrônica_______________________________________
+  Departamento  . . . . : ____________________________________________________________
+  Curso . . . . . . . . : Engenharia Eletrônica_______________________________________
 
   ASSINATURA ─────────────────────────────────────────────────────────────────────────────────────
   Chave . . . . . . . . : automática: nenhuma encontrada    cópias sem assinatura; crie uma abaixo
@@ -23,8 +24,7 @@
   Parâmetros do FSRS  . : os publicados do FSRS-6, até haver revisões para ajustar
 
   APRESENTAÇÃO ───────────────────────────────────────────────────────────────────────────────────
-  Rodapé  . . . . . . . : F1, F2, F3
   Nome que assina os documentos novos, as versões e as cópias.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Gravar  Esc=Cancelar
-  Studium 0.12.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/23
+  F1=Ajuda  Ctrl+S=Gravar  Esc=Cancelar
+  Studium 0.13.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/24

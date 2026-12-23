@@ -47,32 +47,34 @@ public:
     int code() const override { return 110; }
     std::string title() const override { return "Bibliotheca"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},   {"F2", "n", "Nova"},        {"F3", "q", "Voltar"}, {"F4", "e", "Editar"},
-                {"Enter", "", "Ficha"}, {"h", "", "Retiradas"},     {"b", "", "Filtrar"},  {"L", "", "Leitura"},
-                {"A", "", "Auditoria"}, {"I", "", "Identificador"}, {"D", "", "DOI"},      {"i", "", "Importar"},
-                {"x", "", "Exportar"},  {"c", "", "Estilos"},       {"F7", "", "Acima"},   {"F8", "", "Abaixo"}};
+        return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"},  {"F2", "n", "Nova"},        {"i", "", "Importar"},
+                {"F4", "e", "Editar"}, {"Enter", "", "Ficha"}, {"h", "", "Retiradas"},     {"b", "", "Filtrar"},
+                {"L", "", "Leitura"},  {"A", "", "Auditoria"}, {"I", "", "Identificador"}, {"D", "", "DOI"},
+                {"x", "", "Exportar"}, {"c", "", "Estilos"},   {"F7", "", "Acima"},        {"F8", "", "Abaixo"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"s", "abre fonte local"},
-                {"f  Enter", "abre ficha"},
-                {"e  F4", "altera metadados"},
-                {"d  Enter", "retira sem excluir"},
-                {"r  Enter", "restaura"},
-                {"h", "alterna visibilidade das retiradas"},
+        return {{"", "TRAZER REFERÊNCIAS"},
+                {"n  F2", "cadastra uma referência com a sua fonte"},
+                {"i  p", "importa um arquivo de Downloads: PDF, BibTeX, RIS ou CSL JSON (STU118)"},
+                {"D", "importa por DOI (arquivo opcional; sem fonte fica pendente)"},
+                {"I", "importa por identificador exato: doi, pmid, isbn ou arxiv"},
+                {"", "LER E ANOTAR"},
+                {"f  Enter", "abre a ficha"},
+                {"s", "abre a fonte local"},
+                {"L", "define a leitura: nao-lido, em-leitura, lido, analisado ou nao-informado"},
+                {"m", "abre os fichamentos existentes"},
+                {"", "ORGANIZAR"},
+                {"e  F4", "altera os metadados"},
+                {"d  Enter", "retira sem excluir; r restaura"},
+                {"h", "mostra ou oculta as retiradas"},
                 {"b",
                  "busca livre ou filtros: autor=Silva; tipo=article; ano=2020; periodico=Nature; de=2010; ate=2025; "
                  "leitura=em-leitura; sem-fonte; nao-consultadas"},
-                {"L", "define leitura manual: nao-lido, em-leitura, lido, analisado ou nao-informado"},
-                {"A", "abre auditoria local de fontes, metadados, duplicatas e citações"},
-                {"I", "importa por identificador exato: doi, pmid, isbn ou arxiv"},
-                {"D", "importa por DOI (arquivo opcional; sem fonte fica pendente)"},
-                {"i", "importa biblioteca BibTeX, RIS, CSL JSON; --prever simula"},
-                {"p", "cadastra PDF por extração local; --online consulta DOI"},
-                {"t", "lista etiquetas cadastradas"},
+                {"t", "lista as etiquetas cadastradas"},
+                {"", "CONFERIR E EXPORTAR"},
+                {"A", "auditoria local de fontes, metadados, duplicatas e citações (STU117)"},
                 {"x", "exporta; informe formato e saída na linha de comando"},
-                {"c", "abre estilos CSL"},
-                {"o", "abre a ficha, como Enter"},
-                {"m", "abre os fichamentos existentes"}};
+                {"c", "estilos CSL (STU116)"}};
     }
     std::string status() const override { return "REFERÊNCIAS " + table_.position(); }
     std::string help() const override {
@@ -151,12 +153,8 @@ public:
             app.ask("referencia importa-doi ");
             return true;
         }
-        if (k.is(U'i')) {
-            app.ask("referencia importa ");
-            return true;
-        }
-        if (k.is(U'p')) {
-            app.ask("referencia importa-pdf ");
+        if (k.is(U'i') || k.is(U'p')) {  // a file from Downloads; the shell has referencia importa and importa-pdf
+            app.open(bib_import(app));
             return true;
         }
         if (k.is(U'c')) {
@@ -282,7 +280,12 @@ public:
             form_.fields.push_back(std::move(f));
         };
         if (key_.empty()) {
-            add("arquivo", "Arquivo local", "FONTE", "Caminho absoluto ou relativo; não use URL neste campo.");
+            add("arquivo", "Arquivo local", "FONTE", "Caminho do arquivo; o campo abaixo procura em Downloads.");
+            add("procurar", "Procurar arquivo", "", "Escolhe a fonte numa pasta; ela é movida para o projeto.");
+            form_.fields.back().kind = ui::FormField::Action;
+            form_.fields.back().verb = "abre";
+            form_.fields.back().ink = Ink::Muted;
+            form_.fields.back().edit.set(files::shorten(files::downloads()));
             add("captura", "Captura web", "", "URL HTTP(S); informe arquivo local ou URL, nunca ambos.");
             add("chave", "Chave", "", "Em branco, deriva do título. Identificador de citação estável.");
         }
@@ -312,6 +315,13 @@ public:
             for (auto& f : bib::fields()) form_.set(f.name, rec.get(f.name));
         }
     }
+    // A source chosen in STU118: the form says where it came from, and saving moves it into the project.
+    void preset(const std::string& file, const std::string& title) {
+        form_.set("arquivo", file);
+        if (form_.value("title").empty()) form_.set("title", title);
+        chosen_ = file;
+    }
+    void focus(std::string_view field) { form_.focus(field); }
     int code() const override { return key_.empty() ? 111 : 113; }
     std::string title() const override { return key_.empty() ? "Nova referência" : "Alterar referência"; }
     std::vector<KeyHint> hints() const override { return form_hints("Gravar"); }
@@ -340,10 +350,18 @@ public:
                     a.words = {key_};
                 for (auto& f : bib::fields()) a.options[f.name] = form_.value(f.name);
                 if (form_.value("duplicata") == "sim") a.options["duplicata"] = "sim";
+                // Moved only when it is still the file chosen in STU118; a path typed by hand is copied.
+                if (key_.empty() && !chosen_.empty() && form_.value("arquivo") == chosen_) a.options["mover"] = "sim";
                 invoke(app, key_.empty() ? "referencia nova" : "referencia altera", a);
                 return true;
             }
             case ui::Form::Event::Action:
+                if (form_.current_key() == "procurar")
+                    app.open(bib_import(app, {}, [this](const std::string& file) {
+                        preset(file, title_from_file(files::name(file)));
+                        form_.focus("title");
+                    }));
+                return true;
             case ui::Form::Event::Ignored: return false;
         }
         return false;
@@ -351,6 +369,7 @@ public:
 
 private:
     std::string key_;
+    std::string chosen_;  // the file chosen in STU118, moved on saving
     ui::Form form_;
 };
 class Detail : public Panel {
@@ -359,30 +378,37 @@ public:
     int code() const override { return 112; }
     std::string title() const override { return "Ficha bibliográfica"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},      {"F3", "q", "Voltar"},  {"F4", "e", "Editar"},  {"s", "", "Fonte"},
-                {"h", "", "Histórico"},    {"L", "", "Leitura"},   {"I", "", "Completar"}, {"O", "", "Acesso aberto"},
-                {"U", "", "Abrir acesso"}, {"u", "", "Atualizar"}, {"D", "", "DOI"},       {"p", "", "Extrair"},
-                {"n", "", "Nota"},         {"a", "", "Ensaio"},    {"M", "", "Cartões"},   {"F7", "", "Acima"},
-                {"F8", "", "Abaixo"}};
+        std::vector<KeyHint> out = {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}};
+        // Without a source, attaching one is what the ficha asks for first.
+        if (rec_.missing && !rec_.legacy)
+            out.push_back({"u", "", "Anexar fonte"});
+        else
+            out.push_back({"s", "", "Fonte"});
+        out.push_back({"n", "", "Nota"});
+        out.push_back({"F4", "e", "Editar"});
+        out.push_back({"u", "", "Nova fonte"});
+        out.push_back({"h", "", "Histórico"});
+        out.push_back({"L", "", "Leitura"});
+        return out;
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"s", "abre fonte local mais recente"},
-                {"u", "nova captura web ou arquivo; use --arquivo para fonte local"},
-                {"h", "linha do tempo da referência"},
-                {"L", "define estado manual: nao-lido, em-leitura, lido, analisado ou nao-informado"},
-                {"I", "completa campos vazios por --doi, --pmid, --isbn ou --arxiv"},
+        return {{"", "FONTE"},
+                {"s", "abre a fonte local mais recente"},
+                {"u", "nova fonte: um arquivo de Downloads, movido para o projeto (STU118); numa captura "
+                      "web, captura a página de novo"},
                 {"O", "consulta Unpaywall pelo DOI cadastrado; defina STUDIUM_UNPAYWALL_EMAIL ou --email"},
-                {"U", "abre localização aberta registrada; não baixa nem anexa automaticamente"},
-                {"D", "completa campos vazios consultando DOI"},
-                {"p", "extrai campos vazios de PDF; acrescente --online para consulta DOI"},
-                {"n", "cria nota vinculada no Notae"},
-                {"a", "cria ensaio vinculado no Notae"},
-                {"M", "gera cartões da Memoria a partir dos fichamentos e notas da referência"},
-                {"o", "abre textos vinculados no Notae"},
-                {"e", "altera metadados"},
-                {"N", "cria qualquer tipo de nota vinculada à referência"},
-                {"V", "abre as notas vinculadas no catálogo Notae"},
-                {"v", "versões do projeto"}};
+                {"U", "abre a localização aberta registrada; não baixa nem anexa automaticamente"},
+                {"", "METADADOS"},
+                {"e  F4", "altera os metadados"},
+                {"D", "completa campos vazios consultando o DOI"},
+                {"I", "completa campos vazios por --doi, --pmid, --isbn ou --arxiv"},
+                {"p", "extrai campos vazios do PDF; acrescente --online para consultar o DOI"},
+                {"h", "linha do tempo da referência"},
+                {"", "LEITURA E NOTAS"},
+                {"L", "define a leitura: nao-lido, em-leitura, lido, analisado ou nao-informado"},
+                {"n", "cria nota vinculada no Notae; a, um ensaio; N, qualquer tipo"},
+                {"o", "abre os textos vinculados no Notae; V, as notas no catálogo"},
+                {"M", "gera cartões da Memoria a partir dos fichamentos e notas da referência"}};
     }
     std::string status() const override { return "FICHA " + pager_.position(); }
     std::string help() const override {
@@ -464,7 +490,13 @@ public:
             return true;
         }
         if (k.is(U'u')) {
-            app.ask("referencia atualiza " + key_ + " ");
+            app.attempt([&] {
+                if (rec_.legacy) throw Error("Registro legado: incorpore-o com F4, informando a fonte.");
+                if (rec_.data.flag("web") && !rec_.missing)
+                    app.ask("referencia atualiza " + key_ + " ");  // a web capture: the page again
+                else
+                    app.open(bib_import(app, key_));
+            });
             return true;
         }
         if (k.is(U'N')) {
@@ -628,7 +660,7 @@ public:
     int code() const override { return 116; }
     std::string title() const override { return "Estilos bibliográficos"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"}, {"Enter", "", "Instalar"},
+        return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"}, {"Enter", "i", "Instalar"},
                 {"x", "", "Exportar"}, {"F7", "", "Acima"},   {"F8", "", "Abaixo"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
@@ -663,7 +695,9 @@ public:
             return true;
         }
         auto r = table_.handle(k);
-        if (r.activated) app.ask("referencia estilo instala " + all_[table_.cursor].second + " ");
+        if (r.activated || (k.is(U'i') && !all_.empty()))
+            app.ask("referencia estilo instala " + all_[table_.cursor].second + " ");
+        if (k.is(U'i')) return true;
         return r.handled;
     }
 
@@ -674,6 +708,12 @@ private:
 }  // namespace
 Made bibliotheca(App& a, const Arguments& filter) { return std::make_unique<Catalogue>(a, filter); }
 Made bib_form(App& a, std::string key) { return std::make_unique<ReferenceForm>(a, std::move(key)); }
+Made bib_form_with(App& a, std::string file, std::string title) {
+    auto form = std::make_unique<ReferenceForm>(a, std::string());
+    form->preset(file, title);
+    form->focus("title");  // the title came from the name of the file: the first thing to confirm
+    return form;
+}
 Made bib_detail(App& a, std::string key) { return std::make_unique<Detail>(a, std::move(key)); }
 Made bib_history(App& a, std::string key) { return std::make_unique<Timeline>(a, std::move(key)); }
 Made bib_styles(App& a) { return std::make_unique<Styles>(a); }

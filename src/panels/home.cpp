@@ -81,9 +81,9 @@ public:
     void refresh() override {
         const Workspace& w = app.workspace();
         author_ = w.setting("author");
-        place_ = w.setting("institution");
-        if (const std::string programme = w.setting("programme"); !programme.empty())
-            place_ += (place_.empty() ? "" : ", ") + programme;
+        place_ = w.setting("institution");  // institution, department, course: whole parts leave when it is narrow
+        for (const char* key : {"department", "programme"})
+            if (const std::string part = w.setting(key); !part.empty()) place_ += (place_.empty() ? "" : ", ") + part;
         editor_.clear();
         try {
             editor_ = text::join(w.editor_command(), " ");

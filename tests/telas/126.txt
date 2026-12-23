@@ -26,5 +26,5 @@
 
   Agenda: 324cf; notas: metodo
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Tarefa  F3=Voltar  F4=Editar  Enter=Abrir dia  c=Concluir  a=Adiar  f=Ficha
+  F1=Ajuda  F2=Tarefa  F3=Voltar  c=Concluir
   tcc   sem histórico                                                                 ENTRADAS 1/1

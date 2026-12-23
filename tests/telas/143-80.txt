@@ -20,5 +20,5 @@
 
   Scriptorium/resultados.org
   Comando ===> _______________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Editar  Tab=Zona  u/b=Ordenar  Enter=Ler a obra
+  F1=Ajuda  F3=Voltar  u/b=Ordenar  x=Exportar
   tcc   sem histórico                                             CHAMADAS 1/1

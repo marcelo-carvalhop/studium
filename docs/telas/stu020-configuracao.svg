@@ -41,90 +41,93 @@
 <text x="230.00" y="148.60" textLength="9.00" fill="#928374">:</text>
 <text x="248.00" y="148.60" textLength="288.00" fill="#ebdbb2">Instituto de Engenharia Elétrica</text>
 <text x="536.00" y="148.60" textLength="252.00" fill="#665c54">____________________________</text>
-<text x="32.00" y="168.60" textLength="153.00" fill="#a89984">Curso ou programa</text>
+<text x="32.00" y="168.60" textLength="108.00" fill="#a89984">Departamento</text>
+<text x="158.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="168.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="168.60" textLength="189.00" fill="#ebdbb2">Engenharia Eletrônica</text>
-<text x="437.00" y="168.60" textLength="351.00" fill="#665c54">_______________________________________</text>
-<text x="32.00" y="208.60" textLength="90.00" fill="#a89984" font-weight="600">ASSINATURA</text>
-<rect x="131.00" y="203.50" width="945.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="228.60" textLength="45.00" fill="#a89984">Chave</text>
-<text x="86.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="104.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="228.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="228.60" textLength="162.00" fill="#ebdbb2">id_ed25519_studium</text>
-<text x="554.00" y="228.60" textLength="252.00" fill="#928374">SHA256:DAprUHIU… · sem senha</text>
-<text x="32.00" y="248.60" textLength="144.00" fill="#a89984">Chave do Studium</text>
+<text x="248.00" y="168.60" textLength="333.00" fill="#ebdbb2">Departamento de Eletrônica e Sistemas</text>
+<text x="581.00" y="168.60" textLength="207.00" fill="#665c54">_______________________</text>
+<text x="32.00" y="188.60" textLength="45.00" fill="#a89984">Curso</text>
+<text x="86.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="188.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="188.60" textLength="189.00" fill="#ebdbb2">Engenharia Eletrônica</text>
+<text x="437.00" y="188.60" textLength="351.00" fill="#665c54">_______________________________________</text>
+<text x="32.00" y="228.60" textLength="90.00" fill="#a89984" font-weight="600">ASSINATURA</text>
+<rect x="131.00" y="223.50" width="945.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="248.60" textLength="45.00" fill="#a89984">Chave</text>
+<text x="86.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="248.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="248.60" textLength="621.00" fill="#928374">id_ed25519_studium, já criada em ~/ssh-demonstracao</text>
-<text x="32.00" y="268.60" textLength="153.00" fill="#a89984">Chaves conhecidas</text>
+<text x="248.00" y="248.60" textLength="162.00" fill="#ebdbb2">id_ed25519_studium</text>
+<text x="554.00" y="248.60" textLength="252.00" fill="#928374">SHA256:6mFSHgrC… · sem senha</text>
+<text x="32.00" y="268.60" textLength="144.00" fill="#a89984">Chave do Studium</text>
 <text x="194.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="268.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="268.60" textLength="198.00" fill="#ebdbb2">1 chave: Marina Duarte</text>
-<text x="32.00" y="308.60" textLength="54.00" fill="#a89984" font-weight="600">EDIÇÃO</text>
-<rect x="95.00" y="303.50" width="981.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="328.60" textLength="135.00" fill="#a89984">Editor de texto</text>
-<text x="176.00" y="328.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="328.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="328.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="328.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="328.60" textLength="36.00" fill="#ebdbb2">nvim</text>
-<text x="284.00" y="328.60" textLength="252.00" fill="#665c54">____________________________</text>
-<text x="554.00" y="328.60" textLength="117.00" fill="#928374">/usr/bin/nvim</text>
-<text x="32.00" y="348.60" textLength="99.00" fill="#a89984">Integrações</text>
-<text x="140.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="268.60" textLength="621.00" fill="#928374">id_ed25519_studium, já criada em ~/ssh-demonstracao</text>
+<text x="32.00" y="288.60" textLength="153.00" fill="#a89984">Chaves conhecidas</text>
+<text x="194.00" y="288.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="288.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="288.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="288.60" textLength="198.00" fill="#ebdbb2">1 chave: Marina Duarte</text>
+<text x="32.00" y="328.60" textLength="54.00" fill="#a89984" font-weight="600">EDIÇÃO</text>
+<rect x="95.00" y="323.50" width="981.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="348.60" textLength="135.00" fill="#a89984">Editor de texto</text>
 <text x="176.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="348.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="348.60" textLength="567.00" fill="#fe8019">Emacs sem integração, Vim sem integração, Neovim sem integração</text>
-<text x="32.00" y="388.60" textLength="72.00" fill="#a89984" font-weight="600">TRABALHO</text>
-<rect x="113.00" y="383.50" width="963.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="408.60" textLength="171.00" fill="#a89984">Registro de versões</text>
-<text x="212.00" y="408.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="408.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="408.60" textLength="90.00" fill="#ebdbb2">automático</text>
-<text x="32.00" y="428.60" textLength="144.00" fill="#a89984">Início da semana</text>
-<text x="194.00" y="428.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="348.60" textLength="36.00" fill="#ebdbb2">nvim</text>
+<text x="284.00" y="348.60" textLength="252.00" fill="#665c54">____________________________</text>
+<text x="554.00" y="348.60" textLength="117.00" fill="#928374">/usr/bin/nvim</text>
+<text x="32.00" y="368.60" textLength="99.00" fill="#a89984">Integrações</text>
+<text x="140.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="368.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="368.60" textLength="567.00" fill="#fe8019">Emacs sem integração, Vim sem integração, Neovim sem integração</text>
+<text x="32.00" y="408.60" textLength="72.00" fill="#a89984" font-weight="600">TRABALHO</text>
+<rect x="113.00" y="403.50" width="963.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="428.60" textLength="171.00" fill="#a89984">Registro de versões</text>
 <text x="212.00" y="428.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="428.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="428.60" textLength="117.00" fill="#ebdbb2">segunda-feira</text>
-<text x="32.00" y="448.60" textLength="171.00" fill="#a89984">Retenção da Memoria</text>
+<text x="248.00" y="428.60" textLength="90.00" fill="#ebdbb2">automático</text>
+<text x="32.00" y="448.60" textLength="144.00" fill="#a89984">Início da semana</text>
+<text x="194.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="448.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="448.60" textLength="36.00" fill="#ebdbb2">90 %</text>
-<text x="32.00" y="468.60" textLength="180.00" fill="#a89984">Folha da transcrição</text>
+<text x="248.00" y="448.60" textLength="117.00" fill="#ebdbb2">segunda-feira</text>
+<text x="32.00" y="468.60" textLength="171.00" fill="#a89984">Retenção da Memoria</text>
+<text x="212.00" y="468.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="468.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="468.60" textLength="18.00" fill="#ebdbb2">A4</text>
-<text x="32.00" y="488.60" textLength="162.00" fill="#a89984">Parâmetros do FSRS</text>
-<text x="212.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="468.60" textLength="36.00" fill="#ebdbb2">90 %</text>
+<text x="32.00" y="488.60" textLength="180.00" fill="#a89984">Folha da transcrição</text>
 <text x="230.00" y="488.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="488.60" textLength="504.00" fill="#928374">os publicados do FSRS-6, até haver revisões para ajustar</text>
-<text x="32.00" y="528.60" textLength="108.00" fill="#a89984" font-weight="600">APRESENTAÇÃO</text>
-<rect x="149.00" y="523.50" width="927.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="548.60" textLength="54.00" fill="#a89984">Rodapé</text>
-<text x="104.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="548.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="548.60" textLength="90.00" fill="#ebdbb2">F1, F2, F3</text>
-<text x="32.00" y="568.60" textLength="45.00" fill="#a89984">Cores</text>
-<text x="86.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="488.60" textLength="18.00" fill="#ebdbb2">A4</text>
+<text x="32.00" y="508.60" textLength="162.00" fill="#a89984">Parâmetros do FSRS</text>
+<text x="212.00" y="508.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="508.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="508.60" textLength="504.00" fill="#928374">os publicados do FSRS-6, até haver revisões para ajustar</text>
+<text x="32.00" y="548.60" textLength="108.00" fill="#a89984" font-weight="600">APRESENTAÇÃO</text>
+<rect x="149.00" y="543.50" width="927.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="568.60" textLength="54.00" fill="#a89984">Rodapé</text>
 <text x="104.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
@@ -133,8 +136,8 @@
 <text x="194.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="568.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="568.60" textLength="90.00" fill="#ebdbb2">automático</text>
-<text x="32.00" y="588.60" textLength="45.00" fill="#a89984">Fundo</text>
+<text x="248.00" y="568.60" textLength="90.00" fill="#ebdbb2">F1, F2, F3</text>
+<text x="32.00" y="588.60" textLength="45.00" fill="#a89984">Cores</text>
 <text x="86.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
 <text x="104.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
@@ -144,8 +147,10 @@
 <text x="194.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="588.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="588.60" textLength="90.00" fill="#ebdbb2">do Studium</text>
-<text x="32.00" y="608.60" textLength="72.00" fill="#a89984">Símbolos</text>
+<text x="248.00" y="588.60" textLength="90.00" fill="#ebdbb2">automático</text>
+<text x="32.00" y="608.60" textLength="45.00" fill="#a89984">Fundo</text>
+<text x="86.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
@@ -153,10 +158,8 @@
 <text x="194.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="608.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="608.60" textLength="90.00" fill="#ebdbb2">automático</text>
-<text x="32.00" y="628.60" textLength="45.00" fill="#a89984">Mouse</text>
-<text x="86.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
-<text x="104.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="608.60" textLength="90.00" fill="#ebdbb2">do Studium</text>
+<text x="32.00" y="628.60" textLength="72.00" fill="#a89984">Símbolos</text>
 <text x="122.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
@@ -164,27 +167,21 @@
 <text x="194.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="628.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="628.60" textLength="27.00" fill="#ebdbb2">sim</text>
+<text x="248.00" y="628.60" textLength="90.00" fill="#ebdbb2">automático</text>
 <text x="32.00" y="668.60" textLength="540.00" fill="#928374">Nome que assina os documentos novos, as versões e as cópias.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
 <text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
-<text x="122.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
-<text x="167.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="176.00" y="708.60" textLength="63.00" fill="#a89984">Avançar</text>
-<text x="257.00" y="708.60" textLength="27.00" fill="#ebdbb2">Tab</text>
+<text x="122.00" y="708.60" textLength="54.00" fill="#ebdbb2">Ctrl+S</text>
+<text x="176.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="185.00" y="708.60" textLength="54.00" fill="#a89984">Gravar</text>
+<text x="257.00" y="708.60" textLength="27.00" fill="#ebdbb2">Esc</text>
 <text x="284.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="293.00" y="708.60" textLength="117.00" fill="#a89984">Próximo campo</text>
-<text x="428.00" y="708.60" textLength="54.00" fill="#ebdbb2">Ctrl+S</text>
-<text x="482.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="491.00" y="708.60" textLength="54.00" fill="#a89984">Gravar</text>
-<text x="563.00" y="708.60" textLength="27.00" fill="#ebdbb2">Esc</text>
-<text x="590.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="599.00" y="708.60" textLength="72.00" fill="#a89984">Cancelar</text>
+<text x="293.00" y="708.60" textLength="72.00" fill="#a89984">Cancelar</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.12.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.13.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
-<text x="986.00" y="728.60" textLength="90.00" fill="#a89984">CAMPO 1/22</text>
+<text x="986.00" y="728.60" textLength="90.00" fill="#a89984">CAMPO 1/23</text>
 </svg>

@@ -1,4 +1,5 @@
-// STU100: the information panel of a project. Summary, ruler, calendar, agenda, modules and versions.
+// STU100: the information panel of a project. Summary, ruler, calendar, agenda and modules. The versions and the
+// documents changed last have screens of their own (STU180, STU186).
 #include <algorithm>
 
 #include "base/text.hpp"
@@ -12,39 +13,40 @@ namespace {
 
 class Overview : public Panel {
 public:
-    explicit Overview(App& a) : Panel(a), day_(a.today()), agenda_(entry_table()), versions_(version_table()) {
-        refresh();
-    }
+    explicit Overview(App& a) : Panel(a), day_(a.today()), agenda_(entry_table()) { refresh(); }
 
     int code() const override { return 100; }
     std::string title() const override { return "Visão geral do projeto"; }
 
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},  {"F2", "n", "Agendar"},    {"F3", "q", "Fechar"},
-                {"F4", "e", "Editar"}, {"F5", "6", "Calendário"}, {"F6", "v", "Versão"},
-                {"F9", "/", "Buscar"}, {"Tab", "", "Zona"},       {"Enter", "", "Abrir"}};
+        return {{"F1", "?", "Ajuda"},      {"F2", "n", "Agendar"}, {"F3", "q", "Fechar"}, {"F4", "e", "Editar"},
+                {"F5", "6", "Calendário"}, {"F6", "v", "Versões"}, {"F9", "/", "Buscar"}, {"R", "", "Recentes"},
+                {"Tab", "", "Zona"},       {"Enter", "", "Abrir"}};
     }
 
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"Tab", "próxima zona"},
+        return {{"", "NAVEGAR"},
+                {"Tab", "próxima zona: calendário, agenda e módulos"},
                 {"h j k l", "move o dia no calendário"},
                 {"[ ]  F7 F8", "mês anterior, próximo mês"},
                 {"t", "volta para hoje"},
                 {"Enter", "abre o que está selecionado"},
+                {"1 a 7", "abre o módulo"},
+                {"", "AGENDAR E ALTERAR"},
                 {"n  F2", "agenda na data selecionada"},
                 {"e  F4", "edita projeto.org"},
                 {"f", "altera a ficha do projeto"},
-                {"X", "grava uma cópia do projeto inteiro, para outra instância (STU107)"},
-                {"v  F6", "registra uma versão"}};
+                {"", "VERSÕES E CÓPIA"},
+                {"v  F6", "as versões do projeto, onde se registra uma versão (STU180)"},
+                {"R", "documentos alterados por último (STU186)"},
+                {"X", "grava uma cópia do projeto inteiro, para outra instância (STU107)"}};
     }
 
     std::string status() const override {
         switch (zone_) {
             case Calendar: return "CALENDÁRIO " + day_.br_short();
             case Agenda: return "AGENDA " + agenda_.position();
-            case Modules: return "MÓDULOS " + std::to_string(module_ + 1) + "/" + std::to_string(kModules.size());
-            case Versions: return "VERSÕES " + versions_.position();
-            default: return "RECENTES " + recent_.position();
+            default: return "MÓDULOS " + std::to_string(module_ + 1) + "/" + std::to_string(kModules.size());
         }
     }
 
@@ -54,48 +56,36 @@ public:
             if (const std::string pending = agenda_.pending_text(); !pending.empty()) return pending;
             return "c conclui, e edita, a adia, d remove. Espaço marca várias linhas.";
         }
-        if (zone_ == Modules)
-            return std::string(kModules[static_cast<size_t>(module_)].name) + ": " +
-                   text::fold(kModules[static_cast<size_t>(module_)].label) + ".";
-        if (zone_ == Versions) return "Enter mostra o que mudou na versão.";
-        const auto& documents = app.session().documents;
-        return documents.empty() ? "" : documents[static_cast<size_t>(recent_.cursor)].path;
+        return std::string(kModules[static_cast<size_t>(module_)].name) + ": " +
+               text::fold(kModules[static_cast<size_t>(module_)].label) + ".";
     }
 
     void refresh() override {
         const Session& s = app.session();
         authorship_ = origem::authorship_of(app.workspace(), s.project.id);
         entries_ = s.agenda.upcoming(app.today());
-        fill_versions(versions_, s.history.versions(), app.today());
-        recent_.columns = {{"Título"}, {"Alterado", 12, true}};
-        recent_.rows.clear();
-        for (const Document& d : s.documents)
-            recent_.rows.push_back({{{d.title, Ink::Text}, {when(d.modified, app.today()), Ink::Label}}});
-        recent_.clamp();
-        versions_.empty = !s.history_ready     ? "Lendo versões."
-                          : s.history.active() ? "Nenhuma versão registrada."
-                                               : "Sem histórico. Tecle v para iniciar o registro.";
     }
 
     void draw(Area a) override {
         const Session& s = app.session();
         const bool wide = a.w() >= 96;
         const bool described = !s.project.question.empty() || !s.project.description.empty();
-        const bool planned = s.delivery() && *s.delivery() > s.start();
-        // Each block counts the blank line above it. The ruler is the first to leave a small screen.
+        const bool planned = wide && s.delivery() && *s.delivery() > s.start();
+        const Grid compact = grid(a.w(), false), described_grid = grid(a.w(), true);
+        // Six entries fit beside the month; a tall screen shows more of them, after everything else has its room.
+        const int longer = std::clamp(static_cast<int>(entries_.size()) - 6, 0, 12);
+        // Each block counts the blank line above it. The ruler stays out of a narrow screen, and is the first to
+        // leave a short one; the modules shrink to a grid of names before anything else goes.
         auto heights = ui::distribute(a.h(), {
                                                  {1, described ? 2 : 1, 0, 0},  // title and research question
-                                                 {2, 4, 1, 2},                  // record
+                                                 {2, 6, 1, 2},                  // record: up to five lines
                                                  {planned ? 3 : 0, planned ? 4 : 0, 3, 1},  // ruler
                                                  {8, 9, 0, 1},                              // calendar and agenda
-                                                 {5, 9, 2, 3},                              // modules and versions
+                                                 {1 + compact.rows, 2 + described_grid.rows, 2, 3},  // modules
+                                                 {0, longer, 4, 4},  // a longer agenda, on tall screens
                                              });
         int spare = a.h();
         for (const int h : heights) spare -= h;
-        if (spare > 0) {
-            ++heights[1];
-            --spare;
-        }  // fourth line of the record
         abstract_.clear();
         if (!s.project.question.empty() && !s.project.description.empty()) {
             abstract_ = text::wrap(s.project.description, std::min(a.w(), ui::kReadingWidth));
@@ -106,9 +96,6 @@ public:
             heights[0] += paragraph;
             spare -= paragraph;
         }
-        heights[4] += spare;
-        const bool recent = heights[4] >= 9 + 5;  // tall screens: what was being written
-
         int y = 0;
         draw_title(a, y, heights[0]);
         y += heights[0];
@@ -128,22 +115,14 @@ public:
         const int gap = wide ? 5 : 3;
         const int left = months * ui::kCalendarWidth + (months - 1) * 4 + (wide ? 4 : 0);
         const int right = left + gap;
-        draw_calendar(a, y, heights[3], left, months);
-        draw_agenda(a.sub(right, y, a.w() - right, heights[3]), heights[4] < 6);
-        y += heights[3];
+        const int block = heights[3] + heights[5];
+        draw_calendar(a, y, block, left, months);
+        draw_agenda(a.sub(right, y, a.w() - right, block), heights[4] < 6);
+        y += block;
         zones_ = {Calendar, Agenda};
         if (heights[4] > 0) {
-            zones_.insert(zones_.end(), {Modules, Versions});
-            draw_modules(a.sub(0, y, left, recent ? 9 : heights[4]));
-            draw_versions(a.sub(right, y, a.w() - right, heights[4]));
-        }
-        if (recent) {
-            zones_.insert(zones_.begin() + 3, Recent);
-            ui::section(a, 0, y + 10, left, "RECENTES", "", zone_ == Recent);
-            recent_.draw(a.sub(0, y + 11, left, heights[4] - 11), zone_ == Recent, [this](int row) {
-                zone_ = Recent;
-                recent_.cursor = row;
-            });
+            zones_.push_back(Modules);
+            draw_modules(a.sub(0, y, a.w(), heights[4]));
         }
         if (std::find(zones_.begin(), zones_.end(), zone_) == zones_.end()) zone_ = Calendar;
     }
@@ -165,6 +144,10 @@ public:
         }
         if (k.is(U'X')) {
             app.go("copia");
+            return true;
+        }
+        if (k.is(U'R')) {
+            app.open(recent(app));
             return true;
         }
         if (zone_ == Agenda) {
@@ -210,22 +193,25 @@ public:
                 return true;
             }
         }
-        if (zone_ == Versions) {
-            const auto r = versions_.handle(k);
-            if (r.activated)
-                app.go("versoes/" + app.session().history.versions()[static_cast<size_t>(versions_.cursor)].id);
-            if (r.handled) return true;
-        }
-        if (zone_ == Recent) {
-            const auto r = recent_.handle(k);
-            if (r.activated) app.open(reader(app, app.session().documents[static_cast<size_t>(recent_.cursor)].path));
-            if (r.handled) return true;
-        }
         return false;
     }
 
 private:
-    enum Zone { Calendar, Agenda, Modules, Recent, Versions };
+    enum Zone { Calendar, Agenda, Modules };
+
+    // The seven modules as a grid: with their description, in one or two columns, when the height allows; or only
+    // names and counts, in as many columns as fit (three in 80 columns, four from 100).
+    struct Grid {
+        int columns = 1, rows = 7, cell = 45, gap = 4;
+    };
+    static Grid grid(int width, bool described) {
+        Grid g;
+        g.cell = described ? 45 : 19;
+        g.gap = described ? 4 : 3;
+        g.columns = std::clamp((width + g.gap) / (g.cell + g.gap), 1, described ? 2 : 4);
+        g.rows = (static_cast<int>(kModules.size()) + g.columns - 1) / g.columns;
+        return g;
+    }
     std::string authorship_;
 
     // Title, research question and, when the window is tall enough, the abstract.
@@ -251,7 +237,8 @@ private:
         const int half = wide ? a.w() / 2 - 2 : a.w() / 2 - 1;
         const int second = a.w() - half;
 
-        // A composed value loses whole parts when it does not fit: "Instituto, Programa" becomes "Instituto".
+        // A composed value loses whole parts when it does not fit: "Trabalho de conclusão de curso, ABNT" becomes the
+        // brief name of the nature.
         const int room = half - label - 2;
         const auto whole = [room](const std::string& composed) {
             const std::string fitted = text::fit(composed, room);
@@ -264,8 +251,6 @@ private:
         if (!p.citation.empty()) kind += (kind.empty() ? "" : ", ") + p.citation;
         std::string advice = p.advisor;
         if (!p.co_advisor.empty()) advice += "; " + p.co_advisor;
-        std::string place = p.institution;
-        if (!p.programme.empty()) place += (place.empty() ? "" : ", ") + p.programme;
         const long words = s.modules[3].words;
         std::string holdings = s.references ? text::count(s.references, "referência", "referências") : "";
         if (words) holdings += (holdings.empty() ? "" : ", ") + number(words) + (words == 1 ? " palavra" : " palavras");
@@ -284,14 +269,17 @@ private:
         if (delivery && rows > 0) a.put(second + label + 2, top, glyphs().delivery, {Ink::Alert});
         put(1, 0, "Orientação", advice);
         put(1, second, "Prazo", term, delivery ? ui::deadline_ink(*delivery - today) : Ink::Muted);
-        put(2, 0, "Instituição", whole(place));
+        // Where the work belongs, in the order of a title page: institution, department, course.
+        put(2, 0, "Instituição", p.institution);
         put(2, second, "Acervo", whole(holdings));
-        put(3, 0, "Área", p.area);
-        put(3, second, "Palavras-chave", p.keywords);
+        put(3, 0, "Departamento", p.department);
+        put(3, second, "Área", p.area);
+        put(4, 0, "Curso", p.programme);
+        put(4, second, "Palavras-chave", p.keywords);
     }
 
     void draw_calendar(Area& a, int y, int height, int width, int months) {
-        const int top = y + height - 8;
+        const int top = y + (height >= 9 ? 1 : 0);  // the blank line above, when there is room
         auto model = calendar_model(app, day_, zone_ == Calendar);
         model.on_click = [this](Date d) {
             day_ = d;
@@ -310,14 +298,14 @@ private:
 
     void draw_agenda(Area a, bool tight) {
         const Date today = app.today();
-        const int top = a.h() - 8;
+        const int top = a.h() >= 9 ? 1 : 0;
         ui::section(a, 0, top, a.w(), "AGENDA", agenda_count(app.session().agenda, today), zone_ == Agenda);
         fill_entries(agenda_, entries_, today, a.w());
         // On small screens the next heading follows immediately: the table is as tall as the month beside it.
         const Date first = day_.first_of_month();
         const int offset = monday_first(app) ? first.weekday() : (first.weekday() + 1) % 7;
         const int weeks = (offset + Date::month_length(day_.year(), day_.month()) + 6) / 7;
-        agenda_.draw(a.sub(0, top + 1, a.w(), tight ? weeks + 1 : 7), zone_ == Agenda, [this](int row) {
+        agenda_.draw(a.sub(0, top + 1, a.w(), tight ? weeks + 1 : a.h() - top - 1), zone_ == Agenda, [this](int row) {
             zone_ = Agenda;
             agenda_.cursor = row;
         });
@@ -325,19 +313,22 @@ private:
 
     void draw_modules(Area a) {
         const Session& s = app.session();
-        const bool full = a.h() >= 8;
-        const int top = a.h() >= 9 || a.h() == 6 || a.h() == 7 ? 1 : 0;
+        const Grid described = grid(a.w(), true);
+        const bool full = a.h() >= 1 + described.rows;
+        const Grid g = full ? described : grid(a.w(), false);
+        const int top = a.h() > 1 + g.rows ? 1 : 0;  // the blank line above, when there is room for it
         const bool active = zone_ == Modules;
         int documents_total = 0;
         for (const ModuleStats& stats : s.modules) documents_total += stats.documents;
         ui::section(a, 0, top, a.w(), "MÓDULOS", text::count(documents_total, "documento", "documentos"), active);
-        const int rows = full ? 7 : 4;
-        const int columns = full ? 1 : 2;
-        const int width = (a.w() - (columns - 1) * 3) / columns;
+        const int columns = g.columns, rows = g.rows;
+        const int width = std::min(full ? 56 : 26, (a.w() - (columns - 1) * g.gap) / columns);
         for (int i = 0; i < static_cast<int>(kModules.size()); ++i) {
             const Module& m = kModules[static_cast<size_t>(i)];
-            const int x = (i / rows) * (width + 3);
-            const int y = top + 1 + i % rows;
+            // Two columns read downwards, as a list; three or four read across, as a line of text.
+            const int column = columns >= 3 ? i % columns : i / rows, row = columns >= 3 ? i / columns : i % rows;
+            const int x = column * (width + g.gap);
+            const int y = top + 1 + row;
             const bool current = active && i == module_;
             const Ink background = current ? Ink::Selected : Ink::Canvas;
             if (current) a.fill(x, y, width, 1, Ink::Selected);
@@ -348,7 +339,7 @@ private:
             const std::string count = documents ? number(documents) : std::string(glyphs().dash);
             a.put_right(x + width, y, count, {documents ? Ink::Text : Ink::Faint, background});
             const int from = x + 18;
-            if (columns == 1 && end < from) {
+            if (full && end < from) {
                 const int room = x + width - from - text::width(count) - 2;
                 std::string label(m.label);
                 // Memoria says, discreetly, how many cards wait for today: a fact, never a call to action.
@@ -366,18 +357,6 @@ private:
         }
     }
 
-    void draw_versions(Area a) {
-        const History& h = app.session().history;
-        const int top = a.h() >= 9 || a.h() == 6 || a.h() == 7 ? 1 : 0;
-        const std::string count =
-            h.versions().empty() ? "" : text::count(static_cast<long>(h.versions().size()), "versão", "versões");
-        ui::section(a, 0, top, a.w(), "VERSÕES", count, zone_ == Versions);
-        versions_.draw(a.sub(0, top + 1, a.w(), a.h() - top - 1), zone_ == Versions, [this](int row) {
-            zone_ = Versions;
-            versions_.cursor = row;
-        });
-    }
-
     Zone zone_ = Calendar;
     std::vector<Zone> zones_;  // the ones visible at this size, in the order of Tab
     std::vector<std::string> abstract_;
@@ -385,8 +364,6 @@ private:
     int module_ = 0;
     std::vector<Entry> entries_;
     ui::Table agenda_;
-    ui::Table versions_;
-    ui::Table recent_;
 };
 
 }  // namespace

@@ -192,7 +192,8 @@ void Table::draw(Area a, bool active, const std::function<void(int)>& on_click) 
                 if (current) a.fill(x, at, width, 1, Ink::Selected);
                 return;
             }
-            const std::string shown_text = text::clip(v.text, width);
+            const std::string shown_text =
+                columns[i].middle ? text::clip_middle(v.text, width) : text::clip(v.text, width);
             if (columns[i].right)
                 a.put_right(x + width, at, shown_text, style);
             else

@@ -1,5 +1,35 @@
 # Mudanças
 
+## 0.13.0 — Accessio et Historia
+
+Importar um arquivo baixado:
+
+- STU118, importar arquivo: `i` (ou `p`) na Bibliotheca abre a pasta de downloads (`XDG_DOWNLOAD_DIR`, ou `~/Downloads`), com o arquivo mais recente primeiro; `Enter` entra numa pasta, `u` sobe, `~` vai à pasta pessoal. Nomes longos são cortados no meio, guardando o começo e a extensão, e o nome inteiro aparece na linha de mensagem.
+- Sobre um arquivo, `Enter` o traz para o projeto: um PDF vira referência, com título, autoria e DOI lidos do arquivo (sem título no PDF, vale o nome do arquivo, para conferir na ficha); um BibTeX, RIS ou CSL JSON traz as referências; outro arquivo abre a nova referência com ele como fonte.
+- O arquivo é movido: sai de Downloads e fica só no projeto, com nome curto (`Fontes/0001.pdf`); o nome de origem fica na ficha (`original`). Na ficha, `u` traz uma nova fonte do mesmo modo; no cadastro, o campo Procurar arquivo abre a mesma tela.
+- No shell, `--mover` em `referencia nova`, `adota`, `atualiza`, `importa`, `importa-pdf`, `importa-doi` e `importa-id`; `--titulo-padrao` dá o título de um PDF que não tem um.
+- A chave de citação de uma referência importada passa a ser sobrenome, ano e primeira palavra do título (`davis2007controller`), curta mesmo com um título longo; sem autoria, as quatro primeiras palavras do título, sem artigos nem preposições.
+
+Versões:
+
+- `F6` e `v` abrem as Versões (STU180), sobre a tela em que se estava; lá, `F6`, `v` ou `n` registram uma versão. A tela diz quando o Studium registra (a cada mudança feita por ele e a cada edição aberta com F4) e quanto o histórico ocupa.
+- As fontes da Bibliotheca saem do histórico: ficam na pasta e na cópia, e a ficha guarda o SHA-256. Um projeto antigo passa a isso na primeira mudança da Bibliotheca, numa versão própria; uma fonte antiga restaurada das versões volta à pasta, fora do histórico. As versões antigas guardam as fontes que já tinham: o histórico não é reescrito.
+- O histórico se compacta sozinho (`git gc --auto` com limite baixo), depois de cada versão e ao fechar o projeto: as 83 versões do projeto de exemplo foram de 2,7 MB no disco para 0,3 MB.
+- STU186, recentes: os documentos alterados por último, de todos os módulos, com o que ainda não foi registrado (`R` na visão geral e nas Versões).
+- No Scriptorium e no Investigatio, `v` deixou de registrar a versão de uma seção ou de um experimento, porque `v` e `F6` são as Versões em toda tela; os comandos `scriptorium versao` e `investigatio experimento versao` continuam.
+
+Telas:
+
+- O rodapé mostra no máximo quatro teclas: `F1`, `F3` e as duas ações principais da tela. `F1` abre a ajuda da tela com todas as teclas agrupadas por função e, ao lado, os comandos do módulo. A visão geral do projeto e a tela inicial mostram todas as que couberem.
+- `Tab` e `Enter` saem do rodapé (continuam valendo); quando Enter tem letra equivalente, o rodapé mostra a letra.
+- A visão geral perde as seções VERSÕES e RECENTES; a ficha mostra instituição, departamento e curso, um por linha, e a agenda cresce em janelas altas. Os módulos se arranjam em três ou quatro colunas em janelas estreitas.
+- A ficha do projeto, o cadastro e a Configuração geral ganham Departamento; "Curso ou programa" passa a Curso.
+
+Correções:
+
+- No leitor do Scriptorium, `e` numa seção recém-criada, ainda vazia, abre o arquivo no editor (antes não fazia nada).
+- `studium tela` com uma tecla que abriria o editor não espera mais por ele: diz o que abriria.
+
 ## 0.12.0 — Abitus et Reditus
 
 Exclusão de projetos:

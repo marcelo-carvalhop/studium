@@ -28,7 +28,7 @@ public:
 
     std::vector<KeyHint> hints() const override {
         std::vector<KeyHint> out = {{"F1", "?", "Ajuda"},  {"F2", "n", "Novo"},    {"F3", "q", "Voltar"},
-                                    {"F4", "e", "Editar"}, {"Enter", "", "Abrir"}, {"F6", "v", "Versão"},
+                                    {"F4", "e", "Editar"}, {"Enter", "", "Abrir"}, {"F6", "v", "Versões"},
                                     {"F7", "", "Acima"},   {"F8", "", "Abaixo"},   {"F9", "/", "Buscar"}};
         if (has_references()) out.insert(out.begin() + 5, {"Tab", "", "Zona"});
         return out;

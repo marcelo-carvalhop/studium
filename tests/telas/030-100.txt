@@ -26,5 +26,5 @@
 
   Diarium/2027/2027-03-22.org  1 citação
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  Enter=Ler  E=Escrever hoje  A=Agenda pessoal
-  Studium 0.12.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 ENTRADAS 1/3
+  F1=Ajuda  F2=Nova  F3=Voltar  E=Escrever hoje
+  Studium 0.13.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 ENTRADAS 1/3

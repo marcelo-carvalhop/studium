@@ -35,6 +35,18 @@ figure stu112-ficha referencia/exemplo 120x36
 figure stu113-edicao referencia-alterar/exemplo 120x36
 figure stu114-historico referencia-historico/exemplo 120x36
 figure stu116-estilos 116 120x36
+# A pasta de downloads de uma pessoa de exemplo: a escolha de arquivo (STU118) nunca mostra a de quem gera as figuras.
+baixados="$work/casa/Downloads"
+mkdir -p "$baixados/Artigos"
+printf '%%PDF-1.4\n' > "$baixados/Davis_2007_Controller_Area_Network_(CAN)_schedulability_analysis_Refuted_revisited_and_revised (1).pdf"
+printf '@article{tindell1995,\n  title={Calculating CAN message response times},\n  year={1995}\n}\n' > "$baixados/citations-20270322.bib"
+printf '%%PDF-1.4\n' > "$baixados/s41586-023-06647-8.pdf"
+printf 'Anotações da reunião.\n' > "$baixados/anotacoes-reuniao.txt"
+touch -d "2027-03-22 10:02" "$baixados"/Davis_*
+touch -d "2027-03-21 18:30" "$baixados/citations-20270322.bib"
+touch -d "2027-03-20 09:00" "$baixados/s41586-023-06647-8.pdf"
+touch -d "2027-03-12 16:40" "$baixados/anotacoes-reuniao.txt" "$baixados/Artigos"
+HOME="$work/casa" figure stu118-importar 118 120x36
 figure stu117-auditoria 117 120x36
 figure stu120-notae 120 120x36
 figure stu121-nota-nova 121 120x36
@@ -51,6 +63,7 @@ figure stu171-pacote-novo 171 120x36
 figure stu172-composicao pacote/pauta-da-reuniao-de-abril 120x36
 figure stu175-previa previa/relatorio-parcial-de-progresso 120x36
 figure stu180-versoes 180 120x36
+figure stu186-recentes 186 120x36
 figure stu090-ajuda 090 120x36
 first="$("$bin" versao lista -p tcc | awk -F'\t' '/efeito do período/{print $1}')"
 figure stu182-versao "versoes/$first" 120x36

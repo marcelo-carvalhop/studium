@@ -1,4 +1,5 @@
 #include "core/bibliotheca.hpp"
+#include "core/history.hpp"
 #include "core/markup.hpp"
 #include "core/notae.hpp"
 #include "base/files.hpp"
@@ -247,6 +248,15 @@ std::string local(const std::string& typed) {
     auto p = files::absolute(s);
     return files::safe("/", p.substr(1));
 }
+// With --mover the file given leaves the folder it came from, once everything it brought is recorded: what the
+// person chose to bring is in the project, and nothing is left behind in Downloads. Says where it went.
+std::string move_away(const Arguments& a, const std::string& typed) {
+    if (!a.has("mover") || typed.empty()) return {};
+    const std::string from = local(typed);
+    const std::string where = files::shorten(files::parent(from));
+    if (files::is_file(from) && files::remove_file(from)) return " O arquivo saiu de " + where + " e ficou no projeto.";
+    return " O original continua em " + where + ": não foi possível removê-lo.";
+}
 std::string source(Context& c, Record& rec, const std::string& file, const std::string& url) {
     auto r = root(c);
     const auto folder = directory(rec.key) + "/Fontes";
@@ -329,18 +339,31 @@ std::string source(Context& c, Record& rec, const std::string& file, const std::
             versions = *old;
         else if (!rec.get("file").empty())
             versions.push(Json::object().set("file", rec.get("file")).set("sha256", rec.get("sha256")));
-        versions.push(Json::object()
-                          .set("file", rel)
-                          .set("sha256", sha)
-                          .set("added", iso_now())
-                          .set("kind", file.empty() ? "web" : "local")
-                          .set("url", file.empty() ? url : ""));
+        versions.push(
+            Json::object()
+                .set("file", rel)
+                .set("sha256", sha)
+                .set("added", iso_now())
+                .set("kind", file.empty() ? "web" : "local")
+                .set("url", file.empty() ? url : "")
+                // As it came, often a long name from a publisher: the folder keeps only the number.
+                .set("original", file.empty() ? "" : text::clip(text::printable(files::name(local(file))), 240)));
         rec.data.set("file", rel).set("sha256", sha).set("sources", versions);
     } catch (...) {
         files::remove_file(path(r, rel));
         throw;
     }
     return rel;
+}
+// The sources stay in the folder and in the copy, out of the history: the ficha keeps their SHA-256. A project of an
+// older version learns it at its first change in the Bibliotheca, in a version of its own.
+void leave_sources_out(Context& c) {
+    if (!History::available()) return;
+    History h(root(c));
+    if (!h.active() || c.workspace.setting("versoes", "automatico") != "automatico") return;
+    h.leave_out(History::kSources, "Fontes da Bibliotheca: ficam na pasta e na cópia; a ficha guarda o SHA-256",
+                "Bibliotheca: fontes fora do histórico; ficam na pasta, com o SHA-256 na ficha",
+                c.workspace.setting("author"));
 }
 void save(Context& c, const Record& rec, std::string event, std::vector<std::string> extra = {}) {
     const auto r = root(c);
@@ -371,6 +394,7 @@ void save(Context& c, const Record& rec, std::string event, std::vector<std::str
         throw;
     }
     extra.insert(extra.end(), {meta(rec.key), timeline(rec.key), bibliography});
+    leave_sources_out(c);
     record_change(c, "Bibliotheca: " + rec.key + " — " + event, extra);
 }
 std::string_view option_name(std::string_view field) {
@@ -558,7 +582,9 @@ Result adopt(Context& c, const Arguments& a) {
         }
         throw;
     }
-    return result(c, rec, "Referência incorporada com a mesma chave; BibTeX original preservado.");
+    return result(c, rec,
+                  "Referência incorporada com a mesma chave; BibTeX original preservado." +
+                      move_away(a, a.get("arquivo")));
 }
 Result create(Context& c, const Arguments& a) {
     auto r = root(c);
@@ -591,7 +617,7 @@ Result create(Context& c, const Arguments& a) {
         if (!files::exists(path(r, meta(rec.key)))) files::remove_tree(folder);
         throw;
     }
-    return result(c, rec, "Referência criada: " + rec.key + ".");
+    return result(c, rec, "Referência criada: " + rec.key + "." + move_away(a, a.get("arquivo")));
 }
 Record managed(Context& c, const Arguments& a) {
     root(c);
@@ -634,7 +660,7 @@ Result update(Context& c, const Arguments& a) {
         if (get(c.workspace, c.project, rec.key).get("file") != rel) files::remove_file(path(root(c), rel));
         throw;
     }
-    return result(c, rec, "Fonte atualizada; versões anteriores conservadas.");
+    return result(c, rec, "Fonte atualizada; versões anteriores conservadas." + move_away(a, file));
 }
 Result state(Context& c, const Arguments& a, bool retired) {
     auto rec = managed(c, a);
@@ -1186,8 +1212,40 @@ Result preview_doi(Context& c, const Arguments& a) {
     x.message = hit.provider + ": " + hit.data.str("title");
     return x;
 }
+// "davis2007controller": the first author's surname, the year and the first word of the title that says something,
+// as citation keys are usually written, and short even when the title is long. Without an author, the first words
+// of the title.
+std::string derived_key(const Record& rec) {
+    static const std::set<std::string> small = {"a",  "an",  "and", "as", "da", "das", "de",  "der", "des", "die",
+                                                "do", "dos", "e",   "el", "em", "for", "in",  "la",  "le",  "les",
+                                                "na", "no",  "o",   "of", "on", "os",  "the", "to",  "um",  "uma"};
+    std::string first = rec.get("author");
+    if (const size_t joined = first.find(" and "); joined != std::string::npos) first.resize(joined);
+    std::string surname =
+        first.find(',') != std::string::npos ? first.substr(0, first.find(',')) : first.substr(first.rfind(' ') + 1);
+    surname = text::slug(surname);
+    surname.erase(std::remove(surname.begin(), surname.end(), '-'), surname.end());
+    std::string year;
+    const std::string date = rec.get("date");
+    for (size_t i = 0; i + 4 <= date.size() && year.empty(); ++i)
+        if (std::all_of(date.begin() + static_cast<long>(i), date.begin() + static_cast<long>(i) + 4,
+                        [](char c) { return c >= '0' && c <= '9'; }))
+            year = date.substr(i, 4);
+    const std::vector<std::string> words = text::split(text::slug(rec.get("title")), '-');
+    std::string word;
+    for (const std::string& w : words)
+        if (w.size() >= 3 && !small.count(w)) {
+            word = w;
+            break;
+        }
+    if (!surname.empty()) return (surname + year + word).substr(0, 48);
+    std::vector<std::string> kept;  // without an author: the first words that say something, numbers included
+    for (const std::string& w : words)
+        if (!w.empty() && !small.count(w) && kept.size() < 4) kept.push_back(w);
+    return text::join(kept, "-");
+}
 std::string unique_key(const Workspace& w, const std::string& project, std::string candidate, const Record& rec) {
-    if (candidate.empty()) candidate = text::slug(rec.get("title")).substr(0, 70);
+    if (candidate.empty()) candidate = derived_key(rec);
     try {
         safe_key(candidate);
     } catch (const Error&) {
@@ -1234,7 +1292,9 @@ Result import_doi(Context& c, const Arguments& a) {
     merge_metadata(rec, hit.data, hit.provider);
     rec.key = a.has("chave") ? safe_key(a.get("chave")) : unique_key(c.workspace, c.project, "", rec);
     store_new(c, rec, a, "importação por DOI: " + hit.provider);
-    return result(c, rec, "DOI importado: " + rec.key + (rec.get("file").empty() ? "; fonte pendente." : "."));
+    return result(c, rec,
+                  "DOI importado: " + rec.key + (rec.get("file").empty() ? "; fonte pendente." : ".") +
+                      move_away(a, a.get("arquivo")));
 }
 Result import_identifier(Context& c, const Arguments& a) {
     root(c);
@@ -1243,7 +1303,9 @@ Result import_identifier(Context& c, const Arguments& a) {
     merge_metadata(rec, hit.data, hit.provider);
     rec.key = a.has("chave") ? safe_key(a.get("chave")) : unique_key(c.workspace, c.project, "", rec);
     store_new(c, rec, a, "importação por " + a.word(0) + ": " + hit.provider);
-    return result(c, rec, "Registro importado: " + rec.key + (rec.get("file").empty() ? "; fonte pendente." : "."));
+    return result(c, rec,
+                  "Registro importado: " + rec.key + (rec.get("file").empty() ? "; fonte pendente." : ".") +
+                      move_away(a, a.get("arquivo")));
 }
 Result complete_doi(Context& c, const Arguments& a) {
     auto rec = managed(c, a);
@@ -1397,6 +1459,11 @@ Result import_pdf(Context& c, const Arguments& a) {
             warning = " " + std::string(e.what());
         }
     }
+    bool named = false;  // the title came from the name of the file, given by STU118
+    if (rec.get("title").empty() && !text::trim(a.get("titulo-padrao")).empty()) {
+        rec.data.set("title", text::clip(text::trim(text::printable(a.get("titulo-padrao"))), 300));
+        named = true;
+    }
     if (rec.get("title").empty())
         throw Error("Título não encontrado no PDF. Informe --titulo; se houver DOI, experimente --online.");
     if (rec.get("type").empty()) rec.data.set("type", "misc");
@@ -1406,7 +1473,9 @@ Result import_pdf(Context& c, const Arguments& a) {
     attach.options["arquivo"] = file;
     if (a.has("duplicata")) attach.options["duplicata"] = "sim";
     store_new(c, rec, attach, "importação com extração de PDF");
-    return result(c, rec, "PDF importado: " + rec.key + ". Confira os metadados." + warning);
+    return result(c, rec,
+                  "PDF importado: " + rec.key + "." + (named ? " O PDF não tem título: veio do nome do arquivo." : "") +
+                      " Confira os metadados." + warning + move_away(a, a.word(0)));
 }
 Result extract_pdf(Context& c, const Arguments& a) {
     auto rec = managed(c, a);
@@ -1520,15 +1589,22 @@ Result import_file(Context& c, const Arguments& a) {
         x.json.push(Json::object().set("id", x.rows.back()[0]).set("resultado", x.rows.back()[1]));
         report += text::printable(x.rows.back()[0]) + " | " + text::printable(x.rows.back()[1]) + "\n";
     }
-    x.message = std::to_string(imported) + (a.has("prever") ? " candidatas" : " importadas sem fonte") + ", " +
-                std::to_string(skipped) + " ignoradas.";
+    x.message = (a.has("prever") ? text::count(imported, "candidata", "candidatas")
+                                 : text::count(imported, "importada", "importadas") + " sem fonte") +
+                ", " + text::count(skipped, "ignorada", "ignoradas") + ".";
     if (!a.has("prever")) {
         auto rel = archive + ".relatorio.txt";
         files::write_new(path(r, rel), x.message + "\n" + report);
         record_change(c, "Bibliotheca: relatório de importação", {rel});
         x.changed = true;
         if (c.interactive) x.open = c.project + "/bibliotheca";
-        x.message += " Relatório: " + rel;
+        // Moved, the file and its report are side by side in Importacoes, which says enough in one line.
+        const std::string moved = imported > 0 ? move_away(a, a.word(0)) : "";
+        if (text::starts_with(moved, " O arquivo saiu"))
+            x.message += " O arquivo saiu de " + files::shorten(files::parent(local(a.word(0)))) +
+                         " e está em Bibliotheca/Importacoes, com o relatório.";
+        else
+            x.message += " Relatório: " + rel + "." + moved;
     }
     return x;
 }
@@ -2083,7 +2159,8 @@ std::vector<Command> commands() {
     auto new_opts = opts;
     new_opts.insert(new_opts.end(), {{"chave", "", "<chave>", "chave de citação"},
                                      {"arquivo", "", "<caminho>", "fonte local"},
-                                     {"captura", "", "<url>", "captura web"}});
+                                     {"captura", "", "<url>", "captura web"},
+                                     {"mover", "", "", "o original sai da pasta de origem e fica só no projeto"}});
     return {
         {"referencia nova", "", "<título>", "Cadastra referência com fonte obrigatória", new_opts, Scope::Everywhere,
          create},
@@ -2116,7 +2193,8 @@ std::vector<Command> commands() {
          "Captura novamente a URL ou acrescenta arquivo",
          {{"arquivo", "", "<caminho>", "nova fonte local"},
           {"captura", "", "<url>", "nova captura web"},
-          {"duplicata", "", "", "permite duplicata"}},
+          {"duplicata", "", "", "permite duplicata"},
+          {"mover", "", "", "o original sai da pasta de origem e fica só no projeto"}},
          Scope::Everywhere,
          update},
         {"referencia retira",
@@ -2220,7 +2298,8 @@ std::vector<Command> commands() {
          "Importa por identificador exato",
          {{"chave", "", "<chave>", "chave de citação"},
           {"arquivo", "", "<caminho>", "fonte local"},
-          {"duplicata", "", "", "permite duplicata"}},
+          {"duplicata", "", "", "permite duplicata"},
+          {"mover", "", "", "o original sai da pasta de origem e fica só no projeto"}},
          Scope::Everywhere,
          import_identifier},
         {"referencia acesso-aberto",
@@ -2244,7 +2323,8 @@ std::vector<Command> commands() {
          "Importa metadados por DOI, com fonte opcional",
          {{"chave", "", "<chave>", "chave de citação"},
           {"arquivo", "", "<caminho>", "fonte local"},
-          {"duplicata", "", "", "permite duplicata"}},
+          {"duplicata", "", "", "permite duplicata"},
+          {"mover", "", "", "o original sai da pasta de origem e fica só no projeto"}},
          Scope::Everywhere,
          import_doi},
         {"referencia completa",
@@ -2266,7 +2346,9 @@ std::vector<Command> commands() {
           {"titulo", "", "<título>", "título manual"},
           {"tipo", "", "<tipo>", "tipo manual"},
           {"chave", "", "<chave>", "chave de citação"},
-          {"duplicata", "", "", "permite duplicata"}},
+          {"duplicata", "", "", "permite duplicata"},
+          {"mover", "", "", "o original sai da pasta de origem e fica só no projeto"},
+          {"titulo-padrao", "", "<título>", "título usado quando o PDF não tiver um"}},
          Scope::Everywhere,
          import_pdf},
         {"referencia extrai",
@@ -2282,7 +2364,8 @@ std::vector<Command> commands() {
          "Importa BibTeX, BibLaTeX, RIS ou CSL JSON",
          {{"formato", "", "<formato>", "formato da biblioteca"},
           {"prever", "", "", "simula sem gravar"},
-          {"duplicata", "", "", "permite duplicatas com novas chaves"}},
+          {"duplicata", "", "", "permite duplicatas com novas chaves"},
+          {"mover", "", "", "o original sai da pasta de origem e fica só no projeto"}},
          Scope::Everywhere,
          import_file},
         {"referencia lista",

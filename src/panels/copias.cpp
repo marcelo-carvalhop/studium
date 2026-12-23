@@ -33,7 +33,7 @@ public:
     int code() const override { return 107; }
     std::string title() const override { return "Cópia do projeto"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"Enter", "", "Gravar a cópia"}, {"I", "", "Cópias"}};
+        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"Ctrl+S", "", "Gravar a cópia"}, {"I", "", "Cópias"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"Enter  Ctrl+S", "grava a cópia em ~/Studium/Copias: um arquivo .studium"},

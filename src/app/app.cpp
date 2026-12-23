@@ -221,6 +221,8 @@ void App::enter_project(std::string_view id) {
 
 void App::leave_project() {
     if (!session_) return;
+    // Closing is a moment nobody waits on: the history gets packed, if it has grown loose (core/history).
+    if (History::available() && session_->history.active()) session_->history.pack();
     session_.reset();
     watch();
     if (live_ && terminal_.active()) terminal_.title("Studium");
@@ -291,16 +293,32 @@ int function_number(const std::string& key) {
 // The footer of every panel, in one order (docs/DESIGN.md, 8.1): function keys by number, then the
 // panel's own keys as declared. F1 and the way back (F3 or Esc) are always there; when the window is
 // narrow, the panel's last keys leave first.
-std::vector<KeyHint> arranged_hints(std::vector<KeyHint> hints, int width, bool letters, bool panel) {
+int footer_limit(int code) { return code == 0 || code == 100 ? 0 : 4; }
+
+std::vector<KeyHint> arranged_hints(std::vector<KeyHint> hints, int width, bool letters, bool panel, int limit) {
     std::vector<KeyHint> unique;
-    for (KeyHint& h : hints)
+    for (KeyHint& h : hints) {
+        if (panel && h.key == "Tab") continue;
+        if (panel && h.key == "Enter") {
+            if (h.letter.empty()) continue;  // the action of the line, on every screen
+            h.key = h.letter;                // "s=Ler": the letter that does the same
+        }
         if (std::none_of(unique.begin(), unique.end(), [&](const KeyHint& u) { return u.key == h.key; }))
             unique.push_back(std::move(h));
+    }
     const auto has = [&](std::string_view key) {
         return std::any_of(unique.begin(), unique.end(), [&](const KeyHint& h) { return h.key == key; });
     };
     if (panel && !has("F1")) unique.push_back({"F1", "?", "Ajuda"});
     if (panel && !has("F3") && !has("Esc")) unique.push_back({"F3", "q", "Voltar"});
+    const auto way = [](const KeyHint& h) { return h.key == "F1" || h.key == "F3" || h.key == "Esc"; };
+    if (limit > 0) {  // the essential ones, then the first actions in the order the panel gives
+        int room = limit - static_cast<int>(std::count_if(unique.begin(), unique.end(), way));
+        std::vector<KeyHint> kept;
+        for (KeyHint& h : unique)
+            if (way(h) || room-- > 0) kept.push_back(std::move(h));
+        unique = std::move(kept);
+    }
     std::stable_sort(unique.begin(), unique.end(), [](const KeyHint& a, const KeyHint& b) {
         const int x = function_number(a.key), y = function_number(b.key);
         if (y < 0) return x >= 0;
@@ -572,6 +590,10 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
         }
         case 116: return panels::bib_styles(*this);
         case 117: return panels::bib_audit(*this);
+        case 118: {                                                  // with a key: a new source of that reference
+            if (!rest.empty()) bib::get(workspace_, project, rest);  // says when it does not exist
+            return panels::bib_import(*this, rest);
+        }
         case 120: return panels::notae_catalogue(*this);
         case 121: return panels::note_form(*this);
         case 122:
@@ -635,6 +657,7 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
                                : panels::praesentatio_preview(*this, chosen);
         }
         case 180: return rest.empty() ? panels::versions(*this) : panels::version(*this, rest);
+        case 186: return panels::recent(*this);
         case 190: return panels::search(*this, rest);
         default: break;
     }
@@ -847,6 +870,10 @@ bool App::view_file(const std::string& file) {
 // ---------------------------------------------------------------- editor
 
 void App::run_editor(const std::vector<std::string>& argv, const std::string& directory, bool personal) {
+    if (sketch_) {  // studium tela: a screen drawn as text has no terminal to lend
+        say(Tone::Info, "Na tela em texto, o editor não abre: " + files::name(argv.back()) + ".");
+        return;
+    }
     if (process::which(argv[0]).empty())
         throw Error("Editor não encontrado: " + argv[0] + ". Altere em Configurações ou use: editor define \"nvim\"");
     const bool mouse = workspace_.setting("mouse", "sim") == "sim";
@@ -1008,8 +1035,8 @@ bool App::global(const Key& key) {
         go("agenda");
         return true;
     }
-    if (key.is(Key::F6) || key.is(U'v')) {
-        launcher_.open("versao registra ");
+    if (key.is(Key::F6) || key.is(U'v')) {  // the versions of the project, where a version is registered (F6 again)
+        if (panel().code() != 180) open(panels::versions(*this));  // over this screen: F3 comes back here
         return true;
     }
     if (key.is(Key::F9) || key.is(U'/')) {
@@ -1100,8 +1127,8 @@ void App::draw_footer(Area screen) {
     int x = 2;
     static const std::vector<KeyHint> launcher_hints = {
         {"Enter", "", "Executar"}, {"Tab", "", "Completar"}, {"↑↓", "", "Escolher"}, {"Esc", "", "Cancelar"}};
-    for (const KeyHint& hint :
-         arranged_hints(launcher_.active() ? launcher_hints : current.hints(), w - 4, letters_, !launcher_.active())) {
+    for (const KeyHint& hint : arranged_hints(launcher_.active() ? launcher_hints : current.hints(), w - 4, letters_,
+                                              !launcher_.active(), footer_limit(current.code()))) {
         const std::string& name = letters_ && !hint.letter.empty() ? hint.letter : hint.key;
         const int need = text::width(name) + 1 + text::width(hint.label);
         const int from = x;
@@ -1163,6 +1190,7 @@ Result render_panel(Context& context, const Arguments& a) {
     std::string code = a.word(0);
     if (text::starts_with(text::fold(code), "stu")) code = code.substr(3);
     App app(context.workspace);
+    app.sketch();
     app.resize(width, height);
     app.start(context.project);
     app.frame();

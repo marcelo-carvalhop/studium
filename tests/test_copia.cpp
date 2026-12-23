@@ -725,7 +725,7 @@ TEST(papeis_credit_nas_telas) {
     Screen screen(s.ws, 100, 30, "tcc");
     screen.app.go("tcc/ficha");
     CHECK(screen.shows("Papéis (CRediT) . . . : nenhum registrado; opcional"));
-    EQUAL(screen.app.panel().status(), std::string("CAMPO 2/13"));  // the title, as it always opened
+    EQUAL(screen.app.panel().status(), std::string("CAMPO 2/14"));  // the title, as it always opened
     screen.press({"backtab"}).press({"enter"});
     EQUAL(screen.code(), 102);
     CHECK(screen.shows("Nenhum papel registrado. É opcional"));
@@ -946,7 +946,7 @@ TEST(configuracao_geral_e_chaves_conhecidas) {
     EQUAL(s.code(), 0);
     EQUAL(space.ws.setting("email"), std::string("marina@ufsc.br"));
     // The actions: Enter opens what changes what is not a setting.
-    s.press({"c", "tab", "tab", "tab", "tab", "tab", "tab"});
+    s.press({"c", "tab", "tab", "tab", "tab", "tab", "tab", "tab"});  // past the identity, with the department
     CHECK(s.shows("Enter lista"));
     s.press({"enter"});
     EQUAL(s.code(), 26);

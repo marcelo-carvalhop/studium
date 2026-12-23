@@ -81,24 +81,6 @@
 <text x="320.00" y="708.60" textLength="9.00" fill="#ebdbb2">s</text>
 <text x="329.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="338.00" y="708.60" textLength="27.00" fill="#a89984">Ler</text>
-<text x="383.00" y="708.60" textLength="9.00" fill="#ebdbb2">M</text>
-<text x="392.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="401.00" y="708.60" textLength="45.00" fill="#a89984">Ficha</text>
-<text x="464.00" y="708.60" textLength="9.00" fill="#ebdbb2">T</text>
-<text x="473.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="482.00" y="708.60" textLength="63.00" fill="#a89984">Tarefas</text>
-<text x="563.00" y="708.60" textLength="9.00" fill="#ebdbb2">H</text>
-<text x="572.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="581.00" y="708.60" textLength="81.00" fill="#a89984">Histórico</text>
-<text x="680.00" y="708.60" textLength="9.00" fill="#ebdbb2">L</text>
-<text x="689.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="698.00" y="708.60" textLength="72.00" fill="#a89984">Vincular</text>
-<text x="788.00" y="708.60" textLength="9.00" fill="#ebdbb2">A</text>
-<text x="797.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="806.00" y="708.60" textLength="54.00" fill="#a89984">Agenda</text>
-<text x="878.00" y="708.60" textLength="9.00" fill="#ebdbb2">C</text>
-<text x="887.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="896.00" y="708.60" textLength="63.00" fill="#a89984">Chamada</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>

@@ -1,36 +1,36 @@
   STU090                                                 AJUDA                                   seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  NA TELA STU000 ───────────────────────────────    COMANDOS ─────────────────────────────────────────────────────────
-  Enter  s       abre o projeto selecionado         ir [endereço]                   Abre um projeto, módulo, documento
-  n  F2          cria um projeto                                                    ou painel
-  e  F4          edita projeto.org
-  f              abre a ficha do projeto            projeto novo <título>           Cria um projeto
-  x              grava uma cópia do projeto         projeto lista                   Lista os projetos
-                 inteiro, para outra instância      projeto abre [projeto]          Abre o projeto na interface
-                 (STU107)                           projeto edita [projeto]         Abre projeto.org no editor
-  d              exclui o projeto: vai inteiro      projeto ficha [projeto]         Altera a ficha: orientação,
-                 para a Lixeira, de onde volta                                      natureza, pergunta, norma
-                 (Enter confirma)
-  L              a Lixeira: projetos excluídos,     nota nova <título>              Cria um documento a partir de um
-                 que voltam ou se apagam de vez                                     modelo
-                 (STU009)                           nota lista                      Lista os documentos do projeto
-  I              abre uma cópia recebida de         nota abre <caminho>             Abre um documento no editor
-                 outra instância (STU008)
-  D              diário pessoal (STU030)            referencias                     Lista as referências do arquivo
-  A              agenda pessoal (STU036)                                            BibTeX
-  P              proteção do espaço: permissões     busca <expressão>               Procura um texto nos documentos
-                 e restos de editores (STU025)
-  c              configuração geral: identidade,    agenda nova <assunto> <data>…   Agenda uma tarefa, reunião, marco
-                 chave, editor, trabalho,                                           ou nota
-                 aparência (STU020)                 agenda lista                    Lista o que está em aberto
-  Tab            alterna entre projetos e           agenda conclui <id>             Conclui ou reabre uma entrada
-                 compromissos                       agenda adia <id> <data>         Muda a data; aceita +7d, +2s
-  q  F3          encerra o Studium                  agenda remove <id>              Remove uma entrada
-                                                    agenda entrega <data>           Define a data da entrega final
-  EM QUALQUER TELA ─────────────────────────────
+  NA TELA STU000 ───────────────────────────────    COMANDOS DESTA TELA ──────────────────────────────────────────────
+  Enter  s       abre o projeto selecionado         projeto novo <título>           Cria um projeto
+  n  F2          cria um projeto                    projeto lista                   Lista os projetos
+  e  F4          edita projeto.org                  projeto abre [projeto]          Abre o projeto na interface
+  f              abre a ficha do projeto            projeto edita [projeto]         Abre projeto.org no editor
+  x              grava uma cópia do projeto         projeto ficha [projeto]         Altera a ficha: orientação,
+                 inteiro, para outra instância                                      natureza, pergunta, norma
+                 (STU107)                           projeto exporta                 Grava uma cópia do projeto
+  d              exclui o projeto: vai inteiro                                      inteiro, com o histórico e a
+                 para a Lixeira, de onde volta                                      origem, num arquivo .studium
+                 (Enter confirma)                   projeto importa <arquivo>       Abre uma cópia .studium como
+  L              a Lixeira: projetos excluídos,                                     projeto deste espaço, depois de
+                 que voltam ou se apagam de vez                                     conferir tudo
+                 (STU009)                           projeto confere <arquivo>       Confere uma cópia .studium por
+  I              abre uma cópia recebida de                                         inteiro, sem importá-la
+                 outra instância (STU008)           projeto origem                  Mostra a autoria original, a data
+  D              diário pessoal (STU030)                                            de criação e o que aconteceu ao
+  A              agenda pessoal (STU036)                                            projeto
+  P              proteção do espaço: permissões     projeto coautoria <nome>        Acrescenta uma coautoria ao
+                 e restos de editores (STU025)                                      projeto; a autoria original não
+  c              configuração geral: identidade,                                    muda
+                 chave, editor, trabalho,           copias lista                    Lista as cópias de projetos em
+                 aparência (STU020)                                                 ~/Studium/Copias
+  Tab            alterna entre projetos e           projeto papel <pessoa> <papel…  Registra papéis CRediT de uma
+                 compromissos                                                       pessoa no projeto (opcional)
+  q  F3          encerra o Studium                  projeto papeis                  Papéis CRediT de cada pessoa e a
+                                                                                    declaração de contribuição
+  EM QUALQUER TELA ─────────────────────────────    projeto exclui [projeto]        Leva o projeto inteiro, com o
 
-  Studium 0.12.0 Abitus et Reditus. No shell: studium ajuda
+  Studium 0.13.0 Accessio et Historia. No shell: studium ajuda
   Comando ===> _______________________________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F7=Acima  F8=Abaixo  :=Comando
-  Studium 0.12.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                     AJUDA início
+  F1=Ajuda  F3=Voltar  F7=Acima  F8=Abaixo
+  Studium 0.13.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                     AJUDA início

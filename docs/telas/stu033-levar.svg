@@ -70,20 +70,14 @@
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
 <text x="50.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="59.00" y="708.60" textLength="45.00" fill="#a89984">Ajuda</text>
-<text x="122.00" y="708.60" textLength="45.00" fill="#ebdbb2">Enter</text>
-<text x="167.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="176.00" y="708.60" textLength="63.00" fill="#a89984">Avançar</text>
-<text x="257.00" y="708.60" textLength="27.00" fill="#ebdbb2">Tab</text>
-<text x="284.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="293.00" y="708.60" textLength="117.00" fill="#a89984">Próximo campo</text>
-<text x="428.00" y="708.60" textLength="54.00" fill="#ebdbb2">Ctrl+S</text>
-<text x="482.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="491.00" y="708.60" textLength="45.00" fill="#a89984">Levar</text>
-<text x="554.00" y="708.60" textLength="27.00" fill="#ebdbb2">Esc</text>
-<text x="581.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="590.00" y="708.60" textLength="72.00" fill="#a89984">Cancelar</text>
+<text x="122.00" y="708.60" textLength="54.00" fill="#ebdbb2">Ctrl+S</text>
+<text x="176.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="185.00" y="708.60" textLength="45.00" fill="#a89984">Levar</text>
+<text x="248.00" y="708.60" textLength="27.00" fill="#ebdbb2">Esc</text>
+<text x="275.00" y="708.60" textLength="9.00" fill="#928374">=</text>
+<text x="284.00" y="708.60" textLength="72.00" fill="#a89984">Cancelar</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.12.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.13.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="932.00" y="728.60" textLength="144.00" fill="#a89984">LEVAR AO PROJETO</text>
 </svg>

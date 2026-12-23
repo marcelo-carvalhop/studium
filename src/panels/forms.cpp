@@ -181,8 +181,9 @@ public:
         f.push_back(text_field("institution", "Instituição", 60,
                                "Universidade, instituto ou empresa a que o trabalho se vincula.", "VÍNCULO"));
         f.back().edit.set(w.setting("institution"));
-        f.push_back(text_field("programme", "Curso ou programa", 60,
-                               "Curso de graduação, programa de pós-graduação ou linha de pesquisa."));
+        f.push_back(text_field("department", "Departamento", 60, "Departamento, faculdade ou centro. Opcional."));
+        f.back().edit.set(w.setting("department"));
+        f.push_back(text_field("programme", "Curso", 60, "Curso de graduação ou programa de pós-graduação."));
         f.back().edit.set(w.setting("programme"));
         f.push_back(text_field("advisor", "Orientação", 48,
                                "Quem orienta o trabalho, com a titulação que deve constar nos documentos."));
@@ -250,6 +251,7 @@ protected:
         d.nature = form_.value("nature");
         d.area = form_.value("area");
         d.institution = form_.value("institution");
+        d.department = form_.value("department");
         d.programme = form_.value("programme");
         d.advisor = form_.value("advisor");
         d.co_advisor = form_.value("co_advisor");
@@ -297,8 +299,8 @@ public:
         f.push_back(choice_field("nature", "Natureza", 32, nature_options(), "Tipo de trabalho."));
         f.push_back(text_field("area", "Área", 48, "Área do conhecimento."));
         f.push_back(text_field("institution", "Instituição", 60, "Universidade, instituto ou empresa.", "VÍNCULO"));
-        f.push_back(
-            text_field("programme", "Curso ou programa", 60, "Curso, programa de pós-graduação ou linha de pesquisa."));
+        f.push_back(text_field("department", "Departamento", 60, "Departamento, faculdade ou centro. Opcional."));
+        f.push_back(text_field("programme", "Curso", 60, "Curso de graduação ou programa de pós-graduação."));
         f.push_back(text_field("advisor", "Orientação", 48, "Quem orienta o trabalho."));
         f.push_back(text_field("co_advisor", "Coorientação", 48, "Em branco quando não houver."));
         f.push_back(text_field("question", "Pergunta", 72, "O que esta pesquisa pretende responder?", "PESQUISA"));
@@ -313,6 +315,7 @@ public:
                                          {"nature", p.nature},
                                          {"area", p.area},
                                          {"institution", p.institution},
+                                         {"department", p.department},
                                          {"programme", p.programme},
                                          {"advisor", p.advisor},
                                          {"co_advisor", p.co_advisor},
@@ -364,6 +367,7 @@ protected:
         p.nature = form_.value("nature");
         p.area = form_.value("area");
         p.institution = form_.value("institution");
+        p.department = form_.value("department");
         p.programme = form_.value("programme");
         p.advisor = form_.value("advisor");
         p.co_advisor = form_.value("co_advisor");
@@ -611,7 +615,7 @@ private:
     }
 
     void first_fields() {
-        for (const char* key : {"author", "institution", "programme", "editor"}) field_of(key);
+        for (const char* key : {"author", "institution", "department", "programme", "editor"}) field_of(key);
         form_.fields[0].section = "AUTORIA";
         for (FormField& f : form_.fields)
             if (f.key == "editor") f.section = "EDIÇÃO";
@@ -621,7 +625,7 @@ private:
     // Every setting of the table, and beside them the actions that change what is not a setting: the key, the
     // integrations, the parameters of Memoria, the protection of the workspace and the copies.
     void all_fields() {
-        for (const char* key : {"author", "email", "institution", "programme"}) field_of(key);
+        for (const char* key : {"author", "email", "institution", "department", "programme"}) field_of(key);
         field_of("chave");
         form_.fields.back().kind = FormField::Choice;
         form_.fields.back().width = 32;

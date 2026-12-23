@@ -26,5 +26,5 @@
 
   Notae/Acervo/metodo.org
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar  Enter=Ler  f=Ficha  b=Filtrar  H=Histórico  T=Tarefas
+  F1=Ajuda  F2=Nova  F3=Voltar  F4=Editar
   tcc   sem histórico                                                                    NOTAS 1/1

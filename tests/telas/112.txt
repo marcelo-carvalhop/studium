@@ -26,5 +26,5 @@
 
   Fonte local não altera a data de acesso à web.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Editar  F7=Acima  F8=Abaixo  s=Fonte  h=Histórico  L=Leitura
+  F1=Ajuda  F3=Voltar  s=Fonte  n=Nota
   tcc   sem histórico                                                                   FICHA tudo

@@ -26,5 +26,5 @@
 
   S estado; K versão; W lê versão; J decisão. F1: guia.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  F4=Editar  s=Ler  M=Ficha  T=Tarefas  H=Histórico  L=Vincular  A=Agenda
+  F1=Ajuda  F3=Voltar  F4=Editar  s=Ler
   tcc   sem histórico                                                                   FICHA tudo

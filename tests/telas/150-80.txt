@@ -20,5 +20,5 @@
 
   Memoria/cartoes.org, linha 11
   Comando ===> _______________________________________________________________
-  F1=Ajuda  F2=Novo  F3=Voltar  F4=Editar  r=Revisar hoje
+  F1=Ajuda  F2=Novo  F3=Voltar  r=Revisar hoje
   tcc   sem histórico                                              CARTÕES 1/3

@@ -128,16 +128,18 @@ public:
         return work_.file;
     }
     std::vector<KeyHint> hints() const override {
-        std::vector<KeyHint> h = {
-            {"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"F4", "e", "Editar"}, {"Tab", "", "Zona"}};
+        std::vector<KeyHint> h = {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}};
+        // What the zone does first; then the calls to write, when they are not written yet; then exporting.
         if (zone_ == Available)
             h.push_back({"i", "", "Incluir"});
         else if (zone_ == Calls)
             h.push_back({"u/b", "", "Ordenar"});
         if (!work_.written || !work_.current || work_.legacy) h.push_back({"A", "", "Gravar chamadas"});
-        h.push_back({"Enter", "", "Ler a obra"});
         h.push_back({"x", "", "Exportar"});
+        h.push_back({"F4", "e", "Editar"});
         h.push_back({"O", "", "Obras"});
+        h.push_back({"Tab", "", "Zona"});
+        h.push_back({"Enter", "", "Ler a obra"});
         return h;
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {

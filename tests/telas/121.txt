@@ -26,5 +26,5 @@
 
   Título da nota; obrigatório.
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  Enter=Avançar  Tab=Próximo campo  Ctrl+S=Gravar  Esc=Cancelar
+  F1=Ajuda  Ctrl+S=Gravar  Esc=Cancelar
   tcc   sem histórico                                                                    CAMPO 1/9

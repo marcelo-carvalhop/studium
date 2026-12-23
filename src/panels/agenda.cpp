@@ -20,7 +20,7 @@ public:
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"},       {"F2", "n", "Agendar"},
                 {"F3", "q", "Voltar"},      {"F4", "e", "Editar"},
-                {"Enter", "", "Abrir dia"}, {"F6", "v", "Versão"},
+                {"Enter", "", "Abrir dia"}, {"F6", "v", "Versões"},
                 {"F7", "", "Acima"},        {"F8", "", "Abaixo"},
                 {"Tab", "", "Zona"},        {"o", "o", all_ ? "Só abertas" : "Todas"}};
     }

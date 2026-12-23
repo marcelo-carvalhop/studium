@@ -26,5 +26,5 @@
 
   Praesentatio/relatorio-parcial.org
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F2=Novo  F3=Voltar  F4=Editar  Enter=Compor
+  F1=Ajuda  F2=Novo  F3=Voltar  F4=Editar
   tcc   sem histórico                                                                  PACOTES 1/1

@@ -16,6 +16,8 @@ int char_width(char32_t c);  // 0, 1 or 2 terminal columns
 int width(std::string_view s);
 
 std::string clip(std::string_view s, int columns);  // adds "…" when it cuts
+// A long name loses its middle, so that the beginning and the end stay: "Davis_2007_Contro…Revised.pdf".
+std::string clip_middle(std::string_view s, int columns);
 // "100 dias, 14 semanas" in 10 columns is "100 dias": whole parts leave, words are never cut.
 // Empty when not even one part fits. `keep_last` drops from the left instead.
 std::string fit(std::string_view parts, int columns, bool keep_last = false);
