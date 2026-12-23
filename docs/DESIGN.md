@@ -265,7 +265,7 @@ Projete para 80×24, 100×30 e 120×36, nesta ordem. Acima disso, use o espaço 
 |---|---|
 | menor que 72×20 | Aviso com o tamanho necessário |
 | 80×24 | Régua sai; módulos em três colunas, só nome e contagem; agenda com data curta, colorida pela situação |
-| 100×30 | Régua entra; ficha com cinco linhas (até instituição, departamento e curso); módulos em quatro colunas |
+| 100×30 | Régua entra; ficha de até três linhas (natureza, entrega, orientação, prazo, autoria e norma); ficha institucional em STU103; módulos compactos |
 | 120×36 | Tela de referência: respiro acima e abaixo do corpo, módulos com descrição em duas colunas |
 | 134 colunas ou mais | Leitura rápida ao lado da lista de documentos |
 | 154 colunas ou mais | Segundo mês no calendário |
@@ -562,7 +562,7 @@ Cada módulo ocupa a sua dezena. O código sem identificador abre o mais natural
 | Bibliotheca | STU110 catálogo, STU111 cadastro, STU112 ficha, STU113 alteração, STU114 histórico, STU115 leitura da fonte, STU116 estilos CSL, STU117 auditoria, STU118 importar arquivo |
 | Notae | STU120 catálogo, STU121 nova nota, STU122 ficha, STU123 alteração, STU124 linha do tempo, STU125 leitura, STU126 agenda da nota |
 | Investigatio | STU130 painel geral, STU131 novo registro, STU132 ficha experimental, STU135 diário científico |
-| Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 composição final, STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto |
+| Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 composição final, STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto, STU148 autoria editorial |
 | Memoria | STU150 cartões, STU151 novo cartão, STU154 sessão de revisão, STU155 cartão |
 | Agenda | STU160 agenda, STU161 novo agendamento, STU162 um dia, STU163 alteração |
 | Praesentatio | STU170 pacotes, STU171 novo pacote, STU172 composição e auditoria, STU175 prévia |
@@ -597,7 +597,8 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU120, STU122 | `S` estado; `B`, `E` âncora e evidência; `K`, `W` versão; `J` decisão; `X`, `O` execução e resultado; `I` índice vivo; `P` arquivos; `D` (STU122) a entrada do Diarium de onde a nota veio; Alt+n captura em qualquer painel |
 | STU130, STU132 | `x` executa; `D` diário; `P` arquivos; `E` código; `l` leitura do protocolo |
 | STU140 | `S` estado do texto; `F` formato; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos. `v` e F6 são as versões do projeto, como em toda tela; a versão de uma só seção é `scriptorium versao` |
-| STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` formato; `T` título da obra; `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147) |
+| STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` formato; `T` título da obra; `C` autoria editorial (STU148); `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147) |
+| STU148 | `i` inclui autor da obra; `u` e `b` ordenam; `r` retira da obra (Enter confirma), sem alterar a origem; `n` cadastra coautoria histórica; `H` propõe restabelecer a autoria herdada. |
 | STU147 | `n` (F2) nova obra; Enter abre a composição da obra; `s` composição; `e` exportação; `d` retira a obra (a principal não sai) |
 | STU144 | Espaço e `j` avançam; `k` recua; `v` conclui a folha; `[` `]` folhas; `m` A4 ou B5 |
 | STU145 | `c` transcreve a partir do bloco; `x` exporta; `B` insere material antes do bloco |

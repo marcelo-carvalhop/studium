@@ -78,7 +78,7 @@ public:
         // leave a short one; the modules shrink to a grid of names before anything else goes.
         auto heights = ui::distribute(a.h(), {
                                                  {1, described ? 2 : 1, 0, 0},  // title and research question
-                                                 {2, 6, 1, 2},                  // record: up to five lines
+                                                 {2, 4, 1, 2},                  // record: up to three lines
                                                  {planned ? 3 : 0, planned ? 4 : 0, 3, 1},  // ruler
                                                  {8, 9, 0, 1},                              // calendar and agenda
                                                  {1 + compact.rows, 2 + described_grid.rows, 2, 3},  // modules
@@ -97,7 +97,7 @@ public:
             spare -= paragraph;
         }
         int y = 0;
-        draw_title(a, y, heights[0]);
+        draw_title(a, y, heights[0], heights[1] < 4);
         y += heights[0];
         draw_record(a, y, heights[1]);
         y += heights[1];
@@ -215,13 +215,13 @@ private:
     std::string authorship_;
 
     // Title, research question and, when the window is tall enough, the abstract.
-    void draw_title(Area& a, int y, int height) {
+    void draw_title(Area& a, int y, int height, bool compact) {
         const Project& p = app.session().project;
         const std::string about = p.question.empty() ? p.description : p.question;
         a.put(0, y, text::clip(p.title, a.w()), {Ink::Strong, Ink::Canvas, kBold});
         // The byline of the work, as on a title page: the original authorship, wherever the project is opened.
         const int byline = text::width(authorship_);
-        if (byline && text::width(p.title) + 4 + byline <= a.w()) a.put(a.w() - byline, y, authorship_, {Ink::Label});
+        if (compact && byline && text::width(p.title) + 4 + byline <= a.w()) a.put(a.w() - byline, y, authorship_, {Ink::Label});
         if (height >= 2) a.put(0, y + 1, text::clip(about, a.w()), {Ink::Label, Ink::Canvas, kItalic});
         for (int i = 0; i + 3 < height; ++i) a.put(0, y + 3 + i, abstract_[static_cast<size_t>(i)], {Ink::Text});
     }
@@ -248,12 +248,9 @@ private:
         std::string kind = !nature                             ? ""
                            : text::width(nature->label) > room ? nature->brief()
                                                                : std::string(nature->label);
-        if (!p.citation.empty()) kind += (kind.empty() ? "" : ", ") + p.citation;
+        if (rows < 3 && !p.citation.empty()) kind += (kind.empty() ? "" : ", ") + p.citation;
         std::string advice = p.advisor;
         if (!p.co_advisor.empty()) advice += "; " + p.co_advisor;
-        const long words = s.modules[3].words;
-        std::string holdings = s.references ? text::count(s.references, "referência", "referências") : "";
-        if (words) holdings += (holdings.empty() ? "" : ", ") + number(words) + (words == 1 ? " palavra" : " palavras");
         const auto delivery = s.delivery();
 
         const auto put = [&](int row, int x, std::string_view name, const std::string& value, Ink ink = Ink::Text,
@@ -269,13 +266,9 @@ private:
         if (delivery && rows > 0) a.put(second + label + 2, top, glyphs().delivery, {Ink::Alert});
         put(1, 0, "Orientação", advice);
         put(1, second, "Prazo", term, delivery ? ui::deadline_ink(*delivery - today) : Ink::Muted);
-        // Where the work belongs, in the order of a title page: institution, department, course.
-        put(2, 0, "Instituição", p.institution);
-        put(2, second, "Acervo", whole(holdings));
-        put(3, 0, "Departamento", p.department);
-        put(3, second, "Área", p.area);
-        put(4, 0, "Curso", p.programme);
-        put(4, second, "Palavras-chave", p.keywords);
+        // The complete institutional record remains in STU103.
+        put(2, 0, "Autoria", authorship_);
+        put(2, second, "Norma", p.citation);
     }
 
     void draw_calendar(Area& a, int y, int height, int width, int months) {

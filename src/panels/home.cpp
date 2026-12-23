@@ -78,22 +78,12 @@ public:
         const Summary& s = projects_[static_cast<size_t>(table_.cursor)];
         if (zone_ == 1) return "Enter abre o dia no projeto correspondente.";
         if (!s.project.problem.empty()) return s.project.description;  // the whole reason, with the file
-        return s.project.question.empty() ? s.project.description : s.project.question;
+        return s.project.id + " · Enter abre o projeto.";
     }
 
     void refresh() override {
         const Workspace& w = app.workspace();
-        author_ = w.setting("author");
-        place_ = w.setting("institution");  // institution, department, course: whole parts leave when it is narrow
-        for (const char* key : {"department", "programme"})
-            if (const std::string part = w.setting(key); !part.empty()) place_ += (place_.empty() ? "" : ", ") + part;
-        editor_.clear();
-        try {
-            editor_ = text::join(w.editor_command(), " ");
-        } catch (const Error&) {}
-        versions_ = !History::available()                                ? "Git não encontrado"
-                    : w.setting("versoes", "automatico") == "automatico" ? "registro automático"
-                                                                         : "registro manual";
+        git_missing_ = !History::available();
         // What the general configuration holds that matters every day: who signs the copies, who reaches the space.
         signing_ = "nenhuma chave";
         signing_ink_ = Ink::Muted;
@@ -182,7 +172,7 @@ public:
                                    {u.entry.time ? format_time(*u.entry.time) : "", Ink::Label},
                                    {u.project, Ink::Link},
                                    {u.entry.title, Ink::Text},
-                                   {s.text, s.ink}}});
+                                   {s.text, s.ink}}, u.project + "/" + u.entry.id});
         }
         int id_width = 7;
         for (const Summary& s : projects_) id_width = std::max(id_width, text::width(s.project.id));
@@ -192,26 +182,20 @@ public:
     }
 
     void draw(Area a) override {
-        const bool wide = a.w() >= 96;
         const int count = static_cast<int>(projects_.size());
         const int coming = std::max(1, static_cast<int>(upcoming_.size()));
-        const auto heights = ui::distribute(a.h(), {{4, 4, 3}, {3, 2 + std::max(1, count), 0}, {5, 3 + coming, 2}});
+        const int alerts = int(open_) + int(git_missing_) +
+                           int(signing_ink_ == Ink::Warn || signing_ink_ == Ink::Alert);
+        const auto heights = ui::distribute(a.h(), {{alerts, alerts, 0}, {3, 2 + std::max(1, count), 0},
+                                                   {5, 3 + coming, 2}});
         int y = 0;
-        if (heights[0] >= 2) {
-            const int half = wide ? a.w() / 2 - 2 : a.w() / 2 - 1;
-            const int label = wide ? 16 : 13;
-            ui::field(a, 0, y, label, half, "Autoria", author_);
-            ui::field(a, a.w() - half, y, label, half, "Editor", editor_);
-            const std::string place = text::fit(place_, half - label - 2);
-            ui::field(a, 0, y + 1, label, half, "Instituição", place.empty() ? place_ : place);
-            ui::field(a, a.w() - half, y + 1, label, half, "Versões", versions_);
-            if (heights[0] >= 3) {
-                ui::field(a, 0, y + 2, label, half, "Assinatura", signing_, signing_ink_);
-                ui::field(a, a.w() - half, y + 2, label, half, "Espaço",
-                          open_ ? "aberto a outros usuários: P" : "só do dono", open_ ? Ink::Alert : Ink::Text);
-            }
-        }
-        y += heights[0];
+        if (open_ && y < heights[0])
+            ui::field(a, 0, y++, 16, a.w(), "Proteção", "Espaço acessível a outros usuários. P abre o diagnóstico.", Ink::Alert);
+        if (git_missing_ && y < heights[0])
+            ui::field(a, 0, y++, 16, a.w(), "Versões", "Git não encontrado.", Ink::Warn);
+        if ((signing_ink_ == Ink::Warn || signing_ink_ == Ink::Alert) && y < heights[0])
+            ui::field(a, 0, y++, 16, a.w(), "Assinatura", signing_, signing_ink_);
+        y = heights[0];
         std::string aside = count > unreadable_ ? text::count(count - unreadable_, "ativo", "ativos") : "";
         if (unreadable_) aside += (aside.empty() ? "" : ", ") + text::count(unreadable_, "ilegível", "ilegíveis");
         if (trashed_) aside += (aside.empty() ? "" : ", ") + std::to_string(trashed_) + " na Lixeira";
@@ -300,7 +284,7 @@ private:
     }
 
     int zone_ = 0;
-    std::string author_, place_, editor_, versions_;
+    bool git_missing_ = false;
     std::string signing_;
     Ink signing_ink_ = Ink::Muted;
     bool open_ = false;

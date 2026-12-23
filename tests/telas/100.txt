@@ -1,13 +1,11 @@
   STU100  tcc                          VISÃO GERAL DO PROJETO                seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
-  IoT sobre CAN FD: sincronização lógica em redes veiculares                         Marina Duarte
+  IoT sobre CAN FD: sincronização lógica em redes veiculares
   Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
 
-  Natureza  . . . : TCC, ABNT                       Entrega final . : ■ 30/06/2027, quarta-feira
+  Natureza  . . . : TCC                             Entrega final . : ■ 30/06/2027, quarta-feira
   Orientação  . . : Prof. Dr. Heitor Valadares      Prazo . . . . . : 100 dias, 14 semanas
-  Instituição . . : Universidade Federal            Acervo  . . . . : 25 palavras
-  Departamento  . : —                               Área  . . . . . : —
-  Curso . . . . . : Engenharia Eletrônica           Palavras-chave  : —
+  Autoria . . . . : Marina Duarte                   Norma . . . . . : ABNT
 
   fev 2027          mar                 abr                mai                 jun
   ├───┴────┴───┴────┼───┴─◆──┴─●─┴─●──┴─◆─┴────┴───┴────┴──┼┴──◆┴────┴───┴────◆┼──┴────◆───┴────┴■
@@ -22,8 +20,10 @@
   S13  29   30   31  ◆ 1    2    3    4           __  ◆  01/04  Metodologia definida   em 10 dias
 
   MÓDULOS ─────────────────────────────────────────────────────────────────────────── 4 documentos
-  1  Bibliotheca      1   2  Notae            1   3  Investigatio     —   4  Scriptorium      1
-  5  Memoria          —   6  Agenda           1   7  Praesentatio     —
+  1  Bibliotheca/   Fontes e fichamentos       1    5  Memoria/       Revisão espaçada           —
+  2  Notae/         Notas de estudo            1    6  Agenda/        Prazos e compromissos      1
+  3  Investigatio/  Experimentos e dados       —    7  Praesentatio/  Comunicação científica     —
+  4  Scriptorium/   Textos em redação          1
   22/03/2027, segunda-feira, hoje.  Usar o carimbo do controlador.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  F2=Agendar  F3=Fechar  F4=Editar  F5=Calendário  F6=Versões  F9=Buscar  R=Recentes

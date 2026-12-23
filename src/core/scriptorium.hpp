@@ -1,6 +1,7 @@
 #pragma once
 #include "app/commands.hpp"
 #include <set>
+#include <map>
 namespace studium::scriptorium {
 // Verse keeps its line breaks; Quote is prose set apart; Rule separates scenes ("-----").
 enum class Kind { Text, Heading, Table, Formula, Code, Figure, Error, Verse, Quote, Rule };
@@ -21,6 +22,7 @@ struct Block {
     Figure figure;
     int words = 0, rows = 0, cols = 0, heading_level = 0;
     std::string key;
+    bool unnumbered = false;  // editorial heading from the work composition
 };
 struct Manuscript {
     std::string path, title;
@@ -28,6 +30,10 @@ struct Manuscript {
     int order = 0, words = 0, figures = 0;
     int verses = 0, stanzas = 0, rules = 0;  // what a poem and a short story count
     bool error = false;
+    std::vector<std::string> authors;  // ordered publication names, for a whole work
+    std::map<std::string, int> footnotes;  // resolved Org labels in first-reference order
+    bool repeated_footnotes = false;      // Pandoc duplicates native notes at repeated calls
+    bool inline_footnotes = false;        // inline Org syntax is preserved, not numbered by this resolver
     std::vector<Block> blocks;
     std::vector<Reference> citations;
 };
@@ -68,6 +74,9 @@ struct Work {
     bool written = false;                       // the file exists
     bool current = false;                       // the file holds exactly the calls Studium would write now
     bool legacy = false;                        // written by version 0.7 or earlier: a list of links
+    std::vector<std::string> authors;  // names from the existing origin roster, in publication order
+    bool authors_explicit = false;       // legacy works inherit the project roster
+    std::string composition_bytes;      // snapshot used to detect concurrent editor saves
     std::vector<Section> sections;              // the included ones first, in order; then the others
 };
 // The kinds of work: what each expects of its texts.
@@ -100,6 +109,10 @@ std::vector<Page> paginate(const Manuscript&, const Format&);
 Progress progress(const Workspace&, const std::string&, const std::string&);
 int locate(const std::vector<Page>&, const Progress&);
 std::string citation(const Manuscript&, std::string_view key);
+// Named Org footnotes; source labels remain in the source, compiled labels are scoped per file.
+std::string display_footnotes(const Manuscript&, std::string_view content);
+// Verifies that a manually selected snippet belongs to public prose, excluding private headings and blocks.
+bool public_note_excerpt(const Workspace&, const std::string& project, const std::string& path, std::string_view);
 std::string figure_number(int n);
 std::string section_path(std::string_view title, std::string_view id);
 std::vector<Command> commands();

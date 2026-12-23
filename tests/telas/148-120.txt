@@ -1,0 +1,36 @@
+  STU148  tcc                                      AUTORIA EDITORIAL                             seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Obra  . . . . . : TCC — CAN FD
+  Autoria . . . . : própria da obra
+
+  AUTORES ────────────────────────────────────────────────────────────────────────────────────────── 2 autores na obra
+  Op   Ordem  Nome de publicação                                                                Vínculo
+  __       1  Joana Lima                                                                        na obra
+  __       2  Marina Duarte                                                                     na obra
+  __       —  Pedro Azevedo                                                                     disponível
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  A ordem é da obra. A autoria histórica do projeto permanece.
+  Comando ===> _______________________________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  u/b=Ordenar  i=Incluir
+  tcc   sem histórico                                                                                      AUTORES 1/3

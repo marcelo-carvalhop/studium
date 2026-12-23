@@ -255,7 +255,8 @@ public:
 private:
     ui::Form form;
 };
-ui::Line decorated(const Manuscript& m, const std::string& line, Ink ink, bool expanded) {
+ui::Line decorated(const Manuscript& m, const std::string& raw, Ink ink, bool expanded) {
+    const std::string line = display_footnotes(m, raw);
     ui::Line out;
     size_t last = 0;
     for (const markup::Token& token : markup::manuscript_tokens(line)) {
@@ -508,7 +509,7 @@ private:
                     append(
                         {{"TABELA · " + std::to_string(b.cols) + " col × " + std::to_string(b.rows) + " lin", {ink}}});
                 if (b.kind == Kind::Heading)
-                    append({{content, {ink, Ink::Canvas, kBold}}});
+                    append({{display_footnotes(model, content), {ink, Ink::Canvas, kBold}}});
                 else if (b.kind == Kind::Rule) {
                     const std::string mark = std::string(glyphs().dot) + "   " + std::string(glyphs().dot) + "   " +
                                              std::string(glyphs().dot);

@@ -179,6 +179,56 @@ void image_info(const std::string& full, Figure& f) {
     } else
         f.format = text::upper(ext.empty() ? "arquivo" : ext.substr(1));
 }
+// Org named footnotes, not inline literals or escaped brackets. Labels use the portable Org alphabet.
+struct FootMark { size_t at, size; std::string label; };
+bool foot_char(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+           (c >= '0' && c <= '9') || c == '-' || c == '_';
+}
+std::vector<FootMark> foot_marks(std::string_view content, bool* inline_note = nullptr) {
+    std::vector<FootMark> out;
+    char literal = 0;
+    for (size_t i = 0; i < content.size();) {
+        const char ch = content[i];
+        if (ch == '\\' && i + 1 < content.size()) { i += 2; continue; }
+        if (literal) {
+            if (ch == literal || ch == '\n') literal = 0;
+            ++i;
+            continue;
+        }
+        if ((ch == '=' || ch == '~') && (i == 0 || content[i-1] == ' ' || content[i-1] == '\n' ||
+                                        content[i-1] == '(')) {
+            const auto close = content.find(ch, i + 1);
+            if (close != content.npos && close > i + 1 && content.substr(i, close - i).find('\n') == content.npos)
+                literal = ch;
+        }
+        if (!literal && content.substr(i).starts_with("[[")) {
+            const auto end = content.find("]]", i + 2);
+            if (end != content.npos) { i = end + 2; continue; }
+        }
+        if (!literal && content.substr(i).starts_with("[fn:")) {
+            size_t end = i + 4;
+            while (end < content.size() && foot_char(content[end])) ++end;
+            if (end < content.size() && content[end] == ':' && inline_note) *inline_note = true;
+            if (end > i + 4 && end < content.size() && content[end] == ']') {
+                out.push_back({i, end + 1 - i, std::string(content.substr(i + 4, end - i - 4))});
+                i = end + 1;
+                continue;
+            }
+        }
+        ++i;
+    }
+    return out;
+}
+bool foot_definition(std::string_view line) {
+    if (!line.starts_with("[fn:")) return false;
+    size_t end = 4;
+    while (end < line.size() && foot_char(line[end])) ++end;
+    return end > 4 && end < line.size() && line[end] == ']';
+}
+bool foot_prose(Kind k) {
+    return k == Kind::Text || k == Kind::Heading || k == Kind::Verse || k == Kind::Quote;
+}
 struct Compiler {
     const Workspace& w;
     std::string project, root;
@@ -374,7 +424,7 @@ struct Compiler {
         Figure pending;
         auto flush = [&] {
             if (!para.empty()) {
-                if (verse)
+                if (verse && !foot_definition(para))
                     add(Kind::Verse, path, first, "#+BEGIN_VERSE\n" + para + "\n#+END_VERSE");
                 else
                     add(Kind::Text, path, first, std::move(para));
@@ -534,6 +584,8 @@ struct Compiler {
                 m.blocks.back().heading_level = h;
                 continue;
             }
+            // A named definition starts a new Org paragraph even without an empty separator.
+            if (foot_definition(line)) flush();
             if (para.empty())
                 first = lineno;
             else
@@ -610,6 +662,9 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
                 }
                 c.add(Kind::Heading, s.path, 1, s.title);
                 c.m.blocks.back().heading_level = 1;
+                const auto* genre = genres::find(s.genre);
+                c.m.blocks.back().unnumbered = genre &&
+                    (genre->place == genres::Place::Opening || genre->place == genres::Place::Postscript);
                 auto start = c.m.blocks.size();
                 try {
                     c.include(s.path);
@@ -620,6 +675,7 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
                     if (c.m.blocks[i].kind == Kind::Heading) ++c.m.blocks[i].heading_level;
             }
         c.m.title = final_work.title;
+        c.m.authors = final_work.authors;
         c.m.genre = "texto";  // each text declared its own; the composition has none
         c.m.state = "rascunho";
     } else
@@ -638,7 +694,68 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
         if (b.kind == Kind::Text || b.kind == Kind::Heading)
             for (const std::string& id : markup::figure_references(b.content))
                 if (!ids.count(id)) c.m.error = true;
+    // Scoped labels avoid collisions when different sections use the same local name. No source is rewritten.
+    struct Location { std::string path; int line; };
+    std::map<std::string, Location> definitions, calls;
+    // Scope by source file, not by its position in the work (reordering preserves the compiled label).
+    auto label_for = [&](const Block& b, std::string_view label) {
+        return whole ? "stu-" + fingerprint(b.origin.path) + "-" + std::string(label) : std::string(label);
+    };
+    std::vector<std::pair<Location, std::string>> errors;
+    for (auto& b : c.m.blocks) {
+        if (!foot_prose(b.kind)) continue;
+        auto markers = foot_marks(b.content, &c.m.inline_footnotes);
+        if (markers.empty()) continue;
+        std::string rewritten;
+        size_t pos = 0;
+        for (const auto& marker : markers) {
+            const auto id = label_for(b, marker.label);
+            Location loc{b.origin.path, b.origin.line + int(std::count(b.content.begin(), b.content.begin() + marker.at, '\n'))};
+            const bool definition = b.kind == Kind::Text && marker.at == 0;
+            if (definition) {
+                if (!definitions.emplace(id, loc).second)
+                    errors.push_back({loc, "Nota de rodapé duplicada: " + marker.label});
+            } else {
+                if (calls.emplace(id, loc).second)
+                    c.m.footnotes.emplace(id, int(c.m.footnotes.size()) + 1);
+                else c.m.repeated_footnotes = true;
+            }
+            rewritten += b.content.substr(pos, marker.at - pos) + "[fn:" + id + "]";
+            pos = marker.at + marker.size;
+        }
+        rewritten += b.content.substr(pos);
+        b.content = std::move(rewritten);
+    }
+    for (const auto& [id, loc] : calls)
+        if (!definitions.count(id)) errors.push_back({loc, "Nota de rodapé sem definição: " + id});
+    for (const auto& [id, loc] : definitions)
+        if (!calls.count(id)) errors.push_back({loc, "Nota de rodapé sem chamada: " + id});
+    if (c.m.inline_footnotes && (!calls.empty() || !definitions.empty()))
+        c.fail(path, 1, "Rodapés inline e nomeados no mesmo documento: use definições nomeadas separadas.");
+    for (const auto& [loc, message] : errors) c.fail(loc.path, loc.line, message);
     return std::move(c.m);
+}
+bool public_note_excerpt(const Workspace& w, const std::string& p, const std::string& path, std::string_view snippet) {
+    Compiler c{w, p, root(w, p), {}, {}, {}, 0};
+    c.include(path, {}, 1);
+    if (c.m.error) return false;
+    for (const auto& block : c.m.blocks)
+        if (block.origin.path == path && block.kind == Kind::Text && block.content.find(snippet) != block.content.npos)
+            return true;
+    return false;
+}
+std::string display_footnotes(const Manuscript& m, std::string_view content) {
+    std::string out;
+    size_t pos = 0;
+    for (const auto& mark : foot_marks(content)) {
+        out += content.substr(pos, mark.at - pos);
+        const auto it = m.footnotes.find(mark.label);
+        out += it == m.footnotes.end() ? std::string(content.substr(mark.at, mark.size))
+                                       : "[" + std::to_string(it->second) + "]";
+        pos = mark.at + mark.size;
+    }
+    out += content.substr(pos);
+    return out;
 }
 namespace {
 // Where a new text goes when no position is given: an abstract after the texts that open the work, a conclusion
@@ -649,11 +766,7 @@ int position_by_form(const std::vector<Manuscript>& docs, const genres::Genre& g
         return g ? g->place : genres::Place::Body;
     };
     size_t at = 0;
-    if (genre.place == genres::Place::Closing) return int(docs.size()) + 1;
-    if (genre.place == genres::Place::Opening)
-        while (at < docs.size() && place(docs[at]) == genres::Place::Opening) ++at;
-    else
-        while (at < docs.size() && place(docs[at]) != genres::Place::Closing) ++at;
+    while (at < docs.size() && place(docs[at]) <= genre.place) ++at;
     return int(at) + 1;
 }
 }  // namespace

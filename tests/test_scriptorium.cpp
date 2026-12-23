@@ -3,6 +3,8 @@
 #include "fixture.hpp"
 #include "core/scriptorium.hpp"
 #include "core/genres.hpp"
+#include "core/origem.hpp"
+#include "base/process.hpp"
 using namespace studium;
 using namespace studium::scriptorium;
 using fixture::Screen;
@@ -372,6 +374,143 @@ TEST(painel_da_composicao_final) {
     CHECK(work(s.ws, "tcc").sections[1].included);
     sc.press({"tab"});
     CHECK(sc.shows("CHAMADAS"));
+}
+
+TEST(autoria_editorial_por_obra) {
+    Space s;
+    s.simple();
+    cmd(s, "projeto coautoria", {"Joana Lima"});
+    cmd(s, "scriptorium nova", {"Introdução"});
+    const auto root = s.ws.project_path("tcc");
+    const auto original = files::read(root + "/.studium/origem.json");
+    EQUAL(work(s.ws, "tcc").authors.size(), size_t{2});
+    cmd(s, "scriptorium composicao nova", {"Artigo"}, {{"de", "manuscrito"}, {"tipo", "artigo"}});
+    cmd(s, "scriptorium autoria define", {"Joana Lima", "Marina Duarte"}, {{"obra", "artigo"}});
+    auto article = work(s.ws, "tcc", "artigo");
+    CHECK(article.current && article.authors_explicit);
+    CHECK((article.authors == std::vector<std::string>{"Joana Lima", "Marina Duarte"}));
+    CHECK((work(s.ws, "tcc").authors == std::vector<std::string>{"Marina Duarte", "Joana Lima"}));
+    cmd(s, "scriptorium composicao intitula", {"Outro título"}, {{"obra", "artigo"}});
+    CHECK(work(s.ws, "tcc", "artigo").authors == article.authors);
+    THROWS(cmd(s, "scriptorium autoria define", {"Pessoa desconhecida"}, {{"obra", "artigo"}}));
+    THROWS(cmd(s, "scriptorium autoria define", {"Joana Lima", "Joana Lima"}, {{"obra", "artigo"}}));
+    THROWS(cmd(s, "scriptorium autoria define", {}, {{"obra", "artigo"}}));
+    EQUAL(files::read(root + "/.studium/origem.json"), original);
+    files::write_atomic(root + "/Scriptorium/introducao.org", "#+TITLE: Introdução\n\nTexto de teste.\n");
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"obra", "artigo"}, {"formato", "org"}});
+    const auto org = files::read(root + "/Scriptorium/Exportacoes/artigo.org");
+    CHECK(org.find("#+AUTHOR: Joana Lima\n#+AUTHOR: Marina Duarte") != org.npos);
+    CHECK(org.find("STUDIUM_AUTOR") == org.npos);
+    if (!process::which("pandoc").empty()) {
+        cmd(s, "scriptorium exportar-manuscrito", {}, {{"obra", "artigo"}, {"formato", "tex"}});
+        const auto tex = files::read(root + "/Scriptorium/Exportacoes/artigo.tex");
+        CHECK(tex.find("Joana Lima") < tex.find("Marina Duarte"));
+        CHECK(tex.find("Marina Duarte") != tex.npos);
+    }
+    cmd(s, "scriptorium autoria define", {"Joana Lima"}, {{"obra", "artigo"}});
+    CHECK((work(s.ws, "tcc", "artigo").authors == std::vector<std::string>{"Joana Lima"}));
+    cmd(s, "scriptorium autoria herda", {}, {{"obra", "artigo"}});
+    CHECK(!work(s.ws, "tcc", "artigo").authors_explicit);
+    EQUAL(files::read(root + "/.studium/origem.json"), original);
+    Screen sc(s.ws, 100, 30, "tcc/composicao/artigo");
+    sc.press({"C"});
+    EQUAL(sc.code(), 148);
+    CHECK(sc.shows("Joana Lima"));
+    sc.press({"j", "u"});
+    CHECK((work(s.ws, "tcc", "artigo").authors == std::vector<std::string>{"Joana Lima", "Marina Duarte"}));
+    sc.press({"r", "enter"});
+    CHECK((work(s.ws, "tcc", "artigo").authors == std::vector<std::string>{"Marina Duarte"}));
+    EQUAL(files::read(root + "/.studium/origem.json"), original);
+}
+TEST(rodapes_nativos_ordem_e_validacao) {
+    Space s;
+    s.simple();
+    cmd(s, "scriptorium nova", {"Introdução"});
+    cmd(s, "scriptorium nova", {"Método"});
+    const auto root = s.ws.project_path("tcc");
+    const auto a = root + "/Scriptorium/introducao.org";
+    const auto b = root + "/Scriptorium/metodo.org";
+    files::write_atomic(a, "#+TITLE: Introdução\n\nPrimeiro[fn:x]. Outro[fn:x].\n\n[fn:x] Nota original.\n");
+    files::write_atomic(b, "#+TITLE: Método\n\nSegundo[fn:x]. ~[fn:literal]~\n\n[fn:x] Nota do método.\n");
+    auto m = compile(s.ws, "tcc", "@principal");
+    CHECK(!m.error);
+    EQUAL(m.footnotes.size(), size_t{2});
+    bool numbered = false;
+    for (const auto& block : m.blocks)
+        if (block.content.find("Primeiro") != block.content.npos)
+            numbered = display_footnotes(m, block.content).find("Primeiro[1]. Outro[1]") != std::string::npos;
+    CHECK(numbered);
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}});
+    const auto exported = files::read(root + "/Scriptorium/Exportacoes/manuscrito.org");
+    CHECK(exported.find("Nota original.") != exported.npos && exported.find("Nota do método.") != exported.npos);
+    CHECK(exported.find("[fn:stu-") != exported.npos);
+    if (!process::which("pandoc").empty()) {
+        THROWS(cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "tex"}}));
+        files::write_atomic(a, "#+TITLE: Introdução\n\nPrimeiro[fn:x].\n\n[fn:x] Nota original.\n");
+        cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "tex"}});
+        const auto tex = files::read(root + "/Scriptorium/Exportacoes/manuscrito.tex");
+        CHECK(tex.find("footnote") != tex.npos);
+        CHECK(tex.find("Nota do método.") != tex.npos);
+    }
+    cmd(s, "scriptorium compoe", {"Scriptorium/metodo.org"}, {{"acao", "subir"}});
+    m = compile(s.ws, "tcc", "@principal");
+    CHECK(!m.error);
+    for (const auto& block : m.blocks)
+        if (block.content.find("Segundo") != block.content.npos)
+            CHECK(display_footnotes(m, block.content).find("Segundo[1]") != std::string::npos);
+    files::write_atomic(a, "#+TITLE: Introdução\n\nSem definição[fn:ausente].\n");
+    CHECK(compile(s.ws, "tcc", "@principal").error);
+    THROWS(cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}, {"confirmar", "sim"}}));
+    EQUAL(files::read(root + "/Scriptorium/Exportacoes/manuscrito.org"), exported);
+    files::write_atomic(a, "#+TITLE: Introdução\n\nTexto[fn:x].\n\n[fn:x] A.\n[fn:x] B.\n");
+    CHECK(compile(s.ws, "tcc", "Scriptorium/introducao.org").error);
+}
+TEST(rodape_inserido_sem_alterar_origem) {
+    Space s;
+    s.simple();
+    cmd(s, "scriptorium nova", {"Introdução"});
+    const auto root = s.ws.project_path("tcc");
+    const auto path = "Scriptorium/introducao.org";
+    files::write_atomic(root + "/" + path, "#+TITLE: Introdução\n\nTexto de teste.\n");
+    const auto before = files::read(root + "/" + path);
+    THROWS(cmd(s, "scriptorium rodape insere", {path, "nota", "Explicação"}, {{"linha", "1"}, {"coluna", "2"}}));
+    EQUAL(files::read(root + "/" + path), before);
+    cmd(s, "scriptorium rodape insere", {path, "nota", "Explicação"}, {{"linha", "3"}, {"coluna", "6"}});
+    CHECK(!compile(s.ws, "tcc", path).error);
+    CHECK(files::read(root + "/" + path).find("Texto[fn:nota] de teste.") != std::string::npos);
+    THROWS(cmd(s, "scriptorium rodape insere", {path, "nota", "Outra"}, {{"linha", "3"}, {"coluna", "6"}}));
+    cmd(s, "notae nova", {"Evidência"}, {{"id", "evidencia"}, {"texto",
+        "Trecho público.\n\n* Interno :noexport:\nTrecho secreto.\n"}, {"formato", "org"}});
+    auto snapshot = files::read(root + "/" + path);
+    THROWS(cmd(s, "scriptorium rodape insere", {path, "privado", "Trecho secreto."},
+               {{"linha", "3"}, {"coluna", "7"}, {"nota", "evidencia"}}));
+    EQUAL(files::read(root + "/" + path), snapshot);
+    cmd(s, "scriptorium rodape insere", {path, "evidencia", "Trecho público."},
+        {{"linha", "3"}, {"coluna", "24"}, {"nota", "evidencia"}});
+    const auto updated = files::read(root + "/" + path);
+    CHECK(updated.find("# STUDIUM_RODAPE evidencia evidencia SHA-256") != updated.npos);
+    CHECK(updated.find("Trecho secreto.") == updated.npos);
+    CHECK(!compile(s.ws, "tcc", path).error);
+    cmd(s, "scriptorium exportar", {path});
+    CHECK(files::read(root + "/Scriptorium/Exportacoes/introducao.org").find("STUDIUM_RODAPE") == std::string::npos);
+}
+TEST(elementos_editoriais_e_ordenacao) {
+    Space s;
+    s.simple();
+    cmd(s, "scriptorium nova", {"Conclusão"}, {{"formato", "conclusao"}});
+    cmd(s, "scriptorium nova", {"Apêndice"}, {{"formato", "apendice"}});
+    cmd(s, "scriptorium nova", {"Introdução"}, {{"formato", "secao"}});
+    cmd(s, "scriptorium nova", {"Agradecimentos"}, {{"formato", "agradecimentos"}});
+    const auto docs = list(s.ws, "tcc");
+    CHECK(docs.size() == 4);
+    CHECK(docs[0].genre == "agradecimentos" && docs[1].genre == "secao" &&
+          docs[2].genre == "conclusao" && docs[3].genre == "apendice");
+    cmd(s, "scriptorium composicao grava");
+    const auto m = compile(s.ws, "tcc", "@principal");
+    bool post = false;
+    for (const auto& block : m.blocks)
+        if (block.kind == Kind::Heading && block.content == "Apêndice") post = block.unnumbered;
+    CHECK(post);
 }
 
 int main(int argc, char** argv) { return check::run(argc, argv); }

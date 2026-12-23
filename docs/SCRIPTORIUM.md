@@ -12,6 +12,7 @@ A área 4 trabalha sobre seções Org na raiz de `Scriptorium/`. O conteúdo cie
 | STU144 | Cópia manual, folhas virtuais e retomada do cursor |
 | STU146 | Exportação da obra |
 | STU147 | Obras do projeto: cada composição sobre os mesmos textos |
+| STU148 | Autoria editorial: seleção e ordem dos autores de uma obra |
 
 Em STU140: s/Enter lê, c retoma a transcrição, e/F4 edita, v/F6 registra versão, d seguido de Enter retira sem apagar. `S` muda o estado do texto (rascunho, revisão, pronto) e `F` o formato. P abre a navegação de outros arquivos. x exporta o texto compilado. Para restaurar, use o comando `scriptorium restaurar Scriptorium/secao.org`.
 
@@ -39,7 +40,7 @@ O formato diz o que um texto é. Ele decide o esqueleto do arquivo novo, o que s
 
 O nome "seção de artigo" segue a NBR 6022, que divide o artigo em seções; `capitulo-artigo` é aceito como sinônimo. A faixa do resumo vem da natureza do projeto (o artigo científico usa a de periódicos; o projeto de estudo livre, a dos demais documentos).
 
-O formato também decide o lugar de um texto novo, quando a posição não é dada: o resumo entra no começo da estrutura, depois do que já a abre; a conclusão, no fim; os demais, antes da conclusão. `--posicao` escolhe outro lugar.
+O formato também decide o lugar de um texto novo, quando a posição não é dada: o resumo entra no começo da estrutura, depois do que já a abre; a conclusão, antes dos elementos pós-textuais; os demais, antes da conclusão. Dedicatória, epígrafe, agradecimentos, prefácio, resumo em outro idioma e lista de siglas são pré-textuais; declarações, apêndice, anexo, glossário e posfácio são pós-textuais. Os tipos orientam a posição inicial, não substituem a conferência editorial. `--posicao` escolhe outro lugar.
 
 O **estado** é o andamento do texto: em redação (o padrão, sem linha no cabeçalho), em revisão ou pronto. A composição final avisa quando inclui um texto que não está pronto.
 
@@ -70,6 +71,38 @@ Ver [[fig:rede]].
 ```
 
 Identificadores de inclusão: `#+NAME:`, `#+LABEL:`, `#+ID:` ou propriedade de título `:CUSTOM_ID:` / `:ID:`. Também se aceita a chamada Notae `{{notae:id}}` para notas Org reutilizáveis. A compilação não executa código. Títulos, tags, propriedades, comentários e regiões internas são omitidos. Arquivos originais são preservados. Inclusões cíclicas, arquivos ausentes e referências cruzadas não resolvidas impedem exportação. A redação compilada usa uma largura máxima de 92 colunas; fórmulas são mostradas como texto LaTeX, sem motor gráfico.
+
+## Rodapés
+
+Org nativo, com rótulo local ao arquivo e definição em parágrafo próprio:
+
+```org
+O procedimento foi revisto[fn:criterio].
+
+[fn:criterio] Justificativa complementar do procedimento.
+```
+
+O leitor e a transcrição numeram as chamadas nomeadas pela primeira ocorrência na composição.
+Rótulos iguais em arquivos diferentes ficam isolados durante a compilação. Definições ausentes,
+duplicadas ou sem chamada são erros. Em outro arquivo, escreva uma definição própria ou use a
+mesma seção. A origem editável permanece no arquivo original. Rodapés inline são preservados em
+Org, mas não podem ser misturados a definições nomeadas nesta etapa do resolvedor.
+
+A nota pode ser criada no editor externo ou pela inserção em arquivo salvo. A coluna é em bytes,
+a partir de 1 (não em células de terminal). Com `--nota`, o trecho escrito pelo pesquisador deve
+existir no conteúdo publicável de uma nota Org reutilizável; a cópia fica **fixada** no manuscrito,
+com comentário de proveniência (ID e SHA-256 da fonte) não publicado.
+
+```sh
+studium -p tcc scriptorium rodape insere Scriptorium/introducao.org criterio   "Justificativa complementar." --linha 7 --coluna 25
+studium -p tcc scriptorium rodape insere Scriptorium/introducao.org fonte   "Trecho previamente selecionado." --linha 9 --coluna 32 --nota evidencia
+```
+
+O conversor Pandoc gera rodapés independentes para chamadas repetidas do mesmo rótulo. Para não
+alterar a numeração científica, essa configuração só é exportada em Org; os demais formatos
+recusam a operação com a razão. Rodapés com uma chamada por rótulo são exportados nativamente
+em LaTeX, HTML, DOCX e ODT; TXT conserva chamadas e definições em texto. PDF exige instalação TeX
+funcional. Não há sincronização viva automática de rodapés fixados.
 
 ## Transcrição
 
@@ -170,6 +203,26 @@ studium -p tcc scriptorium composicao retira --obra ressincronizacao-em-can-fd -
 ```
 
 `--de manuscrito` começa a obra nova com as chamadas da principal; sem ele, ela nasce vazia, e os textos entram pela lista de disponíveis de STU143.
+
+## Autoria editorial
+
+Em STU143, `C` abre STU148 (`=148` abre a obra principal). `i` inclui uma pessoa cadastrada,
+`u/b` ordenam, `r` seguido de Enter retira somente daquela obra. `n` permite registrar uma
+coautoria histórica; `H` propõe restaurar a herança do projeto. A origem histórica não é
+reescrita pela ordenação editorial, nem um participante CRediT ganha autoria automaticamente.
+
+A autoria antiga é herdada em obras sem lista própria. Uma obra pode registrar os nomes
+ordenados com `#+STUDIUM_AUTOR:`; a autoria visível em Org está em `#+AUTHOR:`. O exportador
+envia ao Pandoc a lista estruturada, sem metadados internos. O cadastro de origem ainda usa
+nomes, não IDs de pessoa, e não contém afiliações editoriais, ORCID ou identificação do
+autor correspondente; esses campos, a anonimização e as notas de autoria são etapas futuras.
+
+```sh
+studium -p tcc projeto coautoria "Joana Lima"
+studium -p tcc scriptorium autoria define "Joana Lima" "Marina Duarte" --obra manuscrito
+studium -p tcc scriptorium autoria lista --obra manuscrito
+studium -p tcc scriptorium autoria herda --obra manuscrito
+```
 
 ## Composição e publicação
 

@@ -1,16 +1,14 @@
   STU100  tcc                                                        VISÃO GERAL DO PROJETO                                              seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  IoT sobre CAN FD: sincronização lógica em redes veiculares                                                                                     Marina Duarte
+  IoT sobre CAN FD: sincronização lógica em redes veiculares
   Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
 
   Protocolo de sincronização para sensores veiculares.
 
-  Natureza  . . . : Trabalho de conclusão de curso, ABNT                          Entrega final . : ■ 30/06/2027, quarta-feira
+  Natureza  . . . : Trabalho de conclusão de curso                                Entrega final . : ■ 30/06/2027, quarta-feira
   Orientação  . . : Prof. Dr. Heitor Valadares                                    Prazo . . . . . : 100 dias, 14 semanas
-  Instituição . . : Universidade Federal                                          Acervo  . . . . : 25 palavras
-  Departamento  . : —                                                             Área  . . . . . : —
-  Curso . . . . . : Engenharia Eletrônica                                         Palavras-chave  : —
+  Autoria . . . . : Marina Duarte                                                 Norma . . . . . : ABNT
 
   fev 2027                     mar                             abr                             mai                             jun
   ├──────┴───────┴──────┴──────┼──────┴─◆─────┴───●──┴─●────┴──◆────┴──────┴──────┴──────┴─────┼─┴───◆──┴──────┴───────┴──────◆┼─────┴──────┴◆──────┴──────┴─■
@@ -33,6 +31,8 @@
   2  Notae/         Notas de estudo                      1    6  Agenda/        Prazos e compromissos                1
   3  Investigatio/  Experimentos e dados                 —    7  Praesentatio/  Comunicação científica               —
   4  Scriptorium/   Textos em redação                    1
+
+
 
 
 

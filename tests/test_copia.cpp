@@ -1045,14 +1045,14 @@ TEST(configuracao_geral_e_chaves_conhecidas) {
     Space space;
     space.simple("tcc", "TCC — CAN FD");
     Screen s(space.ws, 100, 30);
-    CHECK(s.shows("Assinatura"));
-    CHECK(s.shows("nenhuma chave"));
+    CHECK(!s.shows("nenhuma chave"));  // routine configuration belongs in STU020
     CHECK(s.shows("c=Configuração"));
     s.press({"c"});
     EQUAL(s.code(), 20);
     CHECK(s.shows("CONFIGURAÇÃO GERAL"));
     CHECK(s.shows("IDENTIDADE"));
     CHECK(s.shows("ASSINATURA"));
+    CHECK(s.shows("automática: nenhuma encontrada"));
     // An answer that is not one is said beside the field, and nothing is written.
     s.press({"tab"}).type("marina").press({"ctrl+s"});
     EQUAL(s.code(), 20);
