@@ -1,4 +1,5 @@
 // The design guide, enforced. Each test quotes the section of docs/DESIGN.md it protects.
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <functional>

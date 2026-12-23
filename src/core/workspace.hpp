@@ -17,6 +17,7 @@ inline constexpr int kWorkspaceSchema = 1;
 inline constexpr int kProjectSchema = 2;  // 1 (v0.1.1) is still read; it is upgraded when the record is edited
 
 struct Project {
+    std::string problem;  // why project.json could not be read; only in unreadable_projects()
     std::string id;
     std::string title;
     std::string description;
@@ -97,7 +98,9 @@ public:
     void configure(std::string_view key, std::string_view value) const;
     void configure(const std::vector<std::pair<std::string, std::string>>& values) const;
 
-    std::vector<Project> projects() const;
+    std::vector<Project> projects() const;  // the readable ones: one bad project.json does not hide the others
+    // Project folders whose project.json cannot be read, each with the reason in `problem`: shown, never opened.
+    std::vector<Project> unreadable_projects() const;
     Project project(std::string_view id) const;
     bool has_project(std::string_view id) const;
     std::string project_path(std::string_view id) const;

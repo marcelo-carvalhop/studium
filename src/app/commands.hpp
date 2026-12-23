@@ -84,6 +84,10 @@ Arguments parse_arguments(const Command& command, const std::vector<std::string>
 // Records the change as a version, when the project has history and recording is automatic.
 void record_change(const Context& context, std::string_view message, const std::vector<std::string>& paths);
 
+// What a command wrote that the system did not confirm on disk (files::take_unconfirmed), as a sentence; "" almost
+// always. Said after the command's own message, never in place of it.
+std::string unconfirmed_note();
+
 // "Reunião com a orientação 23/12 14h" -> subject, date, time. The date and the time may come unquoted at the end.
 struct QuickEntry {
     std::string title;

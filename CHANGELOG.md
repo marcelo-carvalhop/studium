@@ -1,5 +1,40 @@
 # Mudanças
 
+## 0.14.0 — Integritas
+
+Versão de correção e preservação de dados, a primeira da especificação de consolidação até a 1.0. Nenhuma tela nova; os arquivos dos projetos não mudam de formato.
+
+Três falhas reproduzidas na 0.13.0, corrigidas e cobertas por testes de regressão:
+
+- Uma agenda acima de 2 MB perdia o conteúdo ao receber uma tarefa: a leitura falhava em silêncio e a agenda era regravada só com a tarefa nova. Agora a leitura diz por que não leu (ausente, sem permissão, link, acima do limite, mudou durante a leitura, erro do sistema), e quem altera um arquivo recusa o que não pôde ler: "Nada foi alterado."
+- `versao restaura` sobre um arquivo acima de 20 MB, fora do registro automático, perdia o estado atual. Agora o estado atual é guardado antes: numa versão, quando o Git pode levá-lo, ou numa cópia privada em `.git/studium/preservados`, lida de volta e com o SHA-256 ao lado. Sem isso, nada é restaurado. Vale também para as fontes da Bibliotheca, que ficam fora do histórico.
+- Uma versão de um arquivo levava junto o que a pessoa tinha preparado com `git add`. Agora cada versão é feita num índice próprio do Studium, só com os arquivos da mudança; o índice da pessoa fica como estava, e o histórico só avança se ninguém registrou outra versão no meio.
+
+Leitura, gravação e histórico:
+
+- Gravar por cima de um arquivo que não pôde ser lido é recusado até que ele mude, em qualquer parte do programa.
+- A gravação confere, logo antes de trocar o arquivo, que ele não mudou desde que foi lido; se mudou (um editor salvou), nada é substituído, e a versão do Studium fica ao lado, em `nome.conflito-<data>-<hora>`.
+- Gravações tratam escrita parcial, disco cheio e falha de `fsync`, `close` ou `rename` sem deixar o arquivo antigo pela metade nem temporários para trás; um arquivo novo aparece inteiro ou não aparece. Quando o sistema não confirma que a pasta chegou ao disco, o Studium diz isso depois do comando, em vez de calar.
+- Um erro do Git ao registrar uma versão nunca vira sucesso: a mensagem diz que a alteração foi gravada e que a versão ficou por registrar. Arquivos acima de 20 MB aparecem em Versões com o motivo.
+
+Operações de vários arquivos:
+
+- A Bibliotheca grava o registro, a linha do tempo e `referencias.bib` numa só transação, com diário em `.studium/transacoes`: se o processo cair no meio, a operação é concluída (se já começara a trocar arquivos) ou desfeita (se não), nunca deixada pela metade. `recuperacao lista`, `recuperacao verifica` e `recuperacao resolve --confirmar`; o Studium avisa ao abrir quando há uma pendente, e o que foi feito fica em `.studium/recuperacao.log`.
+- Dois processos do Studium não trocam arquivos ao mesmo tempo no mesmo espaço (`.studium/escrita.lock`, por milissegundos, liberado pelo sistema mesmo numa queda); leituras nunca esperam.
+- `--mover` só remove o original depois de o conteúdo estar no projeto, registrado, e se o arquivo de origem ainda for o mesmo que foi lido (identidade, tamanho, data e bytes); um arquivo posto no lugar durante a importação fica onde está, e a mensagem diz isso.
+
+Registros e configuração:
+
+- Um `registro.json` ilegível não impede a listagem da Bibliotheca: a referência aparece como "ilegível", com o motivo, e as outras seguem consultáveis. Enquanto houver uma assim, a Bibliotheca não grava, para que `referencias.bib` não perca a entrada dela.
+- Um `project.json` ilegível não esconde os outros projetos: a tela inicial e `projeto lista` o mostram como "ilegível", com o motivo.
+- `config verifica` confere a configuração sem alterá-la, e `config repara` mostra o que corrigiria e, com `--confirmar`, corrige guardando a anterior. Configuração ilegível, de formato mais novo ou com prazo da Lixeira inválido: valem os padrões, o Studium avisa ao abrir, e a Lixeira não apaga nada até a correção.
+
+Desenvolvimento:
+
+- Integração contínua no GitHub (GCC e Clang, Ubuntu 24.04), só leitura, com a ação de checkout fixada por commit.
+- O código e os testes compilam com Clang 18 sem avisos (faltavam inclusões em quatro testes).
+- Testes de regressão, de injeção de falhas (ENOSPC, EIO, fsync, rename, close), de interrupção em cada fase de uma transação, de dois processos no mesmo arquivo e de configuração inválida: `tests/test_integridade.cpp`. Os contratos e a tabela de requisitos estão em `docs/INTEGRIDADE.md`.
+
 ## 0.13.0 — Accessio et Historia
 
 Importar um arquivo baixado:

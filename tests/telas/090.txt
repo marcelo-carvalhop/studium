@@ -30,7 +30,7 @@
                                                                                     declaração de contribuição
   EM QUALQUER TELA ─────────────────────────────    projeto exclui [projeto]        Leva o projeto inteiro, com o
 
-  Studium 0.13.0 Accessio et Historia. No shell: studium ajuda
+  Studium 0.14.0 Integritas. No shell: studium ajuda
   Comando ===> _______________________________________________________________________________________________________
   F1=Ajuda  F3=Voltar  F7=Acima  F8=Abaixo
-  Studium 0.13.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                     AJUDA início
+  Studium 0.14.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                     AJUDA início

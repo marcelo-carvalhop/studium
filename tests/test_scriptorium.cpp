@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "check.hpp"
 #include "fixture.hpp"
 #include "core/scriptorium.hpp"

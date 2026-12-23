@@ -1,5 +1,7 @@
 #include "core/lixeira.hpp"
 
+#include "core/settings.hpp"
+
 #include <algorithm>
 #include <cstdlib>
 
@@ -99,6 +101,7 @@ std::string versions_of(const std::string& root) {
 
 std::string kept_text(const Workspace& w) {
     const int days = retention(w);
+    if (days == kUntrusted) return "até que o prazo da configuração seja corrigido (studium config verifica)";
     return days > 0 ? "por " + text::count(days, "dia", "dias") : "até a Lixeira ser esvaziada";
 }
 
@@ -232,10 +235,13 @@ Result empty_all(Context& c, const Arguments& a) {
 std::string folder(const Workspace& w) { return files::safe(w.root(), std::string(kFolder)); }
 
 int retention(const Workspace& w) {
-    const std::string v = w.setting("lixeira", "30");
-    if (v == "manual") return 0;
-    const int days = std::atoi(v.c_str());
-    return days > 0 ? days : 30;
+    // What deletes for good trusts only a value it can read and accepts: otherwise it deletes nothing.
+    const settings::Setting* s = settings::find("lixeira");
+    const std::optional<std::string> v = s ? settings::trusted(w, *s) : std::nullopt;
+    if (!v) return kUntrusted;
+    if (*v == "manual") return 0;
+    const int days = std::atoi(v->c_str());
+    return days > 0 ? days : kUntrusted;
 }
 
 std::vector<Entry> entries(const Workspace& w) {
@@ -296,7 +302,7 @@ Entry remove(const Workspace& w, const std::string& raw, const std::function<voi
         files::write_atomic(files::join(entry, std::string(kRecord)), record.dump() + "\n", 0600);
         if (before_move) before_move();
         // One rename on the same disk: the project is either still in Proiecta or whole in the Lixeira.
-        files::rename(root, files::join(entry, id));
+        files::rename_new(root, files::join(entry, id));
     } catch (...) {
         files::remove_tree(entry);
         throw;
@@ -315,8 +321,8 @@ std::string restore(const Workspace& w, std::string_view name, std::string_view 
                     e.name + " --como " + id + "-2");
     const std::string inside = files::join(e.path, e.project);
     files::make_directories(files::safe(w.root(), "Proiecta"));
-    files::rename(inside, target);
-    if (id != e.project) {  // the ficha says its new identifier; the origin keeps the original one
+    files::rename_new(inside, target);  // never over a project made there in the meantime
+    if (id != e.project) {              // the ficha says its new identifier; the origin keeps the original one
         const std::string ficha = files::join(target, "project.json");
         Json j = Json::parse(files::read(ficha));
         j.set("id", id);
@@ -333,7 +339,12 @@ void erase(const Workspace& w, std::string_view name) {
 }
 
 std::string expire(const Workspace& w) {
-    if (retention(w) == 0 || !files::is_directory(folder(w))) return {};
+    const int days = retention(w);
+    if (days == 0 || !files::is_directory(folder(w))) return {};
+    if (days == kUntrusted)
+        return entries(w).empty() ? std::string()
+                                  : "A Lixeira não apagou nada: o prazo da configuração não pôde ser conferido. "
+                                    "Para ver o problema: studium config verifica";
     const Date today = Moment::now().date;
     std::vector<std::string> gone;
     for (const Entry& e : entries(w))

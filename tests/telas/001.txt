@@ -27,4 +27,4 @@
   Único campo obrigatório. O restante pode ser completado depois, na ficha.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  Ctrl+S=Criar  Esc=Cancelar
-  Studium 0.13.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/17
+  Studium 0.14.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/17

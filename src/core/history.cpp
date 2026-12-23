@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <ctime>
 
 #include "base/error.hpp"
 #include "base/files.hpp"
 #include "base/process.hpp"
+#include "base/sha256.hpp"
 #include "base/text.hpp"
 
 namespace studium {
@@ -17,6 +19,18 @@ const process::Environment kQuiet = {
     {"GIT_TERMINAL_PROMPT", "0"}, {"GIT_OPTIONAL_LOCKS", "0"}, {"GIT_PAGER", "cat"}, {"LC_ALL", "C.UTF-8"}};
 
 std::string first_line(std::string_view s) { return text::trim(s.substr(0, s.find('\n'))); }
+
+// Paths as they are written: no glob, no magic, a name that begins with a hyphen is still a name.
+process::Environment literal(process::Environment e = kQuiet) {
+    e.emplace_back("GIT_LITERAL_PATHSPECS", "1");
+    return e;
+}
+
+std::string nul_list(const std::vector<std::string>& paths) {
+    std::string out;
+    for (const std::string& p : paths) out += p + '\0';
+    return out;
+}
 
 }  // namespace
 
@@ -49,6 +63,20 @@ std::vector<std::string> History::command(std::initializer_list<std::string_view
     return argv;
 }
 
+std::vector<std::string> History::command(const std::vector<std::string>& arguments) const {
+    std::vector<std::string> argv = command({});
+    argv.insert(argv.end(), arguments.begin(), arguments.end());
+    return argv;
+}
+
+std::string History::run(const std::vector<std::string>& arguments, const process::Environment& environment,
+                         std::string_view input) const {
+    const auto out = process::capture(command(arguments), environment, input);
+    if (!out.ok())
+        throw Error("Não foi possível registrar a versão: " + first_line(out.err.empty() ? out.out : out.err) + ".");
+    return out.out;
+}
+
 void History::start(std::string_view author) {
     if (!available()) throw Error("Git não encontrado. Instale-o para registrar versões: sudo apt install git");
     if (active()) return;
@@ -71,6 +99,7 @@ void History::load(int limit) {
     pending_.clear();
     days_.clear();
     branch_.clear();
+    problem_.clear();
     if (!available() || !active()) return;
 
     const auto head = process::capture(command({"symbolic-ref", "--short", "-q", "HEAD"}), kQuiet);
@@ -80,6 +109,8 @@ void History::load(int limit) {
     const auto log = process::capture(command({"log", maximum, "--no-show-signature", "--no-renames", "--numstat",
                                                "--format=%x1e%h%x1f%at%x1f%an%x1f%s"}),
                                       kQuiet);
+    // A repository without versions yet answers with an error too: that is not a problem.
+    if (!log.ok() && !History::head().empty()) problem_ = first_line(log.err.empty() ? log.out : log.err);
     if (log.ok()) {
         for (const std::string& record : text::split(log.out, '\x1e')) {
             if (record.empty()) continue;
@@ -111,19 +142,20 @@ void History::load(int limit) {
             versions_.push_back(std::move(v));
         }
     }
-    load_pending();
+    if (!load_pending() && problem_.empty()) problem_ = "o Git não disse o que mudou neste projeto";
 }
 
-void History::load_pending() {
+bool History::load_pending() {
     pending_.clear();
     const auto out = process::capture(command({"status", "--porcelain=v1", "-z", "-uall", "--no-renames"}), kQuiet);
-    if (!out.ok()) return;
+    if (!out.ok()) return false;
     for (const std::string& item : text::split(out.out, '\0')) {
         if (item.size() < 4) continue;
         const char x = item[0], y = item[1];
         const char state = x == '?' || x == 'A' ? 'A' : x == 'D' || y == 'D' ? 'D' : 'M';
         pending_.push_back({item.substr(3), state});
     }
+    return true;
 }
 
 std::vector<Version> History::on(Date day) const {
@@ -141,19 +173,22 @@ char History::state(std::string_view path) const {
     return 0;
 }
 
-std::string History::commit(std::string_view message, std::string_view author) {
-    // Git's own identity prevails; the name in Studium's settings is only a fallback.
+namespace {
+
+// Who signs a version: Git's own identity prevails; the name in Studium's settings is only a fallback.
+process::Environment identity(const std::vector<std::string>& config_get_name,
+                              const std::vector<std::string>& config_get_email, std::string_view author) {
     process::Environment environment = kQuiet;
-    const auto configured = [&](const char* key) {
-        const auto out = process::capture(command({"config", "--get", key}), kQuiet);
+    const auto configured = [&](const std::vector<std::string>& argv) {
+        const auto out = process::capture(argv, kQuiet);
         return out.ok() && !text::trim(out.out).empty();
     };
-    if (!configured("user.name") && !std::getenv("GIT_AUTHOR_NAME")) {
+    if (!configured(config_get_name) && !std::getenv("GIT_AUTHOR_NAME")) {
         const std::string name = author.empty() ? "Studium" : std::string(author);
         environment.emplace_back("GIT_AUTHOR_NAME", name);
         environment.emplace_back("GIT_COMMITTER_NAME", name);
     }
-    if (!configured("user.email") && !std::getenv("GIT_AUTHOR_EMAIL")) {
+    if (!configured(config_get_email) && !std::getenv("GIT_AUTHOR_EMAIL")) {
         environment.emplace_back("GIT_AUTHOR_EMAIL", "studium@localhost");
         environment.emplace_back("GIT_COMMITTER_EMAIL", "studium@localhost");
     }
@@ -163,17 +198,49 @@ std::string History::commit(std::string_view message, std::string_view author) {
         environment.emplace_back("GIT_AUTHOR_DATE", date);
         environment.emplace_back("GIT_COMMITTER_DATE", date);
     }
-    const auto out = process::capture(command({"commit", "-q", "--no-verify", "-F", "-"}), environment, message);
-    if (!out.ok())
-        throw Error("Não foi possível registrar a versão: " + first_line(out.err.empty() ? out.out : out.err) + ".");
-    return first_line(process::capture(command({"rev-parse", "--short", "HEAD"}), kQuiet).out);
+    return environment;
+}
+
+}  // namespace
+
+std::string History::commit_with(std::string_view message, std::string_view author, const Stage& stage,
+                                 const Stage& settle) {
+    const std::string parent = head();
+    // An index of its own, outside the project: removed with its folder, also when something fails.
+    const files::Temporary area;
+    process::Environment own = literal();
+    own.emplace_back("GIT_INDEX_FILE", area.file("index"));
+    if (parent.empty())
+        run({"read-tree", "--empty"}, own);
+    else
+        run({"read-tree", parent}, own);
+    stage(own);
+    const std::string tree = first_line(run({"write-tree"}, own));
+    if (!parent.empty() && tree == first_line(run({"rev-parse", parent + "^{tree}"}, kQuiet))) return {};
+
+    std::string clean = text::trim(message);
+    std::vector<std::string> make = {"commit-tree", tree};
+    if (!parent.empty()) make.insert(make.end(), {"-p", parent});
+    make.insert(make.end(), {"-F", "-"});
+    const std::string commit = first_line(run(
+        make, identity(command({"config", "--get", "user.name"}), command({"config", "--get", "user.email"}), author),
+        clean + "\n"));
+    // HEAD moves from the version this one was made on, or not at all: a version made meanwhile by someone else
+    // (another program, a git commit) is never lost.
+    const auto moved = process::capture(
+        command({"update-ref", "-m", "studium: " + first_line(clean), "HEAD", commit, parent}), kQuiet);
+    if (!moved.ok())
+        throw Error("O histórico mudou enquanto a versão era registrada, e nada foi registrado; nada se perdeu. "
+                    "Repita a operação.");
+    settle(literal());
+    return first_line(process::capture(command({"rev-parse", "--short", commit}), kQuiet).out);
 }
 
 std::string History::record(std::string_view message, std::string_view author, const std::vector<std::string>& only) {
     skipped_.clear();
     if (!active()) throw Error("Este projeto ainda não tem histórico. Execute: versao inicia");
-    load_pending();
-    std::string list;
+    if (!load_pending()) throw Error("Não foi possível registrar a versão: o Git não disse o que mudou neste projeto.");
+    std::vector<std::string> chosen;
     for (const Pending& p : pending_) {
         if (!only.empty() && std::find(only.begin(), only.end(), p.path) == only.end()) continue;
         const auto stat = files::stat(files::join(root_, p.path));
@@ -181,23 +248,25 @@ std::string History::record(std::string_view message, std::string_view author, c
             skipped_.push_back(p.path);
             continue;
         }
-        list += p.path + '\0';
+        chosen.push_back(p.path);
     }
-    if (list.empty()) return {};
-    const auto add = process::capture(
-        command({"add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"}),
-        [] {
-            auto e = kQuiet;
-            e.emplace_back("GIT_LITERAL_PATHSPECS", "1");
-            return e;
-        }(),
-        list);
-    if (!add.ok()) throw Error("Não foi possível registrar a versão: " + first_line(add.err) + ".");
-    if (process::capture(command({"diff", "--cached", "--quiet"}), kQuiet).code == 0) return {};
+    if (chosen.empty()) return {};
     std::string clean = text::trim(message);
-    if (clean.empty())
-        clean = "Alterações em " + text::count(static_cast<long>(pending_.size()), "arquivo", "arquivos");
-    const std::string id = commit(clean, author);
+    if (clean.empty()) clean = "Alterações em " + text::count(static_cast<long>(chosen.size()), "arquivo", "arquivos");
+    const std::string list = nul_list(chosen);
+    const std::string id = commit_with(
+        clean, author,
+        [&](const process::Environment& own) {
+            run({"add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"}, own, list);
+        },
+        [&](const process::Environment& theirs) {
+            // What was recorded matches the new version in the person's index; the rest of it is untouched.
+            process::capture(command({"reset", "-q", "--pathspec-from-file=-", "--pathspec-file-nul"}), theirs, list);
+        });
+    if (id.empty()) {
+        load_pending();
+        return {};
+    }
     pack();
     load();
     return id;
@@ -230,23 +299,41 @@ bool History::leave_out(std::string_view pattern, std::string_view why, std::str
                         std::string_view author) {
     if (!active()) return false;
     const std::string ignore = files::join(root_, ".gitignore");
-    const std::string current = files::read(ignore);
-    if (files::exists(ignore) && current.empty() && files::stat(ignore) && files::stat(ignore)->size > 0)
-        return false;  // unreadable: better to leave it as it is than to write over the person's lines
-    for (const std::string& line : text::lines(current))
+    // Unreadable: better to leave it as it is than to write over the person's lines (load_for_change throws).
+    files::Loaded current;
+    try {
+        current = files::load_for_change(ignore);
+    } catch (const Error&) {
+        return false;
+    }
+    for (const std::string& line : text::lines(current.bytes))
         if (text::trim(line) == pattern) return false;
-    std::string next = current;
+    std::string next = current.bytes;
     if (!next.empty() && next.back() != '\n') next += '\n';
     next += "# " + std::string(why) + "\n" + std::string(pattern) + "\n";
-    files::write_atomic(ignore, next);
-    // What was recorded before leaves the index, never the folder.
+    files::replace(ignore, next, current);
+    // What was recorded before leaves the index, never the folder: first in a version of its own, then in the
+    // person's index, where it would otherwise look like something prepared to be added again.
     std::string glob(pattern);
     if (!glob.empty() && glob.front() == '/') glob.erase(0, 1);
-    process::capture(command({"rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", ":(glob)" + glob + "**"}),
-                     kQuiet);
-    process::capture(command({"add", "--", ".gitignore"}), kQuiet);
-    if (process::capture(command({"diff", "--cached", "--quiet"}), kQuiet).code == 0) return false;
-    commit(message, author);
+    const std::string spec = ":(glob)" + glob + "**";
+    const auto untrack = [&](const process::Environment& e) {
+        process::Environment magic;
+        for (const auto& kv : e)
+            if (kv.first != "GIT_LITERAL_PATHSPECS") magic.push_back(kv);
+        process::capture(command({"rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", spec}), magic);
+    };
+    const std::string id = commit_with(
+        message, author,
+        [&](const process::Environment& own) {
+            untrack(own);
+            run({"add", "--", ".gitignore"}, own);
+        },
+        [&](const process::Environment& theirs) {
+            untrack(theirs);
+            process::capture(command({"reset", "-q", "--", ".gitignore"}), theirs);
+        });
+    if (id.empty()) return false;
     pack();
     load();
     return true;
@@ -295,21 +382,93 @@ std::string History::diff(std::string_view id, std::string_view path) const {
     return process::capture(argv, kQuiet, {}, 32u << 20).out;  // a comparison to read, not a whole data file
 }
 
-void History::restore(std::string_view id, std::string_view path, std::string_view author) {
-    if (id.empty() || path.empty() || id.front() == '-') throw Error("Informe a versão e o arquivo a restaurar.");
-    files::safe(root_, path);
-    const std::string spec = std::string(id) + ":" + std::string(path);
-    if (!process::capture(command({"cat-file", "-e", spec}), kQuiet).ok()) {
-        throw Error(std::string(path) + " não existe na versão " + std::string(id) + ".");
+std::string History::keep_current(std::string_view path, const std::string& full, std::string_view author) {
+    const auto now = files::stamp(full);
+    verified_ = now;
+    if (!now) return {};  // nothing there: nothing to keep
+    if (files::is_link(full) || !files::is_file(full))
+        throw Error("Nada foi restaurado: " + std::string(path) + " não é um arquivo comum.");
+    const auto in_last = [&] {
+        const auto blob =
+            process::capture(command({"hash-object", "--no-filters", "--", std::string(path)}), literal());
+        const auto recorded =
+            process::capture(command({"rev-parse", "--verify", "--quiet", "HEAD:" + std::string(path)}), kQuiet);
+        return blob.ok() && recorded.ok() && first_line(blob.out) == first_line(recorded.out);
+    };
+    if (in_last()) return "na última versão";
+    // A version when Git can take it: the same as before 0.14.0, now of this file alone.
+    if (now->size <= static_cast<uintmax_t>(kLargeFile)) {
+        try {
+            const std::string id =
+                record("Estado anterior à restauração de " + std::string(path), author, {std::string(path)});
+            if (!id.empty() && in_last()) return "na versão " + id;
+        } catch (const Error&) {
+            // Git could not record it: the private copy below keeps it.
+        }
     }
-    record("Estado anterior à restauração de " + std::string(path), author);  // nothing is lost by restoring
-    const auto out = process::capture(command({"checkout", "-q", id, "--", path}), kQuiet);
-    if (!out.ok()) throw Error("Não foi possível restaurar: " + first_line(out.err) + ".");
+    // Too large for the history, left out of it, or not recordable: a private copy, read back before going on.
+    const std::string git_dir = files::join(root_, ".git");
+    if (!files::is_directory(git_dir))
+        throw Error("Nada foi restaurado: não foi possível guardar o estado atual de " + std::string(path) +
+                    " (o histórico não está em .git).");
+    const std::time_t t = std::time(nullptr);
+    std::tm local{};
+    ::localtime_r(&t, &local);
+    char moment[32];
+    std::strftime(moment, sizeof moment, "%Y%m%d-%H%M%S", &local);
+    std::string folder = files::join(git_dir, std::string("studium/preservados/") + moment);
+    for (int n = 2; files::exists(folder); ++n)
+        folder = files::join(git_dir, std::string("studium/preservados/") + moment + "-" + std::to_string(n));
+    const std::string copy = files::join(folder, std::string(path));
+    try {
+        files::make_directories(files::parent(copy), 0700);
+        const files::Copied made = files::copy_verified(full, copy);
+        files::write_new(copy + ".sha256", made.sha256 + "  " + files::name(copy) + "\n");
+        if (!(made.source == *now)) throw Error("o arquivo mudou durante a cópia");
+    } catch (const Error& e) {
+        throw Error("Nada foi restaurado: não foi possível guardar o estado atual de " + std::string(path) + " (" +
+                    e.what() + ")");
+    }
+    return "em " + files::shorten(copy);
+}
+
+void History::restore(std::string_view id, std::string_view path, std::string_view author) {
+    kept_.clear();
+    if (id.empty() || path.empty() || id.front() == '-') throw Error("Informe a versão e o arquivo a restaurar.");
+    const std::string full = files::safe(root_, path);
+    const std::string spec = std::string(id) + ":" + std::string(path);
+    const auto type = process::capture(command({"cat-file", "-t", spec}), kQuiet);
+    if (!type.ok()) throw Error(std::string(path) + " não existe na versão " + std::string(id) + ".");
+    if (first_line(type.out) != "blob")
+        throw Error("Restaure um arquivo de cada vez: " + std::string(path) + " é uma pasta na versão " +
+                    std::string(id) + ".");
+    const auto entry = process::capture(command({"ls-tree", std::string(id), "--", std::string(path)}), literal());
+    const std::string mode = first_line(entry.out).substr(0, 6);
+    if (!entry.ok() || mode == "120000" || mode == "160000")
+        throw Error("Nada foi restaurado: " + std::string(path) + " não é um arquivo comum na versão " +
+                    std::string(id) + ".");
+    bool whole = false;
+    const std::string content = ask({"cat-file", "blob", spec}, &whole);
+    if (!whole) throw Error("Não foi possível ler " + std::string(path) + " na versão " + std::string(id) + ".");
+
+    // What is there now is kept first; then the file must still be what was kept.
+    const std::string where = keep_current(path, full, author);
+    if (files::stamp(full) != verified_)
+        throw Error("Nada foi restaurado: " + std::string(path) + " mudou durante a restauração.");
+    // The bytes are those of the version, written whole beside the file and renamed over it.
+    const std::optional<unsigned> executable = mode == "100755" ? std::optional<unsigned>(0700) : std::nullopt;
+    files::make_directories(files::parent(full));  // a file whose folder was removed comes back with it
+    files::write_replacing(full, content, executable);
+    kept_ = where;
     // A file that the history no longer follows (a source of the Bibliotheca, recorded by an older version) comes
-    // back to the folder and stays out of the history.
-    if (process::capture(command({"check-ignore", "-q", "--no-index", "--", path}), kQuiet).code == 0)
-        process::capture(command({"rm", "-q", "--cached", "--ignore-unmatch", "--", path}), kQuiet);
-    record("Restaurado " + std::string(path) + " da versão " + std::string(id), author);
+    // back to the folder and stays out of the history: there is nothing to record then.
+    try {
+        record("Restaurado " + std::string(path) + " da versão " + std::string(id), author, {std::string(path)});
+    } catch (const Error& e) {
+        load();
+        throw Error(std::string(path) + " foi restaurado, mas a versão não foi registrada (" + e.what() +
+                    ") O estado anterior ficou " + where + ".");
+    }
     load();
 }
 

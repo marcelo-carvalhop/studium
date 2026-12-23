@@ -374,12 +374,21 @@ int Agenda::late_count(Date today) const {
 }
 
 void Agenda::store(const std::string& path, const std::vector<std::string>& lines) {
-    files::write_atomic(files::safe(root_, path), text::join(lines, "\n"));
+    const std::string full = files::safe(root_, path);
+    if (opened_path_ == full)
+        files::replace(full, text::join(lines, "\n"), opened_);
+    else
+        files::write_atomic(full, text::join(lines, "\n"));
+    opened_path_.clear();
     load();
 }
 
 std::vector<std::string> Agenda::open_for_edit(const Entry& entry, int& line) const {
-    std::vector<std::string> lines = keep_lines(files::read(files::safe(root_, entry.path)));
+    const std::string full = files::safe(root_, entry.path);
+    opened_ = files::load_for_change(full);
+    if (opened_.missing()) throw Error("A agenda mudou fora do Studium. Atualize com r e repita a operação.");
+    opened_path_ = full;
+    std::vector<std::string> lines = keep_lines(opened_.bytes);
     const size_t expected = static_cast<size_t>(entry.line);
     if (expected < lines.size() && lines[expected] == entry.heading) {
         line = entry.line;
@@ -406,7 +415,9 @@ void Agenda::add(const NewEntry& entry) {
         files::make_directories(files::parent(full));
         files::write_new(full, "#+TITLE: Agenda\n#+STUDIUM_VISIBILITY: private\n\n* Planejamento\n");
     }
-    std::vector<std::string> lines = keep_lines(files::read(full));
+    opened_ = files::load_for_change(full);
+    opened_path_ = full;
+    std::vector<std::string> lines = keep_lines(opened_.bytes);
 
     // At the end of "* Planejamento", or of the file when the section does not exist.
     size_t at = lines.size();

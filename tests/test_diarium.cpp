@@ -1,5 +1,6 @@
 // Diarium: personal writing outside the projects, the material of every project, and the personal agenda
 // (STU030 to STU036).
+#include <algorithm>
 #include "check.hpp"
 #include "core/diarium.hpp"
 #include "core/notae.hpp"

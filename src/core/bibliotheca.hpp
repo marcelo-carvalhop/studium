@@ -16,6 +16,7 @@ struct Record {
     std::string last_consulted;
     int consultations = 0;
     bool missing = false;  // derived, never deletes the catalogue record
+    std::string problem;   // why registro.json could not be read; "" when it was. Such a record is shown, never written
     std::string get(std::string_view field) const { return data.str(field); }
     bool retired() const { return data.flag("retired"); }
     std::string reading() const { return data.str("reading", "nao-informado"); }

@@ -388,7 +388,8 @@ void insert(const Workspace& w, std::string_view entry, const Material& m, int l
     check_entry(entry);
     const std::string full = files::safe(w.root(), entry);
     if (!files::is_file(full)) throw Error("Entrada ausente: " + std::string(entry) + ".");
-    std::string raw = files::read(full);
+    const files::Loaded before = files::load_for_change(full);
+    std::string raw = before.bytes;
     const Insertion in = insertion(w, m, entry);
     const genres::Header h = genres::read_header(raw);
     // Byte offset of the line, never inside the header.
@@ -417,14 +418,15 @@ void insert(const Workspace& w, std::string_view entry, const Material& m, int l
             raw.insert(at, in.bibliography + "\n");
         }
     }
-    files::write_atomic(full, raw);
+    files::replace(full, raw, before);
 }
 
 int complete(const Workspace& w, std::string_view entry) {
     check_entry(entry);
     const std::string full = files::safe(w.root(), entry);
     if (!files::is_file(full)) throw Error("Entrada ausente: " + std::string(entry) + ".");
-    std::string raw = files::read(full);
+    const files::Loaded before = files::load_for_change(full);
+    std::string raw = before.bytes;
     std::set<std::string> named;
     for (const std::string& written : genres::read_header(raw).bibliographies)
         if (const auto path = from_entry(w, entry, written)) named.insert(*path);
@@ -453,7 +455,7 @@ int complete(const Workspace& w, std::string_view entry) {
     }
     if (at == raw.size() && !raw.empty() && raw.back() != '\n') raw += '\n', at = raw.size();
     raw.insert(at, text::join(lines, "\n") + "\n");
-    files::write_atomic(full, raw);
+    files::replace(full, raw, before);
     return int(lines.size());
 }
 

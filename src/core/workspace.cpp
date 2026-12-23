@@ -179,13 +179,15 @@ void Workspace::configure(std::string_view key, std::string_view value) const {
 }
 
 void Workspace::configure(const std::vector<std::pair<std::string, std::string>>& values) const {
+    // Read for the change first: a file edited by hand in between is not overwritten (files::replace).
+    const files::Loaded before = files::load_for_change(config_file(), 1u << 20);
     Json c = config();
     for (const auto& [key, value] : values) {
         const std::string clean = single_line(value, key, 300, true);
         if (key == "editor" && !clean.empty()) check_editor(clean);
         c.set(key, clean);
     }
-    files::write_atomic(config_file(), c.dump() + "\n", 0600);
+    files::replace(config_file(), c.dump() + "\n", before, 0600);
 }
 
 void Workspace::init(std::optional<std::string> author, std::optional<std::string> editor) {
@@ -237,12 +239,45 @@ std::vector<Project> Workspace::projects() const {
     for (const files::Entry& e : files::list(folder)) {
         if (e.link || !e.directory || e.name.front() == '.') continue;
         const std::string path = files::join(folder, e.name);
-        if (files::is_file(files::join(path, "project.json"))) out.push_back(load_project(path));
+        if (!files::is_file(files::join(path, "project.json"))) continue;
+        try {
+            out.push_back(load_project(path));
+        } catch (const Error&) {
+            // listed by unreadable_projects(), with the reason
+        }
     }
     std::sort(out.begin(), out.end(), [](const Project& a, const Project& b) {
         const std::string x = text::plain(a.title), y = text::plain(b.title);
         return x != y ? x < y : a.id < b.id;
     });
+    return out;
+}
+
+std::vector<Project> Workspace::unreadable_projects() const {
+    std::vector<Project> out;
+    const std::string folder = files::join(root_, "Proiecta");
+    if (!files::is_directory(folder)) return out;
+    for (const files::Entry& e : files::list(folder)) {
+        if (e.link || !e.directory || e.name.front() == '.') continue;
+        const std::string path = files::join(folder, e.name);
+        if (!files::is_file(files::join(path, "project.json"))) continue;
+        try {
+            load_project(path);
+        } catch (const Error& error) {
+            Project p;
+            p.id = text::printable(e.name);
+            p.title = "Projeto ilegível";
+            // The reason alone, without the path that the listing already shows: "JSON inválido na posição 25".
+            std::string why = error.what();
+            const std::string prefix = files::shorten(files::join(path, "project.json")) + ": ";
+            if (text::starts_with(why, prefix)) why = why.substr(prefix.size());
+            p.problem = why;
+            p.description = std::string(error.what()) + " Corrija o arquivo à mão: o histórico do projeto guarda as "
+                                                        "versões anteriores dele.";
+            out.push_back(std::move(p));
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const Project& a, const Project& b) { return a.id < b.id; });
     return out;
 }
 

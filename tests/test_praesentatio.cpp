@@ -1,4 +1,5 @@
 // Praesentatio: packages, selective composition, the audit that blocks leaks, frozen publications (STU170 to STU175).
+#include <algorithm>
 #include <sys/stat.h>
 
 #include "base/json.hpp"

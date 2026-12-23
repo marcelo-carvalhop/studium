@@ -4,6 +4,7 @@
 #include "core/assinatura.hpp"
 #include "core/credito.hpp"
 #include "core/lixeira.hpp"
+#include "core/recuperacao.hpp"
 #include "core/espaco.hpp"
 #include "core/settings.hpp"
 #include "core/diarium.hpp"
@@ -15,6 +16,7 @@
 #include "core/praesentatio.hpp"
 
 #include <algorithm>
+#include <ctime>
 #include <cstdlib>
 
 #include "app/app.hpp"
@@ -52,6 +54,16 @@ std::string Context::need_project() const {
     throw Error("Informe o projeto com -p. Disponíveis: " + text::join(ids, ", ") + ".");
 }
 
+std::string unconfirmed_note() {
+    const std::vector<std::string> paths = files::take_unconfirmed();
+    if (paths.empty()) return {};
+    std::string more;
+    if (paths.size() > 1)
+        more = " e de mais " + text::count(static_cast<long>(paths.size() - 1), "arquivo", "arquivos");
+    return "O sistema não confirmou a gravação de " + files::shorten(paths.front()) + more +
+           " no disco; confira antes de desligar o computador.";
+}
+
 void record_change(const Context& context, std::string_view message, const std::vector<std::string>& paths) {
     // A project of an older version gets its origin at its first change: who it belongs to is fixed from then on.
     std::vector<std::string> recorded = paths;
@@ -65,7 +77,14 @@ void record_change(const Context& context, std::string_view message, const std::
     }
     if (context.workspace.setting("versoes", "automatico") != "automatico" || !History::available()) return;
     History history(context.workspace.project_path(context.project));
-    if (history.active()) history.record(message, context.workspace.setting("author"), recorded);
+    if (!history.active()) return;
+    try {
+        history.record(message, context.workspace.setting("author"), recorded);
+    } catch (const Error& e) {
+        // The change is in the folder; only its version is missing, and Versões shows it as not recorded.
+        throw Error(std::string("A alteração foi gravada, mas a versão não foi registrada: ") + e.what() +
+                    " Ela aparece em Versões como não registrada.");
+    }
 }
 
 QuickEntry parse_quick_entry(std::string_view input, Date today) {
@@ -380,6 +399,97 @@ Result cmd_config_set(Context& c, const Arguments& a) {
     return r;
 }
 
+// What is wrong with the configuration file, without touching it.
+Result cmd_config_check(Context& c, const Arguments&) {
+    Result r;
+    const auto issues = settings::review(c.workspace);
+    r.heads = {"Chave", "O que há"};
+    Json list = Json::array();
+    long problems = 0;
+    for (const settings::Issue& i : issues) {
+        r.rows.push_back({i.key.empty() ? "(o arquivo)" : i.key, i.text});
+        list.push(Json::object()
+                      .set("chave", i.key)
+                      .set("texto", i.text)
+                      .set("critico", i.critical)
+                      .set("informativo", i.info));
+        problems += !i.info;
+    }
+    const std::string file = files::shorten(files::join(c.workspace.root(), ".studium/config.json"));
+    if (r.rows.empty()) r.heads.clear();  // then the message is what is said, in a terminal or a pipe
+    r.json = Json::object().set("formato", 1).set("arquivo", file).set("problemas", list);
+    r.message = problems == 0 ? "A configuração está em ordem: " + file + "."
+                              : text::count(problems, "problema", "problemas") + " em " + file +
+                                    ". Nada foi alterado. Para corrigir: config repara";
+    return r;
+}
+
+// Corrects the configuration file, once confirmed: a value that is not accepted leaves it (the default applies);
+// a file that cannot be read is kept aside and a new one starts. The file as it was is always kept.
+Result cmd_config_repair(Context& c, const Arguments& a) {
+    const std::string path = files::join(c.workspace.root(), ".studium/config.json");
+    const auto issues = settings::review(c.workspace);
+    bool whole = false;
+    std::vector<std::string> keys, plan;
+    for (const settings::Issue& i : issues) {
+        if (i.info) continue;
+        if (i.key.empty()) {
+            whole = true;
+        } else {
+            keys.push_back(i.key);
+            plan.push_back(i.key + " sai do arquivo, e vale o padrão.");
+        }
+    }
+    Result r;
+    if (!whole && keys.empty()) {
+        r.message = "A configuração está em ordem; nada a reparar.";
+        return r;
+    }
+    const files::Loaded before = files::load(path, 1u << 20);
+    if (whole) {
+        // A file of a newer Studium is that version's to read: it is never replaced here.
+        bool newer = false;
+        if (before.ok()) try {
+                const Json raw = Json::parse(before.bytes);
+                newer = raw.is_object() && raw.num("schema_version") > kWorkspaceSchema;
+            } catch (const std::exception&) {}
+        if (newer)
+            throw Error("A configuração é de uma versão mais nova do Studium; nada é reparado por esta. Use a versão "
+                        "que a escreveu.");
+        plan = {"O arquivo atual fica guardado ao lado, com o nome config.json.ilegivel-<data>, e uma configuração "
+                "nova começa com os padrões (a autoria fica em branco: copie de lá o que quiser manter)."};
+    }
+    if (!a.has("confirmar")) {
+        r.text = "Nada foi alterado. Com --confirmar:\n  " + text::join(plan, "\n  ") +
+                 "\nA configuração de agora fica guardada antes.";
+        return r;
+    }
+    const std::time_t t = std::time(nullptr);
+    std::tm local{};
+    ::localtime_r(&t, &local);
+    char moment[32];
+    std::strftime(moment, sizeof moment, "%Y%m%d-%H%M%S", &local);
+    const files::WriteLock writers(path);
+    if (whole) {
+        const std::string aside = path + ".ilegivel-" + moment;
+        files::rename(path, aside);
+        c.workspace.init(std::nullopt, std::nullopt);
+        r.message = "Configuração recomeçada com os padrões. A anterior ficou em " + files::shorten(aside) + ".";
+    } else {
+        if (!before.ok()) throw Error("Não foi possível ler " + files::shorten(path) + " (" + before.reason() + ").");
+        const std::string kept = path + ".anterior-" + moment;
+        files::copy_verified(path, kept);
+        Json j = Json::parse(before.bytes);
+        for (const std::string& k : keys) j.erase(k);
+        files::replace(path, j.dump() + "\n", before, 0600);
+        r.message = "Configuração reparada: " + text::join(keys, ", ") +
+                    (keys.size() == 1 ? " voltou ao padrão." : " voltaram ao padrão.") + " A anterior ficou em " +
+                    files::shorten(kept) + ".";
+    }
+    r.changed = true;
+    return r;
+}
+
 Result cmd_quit(Context&, const Arguments&) {
     Result r;
     r.quit = true;
@@ -499,6 +609,10 @@ Result cmd_project_list(Context& c, const Arguments&) {
         const auto delivery = Date::parse(j.str("delivery"), Date{0});
         r.rows.push_back({p.id, text::printable(p.title), p.status, p.nature, delivery ? delivery->br() : ""});
         r.json.push(j);
+    }
+    for (const Project& p : c.workspace.unreadable_projects()) {
+        r.rows.push_back({p.id, text::printable(p.problem), "ilegível", "", ""});
+        r.json.push(Json::object().set("id", p.id).set("status", "ilegivel").set("problem", p.problem));
     }
     r.open = "=000";
     return r;
@@ -814,7 +928,10 @@ Result cmd_version_restore(Context& c, const Arguments& a) {
     c.project = c.need_project();
     History h(c.workspace.project_path(c.project));
     h.restore(a.word(0), a.rest(1), c.workspace.setting("author"));
-    Result r = say(a.rest(1) + " restaurado da versão " + a.word(0) + ". O estado anterior também ficou registrado.");
+    // Where what was there went: a version, or the private copy made when it did not fit in one.
+    Result r = say(
+        a.rest(1) + " restaurado da versão " + a.word(0) + "." +
+        (h.kept().empty() ? std::string(" Não havia arquivo antes.") : " O estado anterior ficou " + h.kept() + "."));
     r.changed = true;
     return r;
 }
@@ -1091,6 +1208,20 @@ const std::vector<Command>& commands() {
              {},
              Scope::Everywhere,
              cmd_config_show},
+            {"config verifica",
+             "config confere",
+             "",
+             "Confere o arquivo de configuração e diz o que há de errado, sem alterá-lo",
+             {},
+             Scope::Everywhere,
+             cmd_config_check},
+            {"config repara",
+             "config reparar",
+             "",
+             "Corrige o arquivo de configuração, guardando o anterior",
+             {{"confirmar", "", "", "corrige; sem ela, diz o que seria feito"}},
+             Scope::Everywhere,
+             cmd_config_repair},
             {"config define",
              "config set",
              "<chave> <valor>",
@@ -1156,6 +1287,8 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), roles.begin(), roles.end());
         auto trash = lixeira::commands();
         registered.insert(registered.end(), trash.begin(), trash.end());
+        auto recovery = recuperacao::commands();
+        registered.insert(registered.end(), recovery.begin(), recovery.end());
         return registered;
     }();
     return all;

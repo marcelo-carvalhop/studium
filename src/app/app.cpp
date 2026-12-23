@@ -13,6 +13,8 @@
 #include "core/bibliotheca.hpp"
 #include "core/diarium.hpp"
 #include "core/lixeira.hpp"
+#include "core/recuperacao.hpp"
+#include "core/settings.hpp"
 #include "core/notae.hpp"
 #include "core/scriptorium.hpp"
 #include "core/investigatio.hpp"
@@ -95,6 +97,8 @@ int App::run(std::string_view address) {
     } catch (const std::exception&) {}
     start(address);
     if (!expired.empty()) say(Tone::Info, expired);
+    if (const std::string wrong = settings::notice(workspace_); !wrong.empty()) say(Tone::Warn, wrong);
+    if (const std::string pending = recuperacao::notice(workspace_); !pending.empty()) say(Tone::Warn, pending);
     terminal_.enter(workspace_.setting("mouse", "sim") == "sim");
     terminal_.title("Studium");
     // A program that asks the person something only it may read (the passphrase of a key) gets the terminal for
@@ -831,6 +835,7 @@ bool App::execute(const Command& command, const Arguments& arguments) {
                 try {
                     Context ctx{workspace, project, true};
                     Result r = command.run(ctx, arguments);
+                    if (const std::string note = unconfirmed_note(); !note.empty()) r.message += " " + note;
                     post([this, project, r] {
                         command_busy_ = false;
                         attempt([&] {
@@ -849,6 +854,7 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             });
         } else {
             auto r = command.run(context, arguments);
+            if (const std::string note = unconfirmed_note(); !note.empty()) r.message += " " + note;
             finish_command(r, context.project);
         }
     });

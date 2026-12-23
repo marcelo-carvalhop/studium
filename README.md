@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.13.0, Accessio et Historia: um arquivo baixado entra na Bibliotheca escolhido numa tela que abre em Downloads, e sai de lá para o projeto; o rodapé de cada tela mostra quatro teclas, e F1 reúne as outras por função; F6 abre as versões, que dizem quando são registradas e quanto ocupam. Da 0.12.0 vem a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT de cada pessoa, opcionais; da 0.10.0, a cópia assinada pela chave SSH e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.14.0, Integritas: o que o Studium lê, grava e registra nunca perde o que havia. Um arquivo que não pôde ser lido não é regravado; uma operação de vários arquivos é concluída ou desfeita, mesmo depois de uma queda; uma restauração guarda antes o estado atual; uma versão leva só o que lhe cabe. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca e o rodapé de quatro teclas; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT de cada pessoa, opcionais; da 0.10.0, a cópia assinada pela chave SSH e a Configuração geral; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -22,6 +22,17 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+### Quem vem da versão 0.13.0
+
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. Nada muda nos arquivos: a 0.14.0 lê os projetos como estão. O que muda no uso:
+
+- Um arquivo que o Studium não consegue ler inteiro (acima do limite, sem permissão, um link) não é mais regravado: a operação para e diz qual arquivo e por quê, e nada é alterado.
+- Um arquivo alterado por fora, por exemplo salvo no editor, enquanto o Studium o altera não é sobrescrito: a versão do Studium fica ao lado, num arquivo `nome.conflito-<data>-<hora>.org`, para você comparar e escolher.
+- Uma operação interrompida no meio (o computador desligou, o processo foi encerrado) é anunciada ao abrir o Studium: `studium recuperacao lista` mostra o que ficou, `recuperacao verifica` diz o que aconteceu a cada arquivo, e `recuperacao resolve <identificador> --confirmar` conclui ou desfaz.
+- `versao restaura` guarda antes o estado atual do arquivo: numa versão, quando dá, ou numa cópia privada em `.git/studium/preservados`, conferida byte a byte. Se não conseguir guardar, não restaura.
+- Uma versão de um arquivo leva só esse arquivo: o que você tiver preparado com `git add` fica preparado.
+- `studium config verifica` confere a configuração, e `config repara` a corrige guardando a anterior. Com a configuração ilegível ou com um prazo inválido, a Lixeira não apaga nada.
 
 ### Quem vem da versão 0.12.0
 
@@ -234,6 +245,16 @@ bindkey -s '^o' 'studium ir\n'       # ~/.zshrc
 
 Dentro do diretório de um projeto, `-p` é dispensável. Toda listagem aceita `--json`; em um pipe, a saída vem separada por tabulação.
 
+Uma operação que grava vários arquivos (uma referência: o registro, a linha do tempo e `referencias.bib`) é feita de uma vez: o conteúdo novo é preparado ao lado, um diário em `.studium/transacoes` diz o que vai aonde, e os arquivos trocam de lugar. Se o processo cair no meio, o Studium avisa ao abrir:
+
+```bash
+studium recuperacao lista                      # o que ficou interrompido
+studium recuperacao verifica <identificador>   # o que aconteceu a cada arquivo
+studium recuperacao resolve <identificador>    # diz o que faria; com --confirmar, faz
+```
+
+A conclusão nunca sobrescreve um arquivo que mudou depois: o conteúdo da operação fica ao lado, num `.conflito`. O que foi feito fica registrado em `.studium/recuperacao.log`.
+
 Completar com Tab: o bash e o fish são configurados na instalação. No zsh, acrescente ao `~/.zshrc`, depois de `compinit`:
 
 ```zsh
@@ -242,7 +263,7 @@ eval "$(studium completar zsh)"
 
 ### Versões
 
-Cada projeto é um repositório Git local. **Quando há versão:** cada mudança feita pelo Studium (uma nota, um compromisso, uma referência, a ficha) registra uma, com descrição; e, quando você volta do editor aberto pelo Studium (`F4`), a edição vira uma versão, se o arquivo mudou. Entrar e sair de um projeto não cria versão. O que você altera por fora do Studium aparece como "não registrado" até que você o registre: `F6` abre as Versões (STU180), e lá `F6` de novo pede a descrição. `Enter` mostra o que mudou numa versão, e `r` recupera um arquivo; o estado anterior é registrado antes, e nada se perde. Para registrar só quando quiser: `studium config define versoes manual`.
+Cada projeto é um repositório Git local. **Quando há versão:** cada mudança feita pelo Studium (uma nota, um compromisso, uma referência, a ficha) registra uma, com descrição; e, quando você volta do editor aberto pelo Studium (`F4`), a edição vira uma versão, se o arquivo mudou. Entrar e sair de um projeto não cria versão. O que você altera por fora do Studium aparece como "não registrado" até que você o registre: `F6` abre as Versões (STU180), e lá `F6` de novo pede a descrição. `Enter` mostra o que mudou numa versão, e `r` recupera um arquivo; o estado atual é guardado antes, numa versão ou, quando o arquivo é grande demais ou fica fora do histórico, numa cópia privada em `.git/studium/preservados`, conferida byte a byte; sem isso, nada é restaurado. Uma versão leva só os arquivos da mudança que a fez: o que você preparou com `git add` continua preparado. Para registrar só quando quiser: `studium config define versoes manual`.
 
 **Quanto ocupa:** a tela de Versões diz o tamanho do histórico. Texto pesa pouco: as 83 versões do projeto de exemplo cabem em 62 kB. O Git guarda cada versão nova em arquivos pequenos, que no disco ocupam bem mais do que o conteúdo; o Studium os junta num pacote depois de cada versão, quando são muitos, e ao fechar o projeto. As fontes da Bibliotheca (PDFs, capturas) não entram no histórico: ficam na pasta e na cópia do projeto, e a ficha de cada referência guarda o SHA-256, que prova qual arquivo era e acusa uma troca. As fontes que já estavam em versões anteriores continuam nelas: o Studium não reescreve o histórico, para não apagar as autorias e as datas registradas. Outros arquivos acima de 20 MB também ficam fora do registro automático, e o Studium avisa.
 
@@ -403,7 +424,7 @@ Tudo o que se configura está num só lugar: a **Configuração geral** (STU020)
 
 ![Configuração geral](docs/telas/stu020-configuracao.svg)
 
-No shell, a mesma tabela: `studium config mostra` lista tudo, e `studium config define <nome> <valor>` altera.
+No shell, a mesma tabela: `studium config mostra` lista tudo, e `studium config define <nome> <valor>` altera. `studium config verifica` confere o arquivo `.studium/config.json` sem tocá-lo (um valor que não é aceito, um arquivo truncado, um formato de uma versão mais nova), e `studium config repara` diz o que corrigiria; com `--confirmar`, corrige e guarda a configuração anterior ao lado. Enquanto a configuração não puder ser lida ou o prazo da Lixeira não for um dos aceitos, valem os padrões e a Lixeira não apaga nada.
 
 | Nome | Valores |
 |---|---|
@@ -442,6 +463,7 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 | Versões | Uma por mudança feita pelo Studium e por edição aberta com F4; histórico compactado sozinho, com o tamanho à vista; documentos alterados por último |
 | Configuração | Uma tela e uma tabela para tudo: identidade, assinatura, edição, trabalho, aparência e espaço |
 | Proteção | Espaço só do dono, temporários privados, restos de editores, sem imagem de memória em erro grave |
+| Integridade | Nada se regrava sobre o que não foi lido; operações de vários arquivos concluídas ou desfeitas depois de uma queda (`recuperacao`); restauração que guarda o estado atual; versões que levam só o que lhes cabe; registros ilegíveis isolados; configuração conferida (`config verifica`) |
 
 Fontes não textuais na Bibliotheca são abertas pelo aplicativo associado no sistema (xdg-open); não há leitor PDF interno.
 

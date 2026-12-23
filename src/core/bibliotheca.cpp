@@ -3,10 +3,13 @@
 #include "core/markup.hpp"
 #include "core/notae.hpp"
 #include "base/files.hpp"
+#include "base/sha256.hpp"
+#include "base/transaction.hpp"
 #include "base/process.hpp"
 #include "base/text.hpp"
 #include "base/error.hpp"
 #include <algorithm>
+#include <map>
 #include <set>
 #include <cctype>
 #include <unistd.h>
@@ -33,10 +36,16 @@ std::string safe_key(std::string key) {
 }
 std::string path(const std::string& r, const std::string& rel) { return files::safe(r, rel); }
 std::string meta(const std::string& key) { return directory(key) + "/registro.json"; }
-std::string read_legacy(const std::string& r) {
-    std::string content = files::read(path(r, bibliography), 16 * 1024 * 1024);
-    const auto st = files::stat(path(r, bibliography));
-    if (st && st->size != content.size()) throw Error("Não foi possível ler referencias.bib integralmente.");
+// What to say when a record cannot be read: which file, why, and how to have it back.
+std::string unreadable(const Record& rec) {
+    return "O registro de " + rec.key + " não pôde ser lido (" + rec.problem + "): Bibliotheca/Referencias/" + rec.key +
+           "/registro.json. Nada foi alterado. Corrija o arquivo, ou recupere a última versão boa: "
+           "versao lista, e então versao restaura <versão> Bibliotheca/Referencias/" +
+           rec.key + "/registro.json";
+}
+constexpr uintmax_t kRecordLimit = 16 * 1024 * 1024;
+// What referencias.bib has outside the region the Bibliotheca writes: the person's own lines, kept byte for byte.
+std::string legacy_part(std::string content) {
     const auto a = content.find(begin_marker), b = content.find(end_marker);
     if (a == std::string::npos && b == std::string::npos) return content;
     if (a == std::string::npos || b == std::string::npos || b < a ||
@@ -114,15 +123,14 @@ std::string bibtex(const Record& rec, bool latex) {
     add("urldate", rec.get("accessed"));
     return s + "}\n\n";
 }
-void sync(const Workspace& w, const std::string& p) {
-    const auto r = w.project_path(p);
-    auto content = read_legacy(r);
+// referencias.bib as it must be: the person's lines, then the active references that have their source.
+std::string bibliography_text(std::string content, const std::vector<Record>& records) {
     if (!content.empty() && content.back() != '\n') content += '\n';
     content += begin_marker;
-    for (const auto& rec : list(w, p))
+    for (const auto& rec : records)
         if (!rec.legacy && !rec.retired() && !rec.missing) content += bibtex(rec, false);
     content += end_marker;
-    files::write_atomic(path(r, bibliography), content);
+    return content;
 }
 std::string compact_isbn(std::string value) {
     value = text::fold(text::trim(value));
@@ -235,12 +243,14 @@ void duplicates_in(const std::vector<Record>& records, const Record& rec, bool a
 void duplicates(const Workspace& w, const std::string& p, const Record& rec, bool allow) {
     duplicates_in(list(w, p), rec, allow);
 }
+std::string timeline_with(const files::Loaded& before, const std::string& key, std::string_view what) {
+    const std::string start = before.missing() ? "#+TITLE: Histórico — " + key + "\n\n" : before.bytes;
+    return start + "- " + iso_now() + " | " + text::printable(what) + "\n";
+}
 void append_event(const std::string& r, const std::string& key, std::string what) {
-    auto p = path(r, timeline(key));
-    auto s = files::read(p, 16 * 1024 * 1024);
-    if (files::exists(p) && s.empty()) throw Error("Histórico não pôde ser lido.");
-    if (s.empty()) s = "#+TITLE: Histórico — " + key + "\n\n";
-    files::write_atomic(p, s + "- " + iso_now() + " | " + text::printable(what) + "\n");
+    const auto p = path(r, timeline(key));
+    const files::Loaded before = files::load_for_change(p, kRecordLimit);
+    files::replace(p, timeline_with(before, key, what), before);
 }
 std::string local(const std::string& typed) {
     std::string s = typed;
@@ -248,13 +258,33 @@ std::string local(const std::string& typed) {
     auto p = files::absolute(s);
     return files::safe("/", p.substr(1));
 }
-// With --mover the file given leaves the folder it came from, once everything it brought is recorded: what the
-// person chose to bring is in the project, and nothing is left behind in Downloads. Says where it went.
+// What an import read from outside the project, as it was read: removed later only if it is still that file.
+struct Brought {
+    files::Stamp stamp;
+    std::string sha256;
+};
+thread_local std::map<std::string, Brought> brought;
+void remember_brought(const std::string& from, const files::Loaded& read) {
+    if (brought.size() > 64) brought.clear();
+    brought[from] = {read.stamp, sha256(read.bytes)};
+}
+// With --mover the file given leaves the folder it came from, once everything it brought is in the project and
+// recorded: what the person chose to bring is in the project, and nothing is left behind in Downloads. Only the
+// file that was read goes: the same identity, size, time and bytes; a file put in its place meanwhile, or one
+// that changed, stays where it is. Says where it went, and never that it moved when it did not.
 std::string move_away(const Arguments& a, const std::string& typed) {
     if (!a.has("mover") || typed.empty()) return {};
     const std::string from = local(typed);
     const std::string where = files::shorten(files::parent(from));
-    if (files::is_file(from) && files::remove_file(from)) return " O arquivo saiu de " + where + " e ficou no projeto.";
+    const auto known = brought.find(from);
+    if (known == brought.end()) return " O original continua em " + where + ": esta importação não o leu.";
+    const Brought was = known->second;
+    brought.erase(known);
+    const auto now = files::stamp(from);
+    const files::Loaded again = files::load(from, limit);
+    if (!now || !(*now == was.stamp) || !again.ok() || sha256(again.bytes) != was.sha256)
+        return " O original continua em " + where + ": mudou durante a importação.";
+    if (files::remove_file(from)) return " O arquivo saiu de " + where + " e ficou no projeto.";
     return " O original continua em " + where + ": não foi possível removê-lo.";
 }
 std::string source(Context& c, Record& rec, const std::string& file, const std::string& url) {
@@ -273,11 +303,12 @@ std::string source(Context& c, Record& rec, const std::string& file, const std::
     std::string rel, data;
     if (!file.empty()) {
         auto src = local(file);
-        auto st = files::stat(src);
-        if (!st || !st->regular || st->link || !st->size || st->size > limit)
-            throw Error("Selecione um arquivo regular, não vazio, de até 64 MiB, sem links simbólicos.");
-        data = files::read(src, limit);
-        if (data.size() != st->size) throw Error("Não foi possível ler o arquivo completo.");
+        const files::Loaded in = files::load(src, limit);
+        if (!in.ok() || in.bytes.empty())
+            throw Error("Selecione um arquivo regular, não vazio, de até 64 MiB, sem links simbólicos" +
+                        (in.ok() || in.missing() ? std::string(".") : " (" + in.reason() + ")."));
+        data = in.bytes;
+        remember_brought(src, in);
         auto ext = files::extension(src);
         if (ext.size() > 12 || ext.find_first_not_of(".abcdefghijklmnopqrstuvwxyz0123456789") != std::string::npos)
             ext = ".bin";
@@ -367,32 +398,33 @@ void leave_sources_out(Context& c) {
 }
 void save(Context& c, const Record& rec, std::string event, std::vector<std::string> extra = {}) {
     const auto r = root(c);
-    // Back up previous bytes for ordinary I/O failures. No files from earlier captures are deleted.
+    // The record, its line in the timeline and referencias.bib change together, or none of them: one transaction.
+    // No files from earlier captures are deleted.
     const auto m = path(r, meta(rec.key)), h = path(r, timeline(rec.key)), b = path(r, bibliography);
-    bool had_meta = files::exists(m), had_hist = files::exists(h), had_bib = files::exists(b);
-    auto old = files::read(m, 16 * 1024 * 1024), hist = files::read(h, 16 * 1024 * 1024),
-         bib = files::read(b, 16 * 1024 * 1024);
-    if ((had_meta && old.empty()) || (had_hist && hist.empty()) || (had_bib && files::stat(b)->size != bib.size()))
-        throw Error("Não foi possível preparar a gravação.");
-    try {
-        files::write_atomic(m, rec.data.dump() + "\n");
-        append_event(r, rec.key, event);
-        sync(c.workspace, c.project);
-    } catch (...) {
-        if (had_meta)
-            files::write_atomic(m, old);
-        else
-            files::remove_file(m);
-        if (had_hist)
-            files::write_atomic(h, hist);
-        else
-            files::remove_file(h);
-        if (had_bib)
-            files::write_atomic(b, bib);
-        else
-            files::remove_file(b);
-        throw;
+    const files::Loaded old_meta = files::load_for_change(m, kRecordLimit);
+    const files::Loaded old_hist = files::load_for_change(h, kRecordLimit);
+    const files::Loaded old_bib = files::load_for_change(b, kRecordLimit);
+    // The catalogue as it will be: every other reference as it is on disk, this one as it is now.
+    std::vector<Record> records;
+    for (Record& other : list(c.workspace, c.project)) {
+        // referencias.bib would lose the entry of a record it cannot read: nothing is written until it is fixed.
+        if (!other.problem.empty() && other.key != rec.key)
+            throw Error("A Bibliotheca não grava enquanto houver um registro ilegível, para que referencias.bib "
+                        "não perca a entrada dele. " +
+                        unreadable(other));
+        if (other.key != rec.key) records.push_back(std::move(other));
     }
+    Record now = rec;
+    const std::string source = now.get("file");
+    now.missing = source.empty() || !text::starts_with(source, directory(now.key) + "/Fontes/") ||
+                  !files::is_file(path(r, source));
+    records.push_back(std::move(now));
+    std::sort(records.begin(), records.end(), [](const Record& a, const Record& b) { return a.key < b.key; });
+    Transaction tx("Bibliotheca: " + rec.key + " — " + event, c.project);
+    tx.write(m, rec.data.dump() + "\n", old_meta);
+    tx.write(h, timeline_with(old_hist, rec.key, event), old_hist);
+    tx.write(b, bibliography_text(legacy_part(old_bib.bytes), records), old_bib);
+    tx.commit();
     extra.insert(extra.end(), {meta(rec.key), timeline(rec.key), bibliography});
     leave_sources_out(c);
     record_change(c, "Bibliotheca: " + rec.key + " — " + event, extra);
@@ -1506,11 +1538,12 @@ Result extract_pdf(Context& c, const Arguments& a) {
 }
 Result import_file(Context& c, const Arguments& a) {
     auto r = root(c), input = local(a.word(0));
-    auto st = files::stat(input);
-    if (!st || !st->regular || st->link || !st->size || st->size > 8 * 1024 * 1024)
-        throw Error("Importação requer arquivo regular de até 8 MiB.");
-    auto raw = files::read(input, 8 * 1024 * 1024);
-    if (raw.size() != st->size) throw Error("Arquivo de importação incompleto.");
+    const files::Loaded in = files::load(input, 8 * 1024 * 1024);
+    if (!in.ok() || in.bytes.empty())
+        throw Error("Importação requer arquivo regular de até 8 MiB" +
+                    (in.ok() || in.missing() ? std::string(".") : " (" + in.reason() + ")."));
+    const std::string& raw = in.bytes;
+    remember_brought(input, in);
     auto ext = files::extension(input), format = a.get("formato", ext == ".bib"    ? "biblatex"
                                                                   : ext == ".ris"  ? "ris"
                                                                   : ext == ".json" ? "csljson"
@@ -1924,8 +1957,19 @@ std::vector<Record> list(const Workspace& w, const std::string& p) {
         if (!files::is_file(m)) continue;
         Record rec;
         rec.key = d.name;
-        rec.data = Json::parse(files::read(m, 16 * 1024 * 1024));
-        if (!rec.data.is_object()) throw Error("Registro inválido: " + rec.key);
+        // One record that cannot be read is listed as such, with the reason; the others stay usable.
+        try {
+            const files::Loaded raw = files::load(m, kRecordLimit);
+            if (!raw.ok()) throw Error(raw.reason());
+            rec.data = Json::parse(raw.bytes);
+            if (!rec.data.is_object()) throw Error("não é um objeto JSON");
+        } catch (const std::exception& e) {
+            rec.problem = e.what();
+            rec.data = Json::object().set("title", "Registro ilegível: " + text::printable(rec.problem));
+            keys.insert(rec.key);
+            out.push_back(std::move(rec));
+            continue;
+        }
         auto source = rec.get("file");
         rec.missing = source.empty() || !text::starts_with(source, directory(rec.key) + "/Fontes/") ||
                       !files::is_file(path(r, source));
@@ -1956,7 +2000,10 @@ std::vector<Record> list(const Workspace& w, const std::string& p) {
 }
 Record get(const Workspace& w, const std::string& p, const std::string& key) {
     for (auto& rec : list(w, p))
-        if (rec.key == key) return rec;
+        if (rec.key == key) {
+            if (!rec.problem.empty()) throw Error(unreadable(rec));
+            return rec;
+        }
     throw Error("Referência não encontrada: " + key + ".");
 }
 std::vector<std::string> note_created(const std::string& r, const std::string& rel, const std::string& title) {

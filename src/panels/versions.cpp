@@ -2,6 +2,7 @@
 // one of them, and how to recover a file. STU186: the documents changed last, recorded or not.
 #include <algorithm>
 
+#include "base/files.hpp"
 #include "base/text.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
@@ -89,15 +90,20 @@ public:
         bytes_ = h.size();
         fill_versions(table_, h.versions(), app.today());
         table_.empty = !app.session().history_ready ? "Lendo versões."
+                       : !h.problem().empty()       ? "O histórico não pôde ser lido: " + h.problem() + "."
                        : h.active()                 ? "Nenhuma versão registrada."
                                                     : "Sem histórico. Tecle i para iniciar.";
         pending_.rows.clear();
         for (const Pending& p : h.pending()) {
-            pending_.rows.push_back({{{p.state == 'A'   ? "novo"
-                                       : p.state == 'D' ? "removido"
-                                                        : "alterado",
-                                       Ink::Warn},
-                                      {p.path, Ink::Text}}});
+            // A file too large for the automatic record says so: it stays here, and in no version, until kept.
+            const auto st = p.state == 'D' ? std::nullopt : files::stat(files::join(app.session().root, p.path));
+            const bool large = st && st->size > static_cast<uintmax_t>(History::kLargeFile);
+            pending_.rows.push_back(
+                {{{p.state == 'A'   ? "novo"
+                   : p.state == 'D' ? "removido"
+                                    : "alterado",
+                   Ink::Warn},
+                  {large ? p.path + " (acima de 20 MB: fora do registro automático)" : p.path, Ink::Text}}});
         }
     }
 

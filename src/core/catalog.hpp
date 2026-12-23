@@ -13,7 +13,7 @@
 namespace studium {
 
 inline constexpr std::string_view kVersion = STUDIUM_VERSION;
-inline constexpr std::string_view kRelease = "Accessio et Historia";
+inline constexpr std::string_view kRelease = "Integritas";
 
 struct Module {
     std::string_view name;      // directory on disk; never translated

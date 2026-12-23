@@ -6,6 +6,8 @@
 #include <string_view>
 #include <vector>
 
+#include "base/error.hpp"
+
 namespace studium::files {
 
 inline constexpr uintmax_t kMaxText = 2'000'000;
@@ -47,15 +49,109 @@ std::vector<Entry> list(const std::string& directory);                 // unsort
 void make_directories(const std::string& path, unsigned mode = 0700);  // private, as everything Studium makes
 bool make_directory(const std::string& path);                          // false when it already exists
 
-std::string read(const std::string& path, uintmax_t limit = kMaxText);  // "" when unavailable or too large
-std::string read_head(const std::string& path, size_t bytes);           // the beginning only: titles
-void write_new(const std::string& path, std::string_view content);      // throws when the file exists
+// The identity of a file at one moment: when any field changes, the file was written since.
+struct Stamp {
+    uintmax_t device = 0;
+    uintmax_t inode = 0;
+    uintmax_t size = 0;
+    long long modified = 0;  // nanoseconds since the epoch
+    bool operator==(const Stamp&) const = default;
+};
+std::optional<Stamp> stamp(const std::string& path);  // of the path itself, never of the target of a link
+
+// What reading a file gave. An empty file is `ok` with no bytes and a missing one is `missing`; nothing else is
+// ever an empty success, so a failure cannot be taken for an empty file and written back.
+struct Loaded {
+    enum class Status { ok, missing, denied, not_regular, too_large, incomplete, failed };
+    Status status = Status::missing;
+    std::string bytes;
+    Stamp stamp;          // when it was opened; zeros when it was not
+    int error = 0;        // errno, when the system gave one
+    uintmax_t limit = 0;  // the limit it was read with
+    bool ok() const { return status == Status::ok; }
+    bool missing() const { return status == Status::missing; }
+    // Why there are no bytes, to finish a sentence: "sem permissão de leitura", "tem 2,1 MB; o limite é 2,0 MB".
+    std::string reason() const;
+};
+[[nodiscard]] Loaded load(const std::string& path, uintmax_t limit = kMaxText);
+// For a change: what the file holds, or `missing` when it does not exist yet. Any other reason for not having the
+// bytes throws, naming the file and the reason and saying that nothing was changed.
+[[nodiscard]] Loaded load_for_change(const std::string& path, uintmax_t limit = kMaxText);
+// Writes `content` over a file loaded for change, only if it is still as it was then (or still missing). If it
+// changed in between, an editor saving it say, nothing is replaced: the new content is kept beside it, in
+// "<stem>.conflito-<data>-<hora><ext>", and the error says where, for the person to compare and decide.
+void replace(const std::string& path, std::string_view content, const Loaded& before,
+             std::optional<unsigned> mode = {});
+
+// Copies a regular file to a new name, never over an existing one and never through a link: streamed, flushed to
+// the disk and read back. Either the copy has the same bytes as the source had (the SHA-256 says which) or nothing
+// is left behind and it throws with the reason; a source that changes while being copied is refused too.
+struct Copied {
+    uintmax_t size = 0;
+    std::string sha256;
+    Stamp source;  // the source as it was copied: to check later that it is still the same file
+};
+Copied copy_verified(const std::string& from, const std::string& to);
+
+// For showing only: the bytes, or "" when the file is missing, unreadable or above the limit. Never the basis of a
+// write: write_atomic refuses to write over a file that could not be read, until it changes (see load_for_change).
+std::string read(const std::string& path, uintmax_t limit = kMaxText);
+std::string read_head(const std::string& path, size_t bytes);  // the beginning only: titles
+// A new file, whole or not at all: throws when one exists, and leaves nothing behind when the writing fails.
+void write_new(const std::string& path, std::string_view content);
+// Replaces a file whole: written beside it, flushed to the disk, renamed into place, the folder flushed too. Throws
+// with the reason only while the old content is still there; once the new one is in place it never throws, and a
+// folder the system did not confirm on disk goes to take_unconfirmed(). Refuses a file that could not be read since
+// it last changed.
 void write_atomic(const std::string& path, std::string_view content, std::optional<unsigned> mode = {});
+// The same, also over a file that could not be read: for a caller that kept what was there first (a restoration).
+void write_replacing(const std::string& path, std::string_view content, std::optional<unsigned> mode = {});
+
+// The paths whose new content is in place but whose folder the system did not confirm on disk (fsync), since the
+// last call: the caller tells the person, who checks them. Taken and cleared at once; empty almost always.
+std::vector<std::string> take_unconfirmed();
+// The file changed between being loaded and being replaced: nothing was replaced, and `kept` has the new content.
+struct Conflict : Error {
+    Conflict(const std::string& message, std::string where) : Error(message), kept(std::move(where)) {}
+    std::string kept;
+};
+
+// The workspace a path belongs to: the nearest folder above it with .studium/config.json; "" outside any.
+std::string workspace_of(const std::string& path);
+
+// The writers' lock of a workspace (.studium/escrita.lock): held by one process at a time while it checks and puts
+// files in place, a matter of milliseconds; released by the system when the process ends, even by a crash.
+// Readers never take it. Re-entrant within a process. Waits up to `wait_ms` for another process, then throws.
+// Outside a workspace it holds nothing.
+class WriteLock {
+public:
+    explicit WriteLock(const std::string& path_inside, int wait_ms = 5000);
+    ~WriteLock();
+    WriteLock(const WriteLock&) = delete;
+    WriteLock& operator=(const WriteLock&) = delete;
+
+private:
+    std::string file_;
+};
+
+// Test seam: the next system call of a kind fails with `error`, once, to exercise ENOSPC, EIO and the like without
+// filling a disk. Production code never arms it.
+namespace faults {
+enum class Call { open, read, write, chmod, fsync, close, rename, link, directory_sync, unlink };
+void arm(Call call, int error, int after = 0);  // fails the (after + 1)-th call of that kind
+void disarm();
+bool fires(Call call);  // for the other modules of base: true (errno set) when this call must fail now
+}  // namespace faults
 // Removes a folder and what it holds without ever following a symbolic link: a link inside is removed as a link,
 // and a link given as `path` is removed itself. Used only on folders this program created.
 void remove_tree(const std::string& path);
 bool remove_file(const std::string& path);
-void rename(const std::string& from, const std::string& to);  // same file system; throws with the reason
+// Same file system. Throws with the reason when nothing moved; after the move it never throws, and the folders it
+// could not flush go to take_unconfirmed().
+void rename(const std::string& from, const std::string& to);
+// The same, but never over something at `to`, not even an empty folder made in the meantime (RENAME_NOREPLACE;
+// on a file system without it, checked just before).
+void rename_new(const std::string& from, const std::string& to);
 
 // A private folder for temporary work (0700), removed with everything in it when it goes out of scope, also by an
 // exception. Without `near`, it lives in $XDG_RUNTIME_DIR/studium, memory that is the user's own and is emptied

@@ -1,11 +1,14 @@
 // Versions of a project: a local Git repository, one per project. Nothing is ever sent anywhere.
 #pragma once
+#include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "base/date.hpp"
+#include "base/files.hpp"
 
 namespace studium {
 
@@ -52,6 +55,9 @@ public:
     void load(int limit = 1000);  // versions and pending changes
 
     const std::vector<Version>& versions() const { return versions_; }
+    // Why the versions could not be read (Git failed), in Git's words; "" when they were. No versions and a
+    // problem is not the same as no versions.
+    const std::string& problem() const { return problem_; }
     const std::vector<Pending>& pending() const { return pending_; }
     const std::string& branch() const { return branch_; }
     const std::map<Date, DayActivity>& days() const { return days_; }
@@ -62,7 +68,11 @@ public:
     // nothing to record.
     std::string record(std::string_view message, std::string_view author, const std::vector<std::string>& only = {});
     std::string diff(std::string_view id, std::string_view path = {}) const;  // "" as id: pending changes
+    // Puts back a file as it was in version `id`. What the file holds now is kept first, where it can be given back:
+    // in a version when it can be recorded, or else in a private copy (.git/studium/preservados), verified byte by
+    // byte. When it cannot be kept, nothing is restored. kept() says where it went.
     void restore(std::string_view id, std::string_view path, std::string_view author);
+    const std::string& kept() const { return kept_; }
 
     const std::vector<std::string>& skipped() const { return skipped_; }  // large files left out of the last record
 
@@ -83,8 +93,18 @@ public:
 
 private:
     std::vector<std::string> command(std::initializer_list<std::string_view> arguments) const;
-    void load_pending();
-    std::string commit(std::string_view message, std::string_view author);
+    std::vector<std::string> command(const std::vector<std::string>& arguments) const;
+    bool load_pending();  // false when Git could not say what changed
+    // Runs git with `environment` and `input`; throws with Git's own words when it fails.
+    std::string run(const std::vector<std::string>& arguments,
+                    const std::vector<std::pair<std::string, std::string>>& environment,
+                    std::string_view input = {}) const;
+    // A version made in an index of Studium's own: the tree of the last version, changed by `stage`. The person's
+    // index (what git add prepared) is left as it was; `settle` then brings it to the new version for what was
+    // recorded. The version is made only if the last one is still the last when it is done. "" when nothing changed.
+    using Stage = std::function<void(const std::vector<std::pair<std::string, std::string>>& environment)>;
+    std::string commit_with(std::string_view message, std::string_view author, const Stage& stage, const Stage& settle);
+    std::string keep_current(std::string_view path, const std::string& full, std::string_view author);
 
     std::string root_;
     std::string branch_;
@@ -92,6 +112,8 @@ private:
     std::vector<Pending> pending_;
     std::map<Date, DayActivity> days_;
     std::vector<std::string> skipped_;
+    std::string kept_, problem_;
+    std::optional<files::Stamp> verified_;  // the file as keep_current found it
 };
 
 }  // namespace studium

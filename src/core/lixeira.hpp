@@ -35,7 +35,8 @@ struct Entry {
 };
 
 std::string folder(const Workspace& w);
-int retention(const Workspace& w);               // days; 0: until emptied
+inline constexpr int kUntrusted = -1;            // the setting cannot be read or is not accepted: nothing expires
+int retention(const Workspace& w);               // days; 0: until emptied; kUntrusted
 std::vector<Entry> entries(const Workspace& w);  // the newest first
 // An entry by its folder name or by the project it holds (the newest one); an Error that says which exist.
 Entry find(const Workspace& w, std::string_view name);

@@ -434,6 +434,9 @@ public:
     std::string status() const override { return "PROJETOS " + table_.position(); }
     std::string help() const override {
         if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
+        if (untrusted_)
+            return "O prazo da configuração não é um dos aceitos: nada é apagado até que seja corrigido "
+                   "(studium config verifica).";
         if (all_.empty()) return "";
         const lixeira::Entry& e = all_[static_cast<size_t>(table_.cursor)];
         if (!e.readable) return e.name + ": sem o registro ou sem o projeto dentro; d apaga o que houver.";
@@ -444,6 +447,8 @@ public:
     void refresh() override {
         all_.clear();
         days_ = lixeira::retention(app.workspace());
+        untrusted_ = days_ == lixeira::kUntrusted;
+        term_ = untrusted_ ? "inválido: nada sai" : days_ ? text::count(days_, "dia", "dias") : "até esvaziar";
         folder_ = files::shorten(files::join(app.workspace().root(), std::string(lixeira::kFolder)));
         app.attempt([&] { all_ = lixeira::entries(app.workspace()); });
         const Date today = app.today();
@@ -464,7 +469,7 @@ public:
 
     void draw(Area a) override {
         const int half = a.w() / 2 - 2;
-        ui::field(a, 0, 0, 16, half, "Prazo", days_ ? text::count(days_, "dia", "dias") : "até esvaziar");
+        ui::field(a, 0, 0, 16, half, "Prazo", term_);
         // Where what was deleted still is, and not a total that one row alone would repeat (docs/DESIGN.md, 13).
         ui::field(a, a.w() - half, 0, 12, half, "Pasta", folder_, Ink::Muted);
         ui::section(a, 0, 2, a.w(), "PROJETOS EXCLUÍDOS",
@@ -503,6 +508,8 @@ private:
     std::vector<lixeira::Entry> all_;
     std::string folder_;
     int days_ = 30;
+    std::string term_;        // the Prazo field, as refresh() found it
+    bool untrusted_ = false;  // the term of the configuration cannot be used: nothing expires
     ui::Table table_;
 };
 

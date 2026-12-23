@@ -299,7 +299,8 @@ size_t section_for(const std::vector<std::string>& lines, ItemKind kind) {
 
 void place(const std::string& root, const Package& p, const Item& item) {
     const std::string path = files::safe(root, p.path);
-    std::vector<std::string> lines = text::lines(files::read(path));
+    const files::Loaded loaded = files::load_for_change(path);
+    std::vector<std::string> lines = text::lines(loaded.bytes);
     const std::string line = "#+INCLUIR: " + item.target;
     for (const std::string& l : lines)
         if (text::trim(l) == line) return;
@@ -314,12 +315,13 @@ void place(const std::string& root, const Package& p, const Item& item) {
         while (at > 0 && text::trim(lines[at - 1]).empty()) --at;
     }
     lines.insert(lines.begin() + static_cast<long>(at), line);
-    files::write_atomic(path, text::join(lines, "\n") + "\n");
+    files::replace(path, text::join(lines, "\n") + "\n", loaded);
 }
 
 void unplace(const std::string& root, const Package& p, const std::string& target) {
     const std::string path = files::safe(root, p.path);
-    std::vector<std::string> lines = text::lines(files::read(path));
+    const files::Loaded loaded = files::load_for_change(path);
+    std::vector<std::string> lines = text::lines(loaded.bytes);
     const auto before = lines.size();
     lines.erase(std::remove_if(lines.begin(), lines.end(),
                                [&](const std::string& l) {
@@ -328,7 +330,7 @@ void unplace(const std::string& root, const Package& p, const std::string& targe
                                           text::trim(t.substr(10)) == target;
                                }),
                 lines.end());
-    if (lines.size() != before) files::write_atomic(path, text::join(lines, "\n") + "\n");
+    if (lines.size() != before) files::replace(path, text::join(lines, "\n") + "\n", loaded);
 }
 
 // ================================================================== targets
@@ -665,7 +667,7 @@ std::string markdown_to_org(const std::string& md) {
 class Composer {
 public:
     Composer(const Workspace& w, const std::string& project, const Package& p, const Sources& s)
-        : w_(w), project_(project), root_(w.project_path(project)), package_(p), sources_(s) {}
+        : project_(project), root_(w.project_path(project)), package_(p), sources_(s) {}
 
     Compiled run() {
         out_.title = package_.title;
@@ -1288,7 +1290,6 @@ private:
                 package_.path, locate(package_.path, "* " + empty.front()));
     }
 
-    const Workspace& w_;
     std::string project_, root_;
     const Package& package_;
     const Sources& sources_;
@@ -2735,7 +2736,8 @@ Result change_command(Context& c, const Arguments& a) {
         const std::string title = text::trim(a.get("titulo"));
         if (title.empty() || title.size() > 160 || text::has_control(title))
             throw Error("Título: uma linha de até 160 caracteres.");
-        std::vector<std::string> lines = text::lines(files::read(path));
+        const files::Loaded loaded = files::load_for_change(path);
+        std::vector<std::string> lines = text::lines(loaded.bytes);
         bool done = false;
         for (std::string& l : lines)
             if (!done && text::starts_with(text::fold(text::trim(l)), "#+title:")) {
@@ -2743,7 +2745,7 @@ Result change_command(Context& c, const Arguments& a) {
                 done = true;
             }
         if (!done) lines.insert(lines.begin(), "#+TITLE: " + title);
-        files::write_atomic(path, text::join(lines, "\n") + "\n");
+        files::replace(path, text::join(lines, "\n") + "\n", loaded);
         said.push_back("título");
     }
     if (a.has("data")) {
@@ -2757,12 +2759,13 @@ Result change_command(Context& c, const Arguments& a) {
         if (found) {
             agenda.move(*found, *due);
         } else {
-            std::vector<std::string> lines = text::lines(files::read(path));
+            const files::Loaded loaded = files::load_for_change(path);
+            std::vector<std::string> lines = text::lines(loaded.bytes);
             size_t at = 0;
             while (at < lines.size() && !level_of(lines[at])) ++at;
             lines.insert(lines.begin() + long(at),
                          {"* TODO Entregar: " + p.title + " :praesentatio:", "DEADLINE: " + stamp(*due), ""});
-            files::write_atomic(path, text::join(lines, "\n") + "\n");
+            files::replace(path, text::join(lines, "\n") + "\n", loaded);
         }
         said.push_back("data prevista " + due->br());
     }

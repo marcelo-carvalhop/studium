@@ -39,7 +39,10 @@ Um resto do trabalho guarda o texto inteiro de onde veio, e continua lá quando 
 | Resto | O que o Studium faz |
 |---|---|
 | Arquivos temporários (exportação, compilação, execução de experimentos, importação de cópias) | Nascem numa área privada, `$XDG_RUNTIME_DIR/studium` (memória do usuário, esvaziada ao sair da sessão) ou `~/.cache/studium`, 0700, e somem com o processo, também numa exceção. Os de um processo que terminou mal levam o número dele no nome e são varridos na partida seguinte |
-| Gravação pela metade | Toda gravação escreve um temporário ao lado e o renomeia; o arquivo é o antigo ou o novo, nunca meio. O temporário de uma queda de energia é um resto removível |
+| Gravação pela metade | Toda gravação escreve um temporário ao lado, sincroniza com o disco e o renomeia; o arquivo é o antigo ou o novo, nunca meio. O temporário de uma queda de energia é um resto removível |
+| Operação interrompida (`.studium/transacoes`, `.studium-tx-*`) | O conteúdo preparado de uma operação de vários arquivos espera ao lado de cada arquivo, com o nome `.studium-tx-`, e o diário diz o que vai aonde. Não é varrido por idade nem pelo número do processo: só `recuperacao resolve` o usa ou o descarta, e nunca enquanto o processo que o fez está vivo |
+| Versão do Studium em conflito (`nome.conflito-<data>-<hora>`) | Quando um arquivo muda por fora no instante em que o Studium o altera, a versão do Studium fica ao lado com esse nome, para a pessoa comparar; nada a apaga sozinho |
+| Estado anterior a uma restauração (`.git/studium/preservados`) | A cópia do arquivo que uma restauração substituiu, quando ele não cabia numa versão: dentro da pasta do Git do projeto, só do dono, fora da cópia `.studium`. Fica até a pessoa apagá-la |
 | Cópia de segurança do editor (`arquivo~`) | O Emacs (`backup-inhibited`) e o Vim (`nobackup` ao gravar) não a fazem nos documentos do Studium; o histórico do projeto já guarda as versões. `studium-keep-backups` e `g:studium_manter_copias` devolvem o comportamento do editor |
 | Desfazer persistente do editor | Fica fora do espaço (`undodir`, `undo-tree`): desligado nos documentos do Studium, pelos mesmos ajustes |
 | Gravação automática do Emacs (`#arquivo#`) | O Emacs a apaga ao gravar. Uma mais antiga que o arquivo, ou de um arquivo que saiu, é removível; uma mais nova guarda alterações não gravadas e fica (`M-x recover-this-file`) |
@@ -70,10 +73,20 @@ bash tools/fuzz.sh tar 600         um alvo, dez minutos; achados em build/fuzz/a
 
 As medidas de desempenho de cada versão estão no [guia de design](DESIGN.md), seção 10; o que mudou em cada uma, no [CHANGELOG](../CHANGELOG.md).
 
+## O que a gravação garante
+
+O detalhe, com os contratos de cada função e os testes que os conferem, está em [INTEGRIDADE.md](INTEGRIDADE.md).
+
+- Um arquivo que não pôde ser lido inteiro (acima do limite, sem permissão, um link, um erro do disco) não é regravado: a operação para e diz qual arquivo e por quê. Uma falha de leitura nunca é tomada por um arquivo vazio.
+- Uma gravação que falha antes da troca deixa o arquivo como estava e nenhum temporário; depois da troca, se o sistema não confirmar que a pasta chegou ao disco, o Studium diz isso ao terminar o comando.
+- Uma restauração guarda antes o estado atual, numa versão ou numa cópia privada conferida byte a byte; sem isso, não restaura. Uma versão leva só os arquivos da mudança: o índice do Git da pessoa não é tocado, e o histórico não avança por cima de uma versão feita no meio por outro programa.
+- Um arquivo de Downloads levado com `--mover` só sai de lá se ainda for o mesmo que foi lido: identidade, tamanho, data e bytes.
+- Uma configuração ilegível, de uma versão mais nova ou com o prazo da Lixeira inválido não vira configuração vazia: valem os padrões, o Studium avisa, e a Lixeira não apaga nada até a correção (`studium config verifica`, `config repara`).
+
 ## O que está fora do alcance do programa
 
 - **O histórico guarda tudo o que foi registrado.** Retirar ou apagar uma nota de um projeto não a tira das versões anteriores, nem da cópia do projeto, que leva o histórico. Para que algo nunca tenha existido no projeto, ele não pode ter sido registrado; o Diarium, que não tem histórico, é o lugar do que não deve ficar.
-- **O próprio usuário e o administrador.** Um programa que rode como a pessoa lê o que ela lê; o administrador do sistema lê tudo. O Studium não cifra os arquivos: para um computador que pode ser perdido, a cifra do disco do sistema (LUKS, FileVault) é a proteção certa.
+- **O próprio usuário e o administrador.** Um programa que rode como a pessoa lê o que ela lê, e pode alterar o que ela altera, inclusive no instante em que o Studium troca um arquivo; o administrador do sistema lê tudo. As conferências da gravação protegem contra falhas e descuidos, não contra quem quer enganar o programa com o mesmo usuário. O Studium não cifra os arquivos: para um computador que pode ser perdido, a cifra do disco do sistema (LUKS, FileVault) é a proteção certa.
 - **Cópias de segurança do sistema** guardam o espaço como ele estava, também o que depois foi apagado.
 - **As fontes da Bibliotheca não estão no histórico.** Desde a 0.13.0, os PDFs e as capturas ficam só na pasta da referência e na cópia do projeto; a ficha, que está no histórico, guarda o SHA-256 de cada uma. Uma fonte apagada à mão não volta pelas versões (só por uma cópia `.studium` ou pela cópia de segurança do sistema), e a auditoria da Bibliotheca acusa a falta ou a troca. As que um projeto antigo registrou continuam nas versões anteriores.
 - **Um arquivo importado com a tela de escolha (STU118) é movido:** sai da pasta de downloads depois que a referência e a versão estão gravadas; se algo falhar antes, ele fica onde estava. O Studium não segue vínculos simbólicos nessa tela, e um vínculo não se importa.

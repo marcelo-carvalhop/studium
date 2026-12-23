@@ -549,12 +549,13 @@ std::vector<std::string> add_many(const std::string& root, const std::vector<Dra
     }
     if (drafts.empty()) return ids;
     const std::string path = files::safe(root, std::string(kCardsFile));
+    const files::Loaded before = files::load_for_change(path);
     std::string content =
-        files::exists(path) ? files::read(path) : "#+TITLE: Cartões de revisão\n#+STUDIUM_VISIBILITY: private\n";
+        before.missing() ? "#+TITLE: Cartões de revisão\n#+STUDIUM_VISIBILITY: private\n" : before.bytes;
     if (!content.empty() && content.back() != '\n') content += '\n';
     content += blocks;
     files::make_directories(files::parent(path));
-    files::write_atomic(path, content);
+    files::replace(path, content, before);
     return ids;
 }
 
@@ -769,7 +770,8 @@ void remove(const std::string& root, const Card& card) {
         throw Error("O cartão está escrito em " + card.path + ", linha " + std::to_string(card.line + 1) +
                     ". Tecle e para alterar a nota.");
     const std::string path = files::safe(root, card.path);
-    std::vector<std::string> lines = text::lines(files::read(path));
+    const files::Loaded before = files::load_for_change(path);
+    std::vector<std::string> lines = text::lines(before.bytes);
     const size_t at = static_cast<size_t>(card.line);
     const int level = at < lines.size() ? heading_level(lines[at]) : 0;
     if (!level || text::trim(markup::strip_tags(std::string_view(lines[at]).substr(size_t(level) + 1))) !=
@@ -778,7 +780,7 @@ void remove(const std::string& root, const Card& card) {
     size_t end = at + 1;
     while (end < lines.size() && (heading_level(lines[end]) == 0 || heading_level(lines[end]) > level)) ++end;
     lines.erase(lines.begin() + static_cast<long>(at), lines.begin() + static_cast<long>(end));
-    files::write_atomic(path, text::join(lines, "\n") + "\n");
+    files::replace(path, text::join(lines, "\n") + "\n", before);
 
     const std::string state_path = files::join(root, std::string(kStateFile));
     if (files::is_file(state_path)) {

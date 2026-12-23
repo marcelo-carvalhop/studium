@@ -21,7 +21,11 @@ Arguments args(std::string key) {
     return a;
 }
 std::string status(const bib::Record& r) {
-    return r.legacy ? "legada" : r.retired() ? "retirada" : r.missing ? "sem fonte" : "ativa";
+    return !r.problem.empty() ? "ilegível"
+           : r.legacy         ? "legada"
+           : r.retired()      ? "retirada"
+           : r.missing        ? "sem fonte"
+                              : "ativa";
 }
 std::string type_label(const bib::Record& r) {
     for (auto& [type, label] : bib::types())
@@ -201,9 +205,11 @@ private:
         table_.clear_pending();
         table_.empty = filter_.empty() ? "Nenhuma referência. F2 cria um registro com sua fonte."
                                        : "Nenhuma referência corresponde ao filtro. b altera.";
-        int active = 0, retired = 0, legacy = 0, missing = 0;
+        int active = 0, retired = 0, legacy = 0, missing = 0, unreadable = 0;
         for (auto& r : all_) {
-            if (r.legacy)
+            if (!r.problem.empty())
+                ++unreadable;
+            else if (r.legacy)
                 ++legacy;
             else if (r.retired())
                 ++retired;
@@ -225,9 +231,10 @@ private:
                                     val(r.get("title"), Ink::Text),
                                     val(r.get("author"), Ink::Label),
                                     val(r.get("date").substr(0, 4), Ink::Label),
-                                    {::studium::panels::status(r), r.legacy || r.missing ? Ink::Warn
-                                                                   : r.retired()         ? Ink::Muted
-                                                                                         : Ink::Good},
+                                    {::studium::panels::status(r), !r.problem.empty()      ? Ink::Alert
+                                                                   : r.legacy || r.missing ? Ink::Warn
+                                                                   : r.retired()           ? Ink::Muted
+                                                                                           : Ink::Good},
                                     val(bib::reading_label(r), Ink::Label),
                                     val(last, Ink::Label),
                                     val(r.get("tags"), Ink::Label)}});
@@ -235,6 +242,7 @@ private:
         }
         table_.clamp();
         count_ = text::tally({{active, "ativa", "ativas"},
+                              {unreadable, "ilegível", "ilegíveis"},
                               {retired, "retirada", "retiradas"},
                               {missing, "sem fonte", "sem fonte"},
                               {legacy, "legada", "legadas"}});

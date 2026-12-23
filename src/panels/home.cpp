@@ -75,6 +75,7 @@ public:
         if (projects_.empty()) return "Um projeto reúne referências, notas, experimentos, textos, agenda e versões.";
         const Summary& s = projects_[static_cast<size_t>(table_.cursor)];
         if (zone_ == 1) return "Enter abre o dia no projeto correspondente.";
+        if (!s.project.problem.empty()) return s.project.description;  // the whole reason, with the file
         return s.project.question.empty() ? s.project.description : s.project.question;
     }
 
@@ -128,12 +129,27 @@ public:
         std::stable_sort(projects_.begin(), projects_.end(), [](const Summary& a, const Summary& b) {
             return a.delivery && (!b.delivery || *a.delivery < *b.delivery);
         });
+        // A project whose project.json cannot be read is listed last, with the reason: the others stay usable.
+        unreadable_ = 0;
+        for (Project& p : app.workspace().unreadable_projects()) {
+            projects_.push_back({p, std::nullopt, 0, 0});
+            ++unreadable_;
+        }
         std::stable_sort(upcoming_.begin(), upcoming_.end(), [](const Upcoming& a, const Upcoming& b) {
             return a.entry.date != b.entry.date ? a.entry.date < b.entry.date
                                                 : a.entry.time.value_or(-1) < b.entry.time.value_or(-1);
         });
         table_.rows.clear();
         for (const Summary& s : projects_) {
+            if (!s.project.problem.empty()) {
+                table_.rows.push_back({{{s.project.id, Ink::Link},
+                                        {"ilegível: " + text::printable(s.project.problem), Ink::Alert},
+                                        {"", Ink::Label},
+                                        {std::string(glyphs().dash), Ink::Faint},
+                                        {"ilegível", Ink::Alert},
+                                        {"", Ink::Label}}});
+                continue;
+            }
             const Nature* n = find_nature(s.project.nature);
             const int left = s.delivery ? *s.delivery - today : 0;
             const Date start = s.project.start_date();
@@ -192,7 +208,8 @@ public:
             }
         }
         y += heights[0];
-        std::string aside = count ? text::count(count, "ativo", "ativos") : "";
+        std::string aside = count > unreadable_ ? text::count(count - unreadable_, "ativo", "ativos") : "";
+        if (unreadable_) aside += (aside.empty() ? "" : ", ") + text::count(unreadable_, "ilegível", "ilegíveis");
         if (trashed_) aside += (aside.empty() ? "" : ", ") + std::to_string(trashed_) + " na Lixeira";
         ui::section(a, 0, y, a.w(), "PROJETOS", aside, zone_ == 0);
         table_.draw(a.sub(0, y + 1, a.w(), heights[1] - 1), zone_ == 0, [this](int row) {
@@ -283,7 +300,8 @@ private:
     std::string signing_;
     Ink signing_ink_ = Ink::Muted;
     bool open_ = false;
-    int trashed_ = 0;  // projects in the Lixeira
+    int unreadable_ = 0;  // projects whose project.json cannot be read
+    int trashed_ = 0;     // projects in the Lixeira
     std::vector<Summary> projects_;
     std::vector<Upcoming> upcoming_;
     ui::Table table_;

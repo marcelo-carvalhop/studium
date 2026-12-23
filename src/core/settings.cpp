@@ -2,6 +2,7 @@
 
 #include "base/error.hpp"
 #include "base/files.hpp"
+#include "base/json.hpp"
 #include "base/text.hpp"
 #include "core/assinatura.hpp"
 
@@ -205,6 +206,80 @@ std::string value(const Workspace& w, const Setting& s) {
     const std::string stored = w.setting(std::string(s.key));
     if (!stored.empty() || s.options.empty()) return stored;
     return std::string(s.options.front().value);
+}
+
+std::vector<Issue> review(const Workspace& w) {
+    std::vector<Issue> out;
+    Json c;
+    try {
+        c = w.config();
+    } catch (const Error& e) {
+        out.push_back({"",
+                       std::string("A configuração não pôde ser usada: ") + e.what() +
+                           " Valem os padrões, e a Lixeira não apaga nada até que ela seja corrigida.",
+                       true});
+        return out;
+    }
+    for (const auto& [key, stored] : c.members()) {
+        if (key == "schema_version" || key == "created") continue;
+        const Setting* s = nullptr;
+        for (const Setting& candidate : all())
+            if (candidate.key == key) s = &candidate;
+        if (!s) {
+            out.push_back({key, "\"" + text::printable(key) + "\": chave que esta versão não conhece; fica como está.",
+                           false, true});
+            continue;
+        }
+        const bool critical = s->key == "lixeira";
+        const std::string fallback = s->options.empty() ? "" : std::string(s->options.front().value);
+        const std::string after = critical           ? " A Lixeira não apaga nada até que seja corrigido."
+                                  : fallback.empty() ? ""
+                                                     : " Vale " + shown(*s, fallback) + " até ser corrigido.";
+        if (stored.kind() != Json::Kind::String) {
+            out.push_back(
+                {key, std::string(s->label) + ": o valor deveria ser um texto entre aspas." + after, critical});
+            continue;
+        }
+        try {
+            const std::string accepted = check(*s, stored.text());
+            if (s->kind != Kind::Text && accepted != stored.text())
+                out.push_back({key,
+                               std::string(s->label) + ": \"" + text::printable(stored.text()) +
+                                   "\" está escrito de outro jeito; o Studium o lê como " + shown(*s, accepted) + ".",
+                               false, true});
+        } catch (const Error& e) {
+            out.push_back(
+                {key, std::string(e.what()) + " Está \"" + text::printable(stored.text()) + "\"." + after, critical});
+        }
+    }
+    return out;
+}
+
+std::optional<std::string> trusted(const Workspace& w, const Setting& s) {
+    Json c;
+    try {
+        c = w.config();
+    } catch (const Error&) {
+        return std::nullopt;
+    }
+    const Json* stored = c.find(s.key);
+    if (!stored) return s.options.empty() ? std::string() : std::string(s.options.front().value);
+    if (stored->kind() != Json::Kind::String) return std::nullopt;
+    try {
+        return check(s, stored->text());
+    } catch (const Error&) {
+        return std::nullopt;
+    }
+}
+
+std::string notice(const Workspace& w) {
+    if (!w.initialized()) return {};
+    const auto issues = review(w);
+    if (issues.empty()) return {};
+    long serious = 0;
+    for (const Issue& i : issues) serious += !i.info;
+    if (serious == 0) return {};
+    return "A configuração tem " + text::count(serious, "problema", "problemas") + ": studium config verifica";
 }
 
 std::string shown(const Setting& s, std::string_view stored) {

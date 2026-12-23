@@ -640,13 +640,13 @@ studium tela 100 -p tcc --teclas "tab,j,d"          # depois de algumas teclas
 
 O C++ está aqui pela eficiência do código, não por um número de bytes. O que se testa é o que a pessoa sente: desenhar uma tela e responder a uma tecla (`orcamento_de_desempenho`). Abrir um projeto tem só um limite de sanidade, contra um custo que cresça por engano; o tamanho do executável é medido e informado, sem limite. Desde a 0.9.0 nenhum dos dois é requisito.
 
-| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 |
-|---|---|---|---|---|---|---|---|---|
-| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms |
-| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms |
-| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms |
-| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms |
-| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB |
+| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 |
+|---|---|---|---|---|---|---|---|---|---|
+| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms |
+| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms |
+| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms |
+| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB |
 
 Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio.
 
@@ -755,6 +755,13 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | Fontes da Bibliotheca fora do histórico | Um PDF no Git ficava duas vezes no projeto e duas vezes na cópia. A fonte fica na pasta e viaja na cópia; a ficha, que está no histórico, guarda o SHA-256, que prova qual arquivo era e acusa uma troca. Um projeto antigo passa a isso numa versão própria |
 | O histórico se compacta sozinho | O Git guarda cada versão em arquivos pequenos até milhares deles, e cada um ocupa um bloco do disco: 83 versões ocupavam 2,7 MB soltas e 62 kB num pacote. O Studium pede o pacote quando há mais de 256, depois de uma versão e ao fechar o projeto |
 | O arquivo importado é movido | Quem baixa um PDF para a pesquisa o quer no projeto, não em dois lugares; o nome longo da internet fica na ficha, e a pasta guarda um nome curto. No shell, `--mover` é opcional, e sem ela o arquivo é copiado |
+| Uma falha de leitura nunca é um arquivo vazio | Uma agenda acima de 2 MB voltou vazia da leitura e foi regravada só com a tarefa nova. `files::load` dá um estado para cada motivo; quem altera usa `load_for_change`, que recusa, e `write_atomic` recusa regravar o que não pôde ser lido, em qualquer módulo |
+| A versão do Studium ao lado, não por cima | Quando o arquivo muda por fora entre a leitura e a troca (um editor salvou), juntar textos científicos sozinho seria decidir pela pessoa. A versão do Studium vai para `nome.conflito-<data>-<hora>`, com o mesmo final, e a pessoa escolhe |
+| Um bloqueio de escrita por espaço, curto | A conferência e a troca dos arquivos duram milissegundos; um bloqueio por projeto e outro global pediriam uma ordem de aquisição para nada. Leituras nunca esperam, e o sistema solta o bloqueio de um processo que caiu |
+| Transação: concluída depois que começou a trocar | Antes da primeira troca, desfazer é só apagar o que foi preparado; depois dela, o conteúdo novo de cada arquivo já está pronto e sincronizado, e concluir não perde nada. A recuperação é pedida pela pessoa (`recuperacao resolve --confirmar`), nunca por idade |
+| Versão num índice próprio | O `git add` da pessoa é dela: uma versão do Studium leva só os arquivos da mudança, e o índice da pessoa só muda nesses arquivos, para concordar com a versão |
+| Restaurar guarda antes, ou não restaura | Um arquivo grande ou fora do histórico não cabia na versão do estado anterior. A cópia privada fica em `.git/studium/preservados`, fora da cópia `.studium`, lida de volta antes da troca |
+| Configuração duvidosa não apaga nada | Um prazo da Lixeira ilegível valia 30 dias em silêncio. O que apaga ou limpa só usa um valor lido e aceito; o resto usa o padrão e avisa |
 | Uma tabela de configurações | A Configuração geral, `config define` e `config mostra` leem a mesma tabela: nada configurável fica perdido numa tela, e cada configuração diz para que serve |
 | Sem login | O Studium serve a um usuário do sistema por vez, no `~/Studium` dele, sem rede nem compartilhamento. Quem protege o espaço é o próprio sistema: a pasta é 0700, tudo nasce 0600 e 0700 (máscara 077), e STU025 confere. Uma senha do programa protegeria menos que isso e esqueceria-se mais |
 | A cópia do projeto leva tudo, até as notas privadas | Ela vai de um Studium a outro da mesma pessoa ou de quem continua o trabalho; a Praesentatio é que escolhe o que sai para outros. A tela da cópia diz isso antes de gravar |

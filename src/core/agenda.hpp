@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "base/date.hpp"
+#include "base/files.hpp"
 #include "core/catalog.hpp"
 
 namespace studium {
@@ -75,11 +76,15 @@ public:
     void set_delivery(Date date, std::string_view title);
 
 private:
+    // Reads the file of `entry` for a change (refusing one that cannot be read whole) and finds its line.
     std::vector<std::string> open_for_edit(const Entry& entry, int& line) const;
+    // Writes back the file read by open_for_edit, only if nobody changed it in between.
     void store(const std::string& path, const std::vector<std::string>& lines);
 
     std::string root_;
     std::vector<Entry> entries_;
+    mutable std::string opened_path_;  // the file open_for_edit or add read last, and how it was then
+    mutable files::Loaded opened_;
 };
 
 // Exposed for the tests and for the reader.

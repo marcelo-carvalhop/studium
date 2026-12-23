@@ -1,4 +1,5 @@
 // Memoria: cards written in Org, FSRS-6 scheduling, the state in JSON and the review session (STU150 to STU155).
+#include <algorithm>
 #include <cmath>
 #include <set>
 

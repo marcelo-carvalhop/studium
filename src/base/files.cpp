@@ -2,39 +2,135 @@
 
 #include <dirent.h>
 #include <fcntl.h>
+#include <sys/file.h>
 #include <signal.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <climits>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
+#include <thread>
+#include <map>
+#include <mutex>
 
 #include "base/error.hpp"
+#include "base/sha256.hpp"
 #include "base/text.hpp"
 
 namespace studium::files {
 
+namespace faults {
 namespace {
+std::atomic<int> armed{-1}, armed_error{0}, countdown{0};
+}  // namespace
+
+void arm(Call call, int error, int after) {
+    armed_error = error;
+    countdown = after;
+    armed = static_cast<int>(call);
+}
+void disarm() { armed = -1; }
+
+}  // namespace faults
+
+namespace {
+
+using faults::Call;
+
+// True when the test seam says this call fails now; errno is then the error it was armed with.
+bool injected(Call call) {
+    if (faults::armed.load() != static_cast<int>(call)) return false;
+    if (faults::countdown.fetch_sub(1) > 0) return false;
+    faults::armed = -1;
+    errno = faults::armed_error.load();
+    return true;
+}
 
 [[noreturn]] void fail(const std::string& action, const std::string& path) {
     throw Error(action + " " + shorten(path) + ": " + std::strerror(errno) + ".");
 }
 
-void write_all(int fd, std::string_view content, const std::string& path) {
+// Every byte or an error: interrupted and short writes go on, and a write that makes no progress is a full disk.
+// The descriptor stays open; the caller closes it.
+bool write_all(int fd, std::string_view content) {
     while (!content.empty()) {
+        if (injected(Call::write)) return false;
         const ssize_t n = ::write(fd, content.data(), content.size());
-        if (n < 0) {
-            if (errno == EINTR) continue;
-            const int saved = errno;
-            ::close(fd);
-            errno = saved;
-            fail("Não foi possível gravar", path);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) return false;
+        if (n == 0) {
+            errno = ENOSPC;
+            return false;
         }
         content.remove_prefix(static_cast<size_t>(n));
     }
+    return true;
+}
+
+bool flush(int fd) { return !injected(Call::fsync) && ::fsync(fd) == 0; }
+bool change_mode(int fd, mode_t mode) { return !injected(Call::chmod) && ::fchmod(fd, mode) == 0; }
+// close() releases the descriptor even when interrupted; after a successful fsync that is not a failure.
+bool close_file(int fd) { return !injected(Call::close) && (::close(fd) == 0 || errno == EINTR); }
+
+std::mutex unconfirmed_mutex;
+std::vector<std::string> unconfirmed_paths;
+
+// The folder's own entry for the new name reaches the disk too: after a power failure the file is the old one or
+// the new one. A file system that cannot flush folders says EINVAL: nothing to confirm there.
+void flush_folder(const std::string& folder, const std::string& written) {
+    const int dir = ::open(folder.empty() ? "." : folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    bool ok = dir >= 0;
+    if (ok) {
+        ok = !injected(Call::directory_sync) && (::fsync(dir) == 0 || errno == EINVAL || errno == EROFS);
+        ::close(dir);
+    }
+    if (ok) return;
+    const std::lock_guard<std::mutex> lock(unconfirmed_mutex);
+    if (unconfirmed_paths.size() < 64) unconfirmed_paths.push_back(written);
+}
+
+Stamp stamp_of(const struct ::stat& st) {
+    return {static_cast<uintmax_t>(st.st_dev), static_cast<uintmax_t>(st.st_ino), static_cast<uintmax_t>(st.st_size),
+            static_cast<long long>(st.st_mtim.tv_sec) * 1'000'000'000LL + st.st_mtim.tv_nsec};
+}
+
+// Files that could not be read, by identity: a write over one of them, until it changes, would put a failure in
+// place of what it holds. Kept small; a file that changes, or is read well, leaves it.
+struct Unreadable {
+    Stamp stamp;
+    std::string reason;
+};
+std::mutex unreadable_mutex;
+std::map<std::pair<uintmax_t, uintmax_t>, Unreadable> unreadable;
+
+void remember_unreadable(const std::string& path, const Loaded& l) {
+    const auto now = stamp(path);
+    if (!now) return;
+    const std::lock_guard<std::mutex> lock(unreadable_mutex);
+    if (unreadable.size() >= 1024) unreadable.erase(unreadable.begin());
+    unreadable[{now->device, now->inode}] = {*now, l.reason()};
+}
+
+void forget_unreadable(const Stamp& s) {
+    const std::lock_guard<std::mutex> lock(unreadable_mutex);
+    unreadable.erase({s.device, s.inode});
+}
+
+// The reason a file could not be read, when it has not changed since; nullopt otherwise.
+std::optional<std::string> still_unreadable(const std::string& path) {
+    const auto now = stamp(path);
+    if (!now) return std::nullopt;
+    const std::lock_guard<std::mutex> lock(unreadable_mutex);
+    const auto found = unreadable.find({now->device, now->inode});
+    if (found == unreadable.end()) return std::nullopt;
+    if (found->second.stamp == *now) return found->second.reason;
+    unreadable.erase(found);
+    return std::nullopt;
 }
 
 }  // namespace
@@ -237,72 +333,416 @@ void make_directories(const std::string& path, unsigned mode) {
     if (::mkdir(path.c_str(), static_cast<mode_t>(mode)) != 0 && errno != EEXIST) fail("Não foi possível criar", path);
 }
 
+std::optional<Stamp> stamp(const std::string& path) {
+    struct ::stat st {};
+    if (::lstat(path.c_str(), &st) != 0) return std::nullopt;
+    return stamp_of(st);
+}
+
+std::string Loaded::reason() const {
+    switch (status) {
+        case Status::ok: return "lido";
+        case Status::missing: return "não existe";
+        case Status::denied: return "sem permissão de leitura";
+        case Status::not_regular: return error == ELOOP ? "é um link simbólico" : "não é um arquivo comum";
+        case Status::too_large: return "tem " + text::size(stamp.size) + "; o limite é " + text::size(limit);
+        case Status::incomplete: return "mudou durante a leitura";
+        case Status::failed: break;
+    }
+    return std::string("erro de leitura: ") + std::strerror(error);
+}
+
 namespace {
 
-// O_NONBLOCK keeps a named pipe from hanging the interface; the type is checked right after.
-std::string read_file(const std::string& path, uintmax_t limit, uintmax_t maximum) {
-    const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
-    if (fd < 0) return {};
-    struct ::stat st {};
-    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || static_cast<uintmax_t>(st.st_size) > limit) {
-        ::close(fd);
-        return {};
+// O_NONBLOCK keeps a named pipe from hanging the interface; the type is checked right after. `maximum` bytes are
+// kept (all of them when it is the limit): a shorter read than fstat promised, a longer one, or a file that changed
+// while being read, is incomplete, never a success.
+Loaded load_file(const std::string& path, uintmax_t limit, uintmax_t maximum) {
+    Loaded out;
+    out.limit = limit;
+    const auto give = [&](Loaded::Status status, int error) {
+        out.status = status;
+        out.error = error;
+        out.bytes.clear();
+        // A file that changed while being read is read again by whoever retries; the others stay unreadable.
+        if (status != Loaded::Status::missing && status != Loaded::Status::incomplete) remember_unreadable(path, out);
+        return out;
+    };
+    const int fd = injected(Call::open) ? -1 : ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0) {
+        const int e = errno;
+        if (e == ENOENT || e == ENOTDIR) return give(Loaded::Status::missing, e);
+        if (e == EACCES || e == EPERM) return give(Loaded::Status::denied, e);
+        if (e == ELOOP) return give(Loaded::Status::not_regular, e);
+        return give(Loaded::Status::failed, e);
     }
-    std::string out(static_cast<size_t>(std::min(static_cast<uintmax_t>(st.st_size), maximum)), '\0');
+    struct ::stat st {};
+    if (::fstat(fd, &st) != 0) {
+        const int e = errno;
+        ::close(fd);
+        return give(Loaded::Status::failed, e);
+    }
+    out.stamp = stamp_of(st);
+    if (!S_ISREG(st.st_mode)) {
+        ::close(fd);
+        return give(Loaded::Status::not_regular, 0);
+    }
+    if (static_cast<uintmax_t>(st.st_size) > limit) {
+        ::close(fd);
+        return give(Loaded::Status::too_large, 0);
+    }
+    const bool whole = maximum >= limit;
+    const size_t wanted = static_cast<size_t>(std::min(static_cast<uintmax_t>(st.st_size), maximum));
+    out.bytes.assign(wanted, '\0');
     size_t used = 0;
-    while (used < out.size()) {
-        const ssize_t n = ::read(fd, out.data() + used, out.size() - used);
+    while (used < wanted) {
+        const ssize_t n = injected(Call::read) ? -1 : ::read(fd, out.bytes.data() + used, wanted - used);
         if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) break;
+        if (n < 0) {
+            const int e = errno;
+            ::close(fd);
+            return give(Loaded::Status::failed, e);
+        }
+        if (n == 0) break;
         used += static_cast<size_t>(n);
     }
-    ::close(fd);
-    out.resize(used);
+    if (whole) {
+        char extra = 0;
+        ssize_t n;
+        do n = ::read(fd, &extra, 1);
+        while (n < 0 && errno == EINTR);
+        struct ::stat after {};
+        const bool changed = n != 0 || used != wanted || ::fstat(fd, &after) != 0 || !(stamp_of(after) == out.stamp);
+        ::close(fd);
+        if (changed) return give(Loaded::Status::incomplete, 0);
+    } else {
+        ::close(fd);
+        out.bytes.resize(used);
+    }
+    out.status = Loaded::Status::ok;
+    forget_unreadable(out.stamp);
     return out;
+}
+
+// Where a content that could not replace a changed file is kept: beside it, under a name that says so.
+std::string conflict_name(const std::string& path) {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+    ::localtime_r(&now, &local);
+    char moment[32];
+    std::strftime(moment, sizeof moment, "%Y%m%d-%H%M%S", &local);
+    const std::string ext = extension(path);
+    const std::string base = join(parent(path), stem(path) + ".conflito-" + moment);
+    std::string candidate = base + ext;
+    for (int n = 2; exists(candidate) || is_link(candidate); ++n) candidate = base + "-" + std::to_string(n) + ext;
+    return candidate;
+}
+
+enum class Check { unread, none, same_as };
+
+// The whole of write_atomic: a temporary beside the file, flushed, renamed into place, the folder flushed.
+void write_whole(const std::string& path, std::string_view content, std::optional<unsigned> mode, Check check,
+                 const Loaded* before) {
+    if (check == Check::unread) {
+        if (const auto why = still_unreadable(path))
+            throw Error("Nada foi gravado em " + shorten(path) + ": o arquivo não pôde ser lido (" + *why +
+                        "), e gravar por cima perderia o que ele tem.");
+    }
+    struct ::stat st {};
+    const bool had = ::lstat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+    std::string temporary = join(parent(path), temporary_prefix() + "XXXXXX");
+    const int fd = injected(Call::open) ? -1 : ::mkostemp(temporary.data(), O_CLOEXEC);
+    if (fd < 0) fail("Não foi possível gravar em", parent(path));
+    // A new file is its owner's alone; one that existed keeps the permissions it had.
+    const mode_t final_mode = mode ? static_cast<mode_t>(*mode) : had ? (st.st_mode & 0777) : 0600;
+    const bool written = write_all(fd, content) && change_mode(fd, final_mode) && flush(fd);
+    int reason = errno;
+    const bool closed = close_file(fd);
+    if (written && !closed) reason = errno;
+    if (!written || !closed) {
+        ::unlink(temporary.c_str());
+        errno = reason;
+        fail("Não foi possível gravar", path);
+    }
+    if (check == Check::same_as && before) {
+        const auto now = stamp(path);
+        const bool same = before->missing() ? !now : now && *now == before->stamp;
+        if (!same) {
+            // It may only have been touched: then the bytes say it is the same file.
+            const Loaded again =
+                now && !before->missing() ? load_file(path, std::max(before->limit, kMaxText), UINTMAX_MAX) : Loaded{};
+            if (!(again.ok() && again.bytes == before->bytes)) {
+                const std::string kept = conflict_name(path);
+                if (injected(Call::rename) || ::rename(temporary.c_str(), kept.c_str()) != 0) {
+                    const int reason = errno;
+                    ::unlink(temporary.c_str());
+                    errno = reason;
+                    fail("O arquivo mudou durante a alteração, e não foi possível guardar a nova versão ao lado de",
+                         path);
+                }
+                flush_folder(parent(path), kept);
+                throw Conflict(shorten(path) +
+                                   " mudou por fora enquanto o Studium o alterava: nada foi substituído. "
+                                   "A versão do Studium ficou em " +
+                                   shorten(kept) + "; compare as duas e fique com a que quiser.",
+                               kept);
+            }
+        }
+    }
+    if (injected(Call::rename) || ::rename(temporary.c_str(), path.c_str()) != 0) {
+        const int reason = errno;
+        ::unlink(temporary.c_str());
+        errno = reason;
+        fail("Não foi possível gravar", path);
+    }
+    flush_folder(parent(path), path);
 }
 
 }  // namespace
 
-std::string read(const std::string& path, uintmax_t limit) { return read_file(path, limit, limit); }
-std::string read_head(const std::string& path, size_t bytes) { return read_file(path, UINTMAX_MAX, bytes); }
+Loaded load(const std::string& path, uintmax_t limit) { return load_file(path, limit, limit); }
+
+Loaded load_for_change(const std::string& path, uintmax_t limit) {
+    Loaded l = load(path, limit);
+    if (l.ok() || l.missing()) return l;
+    throw Error("Não foi possível ler " + shorten(path) + " (" + l.reason() + "). Nada foi alterado.");
+}
+
+std::string read(const std::string& path, uintmax_t limit) {
+    Loaded l = load_file(path, limit, limit);
+    return l.ok() ? std::move(l.bytes) : std::string();
+}
+
+std::string read_head(const std::string& path, size_t bytes) {
+    Loaded l = load_file(path, UINTMAX_MAX, bytes);
+    return l.ok() ? std::move(l.bytes) : std::string();
+}
 
 void write_new(const std::string& path, std::string_view content) {
-    const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    // Written aside and linked into place: the name appears with the whole content or not at all, and link() never
+    // replaces a file that is there. A file system without hard links gets the plain exclusive creation.
+    std::string temporary = join(parent(path), temporary_prefix() + "XXXXXX");
+    int fd = injected(Call::open) ? -1 : ::mkostemp(temporary.data(), O_CLOEXEC);
+    if (fd < 0) {
+        if (exists(path) || is_link(path))
+            throw Error("Já existe um arquivo em " + shorten(path) + ". Nada foi substituído.");
+        fail("Não foi possível criar", path);
+    }
+    const bool written = write_all(fd, content) && change_mode(fd, 0600) && flush(fd);
+    int reason = errno;
+    const bool closed = close_file(fd);
+    if (written && !closed) reason = errno;
+    if (!written || !closed) {
+        ::unlink(temporary.c_str());
+        errno = reason;
+        fail("Não foi possível criar", path);
+    }
+    const bool linked = !injected(Call::link) && ::link(temporary.c_str(), path.c_str()) == 0;
+    const int link_error = errno;
+    ::unlink(temporary.c_str());
+    if (linked) {
+        flush_folder(parent(path), path);
+        return;
+    }
+    if (link_error == EEXIST) throw Error("Já existe um arquivo em " + shorten(path) + ". Nada foi substituído.");
+    if (link_error != EPERM && link_error != ENOTSUP && link_error != EOPNOTSUPP && link_error != EMLINK &&
+        link_error != EXDEV) {
+        errno = link_error;
+        fail("Não foi possível criar", path);
+    }
+    fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
     if (fd < 0) {
         if (errno == EEXIST) throw Error("Já existe um arquivo em " + shorten(path) + ". Nada foi substituído.");
         fail("Não foi possível criar", path);
     }
-    write_all(fd, content, path);
-    if (::close(fd) != 0) fail("Não foi possível gravar", path);
+    const bool ok = write_all(fd, content) && flush(fd);
+    int failure = errno;
+    const bool shut = close_file(fd);
+    if (ok && !shut) failure = errno;
+    if (!ok || !shut) {
+        ::unlink(path.c_str());  // made just now, by this exclusive open: nothing of anyone else's
+        errno = failure;
+        fail("Não foi possível criar", path);
+    }
+    flush_folder(parent(path), path);
 }
 
 void write_atomic(const std::string& path, std::string_view content, std::optional<unsigned> mode) {
+    write_whole(path, content, mode, Check::unread, nullptr);
+}
+
+void write_replacing(const std::string& path, std::string_view content, std::optional<unsigned> mode) {
+    write_whole(path, content, mode, Check::none, nullptr);
+}
+
+void replace(const std::string& path, std::string_view content, const Loaded& before, std::optional<unsigned> mode) {
+    const WriteLock lock(path);  // between the check and the rename, no other Studium writes
+    write_whole(path, content, mode, Check::same_as, &before);
+}
+
+std::string workspace_of(const std::string& path) {
+    static std::mutex m;
+    static std::map<std::string, std::string> known;  // folder -> workspace
+    std::string folder = parent(absolute(path));
+    {
+        const std::lock_guard<std::mutex> lock(m);
+        if (const auto found = known.find(folder); found != known.end()) return found->second;
+    }
+    std::string found;
+    for (std::string up = folder; !up.empty(); up = parent(up)) {
+        if (is_file(join(up, ".studium/config.json"))) {
+            found = up;
+            break;
+        }
+        if (up == "/") break;
+    }
+    const std::lock_guard<std::mutex> lock(m);
+    if (known.size() > 512) known.clear();
+    known[folder] = found;
+    return found;
+}
+
+namespace {
+
+struct Held {
+    int fd = -1;
+    int depth = 0;
+    std::thread::id owner;
+};
+std::mutex held_mutex;
+std::map<std::string, Held> held;  // lock file -> descriptor, per process
+
+}  // namespace
+
+WriteLock::WriteLock(const std::string& path_inside, int wait_ms) {
+    const std::string space = workspace_of(path_inside);
+    if (space.empty()) return;
+    const std::string file = join(space, ".studium/escrita.lock");
+    {
+        const std::lock_guard<std::mutex> lock(held_mutex);
+        if (auto it = held.find(file); it != held.end() && it->second.owner == std::this_thread::get_id()) {
+            ++it->second.depth;
+            file_ = file;
+            return;
+        }
+    }
+    const int fd = ::open(file.c_str(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) fail("Não foi possível abrir o bloqueio de escrita", file);
+    for (int waited = 0;; waited += 20) {
+        if (::flock(fd, LOCK_EX | LOCK_NB) == 0) break;
+        if (errno != EWOULDBLOCK && errno != EINTR) {
+            const int e = errno;
+            ::close(fd);
+            errno = e;
+            fail("Não foi possível tomar o bloqueio de escrita", file);
+        }
+        if (waited >= wait_ms) {
+            ::close(fd);
+            throw Error("Outro processo do Studium está gravando neste espaço de trabalho. Nada foi alterado; "
+                        "tente de novo em instantes.");
+        }
+        ::usleep(20000);
+    }
+    const std::lock_guard<std::mutex> lock(held_mutex);
+    held[file] = {fd, 1, std::this_thread::get_id()};
+    file_ = file;
+}
+
+WriteLock::~WriteLock() {
+    if (file_.empty()) return;
+    const std::lock_guard<std::mutex> lock(held_mutex);
+    auto it = held.find(file_);
+    if (it == held.end() || --it->second.depth > 0) return;
+    ::flock(it->second.fd, LOCK_UN);
+    ::close(it->second.fd);
+    held.erase(it);
+}
+
+namespace {
+
+// The SHA-256 of what a descriptor gives from its current position to the end, and how many bytes that was.
+bool digest(int fd, Sha256& hash, uintmax_t& size) {
+    std::string buffer(1 << 16, '\0');
+    for (;;) {
+        const ssize_t n = injected(Call::read) ? -1 : ::read(fd, buffer.data(), buffer.size());
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) return false;
+        if (n == 0) return true;
+        hash.update(std::string_view(buffer.data(), static_cast<size_t>(n)));
+        size += static_cast<uintmax_t>(n);
+    }
+}
+
+}  // namespace
+
+Copied copy_verified(const std::string& from, const std::string& to) {
+    const int in = injected(Call::open) ? -1 : ::open(from.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (in < 0) fail("Não foi possível ler", from);
     struct ::stat st {};
-    const bool had = ::stat(path.c_str(), &st) == 0;
-    std::string temporary = join(parent(path), temporary_prefix() + "XXXXXX");
-    const int fd = ::mkostemp(temporary.data(), O_CLOEXEC);
-    if (fd < 0) fail("Não foi possível gravar em", parent(path));
-    try {
-        write_all(fd, content, path);
-    } catch (...) {
-        ::unlink(temporary.c_str());
-        throw;
+    if (::fstat(in, &st) != 0 || !S_ISREG(st.st_mode)) {
+        ::close(in);
+        throw Error("Não foi possível copiar " + shorten(from) + ": não é um arquivo comum.");
     }
-    // A new file is its owner's alone; one that existed keeps the permissions it had.
-    const mode_t final_mode = mode ? static_cast<mode_t>(*mode) : had ? (st.st_mode & 0777) : 0600;
-    const bool ok = ::fchmod(fd, final_mode) == 0 && ::fsync(fd) == 0;
-    if (::close(fd) != 0 || !ok || ::rename(temporary.c_str(), path.c_str()) != 0) {
-        const int saved = errno;
-        ::unlink(temporary.c_str());
-        errno = saved;
-        fail("Não foi possível gravar", path);
+    Copied out;
+    out.source = stamp_of(st);
+    const int fd = ::open(to.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) {
+        const int e = errno;
+        ::close(in);
+        errno = e;
+        if (e == EEXIST) throw Error("Já existe um arquivo em " + shorten(to) + ". Nada foi substituído.");
+        fail("Não foi possível criar", to);
     }
-    // The new name reaches the disk too: after a power failure the file is the old one or the new one.
-    const std::string folder = parent(path);
-    if (const int dir = ::open(folder.empty() ? "." : folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC); dir >= 0) {
-        ::fsync(dir);
-        ::close(dir);
+    // From here on, anything that goes wrong removes the copy: it was made by this exclusive open.
+    const auto abandon = [&](const std::string& why) {
+        ::close(fd);
+        ::close(in);
+        ::unlink(to.c_str());
+        throw Error("Não foi possível copiar " + shorten(from) + " para " + shorten(to) + ": " + why + ".");
+    };
+    Sha256 hash;
+    std::string buffer(1 << 16, '\0');
+    for (;;) {
+        const ssize_t n = injected(Call::read) ? -1 : ::read(in, buffer.data(), buffer.size());
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) abandon(std::strerror(errno));
+        if (n == 0) break;
+        const std::string_view piece(buffer.data(), static_cast<size_t>(n));
+        if (!write_all(fd, piece)) abandon(std::strerror(errno));
+        hash.update(piece);
+        out.size += static_cast<uintmax_t>(n);
     }
+    struct ::stat after {};
+    if (::fstat(in, &after) != 0 || !(stamp_of(after) == out.source) || out.size != static_cast<uintmax_t>(st.st_size))
+        abandon("o arquivo mudou durante a cópia");
+    if (!flush(fd)) abandon(std::strerror(errno));
+    ::close(in);
+    if (!close_file(fd)) {
+        const int e = errno;
+        ::unlink(to.c_str());
+        errno = e;
+        fail("Não foi possível gravar", to);
+    }
+    out.sha256 = hash.hex();
+    // Read back: what is on the disk is what was read.
+    const int back = ::open(to.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    Sha256 check;
+    uintmax_t size = 0;
+    const bool read_back = back >= 0 && digest(back, check, size);
+    if (back >= 0) ::close(back);
+    if (!read_back || size != out.size || check.hex() != out.sha256) {
+        ::unlink(to.c_str());
+        throw Error("Não foi possível copiar " + shorten(from) + ": a cópia gravada não confere com o original.");
+    }
+    flush_folder(parent(to), to);
+    return out;
+}
+
+std::vector<std::string> take_unconfirmed() {
+    const std::lock_guard<std::mutex> lock(unconfirmed_mutex);
+    std::vector<std::string> out;
+    out.swap(unconfirmed_paths);
+    return out;
 }
 
 namespace {
@@ -404,12 +844,36 @@ size_t sweep(const std::string& folder) {
     return removed;
 }
 
-bool remove_file(const std::string& path) { return ::unlink(path.c_str()) == 0; }
+bool remove_file(const std::string& path) { return !injected(Call::unlink) && ::unlink(path.c_str()) == 0; }
 
 void rename(const std::string& from, const std::string& to) {
-    if (::rename(from.c_str(), to.c_str()) != 0)
+    if (injected(Call::rename) || ::rename(from.c_str(), to.c_str()) != 0)
         throw Error("Não foi possível mover " + shorten(from) + " para " + shorten(to) + ": " + std::strerror(errno) +
                     ".");
+    flush_folder(parent(to), to);
+    if (parent(from) != parent(to)) flush_folder(parent(from), from);
 }
+
+void rename_new(const std::string& from, const std::string& to) {
+    int done =
+        injected(Call::rename) ? -1 : ::renameat2(AT_FDCWD, from.c_str(), AT_FDCWD, to.c_str(), RENAME_NOREPLACE);
+    if (done != 0 && (errno == EINVAL || errno == ENOSYS || errno == ENOTSUP)) {
+        if (exists(to) || is_link(to))
+            errno = EEXIST;
+        else
+            done = ::rename(from.c_str(), to.c_str());
+    }
+    if (done != 0) {
+        if (errno == EEXIST || errno == ENOTEMPTY) throw Error("Já existe " + shorten(to) + ". Nada foi movido.");
+        throw Error("Não foi possível mover " + shorten(from) + " para " + shorten(to) + ": " + std::strerror(errno) +
+                    ".");
+    }
+    flush_folder(parent(to), to);
+    if (parent(from) != parent(to)) flush_folder(parent(from), from);
+}
+
+namespace faults {
+bool fires(Call call) { return injected(call); }
+}  // namespace faults
 
 }  // namespace studium::files

@@ -31,7 +31,6 @@ std::string work_address(std::string_view slug) {
     return slug == kMainWork ? std::string("@principal") : "@" + std::string(slug);
 }
 namespace {
-constexpr const char* manifest = "Scriptorium/Estrutura/manuscrito.org";
 std::string work_file(std::string_view slug) { return "Scriptorium/Estrutura/" + std::string(slug) + ".org"; }
 std::string safe(const Workspace& w, const std::string& p, std::string_view path) {
     return files::safe(w.project_path(p), path);

@@ -15,6 +15,8 @@
 #include "base/text.hpp"
 #include "core/history.hpp"
 #include "core/lixeira.hpp"
+#include "core/recuperacao.hpp"
+#include "core/settings.hpp"
 #include "core/bibliotheca.hpp"
 
 namespace studium {
@@ -210,6 +212,13 @@ int dispatch(Words words) {
             if (const std::string expired = lixeira::expire(workspace); !expired.empty() && ::isatty(STDERR_FILENO))
                 std::fprintf(stderr, "studium: %s\n", expired.c_str());
         } catch (const std::exception&) {}
+        // An operation left in the middle is said before anything else, except to the commands that resolve it.
+        if (words[0] != "recuperacao" && words[0] != "recuperação")
+            if (const std::string pending = recuperacao::notice(workspace); !pending.empty())
+                std::fprintf(stderr, "studium: %s\n", pending.c_str());
+        if (words[0] != "config" && ::isatty(STDERR_FILENO))
+            if (const std::string wrong = settings::notice(workspace); !wrong.empty())
+                std::fprintf(stderr, "studium: %s\n", wrong.c_str());
     }
     if (words.empty() || words[0] == "tui")
         return open_interface(std::move(workspace), project_from_surroundings(workspace));
@@ -266,6 +275,8 @@ int dispatch(Words words) {
         context.project = project_from_surroundings(workspace);
 
     const Result r = command->run(context, arguments);
+    // On the error stream: --json keeps its standard output for data only.
+    if (const std::string note = unconfirmed_note(); !note.empty()) std::fprintf(stderr, "%s\n", note.c_str());
     const bool navigation =
         !r.open.empty() && r.message.empty() && r.text.empty() && r.heads.empty() && r.json.kind() == Json::Kind::Null;
     if (navigation) return open_interface(std::move(workspace), r.open);

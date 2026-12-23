@@ -1,6 +1,6 @@
 # Arquitetura e roteiro
 
-Studium 0.13.0, Accessio et Historia.
+Studium 0.14.0, Integritas.
 
 ## Princípios
 
@@ -50,13 +50,13 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `core/praesentatio` | Pacotes, modelos de pauta, composição seletiva, auditoria, escrita em Markdown, LaTeX e HTML, citações pelo CSL do projeto (Pandoc), publicação congelada |
 | `core/scriptorium`, `core/manuscript` | Compilação dos textos (versos, citações longas, cenas), transcrição, bibliotecas de redação, a composição final como arquivo de `#+INCLUDE:` e a sua auditoria |
 | `core/agenda` | Lê datas de todo `.org` do projeto; altera só as linhas envolvidas |
-| `core/history` | Chama o Git com argumentos, sem shell, sem ganchos e sem paginador; junta as versões num pacote quando há muitos arquivos soltos (depois de cada versão e ao fechar o projeto), diz quanto o histórico ocupa, e deixa de fora o que uma linha do `.gitignore` manda (as fontes da Bibliotheca) |
+| `core/history` | Chama o Git com argumentos, sem shell, sem ganchos e sem paginador; registra cada versão num índice próprio (`GIT_INDEX_FILE`), só com os arquivos da mudança, e só avança o histórico se ninguém o avançou no meio (`update-ref` com o valor anterior); antes de restaurar, guarda o estado atual numa versão ou numa cópia privada conferida; junta as versões num pacote quando há muitos arquivos soltos (depois de cada versão e ao fechar o projeto), diz quanto o histórico ocupa, e deixa de fora o que uma linha do `.gitignore` manda (as fontes da Bibliotheca) |
 | `core/origem` | A origem do projeto em `.studium/origem.json`: autoria original, data de criação, coautorias e eventos, só por acréscimo; conferida contra a cadeia de versões registradas |
 | `core/copia` | A cópia do projeto inteiro (`.studium`): tar com gzip, manifesto com o SHA-256 de cada arquivo, histórico em pacote do Git; a conferência e a importação, que verificam tudo antes de tocar no espaço |
 | `core/assinatura` | A assinatura das cópias com a chave SSH da pessoa, pelo `ssh-keygen` (`-Y sign` e `-Y verify`, uso `studium`); as chaves encontradas, a chave do Studium, as chaves conhecidas e como uma chave é conhecida. Nenhuma senha passa por ele |
 | `core/lixeira` | A Lixeira dos projetos excluídos: levar um projeto inteiro (um `rename` no mesmo disco), listar, restaurar com outro identificador, apagar de vez, esvaziar, e o apagamento automático depois do prazo, chamado ao abrir o Studium e antes de cada comando do shell |
 | `core/credito` | Os 14 papéis do CRediT (identificador, nome em português e em inglês, o que cada um quer dizer), os papéis em vigor de cada pessoa, lidos dos eventos da origem, a declaração de contribuição e os comandos `projeto papel` e `projeto papeis` |
-| `core/settings` | A tabela das configurações do espaço: nome, chave guardada, rótulo, seção, opções e ajuda. A Configuração geral, `config define` e `config mostra` a leem |
+| `core/settings` | A tabela das configurações do espaço: nome, chave guardada, rótulo, seção, opções e ajuda. A Configuração geral, `config define` e `config mostra` a leem; `review` confere o arquivo sem alterá-lo, e `trusted` só dá um valor que pode ser usado por quem apaga (a Lixeira) |
 | `core/espaco` | A proteção do espaço: permissões, temporários de processos encerrados, cópias de editores, trocas, travas e vínculos; sem seguir vínculos e sem remover o que guarda algo da pessoa |
 | `app/commands` | O registro de comandos: nome, sinônimos, argumentos, ajuda e função |
 | `app/app` | Laço de eventos, pilha de painéis, moldura |
@@ -66,7 +66,9 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `base/sha256` | SHA-256 para os manifestos de publicação e da cópia, também por partes, sem programa externo |
 | `base/tar` | Escrita e leitura de tar ustar e pax, em fluxo: a leitura recusa vínculos, dispositivos, nomes que saem da cópia, repetidos e tamanhos além dos limites |
 | `base/process` | Programas por `posix_spawn`, sem shell; `filter` passa um fluxo por um programa (o `gzip`) em memória limitada; `restrict_self` fixa a máscara 077 e desliga a imagem de memória em erro grave; `with_terminal` empresta o terminal a um programa que pergunta uma senha (a interface sai da tela e volta) |
-| `base/files` | Leitura com teto, gravação atômica (com `fsync` da pasta), remoção por descritores sem seguir vínculos, e `Temporary`, a área temporária privada que se apaga sozinha |
+| `base/files` | Leitura tipada (`load`: cada motivo de não ter os bytes é um estado; só um arquivo vazio é sucesso vazio) e `load_for_change`, que recusa o que não leu inteiro; gravação atômica com `fsync` do arquivo e da pasta, que recusa regravar um arquivo que não pôde ser lido; `replace`, que só troca o arquivo se ele não mudou desde a leitura (senão guarda a nova versão ao lado, num `.conflito`); arquivo novo inteiro ou nada (`link`); `copy_verified`, cópia lida de volta; o bloqueio de escrita do espaço (`WriteLock`); remoção por descritores sem seguir vínculos; `Temporary`; e pontos de injeção de falha para os testes. Contratos em [INTEGRIDADE.md](INTEGRIDADE.md) |
+| `base/transaction` | Vários arquivos como uma operação: conteúdo preparado ao lado e sincronizado, diário em `.studium/transacoes`, as trocas uma a uma; concluída ou desfeita depois de uma queda, sem nunca sobrescrever o que mudou depois |
+| `core/recuperacao` | As operações interrompidas: o aviso ao abrir, `recuperacao lista`, `verifica` e `resolve`, e o registro privado do que foi feito |
 
 Modelos, integrações de editor e scripts de shell são embutidos no executável por `tools/embed.sh`.
 
@@ -132,15 +134,17 @@ A data da entrega existe só aqui. Títulos com data em outros documentos Org do
 
 - Caminhos absolutos, `..` e links simbólicos são recusados.
 - Programas externos recebem argumentos, nunca uma linha interpretada por shell.
-- Arquivos existentes são substituídos por renomeação atômica; arquivos novos usam criação exclusiva.
+- Arquivos existentes são substituídos por renomeação atômica, depois de `fsync`; arquivos novos aparecem inteiros ou não aparecem. Um arquivo que não pôde ser lido não é regravado, e um arquivo alterado por fora entre a leitura e a troca não é sobrescrito.
+- Operações de vários arquivos passam por uma transação com diário: concluídas ou desfeitas depois de uma queda. Um só bloqueio de escrita por espaço, curto, coordena os processos do Studium; o editor da pessoa não participa dele, e por isso a troca confere o arquivo logo antes.
 - Antes de alterar a agenda, o título é conferido de novo. Se o arquivo mudou por fora de forma ambígua, a operação é recusada.
-- Restaurar uma versão registra antes o estado atual.
+- Restaurar uma versão guarda antes o estado atual, numa versão ou numa cópia privada conferida; sem isso, não restaura. Uma versão leva só os arquivos da mudança.
+- Uma configuração que não pode ser lida, ou com um prazo inválido, não vira configuração vazia: valem os padrões, e a Lixeira não apaga nada.
 - O leitor não executa código e não segue vínculos.
 - Sem login: o espaço é de um usuário do sistema. A pasta é 0700, e tudo que o Studium e os seus programas criam nasce 0600 ou 0700 (máscara 077). Um erro grave não grava imagem da memória em disco. Temporários vivem numa área privada (`$XDG_RUNTIME_DIR/studium`, ou `~/.cache/studium`) e somem com o processo, também numa exceção; os de um processo que terminou mal são varridos na partida seguinte.
 - A autoria original e a data de criação não se trocam: a origem só recebe acréscimos e é conferida contra as versões registradas; uma cópia cuja origem não bate com o próprio histórico é recusada.
 - Com uma chave SSH, a cópia sai assinada; uma assinatura que não confere é recusada, e uma chave diferente da conhecida para um nome é dita. O Studium nunca vê uma senha: o `ssh-keygen` pergunta no terminal, ou o agente responde.
 
-Não há criptografia, nem proteção contra dois programas gravando o mesmo arquivo no mesmo instante. `private` não é uma fronteira de segurança: é o que a Praesentatio e a exportação deixam de fora. O que se verificou, e como, está em [docs/SEGURANCA.md](SEGURANCA.md).
+Não há criptografia. Dois processos do Studium não perdem a gravação um do outro; um outro programa que grave o mesmo arquivo no mesmo milissegundo da troca ainda pode, e o que se garante, com os limites, está em [INTEGRIDADE.md](INTEGRIDADE.md). `private` não é uma fronteira de segurança: é o que a Praesentatio e a exportação deixam de fora. O que se verificou, e como, está em [docs/SEGURANCA.md](SEGURANCA.md).
 
 ## Praesentatio
 
@@ -169,8 +173,10 @@ O PDF é compilado com `latexmk` ou `pdflatex`, sem `--shell-escape`, numa pasta
 | 0.10 Sigillum et Ordo | Cópia assinada pela chave SSH da pessoa, chaves na origem e chaves conhecidas; a Configuração geral reunida numa tabela, com a retenção da Memoria e o e-mail. Concluída |
 | 0.11 Officia et Nomina | Papéis CRediT de cada pessoa, opcionais, como eventos da origem, e a declaração de contribuição em português e em inglês; o pacote só com o necessário. Concluída |
 | 0.12 Abitus et Reditus | Exclusão de projetos para uma Lixeira, com restauração e apagamento automático depois do prazo. Concluída |
-| 0.13 Accessio et Historia | Importação de um arquivo de Downloads para a Bibliotheca, movido para o projeto; fontes fora do histórico e histórico compactado; rodapé de quatro teclas e ajuda por função; F6 abre as Versões; documentos recentes em tela própria; departamento e curso na ficha. Esta versão |
-| Próxima | Versões assinadas pela mesma chave; os papéis por obra, quando um artigo e a tese do mesmo projeto dividem o trabalho de outro modo; cópia do diário para a própria pessoa; comparação entre duas cópias do mesmo projeto |
+| 0.13 Accessio et Historia | Importação de um arquivo de Downloads para a Bibliotheca, movido para o projeto; fontes fora do histórico e histórico compactado; rodapé de quatro teclas e ajuda por função; F6 abre as Versões; documentos recentes em tela própria; departamento e curso na ficha. Concluída |
+| 0.14 Integritas | Leitura tipada, gravação durável e conferida, transações com recuperação, bloqueio de escrita, histórico com índice próprio e restauração que guarda o estado atual, registros ilegíveis isolados, configuração conferida. Esta versão |
+| 0.15 a 1.0 | Segurança e cópias de segurança (Tutela), arquitetura e índices (Ordinatio), Bibliotheca e Investigatio (Scientia), Notae, Memoria, Agenda e Diarium (Eruditio), Scriptorium e Praesentatio (Editio), candidata e 1.0, conforme a especificação de consolidação |
+| Depois | Versões assinadas pela mesma chave; os papéis por obra, quando um artigo e a tese do mesmo projeto dividem o trabalho de outro modo; cópia do diário para a própria pessoa; comparação entre duas cópias do mesmo projeto |
 
 As fases são uma proposta, não um calendário. Se a busca direta deixar de bastar, uma base SQLite poderá servir de índice, sempre reconstruível a partir dos arquivos.
 
