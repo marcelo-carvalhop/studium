@@ -108,19 +108,7 @@ struct Writer {
     Writer& operator=(const Writer&) = delete;
 };
 
-std::string digest_of(const std::string& path, std::uint64_t* size = nullptr) {
-    Reader in(path);
-    if (in.fd < 0) throw Error("Não foi possível ler " + files::shorten(path) + ": " + std::strerror(errno) + ".");
-    Sha256 h;
-    std::string buffer(1 << 16, '\0');
-    std::uint64_t bytes = 0;
-    for (std::size_t n; (n = in.read(buffer.data(), buffer.size(), files::shorten(path))) > 0;) {
-        h.update(std::string_view(buffer.data(), n));
-        bytes += n;
-    }
-    if (size) *size = bytes;
-    return h.hex();
-}
+std::string digest_of(const std::string& path, std::uint64_t* size = nullptr) { return files::sha256_of(path, size); }
 
 std::string real(const std::string& path) {
     char out[PATH_MAX];

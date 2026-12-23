@@ -19,6 +19,13 @@
 #include "core/recuperacao.hpp"
 #include "core/settings.hpp"
 #include "core/bibliotheca.hpp"
+#include "app/operacoes.hpp"
+#include "base/transaction.hpp"
+#include "core/diarium.hpp"
+#include "core/investigatio.hpp"
+#include "core/memoria.hpp"
+#include "core/notae.hpp"
+#include "core/praesentatio.hpp"
 
 namespace studium {
 
@@ -66,10 +73,26 @@ std::string project_from_surroundings(const Workspace& w) {
     return {};
 }
 
+}  // namespace
+
+// UX-008 and UX-010: the interface draws screens with the cursor, so it needs a terminal that reads keys and moves
+// the cursor; everything it shows is also said by the commands, as plain text.
+std::string interface_refusal(bool terminal, std::string_view term) {
+    if (!terminal)
+        return "A interface precisa de um terminal interativo. Para usar em scripts, consulte: studium ajuda";
+    if (term.empty() || term == "dumb")
+        return "Este terminal não desenha telas (TERM=" + std::string(term.empty() ? "vazio" : term) +
+               "). Os comandos dizem o mesmo em texto: studium ajuda; uma tela: studium tela <código>.";
+    return {};
+}
+
+namespace {
+
 int open_interface(Workspace workspace, const std::string& address) {
-    if (!::isatty(STDIN_FILENO) || !::isatty(STDOUT_FILENO)) {
-        throw Error("A interface precisa de um terminal interativo. Para usar em scripts, consulte: studium ajuda");
-    }
+    const char* term = std::getenv("TERM");
+    if (const std::string why = interface_refusal(::isatty(STDIN_FILENO) && ::isatty(STDOUT_FILENO), term ? term : "");
+        !why.empty())
+        throw Error(why);
     App app(std::move(workspace));
     return app.run(address);
 }
@@ -88,8 +111,15 @@ int complete(const Workspace& workspace, Words words) {
         }
     };
     std::string project = project_from_surroundings(workspace);
-    for (size_t i = 0; i + 1 < words.size(); ++i)
-        if (words[i] == "-p" || words[i] == "--projeto") project = words[i + 1];
+    // "-p tcc" anywhere names the project and is no word of the command: what follows completes the same.
+    for (size_t i = 0; i + 1 < words.size();) {
+        if (words[i] == "-p" || words[i] == "--projeto" || words[i] == "--project") {
+            project = words[i + 1];
+            words.erase(words.begin() + static_cast<long>(i), words.begin() + static_cast<long>(i) + 2);
+        } else {
+            ++i;
+        }
+    }
     const auto projects = [&] {
         if (workspace.initialized())
             for (const Project& p : workspace.projects()) offer(p.id, p.title);
@@ -171,10 +201,32 @@ int complete(const Workspace& workspace, Words words) {
         for (const Document& d : workspace.documents(project)) offer(d.path, d.title);
     } else if (!project.empty() && first == "<chave>" && text::starts_with(command->name, "referencia ")) {
         for (const auto& r : bib::list(workspace, project)) offer(r.key, r.get("title"));
-    } else if (!project.empty() && first == "<id>") {
+    } else if (!project.empty() && first == "<id>" && text::starts_with(command->name, "notae ")) {
+        for (const notae::Note& n : notae::list(workspace, project)) offer(n.id, n.title);
+    } else if (!project.empty() && first == "<id>" && text::starts_with(command->name, "investigatio hipotese")) {
+        for (const investigatio::Hypothesis& h : investigatio::hypotheses(workspace, project)) offer(h.id, h.title);
+    } else if (!project.empty() && first == "<id>" && text::starts_with(command->name, "investigatio ")) {
+        for (const investigatio::Experiment& e : investigatio::experiments(workspace, project))
+            if (!e.retired || text::ends_with(command->name, "restaura")) offer(e.id, e.title);
+    } else if (!project.empty() && first == "<id>" && text::starts_with(command->name, "agenda ")) {
         Agenda agenda(workspace.project_path(project));
         agenda.load();
         for (const Entry& e : agenda.upcoming(Moment::now().date)) offer(e.id, e.date.br_short() + "  " + e.title);
+    } else if (!project.empty() && first == "<cartão>") {
+        for (const memoria::Card& c : memoria::load(workspace.project_path(project)).cards)
+            offer(c.id, text::lines(c.question).front());
+    } else if (!project.empty() && first == "<pacote>") {
+        for (const praesentatio::Package& p : praesentatio::list(workspace.project_path(project)))
+            offer(p.slug, p.title);
+    } else if (first == "<entrada>" && text::starts_with(command->name, "diario ")) {
+        for (const diarium::Entry& e : diarium::entries(workspace)) offer(files::name(e.path), e.title);
+    } else if (first == "<entrada>" && text::starts_with(command->name, "lixeira ")) {
+        for (const lixeira::Entry& e : lixeira::entries(workspace)) offer(e.name, e.title);
+    } else if (first == "<identificador>") {
+        for (const operacoes::Operation& o : operacoes::all(workspace))
+            if (o.cancellable) offer(o.id, o.what);
+    } else if (first == "<operação>") {
+        for (const transactions::Interrupted& t : transactions::interrupted(workspace.root())) offer(t.id, t.what);
     } else if (!project.empty() && first == "<versão>") {
         History h(workspace.project_path(project));
         h.load(30);
@@ -224,8 +276,12 @@ int dispatch(Words words) {
     if (words.empty() || words[0] == "tui")
         return open_interface(std::move(workspace), project_from_surroundings(workspace));
     if (words[0] == "-p" && words.size() == 2) return open_interface(std::move(workspace), words[1]);
-    if ((words[0] == "-p" || words[0] == "--projeto") && words.size() > 2)
-        std::rotate(words.begin(), words.begin() + 2, words.end());
+    // "-p tcc" before the command names the project; it is no word of the command, nor the value of its last option.
+    std::string leading_project;
+    if ((words[0] == "-p" || words[0] == "--projeto") && words.size() > 2) {
+        leading_project = words[1];
+        words.erase(words.begin(), words.begin() + 2);
+    }
 
     size_t used = 0;
     const Command* command = find_command(words, used);
@@ -261,9 +317,10 @@ int dispatch(Words words) {
             message = "Complete o comando: " + text::join(group, ", ") + ".";
         else if (!near.empty())
             message += " Talvez: studium " + near + ".";
-        throw Error(message + " Consulte: studium ajuda");
+        throw UsageError(message + " Consulte: studium ajuda");
     }
-    const Arguments arguments = parse_arguments(*command, {words.begin() + static_cast<long>(used), words.end()});
+    Arguments arguments = parse_arguments(*command, {words.begin() + static_cast<long>(used), words.end()});
+    if (!leading_project.empty() && !arguments.has("projeto")) arguments.options["projeto"] = leading_project;
     Context context{workspace, "", false};
     const std::string_view name = command->name;
     const bool standalone = name == "iniciar" || name == "ajuda" || name == "diagnostico" || name == "completar" ||
@@ -276,6 +333,7 @@ int dispatch(Words words) {
         context.project = project_from_surroundings(workspace);
 
     if (workspace.initialized()) log::start(workspace.root());
+    History::pack_threshold = pack_threshold(workspace);
     const Result r = [&] {
         try {
             return command->run(context, arguments);
@@ -300,7 +358,7 @@ int dispatch(Words words) {
     if (!r.message.empty() && !r.heads.empty() &&
         (::isatty(STDOUT_FILENO) || name == "referencia importa" || name == "referencia consulta-doi" ||
          name == "referencia consulta-id" || name == "referencia auditoria" || name == "espaco verifica" ||
-         name == "espaco limpa"))
+         name == "espaco limpa" || name == "memoria ids"))
         print("\n" + r.message);
     if (!r.view.empty()) {
         if (r.view_background) {
@@ -347,6 +405,10 @@ int run_shell(int argc, char** argv) {
     } catch (...) {}
     try {
         return dispatch(Words(argv + 1, argv + argc));
+    } catch (const UsageError& e) {
+        std::fflush(stdout);
+        std::fprintf(stderr, "studium: %s\n", e.what());
+        return 2;
     } catch (const std::exception& e) {
         std::fflush(stdout);
         std::fprintf(stderr, "studium: %s\n", e.what());

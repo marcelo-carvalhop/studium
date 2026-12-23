@@ -46,6 +46,8 @@ public:
                 {"Situação", "quantas estão em andamento e quantas esperam uma decisão sua (órfãs, interrompidas)"},
                 {"Comandos", "tarefas lista, tarefas cancela, recuperacao lista, backup lista"}};
     }
+    std::string place() const override { return table_.selected_key(); }
+    bool restore(std::string_view key) override { return table_.select(key); }
     std::string status() const override { return "OPERAÇÕES " + table_.position(); }
     std::string help() const override {
         if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
@@ -72,7 +74,7 @@ public:
         });
         const Date today = app.today();
         table_.rows.clear();
-        for (const operacoes::Operation& o : all_)
+        for (const operacoes::Operation& o : all_) {
             table_.rows.push_back(
                 {{{o.project.empty() ? std::string(glyphs().dash) : o.project, Ink::Text},
                   {o.what, Ink::Text},
@@ -80,6 +82,8 @@ public:
                   {o.started.empty() ? std::string(glyphs().dash) : moment(o.started, today), Ink::Label},
                   {o.profile.empty() ? std::string(glyphs().dash) : o.profile, Ink::Label},
                   {o.id, Ink::Muted}}});
+            table_.rows.back().key = o.id;
+        }
         last_backup_ = "nenhum";
         app.attempt([&] {
             const std::vector<backup::Recorded> made = backup::history(app.workspace());

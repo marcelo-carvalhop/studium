@@ -3,9 +3,9 @@
 
   Situação  . . . : nada impede o trabalho; 1 aviso, 14 indisponíveis
 
-  DIAGNÓSTICO ─────────────────────────────────────────────────────────────────────────────────────────────── 28 itens
+  DIAGNÓSTICO ─────────────────────────────────────────────────────────────────────────────────────────────── 27 itens
   Grupo         Item                      Situação       Encontrado
-  Programa      Studium                   ok             0.15.0 Tutela
+  Programa      Studium                   ok             0.16.0 Ordinatio
   Programa      Compilado com             (varia com a máquina)
   Espaço        Pasta                     ok             0700
   Espaço        Espaço livre              (varia com a máquina)
@@ -18,13 +18,13 @@
   Terminal      Codificação               ok             C.UTF-8 (LANG)
   Ferramentas   Git                       ok             git version 2.43.0
   Ferramentas   gzip                      ok             gzip 1.12
-  Ferramentas   sha256sum                 ok             sha256sum (GNU coreutils) 9.4
   Ferramentas   curl                      indisponível   ausente
   Ferramentas   Pandoc                    indisponível   ausente
   Ferramentas   Poppler                   indisponível   ausente
   Ferramentas   LaTeX                     indisponível   ausente
   Ferramentas   rsvg-convert              indisponível   ausente
   Ferramentas   Python 3                  indisponível   ausente
+  Ferramentas   OpenSSH                   indisponível   ausente
   INTEGRIDADE ────────────────────────────────────────────────────────────────────────────────────────────────────────
   Op  Gravidade    Projeto         O que é                                                  Código
       Tecle i para conferir o espaço de trabalho. Nada é alterado.
@@ -33,4 +33,4 @@
 
   Comando ===> _______________________________________________________________________________________________________
   F1=Ajuda  F3=Voltar  i=Integridade
-  Studium 0.15.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                 DIAGNÓSTICO 1/28
+  Studium 0.16.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                 DIAGNÓSTICO 1/27

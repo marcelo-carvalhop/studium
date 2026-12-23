@@ -7,6 +7,7 @@
 #include <map>
 #include <thread>
 
+#include "base/csv.hpp"
 #include "base/date.hpp"
 #include "base/files.hpp"
 #include "base/json.hpp"
@@ -684,6 +685,189 @@ TEST(teclas) {
     k.clear();
     d.feed("\x1b[<0;11;5M", k);
     CHECK(k.size() == 1 && k[0].code == Key::Click && k[0].x == 10 && k[0].y == 4);
+}
+
+// ORD-012: CSV read and written as RFC 4180 has it. The raw mode keeps every value; the spreadsheet mode changes
+// only the text a spreadsheet would run as a formula, and says how many; a malformed file names its line.
+TEST(ord_012_csv_de_ida_e_volta) {
+    const csv::Rows hard = {
+        {"metrica", "valor", "observação"},
+        {"atraso, médio", "-3.5", "aspas \"duplas\" aqui"},
+        {"=SOMA(A1:A9)", "+2", "linha\nquebrada"},
+        {"@usuario", "-1e-3", ""},
+        {"-texto", "1,5", "\tcom tabulação"},
+        {"crlf\r\ndentro", "+", "ação ñ 中文 😀"},
+        {"", "", "fim"},
+    };
+    for (const bool crlf : {true, false})
+        for (const char separator : {',', ';', '\t'}) {
+            csv::Writing how;
+            how.crlf = crlf;
+            how.separator = separator;
+            const csv::Written raw = csv::write(hard, how);
+            EQUAL(raw.neutralized, 0);
+            EQUAL(raw.risky, 5);  // =SOMA, @usuario, -texto, \tcom and "+": numbers are not
+            csv::Reading back;
+            back.separator = separator;
+            CHECK(csv::parse(raw.text, back) == hard);
+        }
+    // Written with the comma, read back without saying the separator. Found by the fuzzer: a header whose fields
+    // hold semicolons and tabs, and a field that starts with a BOM, read back the same.
+    CHECK(csv::parse(csv::write(hard).text) == hard);
+    const csv::Rows tricky = {{"a;b;c", "d\te\tf", "g"}, {"\xef\xbb\xbf", "x", "y"}};
+    CHECK(csv::parse(csv::write(tricky).text) == tricky);
+    CHECK(csv::parse(csv::write({{"\xef\xbb\xbf"}}).text) == (csv::Rows{{"\xef\xbb\xbf"}}));
+    EQUAL(csv::write({{"a,b", "c\"d"}}).text, std::string("\"a,b\",\"c\"\"d\"\r\n"));
+    EQUAL(csv::write({{""}, {"x"}}).text, std::string("\"\"\r\nx\r\n"));  // an empty field is no blank line
+
+    // For a spreadsheet: a ' in front of each text that looks like a formula, numbers untouched, a BOM.
+    csv::Writing sheet;
+    sheet.spreadsheet = true;
+    const csv::Written s = csv::write(hard, sheet);
+    EQUAL(s.neutralized, 5);
+    CHECK(text::starts_with(s.text, "\xef\xbb\xbf"));
+    const csv::Rows seen = csv::parse(s.text);
+    EQUAL(seen[2][0], std::string("'=SOMA(A1:A9)"));
+    EQUAL(seen[2][1], std::string("+2"));
+    EQUAL(seen[1][1], std::string("-3.5"));
+    EQUAL(seen[3][0], std::string("'@usuario"));
+    EQUAL(seen[3][1], std::string("-1e-3"));
+    EQUAL(seen[4][0], std::string("'-texto"));
+    EQUAL(seen[5][1], std::string("'+"));
+    for (const std::string_view n : {"-3", "+2,5", "1.5e-3", "-0", "10"})
+        CHECK(csv::number(n) && !csv::formula_like(n));
+    for (const std::string_view f : {"=1+1", "+A1", "-A1", "@SUM(A1)", "\tx", "\rx", "-", "1e"})
+        CHECK(!csv::number(f) || f == "1e");
+    CHECK(csv::formula_like("-") && !csv::formula_like("texto") && !csv::formula_like(""));
+
+    // LF, CRLF, blank lines and the BOM; the semicolon of a Brazilian spreadsheet found in the header.
+    CHECK(csv::parse("a;b\r\n1;2\r\n\r\n") == (csv::Rows{{"a", "b"}, {"1", "2"}}));
+    CHECK(csv::parse("\xef\xbb\xbf"
+                     "a,b\n1,2") == (csv::Rows{{"a", "b"}, {"1", "2"}}));
+    EQUAL(csv::separator_of("a\tb\tc\n"), '\t');
+
+    // Malformed: the line is said, nothing is guessed.
+    const auto error = [](std::string_view raw) {
+        try {
+            csv::parse(raw);
+        } catch (const Error& e) {
+            return std::string(e.what());
+        }
+        return std::string();
+    };
+    EQUAL(error("a,b\n1,2,3\n"), std::string("CSV, linha 2: 3 colunas, e a primeira linha tem 2."));
+    EQUAL(error("a,b\n\"1,2\n3,4\n"), std::string("CSV, linha 2: aspas abertas e nunca fechadas."));
+    EQUAL(error("a,b\n\"1\"x,2\n"), std::string("CSV, linha 2: texto depois das aspas que fecham um campo."));
+    EQUAL(error("a,b\n1\"2,3\n"), std::string("CSV, linha 2: aspas no meio de um campo que não começa com elas."));
+    EQUAL(error("a,b\n\"x\ny\",1\n2,3,4\n"), std::string("CSV, linha 4: 3 colunas, e a primeira linha tem 2."));
+    csv::Reading small;
+    small.max_rows = 2;
+    THROWS(csv::parse("a\n1\n2\n", small));
+}
+
+// ORD-009: a terminal sequence written in a file leaves nothing on the screen; accents, combining marks, wide
+// characters and emoji keep their width, and nothing cuts them in half.
+TEST(ord_009_texto_na_tela) {
+    EQUAL(text::printable("a\x1b[31mvermelho\x1b[0m b"), std::string("avermelho b"));
+    EQUAL(text::printable("\x1b]0;título trocado\x07texto"), std::string("texto"));
+    EQUAL(text::printable("\x1b]8;;http://exemplo.invalid\x1b\\link\x1b]8;;\x1b\\"), std::string("link"));
+    EQUAL(text::printable("\x1bPq#0;2;0;0;0\x1b\\fim"), std::string("fim"));
+    EQUAL(text::printable("\xc2\x9b"
+                          "2Jlimpo"),
+          std::string("limpo"));  // the CSI of C1
+    EQUAL(text::printable("um\x07"
+                          "dois\x08tres"),
+          std::string("um dois tres"));
+    EQUAL(text::printable("\x1b["
+                          "31"),
+          std::string(""));  // cut in the middle: nothing of it passes
+    EQUAL(text::printable("ação 中文 😀 e\xcc\x81"), std::string("ação 中文 😀 e\xcc\x81"));
+    EQUAL(text::printable("inválido \xff\xfe fim").find('\xff'), std::string::npos);
+    EQUAL(text::width("e\xcc\x81"), 1);  // e and a combining acute: one column
+    EQUAL(text::width("é"), 1);
+    EQUAL(text::width("中文"), 4);
+    EQUAL(text::width("😀"), 2);
+    // Clipped, a base keeps its mark, and a wide character is never cut in half.
+    EQUAL(text::clip("e\xcc\x81"
+                     "e\xcc\x81"
+                     "e\xcc\x81",
+                     2),
+          std::string("e\xcc\x81…"));
+    CHECK(text::width(text::clip("中文中文", 5)) <= 5);
+    EQUAL(text::clip("中文中文", 5), std::string("中文…"));
+}
+
+// ORD-009: civil dates are days, with no time zone: a deadline stays on its day in any zone; leap years, turns of
+// month and year and the days of a change of the clock (DST) give the days of the calendar.
+TEST(ord_009_datas_civis) {
+    CHECK(Date::valid(2028, 2, 29) && !Date::valid(2027, 2, 29) && !Date::valid(2100, 2, 29) &&
+          Date::valid(2000, 2, 29));
+    const Date today = Date::from(2027, 3, 22);
+    CHECK(Date::parse("29/02/2028", today) && Date::parse("29/02/2028", today)->iso() == "2028-02-29");
+    CHECK(!Date::parse("29/02/2027", today));
+    EQUAL((Date::from(2027, 12, 31) + 1).iso(), std::string("2028-01-01"));
+    EQUAL(Date::from(2028, 3, 1) - Date::from(2028, 2, 1), 29);
+    EQUAL(Date::from(2027, 1, 31).add_months(1).iso(), std::string("2027-02-28"));
+    // A day of the change of the clock is still one day: the days of a date never depend on the zone.
+    const char* saved = std::getenv("TZ");
+    const std::string before = saved ? saved : "";
+    for (const char* zone : {"America/Sao_Paulo", "Europe/Lisbon", "UTC+3"}) {
+        ::setenv("TZ", zone, 1);
+        ::tzset();
+        EQUAL(Date::from(2018, 11, 5) - Date::from(2018, 11, 3), 2);  // DST began on the 4th in Brazil
+        EQUAL(Date::from(2027, 3, 29) - Date::from(2027, 3, 27), 2);  // and on the 28th in Portugal
+        EQUAL(Date::parse("30/06/2027", today)->iso(), std::string("2027-06-30"));
+    }
+    // An instant becomes the day of the zone it is read in, at noon nothing changes across zones near Brazil.
+    ::setenv("TZ", "America/Sao_Paulo", 1);
+    ::tzset();
+    EQUAL(Moment::from_unix(1541332800).date.iso(), std::string("2018-11-04"));  // 2018-11-04 12:00 UTC
+    if (before.empty())
+        ::unsetenv("TZ");
+    else
+        ::setenv("TZ", before.c_str(), 1);
+    ::tzset();
+}
+
+// UX-002: what each terminal sends for the keys; a sequence cut in two arrives whole; an Esc alone is Esc only
+// when nothing follows it; a paste is one key; UTF-8 split across reads is one letter.
+TEST(ux_002_sequencias_de_teclas) {
+    KeyDecoder d;
+    std::vector<Key> k;
+    // F1 to F4 by SS3 and by CSI; F5 to F12 by CSI with a tilde.
+    d.feed("\x1bOP\x1bOQ\x1bOR\x1bOS\x1b[11~\x1b[12~\x1b[13~\x1b[14~", k);
+    d.feed("\x1b[15~\x1b[17~\x1b[18~\x1b[19~\x1b[20~\x1b[21~\x1b[23~\x1b[24~", k);
+    EQUAL(k.size(), size_t{16});
+    const Key::Code f[] = {Key::F1, Key::F2, Key::F3, Key::F4, Key::F1, Key::F2,  Key::F3,  Key::F4,
+                           Key::F5, Key::F6, Key::F7, Key::F8, Key::F9, Key::F10, Key::F11, Key::F12};
+    for (size_t i = 0; i < k.size() && i < 16; ++i) CHECK(k[i].code == f[i]);
+    k.clear();
+    // Modifiers: Ctrl+letter, Alt+letter, Ctrl+arrow, Shift+Tab.
+    d.feed("\x0f\x1bk\x1b[1;5A\x1b[Z", k);
+    CHECK(k.size() == 4 && k[0].with_ctrl('o') && k[1].with_alt('k') && k[2].code == Key::Up && k[2].ctrl &&
+          k[3].code == Key::BackTab);
+    k.clear();
+    // Cut in two reads: nothing until the end arrives.
+    d.feed("\x1b[1", k);
+    d.feed("5", k);
+    CHECK(k.empty() && d.pending());
+    d.feed("~", k);
+    CHECK(k.size() == 1 && k[0].is(Key::F5));
+    k.clear();
+    // Esc alone: pending until the wait is over.
+    d.feed("\x1b", k);
+    CHECK(k.empty() && d.pending());
+    d.feed({}, k, true);
+    CHECK(k.size() == 1 && k[0].is(Key::Escape));
+    k.clear();
+    // UTF-8 split across reads.
+    d.feed("\xc3", k);
+    d.feed("\xa7", k);
+    CHECK(k.size() == 1 && k[0].is(U'ç'));
+    k.clear();
+    // A paste with keys inside is text, not keys.
+    d.feed("\x1b[200~q\x1b[A:sair\x1b[201~", k);
+    CHECK(k.size() == 1 && k[0].code == Key::Paste && k[0].text == "q\x1b[A:sair");
 }
 
 int main(int argc, char** argv) { return check::run(argc, argv); }

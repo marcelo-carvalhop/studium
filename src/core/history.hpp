@@ -1,5 +1,7 @@
 // Versions of a project: a local Git repository, one per project. Nothing is ever sent anywhere.
 #pragma once
+#include <atomic>
+#include <functional>
 #include <functional>
 #include <map>
 #include <optional>
@@ -81,9 +83,19 @@ public:
     bool leave_out(std::string_view pattern, std::string_view why, std::string_view message, std::string_view author);
     // What the history occupies, packed or not, in bytes; 0 without a history.
     unsigned long long size() const;
-    // The small files Git keeps for each version become one pack, once there are many: after each version, and
-    // when a project is closed. Quick when there is nothing to pack.
-    void pack() const;
+
+    // The packing of the history (ORD-011). The small files Git keeps for each version become one pack once there
+    // are `pack_threshold` of them (0: only when asked, versao compacta): 83 versions took 2,7 MB loose and 62 kB
+    // packed. It is never done in the moment of a key: after a version, `deferred`, when set, takes it to a worker
+    // of its own (the interface's); without it the caller packs, as the shell does. Packing never prunes, never
+    // expires a reflog, never rewrites: every version stays recoverable, and a pack cut in the middle is only
+    // thrown away by the next one.
+    static inline std::atomic<int> pack_threshold = kPackAfter;
+    static inline std::function<void(const std::string& root)> deferred;
+    long loose() const;  // loose objects, as git count-objects says; 0 without a history
+    // Packs when the loose objects reach the threshold, or always with `force`; ends early when `cancel` is set.
+    // False only when Git failed; true when there was nothing to do.
+    bool pack(bool force = false, const std::atomic<bool>* cancel = nullptr) const;
 
     // Any other question to Git, with the same quiet environment: the output, or "" when it failed.
     std::string ask(const std::vector<std::string>& arguments, bool* ok = nullptr) const;
@@ -92,6 +104,7 @@ public:
     long count() const;                      // versions up to the last one
 
 private:
+    void after_change() const;  // deferred, or pack
     std::vector<std::string> command(std::initializer_list<std::string_view> arguments) const;
     std::vector<std::string> command(const std::vector<std::string>& arguments) const;
     bool load_pending();  // false when Git could not say what changed

@@ -6,6 +6,7 @@
 #include "base/json.hpp"
 #include "check.hpp"
 #include "core/fsrs.hpp"
+#include "core/history.hpp"
 #include "core/memoria.hpp"
 #include "fixture.hpp"
 
@@ -25,6 +26,12 @@ Result run(Context& c, std::string_view name, std::vector<std::string> words,
 }
 
 bool near(double a, double b, double tolerance) { return std::fabs(a - b) <= tolerance; }
+
+std::string swapped(std::string text, std::string_view from, std::string_view to) {
+    const size_t at = text.find(from);
+    if (at != std::string::npos) text.replace(at, from.size(), to);
+    return text;
+}
 
 const memoria::Card* by_question(const memoria::Deck& deck, std::string_view start) {
     for (const memoria::Card& c : deck.cards)
@@ -400,6 +407,133 @@ TEST(cartoes_de_fichamento) {
     // Asking again creates nothing twice; by the reference, the same fichamento is found.
     CHECK(run(c, "memoria gera", {}, {{"ref", "lamport1978"}}).message.find("Nenhum cartão novo") == 0);
     THROWS(run(c, "memoria gera", {}, {{"ref", "inexistente"}}));
+}
+
+// ORD-004: the identifiers made from the questions are written in the cards, after a preview; a question asked
+// twice with reviews, and an identifier written twice, are left to the person; nothing else of the files changes.
+TEST(ord_004_identificadores_escritos) {
+    Space space;
+    space.simple();
+    Context c{space.ws, "tcc", false};
+    const std::string root = space.ws.project_path("tcc");
+    if (History::available()) History(root).start("Marina Duarte");
+    const std::string a = root + "/Notae/a.org", b = root + "/Notae/b.org", crlf = root + "/Notae/crlf.org",
+                      manual = root + "/Memoria/manual.org";
+    files::write_atomic(a, "#+TITLE: A\n\n#+MEMORIA: Quem define a prioridade? :: O identificador.\nTexto.\n"
+                           "  #+memoria: Pergunta repetida :: primeira\n");
+    files::write_atomic(b, "#+MEMORIA: Pergunta repetida :: segunda");  // no final line break
+    files::write_atomic(crlf, "#+TITLE: Windows\r\n#+MEMORIA: Linha CRLF :: sim\r\nfim\r\n");
+    files::write_atomic(manual, "* Cartão à mão :cartao:\nSCHEDULED: <2027-03-25>\nResposta.\n\n"
+                                "* Com gaveta :cartao:\n:PROPERTIES:\n:ORIGEM:   Notae/a.org\n:END:\nResposta 2.\n");
+    const memoria::Deck first = memoria::load(root);
+    EQUAL(first.cards.size(), 6u);
+    for (const memoria::Card& card : first.cards) CHECK(card.derived);
+    const std::string who = by_question(first, "Quem define")->id, hand = by_question(first, "Cartão à mão")->id,
+                      drawer = by_question(first, "Com gaveta")->id, windows = by_question(first, "Linha CRLF")->id;
+    run(c, "memoria avalia", {who, "3"});
+    run(c, "memoria avalia", {hand, "4"});
+    const std::string repeated = by_question(first, "Pergunta repetida")->id;  // the first one read: a.org
+    run(c, "memoria avalia", {repeated, "2"});
+    const std::string state_before = files::read(root + "/" + std::string(memoria::kStateFile));
+    const auto all_files = [&] {
+        return files::read(a) + "|" + files::read(b) + "|" + files::read(crlf) + "|" + files::read(manual);
+    };
+    const std::string untouched = all_files();
+    // An old link, before: the identifier made from the question.
+    CHECK(run(c, "memoria mostra", {who}).text.find("Quem define") == 0);
+
+    // The preview writes nothing.
+    const Result preview = run(c, "memoria ids", {}, {{"json", ""}});
+    EQUAL(all_files(), untouched);
+    EQUAL(preview.json.str("formato"), std::string("studium-memoria-ids"));
+    EQUAL(preview.json.find("itens")->items().size(), size_t{6});
+    int decide = 0;
+    for (const Json& item : preview.json.find("itens")->items()) decide += item.str("acao") == "decidir";
+    EQUAL(decide, 2);
+    CHECK(preview.message.find("6 cartões sem identificador escrito; 4 com --confirmar.") == 0);
+
+    // A file changed between the reading and the writing stops everything: nothing is written in any file.
+    {
+        const memoria::IdPlan plan = memoria::id_plan(memoria::load(root));
+        files::write_atomic(manual, "\n" + files::read(manual));
+        THROWS(memoria::write_ids(root, plan));
+        CHECK(files::read(a) == untouched.substr(0, files::read(a).size()));
+        files::write_atomic(manual, files::read(manual).substr(1));
+        EQUAL(all_files(), untouched);
+    }
+    // A disk that fails while the files are prepared leaves them as they were.
+    files::faults::arm(files::faults::Call::write, ENOSPC, 1);
+    THROWS(run(c, "memoria ids", {}, {{"confirmar", ""}}));
+    files::faults::disarm();
+    EQUAL(all_files(), untouched);
+
+    const Result done = run(c, "memoria ids", {}, {{"confirmar", ""}});
+    CHECK(done.changed && done.message.find("Identificadores escritos em 4 cartões") == 0);
+    EQUAL(files::read(a), "#+TITLE: A\n\n#+MEMORIA[" + who +
+                              "]: Quem define a prioridade? :: O identificador.\nTexto.\n"
+                              "  #+memoria: Pergunta repetida :: primeira\n");
+    EQUAL(files::read(b), std::string("#+MEMORIA: Pergunta repetida :: segunda"));
+    EQUAL(files::read(crlf), "#+TITLE: Windows\r\n#+MEMORIA[" + windows + "]: Linha CRLF :: sim\r\nfim\r\n");
+    EQUAL(files::read(manual), "* Cartão à mão :cartao:\nSCHEDULED: <2027-03-25>\n:PROPERTIES:\n:ID:       " + hand +
+                                   "\n:END:\nResposta.\n\n* Com gaveta :cartao:\n:PROPERTIES:\n:ID:       " + drawer +
+                                   "\n:ORIGEM:   Notae/a.org\n:END:\nResposta 2.\n");
+    EQUAL(files::read(root + "/" + std::string(memoria::kStateFile)), state_before);  // the reviews, untouched
+    if (History::available()) {
+        History h(root);
+        h.load();
+        CHECK(!h.versions().empty() &&
+              h.versions().front().summary == "Memoria: identificadores escritos em 4 cartões");
+    }
+    const memoria::Deck written = memoria::load(root);
+    CHECK(!by_question(written, "Quem define")->derived && by_question(written, "Quem define")->id == who);
+    CHECK(by_question(written, "Pergunta repetida")->derived);
+    // The same link, after.
+    CHECK(run(c, "memoria mostra", {who}).text.find("Quem define") == 0);
+
+    // The question edited and the note moved: the same card, with its review.
+    files::write_atomic(a, swapped(files::read(a), "Quem define a prioridade?", "Quem define a prioridade no CAN?"));
+    files::make_directories(root + "/Notae/sub");
+    files::rename(a, root + "/Notae/sub/a2.org");
+    const memoria::Deck moved = memoria::load(root);
+    const memoria::Card* again = by_question(moved, "Quem define a prioridade no CAN?");
+    CHECK(again && again->id == who && again->path == "Notae/sub/a2.org" && moved.state(who).reviews == 1);
+    files::write_atomic(manual, swapped(files::read(manual), "Cartão à mão", "Cartão à mão, revisto"));
+    EQUAL(memoria::load(root).state(hand).reviews, 1);
+
+    // The repeated question: the reviews stay where they were, with no card taken for the other.
+    const memoria::Deck still = memoria::load(root);
+    EQUAL(still.state(repeated).reviews, 1);
+    int with_reviews = 0;
+    for (const memoria::Card& card : still.cards)
+        if (text::starts_with(card.question, "Pergunta repetida")) with_reviews += still.state(card.id).reviews;
+    EQUAL(with_reviews, 1);
+    // The person says whose they are, by hand, in b.org; the other one can then be written.
+    files::write_atomic(b, "#+MEMORIA[" + repeated + "]: Pergunta repetida :: segunda");
+    const memoria::Deck said = memoria::load(root);
+    CHECK(said.problems.empty());
+    const memoria::Card* in_b = nullptr;
+    for (const memoria::Card& card : said.cards)
+        if (card.path == "Notae/b.org") in_b = &card;
+    CHECK(in_b && in_b->id == repeated && !in_b->derived && said.state(repeated).reviews == 1);
+    EQUAL(memoria::id_plan(said).writable(), 1);
+
+    // An identifier written twice (a card copied with it): refused in the second, left to the person.
+    files::write_atomic(root + "/Notae/d.org", "#+MEMORIA[" + hand + "]: Outra pergunta :: copiada\n");
+    const memoria::Deck twice = memoria::load(root);
+    bool told = false;
+    for (const std::string& p : twice.problems)
+        told = told || p.find("identificador repetido, " + hand) != std::string::npos;
+    CHECK(told);
+    const memoria::Card* copy = by_question(twice, "Outra pergunta");
+    CHECK(copy && copy->derived && copy->refused == "repetido" && twice.state(hand).reviews == 1);
+    CHECK(by_question(twice, "Cartão à mão")->id == hand);
+    run(c, "memoria ids", {}, {{"confirmar", ""}});
+    EQUAL(files::read(root + "/Notae/d.org"), "#+MEMORIA[" + hand + "]: Outra pergunta :: copiada\n");
+    EQUAL(memoria::id_plan(memoria::load(root)).writable(), 0);
+    // An invalid one is said, not used.
+    files::write_atomic(root + "/Notae/e.org", "#+MEMORIA[X]: Inválido :: sim\n");
+    const memoria::Deck bad = memoria::load(root);
+    CHECK(by_question(bad, "Inválido") && by_question(bad, "Inválido")->refused == "inválido");
 }
 
 int main(int argc, char** argv) { return check::run(argc, argv); }

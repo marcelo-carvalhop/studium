@@ -75,6 +75,8 @@ public:
                  "fica em " + files::shorten(diarium::folder(app.workspace())) + ", fora dos projetos e das versões"}};
     }
 
+    std::string place() const override { return table_.selected_key(); }
+    bool restore(std::string_view key) override { return table_.select(key); }
     std::string status() const override { return "ENTRADAS " + table_.position(); }
 
     std::string help() const override {
@@ -137,6 +139,7 @@ public:
                   title,
                   {e.words ? number(e.words) : std::string(glyphs().dash), e.words ? Ink::Text : Ink::Faint},
                   {text::join(e.tags, ", "), Ink::Muted}}});
+            table_.rows.back().key = e.path;
         }
         year_days_ = long(days.size());
         table_.clamp();

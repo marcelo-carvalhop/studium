@@ -2,6 +2,7 @@
 // after an intended change, rewrite them with: ATUALIZAR=1 build/tests/test_panels referencia
 #include <poll.h>
 #include <pty.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <signal.h>
 #include <sys/wait.h>
@@ -11,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <set>
+#include <thread>
 
 #include "base/json.hpp"
 #include "check.hpp"
@@ -677,7 +679,7 @@ TEST(referencia_memoria_praesentatio) {
 }
 
 // Tutela: the operations (an orphan run, an interrupted operation, the runs that ended, the backups) and the
-// diagnosis of a machine with only Git, gzip and sha256sum, then with the audit of the space. What depends on
+// diagnosis of a machine with only Git and gzip, then with the audit of the space. What depends on
 // the machine itself (the compiler, the free space) is masked; the rest is the same everywhere.
 TEST(referencia_tutela) {
     Space space;
@@ -774,9 +776,8 @@ TEST(referencia_tutela) {
                         l = l.substr(0, value) + "(varia com a máquina)";
         return text::join(lines, "\n") + "\n";
     };
-    const fixture::OnlyPrograms only(
-        space.path + "/programas-fixos",
-        {{"git", "git version 2.43.0"}, {"gzip", "gzip 1.12"}, {"sha256sum", "sha256sum (GNU coreutils) 9.4"}});
+    const fixture::OnlyPrograms only(space.path + "/programas-fixos",
+                                     {{"git", "git version 2.43.0"}, {"gzip", "gzip 1.12"}});
     ::setenv("TERM", "xterm-256color", 1);
     ::setenv("LANG", "C.UTF-8", 1);
     ::unsetenv("LC_ALL");
@@ -882,6 +883,102 @@ TEST(terminal_real) {
     visit(nullptr, "PROJETOS", "q");
     visit("tcc", "MÓDULOS", "qq");  // "studium tcc" opens the project
     visit("tcc/agenda", "EM ABERTO", "qqq");
+}
+
+// UX-010: the terminal comes back as it was whatever ends the interface: a key, SIGTERM, an editor that fails;
+// Ctrl+C only says how to leave; a new size is drawn at once; a closed pipe ends a command without a crash.
+TEST(ux_010_ciclo_de_vida_do_terminal) {
+    Space space;
+    space.simple();
+    struct Session {
+        int fd = -1;
+        pid_t pid = -1;
+        std::string out;
+        bool until(std::string_view wanted, int seconds = 5) {
+            const auto start = std::chrono::steady_clock::now();
+            while (out.find(wanted) == std::string::npos &&
+                   std::chrono::steady_clock::now() - start < std::chrono::seconds(seconds)) {
+                pollfd p{fd, POLLIN, 0};
+                if (::poll(&p, 1, 100) <= 0) continue;
+                char b[65536];
+                const ssize_t n = ::read(fd, b, sizeof b);
+                if (n <= 0) break;
+                out.append(b, static_cast<size_t>(n));
+            }
+            return out.find(wanted) != std::string::npos;
+        }
+        int end() {
+            int status = 0;
+            const auto start = std::chrono::steady_clock::now();
+            while (::waitpid(pid, &status, WNOHANG) == 0 &&
+                   std::chrono::steady_clock::now() - start < std::chrono::seconds(5)) {
+                until("\x01", 0);  // keeps the pipe drained
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            }
+            ::close(fd);
+            return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+        }
+        void type(std::string_view keys) const { (void)!::write(fd, keys.data(), keys.size()); }
+    };
+    const auto open = [&](const char* address, const char* editor = "true") {
+        Session s;
+        winsize size{30, 100, 0, 0};
+        s.pid = ::forkpty(&s.fd, nullptr, nullptr, &size);
+        if (s.pid == 0) {
+            ::setenv("TERM", "xterm-256color", 1);
+            ::setenv("LANG", "C.UTF-8", 1);
+            ::setenv("STUDIUM_EDITOR", editor, 1);
+            ::execl(STUDIUM_BINARY, "studium", "--root", space.ws.root().c_str(), address, static_cast<char*>(nullptr));
+            ::_exit(127);
+        }
+        return s;
+    };
+    {  // SIGTERM: the screen and the cursor come back, and the program ends cleanly.
+        Session s = open("tcc");
+        CHECK(s.until("MÓDULOS"));
+        ::kill(s.pid, SIGTERM);
+        CHECK(s.until("\x1b[?1049l"));
+        CHECK(s.out.find("\x1b[?25h") != std::string::npos);
+        EQUAL(s.end(), 0);
+    }
+    {  // Ctrl+C says how to leave; a new size is drawn; q leaves.
+        Session s = open("tcc");
+        CHECK(s.until("MÓDULOS"));
+        s.type("\x03");
+        CHECK(s.until("Para encerrar"));
+        winsize bigger{36, 120, 0, 0};
+        ::ioctl(s.fd, TIOCSWINSZ, &bigger);
+        ::kill(s.pid, SIGWINCH);
+        s.out.clear();
+        CHECK(s.until("MÓDULOS"));  // drawn again, at the new size
+        s.type("qq");
+        CHECK(s.until("\x1b[?1049l"));
+        EQUAL(s.end(), 0);
+    }
+    {  // An editor that fails: the screen comes back with the reason, and the program goes on.
+        files::write_new(space.ws.project_path("tcc") + "/Notae/x.org", "#+TITLE: X\n\ntexto\n");
+        Session s = open("tcc/Notae/x.org", "false");
+        CHECK(s.until("texto"));
+        s.type("e");
+        CHECK(s.until("terminou com o código"));
+        s.type("qqq");
+        CHECK(s.until("\x1b[?1049l"));
+        EQUAL(s.end(), 0);
+    }
+    // A pipe closed early: the command ends with an error, never a crash, and nothing is drawn.
+    int pipefd[2];
+    CHECK(::pipe(pipefd) == 0);
+    ::close(pipefd[0]);
+    const pid_t pid = ::fork();
+    if (pid == 0) {
+        ::dup2(pipefd[1], STDOUT_FILENO);
+        ::execl(STUDIUM_BINARY, "studium", "--root", space.ws.root().c_str(), "ajuda", static_cast<char*>(nullptr));
+        ::_exit(127);
+    }
+    ::close(pipefd[1]);
+    int status = 0;
+    ::waitpid(pid, &status, 0);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) <= 1);
 }
 
 int main(int argc, char** argv) { return check::run(argc, argv); }

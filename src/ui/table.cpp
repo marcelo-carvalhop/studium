@@ -12,10 +12,67 @@ constexpr int kGap = 2;
 constexpr int kOperation = 2;
 }  // namespace
 
+std::string Table::key_at(int row) const {
+    return row >= 0 && row < static_cast<int>(rows.size()) ? rows[static_cast<size_t>(row)].key : std::string();
+}
+
+int Table::index_of(const std::string& key) const {
+    if (key.empty()) return -1;
+    for (size_t i = 0; i < rows.size(); ++i)
+        if (rows[i].key == key) return static_cast<int>(i);
+    return -1;
+}
+
+void Table::capture() {
+    held_ = key_at(cursor);
+    held_cursor_ = cursor;
+    pending_keys_.clear();
+    for (const auto& [row, op] : pending_)
+        if (const std::string k = key_at(row); !k.empty()) pending_keys_[k] = op;
+    mark_keys_.clear();
+    for (const int row : marks_)
+        if (const std::string k = key_at(row); !k.empty()) mark_keys_.insert(k);
+}
+
 void Table::clamp() {
+    const bool keyed = std::any_of(rows.begin(), rows.end(), [](const Row& r) { return !r.key.empty(); });
+    if (keyed && !held_.empty() && cursor == held_cursor_ && key_at(cursor) != held_) {
+        if (const int at = index_of(held_); at >= 0)
+            cursor = at;
+        else
+            notice_ = "A linha escolhida saiu da lista; o cursor está na mais próxima.";
+    }
+    if (keyed && (!pending_keys_.empty() || !mark_keys_.empty())) {
+        std::map<int, char> pending;
+        bool gone = false;
+        for (const auto& [k, op] : pending_keys_) {
+            const int at = index_of(k);
+            if (at >= 0)
+                pending[at] = op;
+            else
+                gone = true;
+        }
+        std::set<int> marks;
+        for (const std::string& k : mark_keys_)
+            if (const int at = index_of(k); at >= 0) marks.insert(at);
+        pending_ = std::move(pending);
+        marks_ = std::move(marks);
+        if (gone) notice_ = "Uma operação pendente era de uma linha que saiu da lista: foi desfeita.";
+    }
     const int last = static_cast<int>(rows.size()) - 1;
     cursor = std::clamp(cursor, 0, std::max(0, last));
     offset_ = std::clamp(offset_, 0, std::max(0, last));
+    capture();
+}
+
+std::string Table::selected_key() const { return key_at(cursor); }
+
+bool Table::select(std::string_view key) {
+    const int at = index_of(std::string(key));
+    if (at < 0) return false;
+    cursor = at;
+    capture();
+    return true;
 }
 
 std::string Table::position() const {
@@ -24,12 +81,19 @@ std::string Table::position() const {
 }
 
 std::string Table::pending_text() const {
-    if (pending_.empty()) return {};
+    if (pending_.empty()) return notice_;
     return text::count(static_cast<long>(pending_.size()), "operação pendente", "operações pendentes") +
            ". Enter executa, Esc desfaz.";
 }
 
 Table::Outcome Table::handle(const Key& key) {
+    notice_.clear();
+    Outcome out = handle_key(key);
+    capture();
+    return out;
+}
+
+Table::Outcome Table::handle_key(const Key& key) {
     Outcome out;
     const int last = static_cast<int>(rows.size()) - 1;
     const auto go = [&](int to) {

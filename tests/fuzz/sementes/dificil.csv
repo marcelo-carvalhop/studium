@@ -1,0 +1,5 @@
+metrica,valor,"observação"
+"atraso, médio",-3.5,"aspas ""duplas"""
+=SOMA(A1:A9),+2,"linha
+quebrada"
+@usuario,-1e-3,

@@ -72,6 +72,8 @@ bool pandoc_sandbox();
 // GIT_CONFIG_NOSYSTEM) are kept. `extra` comes after, so a call can still set what it needs.
 Output git(const std::vector<std::string>& argv, const Environment& extra = {}, std::string_view input = {},
            size_t max_output = 0, const std::string& directory = {});
+// The same with every option of run (a time limit, a cancellation); the GIT_ variables are left out the same way.
+Output git_with(const std::vector<std::string>& argv, Options options);
 void background(const std::vector<std::string>& argv, const Environment& extra = {});
 
 // Runs a program as a filter, in bounded memory: `source` fills its standard input (it returns how many bytes it

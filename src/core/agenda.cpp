@@ -234,7 +234,7 @@ std::vector<Entry> parse_org_entries(std::string_view content, std::string_view 
 
         std::optional<Stamp> stamp = find_stamp(lines[i]);
         size_t stamp_line = i;
-        std::string note;
+        std::string note, written;
         std::vector<std::string> linked_notes;
         bool drawer = false;
         for (size_t k = i + 1; k < lines.size() && heading_level(lines[k]) == 0; ++k) {
@@ -248,7 +248,17 @@ std::vector<Entry> parse_org_entries(std::string_view content, std::string_view 
                 drawer = true;
                 continue;
             }
-            if (drawer) continue;
+            if (drawer) {
+                // ":ID: valor", the identity Org gives a heading (org-id), names the entry wherever it goes.
+                if (written.empty() && text::fold(t.substr(0, 4)) == ":id:") {
+                    const std::string value = text::trim(t.substr(4));
+                    if (!value.empty() && value.size() <= 64 &&
+                        value.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-") ==
+                            std::string::npos)
+                        written = value;
+                }
+                continue;
+            }
             // A dedicated Org file link belongs to the heading, not to its changing date/hash.
             if (text::starts_with(t, "[[file:") && t.size() > 2 && t.substr(t.size() - 2) == "]]") {
                 const auto sep = t.rfind("][Notae: ");
@@ -297,6 +307,10 @@ std::vector<Entry> parse_org_entries(std::string_view content, std::string_view 
         e.title = text::printable(title.empty() ? "(sem título)" : title);
         const std::string base = e.title + e.date.iso();
         e.id = make_id(path, e.title, e.date, seen[base]++);
+        if (!written.empty()) {
+            e.id = written;
+            e.written_id = true;
+        }
         out.push_back(std::move(e));
     }
     return out;
@@ -321,6 +335,19 @@ void Agenda::load() {
         }
     };
     visit("");
+    // An ":ID:" written twice (a heading copied with its drawer) names only the first, by file and line; the other
+    // goes by its hash, so that no command takes one entry for another.
+    std::vector<Entry*> order;
+    for (Entry& e : entries_) order.push_back(&e);
+    std::sort(order.begin(), order.end(), [](const Entry* a, const Entry* b) {
+        return a->path != b->path ? a->path < b->path : a->line < b->line;
+    });
+    std::set<std::string> taken;
+    for (Entry* e : order)
+        if (e->written_id && !taken.insert(e->id).second) {
+            e->written_id = false;
+            e->id = make_id(e->path, e->title, e->date, e->line + 1);
+        }
     std::stable_sort(entries_.begin(), entries_.end(), [](const Entry& a, const Entry& b) {
         if (a.date != b.date) return a.date < b.date;
         const int x = a.time.value_or(-1), y = b.time.value_or(-1);

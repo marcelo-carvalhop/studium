@@ -9,6 +9,7 @@
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
 #include "core/genres.hpp"
+#include "core/indice.hpp"
 #include "core/scriptorium.hpp"
 #include "ui/pager.hpp"
 
@@ -585,11 +586,12 @@ private:
 
 class Search : public Panel {
 public:
-    Search(App& a, std::string query) : Panel(a) {
+    Search(App& a, std::string query) : Panel(a), index_(a.workspace(), a.session().id()) {
         table_.columns = {{"Documento", 40}, {"Linha", 5, true}, {"Trecho"}};
         table_.operations = {{'e', "editar"}};
         edit_.set(std::move(query));
         typing_ = edit_.text.empty();
+        index_.refresh();
         run();
     }
 
@@ -603,15 +605,21 @@ public:
                 {"F9", "/", "Nova busca"}, {"F7", "", "Acima"},   {"F8", "", "Abaixo"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"/  F9", "altera a expressão"},
-                {"Enter", "abre o documento na linha encontrada"},
-                {"e  F4", "abre no editor, na linha encontrada"}};
+        std::vector<std::pair<std::string, std::string>> out = {{"/  F9", "altera a expressão"},
+                                                                {"Enter", "abre o documento na linha encontrada"},
+                                                                {"e  F4", "abre no editor, na linha encontrada"}};
+        for (const auto& [name, meaning] : indice::filters()) out.emplace_back(name, meaning);
+        return out;
     }
     std::string status() const override { return typing_ ? "EXPRESSÃO" : "RESULTADOS " + table_.position(); }
     std::string help() const override {
-        return "Procura o texto como foi escrito. Maiúsculas não importam; acentos, sim.";
+        if (!problem_.empty()) return problem_;
+        return "Texto como foi escrito; maiúsculas não importam, acentos sim. F1: filtros.";
     }
-    void refresh() override { run(); }
+    void refresh() override {
+        index_.refresh();  // only what changed is read again
+        run();
+    }
 
     void draw(Area a) override {
         ui::leader(a, 0, 0, 16, "Expressão", typing_ ? Ink::Focus : Ink::Label);
@@ -622,7 +630,9 @@ public:
                     : n      ? text::count(n, "linha", "linhas")
                              : "",
                     !typing_);
-        table_.empty = text::width(edit_.text) < 2 ? "Digite ao menos dois caracteres." : "Nenhuma ocorrência.";
+        table_.empty = text::width(edit_.text) < 2 ? "Digite ao menos dois caracteres."
+                       : problem_.empty()           ? "Nenhuma ocorrência."
+                                                    : "A expressão ainda não pode ser procurada: o motivo está abaixo.";
         table_.columns[0].width = std::clamp(a.w() * 2 / 5, 24, 48);
         table_.draw(a.sub(0, 3, a.w(), a.h() - 3), !typing_, [this](int row) {
             typing_ = false;
@@ -663,21 +673,35 @@ public:
     }
 
 private:
+    // The same search as the shell's busca, over the index this panel keeps open between keys.
     void run() {
         matches_.clear();
+        problem_.clear();
         const std::string query = text::trim(edit_.text);
-        if (text::width(query) >= 2) matches_ = app.workspace().search(query, app.session().id(), 200);
+        std::string marked;
+        if (text::width(query) >= 2) {
+            try {
+                const indice::Query q = indice::parse(query, app.today());
+                marked = q.text;
+                for (indice::Hit& h : indice::search({&index_}, q, 200).hits)
+                    matches_.push_back({h.scope, h.path, std::max(h.line, 1), std::move(h.excerpt)});
+            } catch (const Error& e) {
+                problem_ = e.what();
+            }
+        }
         table_.rows.clear();
         for (const Match& m : matches_) {
             table_.rows.push_back(
-                {{{m.path, Ink::Link}, {std::to_string(m.line), Ink::Muted}, {m.excerpt, Ink::Text, kPlain, query}}});
+                {{{m.path, Ink::Link}, {std::to_string(m.line), Ink::Muted}, {m.excerpt, Ink::Text, kPlain, marked}}});
         }
         table_.clamp();
     }
 
+    indice::Index index_;
     ui::LineEdit edit_;
     bool typing_ = true;
     std::vector<Match> matches_;
+    std::string problem_;
     ui::Table table_;
 };
 

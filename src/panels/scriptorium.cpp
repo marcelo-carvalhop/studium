@@ -67,6 +67,8 @@ public:
                 {"x", "exportar manuscrito principal"},
                 {"v  F6", "versões do projeto; só de uma seção: scriptorium versao <arquivo>"}};
     }
+    std::string place() const override { return table.selected_key(); }
+    bool restore(std::string_view key) override { return table.select(key); }
     std::string status() const override { return "SEÇÕES " + table.position(); }
     std::string help() const override {
         auto p = table.pending_text();
@@ -111,6 +113,7 @@ public:
                   {std::to_string(a.size()) + "/" + std::to_string(b.size()), Ink::Muted},
                   copy,
                   state_value(m)}});
+            table.rows.back().key = m.path;
         }
         summary = text::tally({{words, "palavra", "palavras"}, {figs, "figura", "figuras"}});
         sheets = words ? "A4: " + count_pages(a4) + ", B5: " + count_pages(b5) : "";

@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.15.0, Tutela: o que o Studium executa e o que sai dele fica sob guarda. Os experimentos rodam isolados, sem rede e sem a pasta pessoal, com limites de tempo e de recursos, e podem ser cancelados; o espaço inteiro vai para uma cópia de segurança verificada, cifrada se você quiser; confiar numa chave é uma decisão sua, que se confirma ou se revoga; um diagnóstico diz o que falta nesta máquina e uma auditoria aponta o que não confere no espaço, sem alterar nada. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.16.0, Ordinatio: a busca tem índice e filtros (`tipo:`, `etiqueta:`, `autor:`, `desde:`), os cartões da Memoria guardam o identificador com eles e não perdem as revisões quando a pergunta muda, o Studium volta à tela e à linha em que você parou, as teclas que o seu terminal guarda para si podem ser trocadas, a ajuda se procura por tela e por palavra, a última versão se desfaz com uma prévia, e a linha de comando diz sempre como terminou. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -22,6 +22,16 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+### Quem vem da versão 0.15.0
+
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. Os projetos não mudam. O que muda no uso:
+
+- `studium busca` aceita filtros na expressão (`studium busca prioridade tipo:notae etiqueta:can`), páginas (`--pagina`), todos os projetos (`--todos`) e o Diarium (`--diario`). As cópias que o Studium faz (`Notae/Versoes`, as exportações, as publicações) não aparecem mais na busca. O índice fica em `~/.cache/studium/indice` e se refaz sozinho.
+- `studium -p tcc memoria ids` mostra os cartões escritos à mão sem identificador, cujas revisões se perderiam ao editar a pergunta; com `--confirmar`, escreve o identificador em cada um. Uma linha `#+MEMORIA[id]:` não é lida como cartão pela 0.15.
+- Ao abrir sem endereço, o Studium volta à tela e à linha em que você parou (configuração "Ao abrir").
+- Uma linha que não segue a gramática no shell (comando ou opção desconhecidos, opção sem valor, argumento que falta) termina com o código 2, não 1. `-p projeto` antes do comando não é mais tomado como valor da última opção.
+- Novos: `teclas` e `teclado testa`, `versao desfaz`, `versao compacta`, `comandos lista` e `comandos limpa`, `indice reconstroi`, `referencia exporta csv`, `ajuda =112`, configurações "Compactação", "Comandos guardados", "Ao abrir" e "Contraste".
 
 ### Quem vem da versão 0.14.1
 
@@ -241,7 +251,9 @@ studium tarefas cancela tcc/EXP01/run03 --confirmar
 | `F4` `e` | Editar | `:` `M-x` | Linha de comando |
 | `F5` `6` | Calendário | `0` a `7` | Visão geral e módulos |
 
-O rodapé de cada tela mostra quatro teclas: `F1`, `F3` e as duas ações principais. `F1` abre a ajuda da tela, com todas as teclas dela agrupadas por função e, ao lado, os comandos do módulo. `Tab` (próxima zona) e `Enter` (abrir) valem em toda tela e não ocupam o rodapé.
+O rodapé de cada tela mostra quatro teclas: `F1`, `F3` e as duas ações principais. `F1` abre a ajuda da tela, com todas as teclas dela agrupadas por função e, ao lado, os comandos do módulo; lá, `b` mostra só os comandos com uma palavra. `Tab` (próxima zona) e `Enter` (abrir) valem em toda tela e não ocupam o rodapé.
+
+**Teclas próprias.** Se o seu terminal guarda uma tecla de função para si (F10, F11), dê à ação outra tecla: `studium teclas define novo ctrl+o`, `studium teclas define ajuda f12`. Vale F1 a F12, Ctrl ou Alt com uma letra; as letras sozinhas são das telas e as combinações gerais (Ctrl+C, Ctrl+G, Ctrl+N…) ficam como estão. O rodapé passa a mostrar a sua tecla. `studium teclas lista` mostra tudo; `--perfil este` guarda só para este terminal (`$TERM`); `studium teclas padrao` volta ao começo. `studium teclado testa` mostra o que o terminal envia a cada tecla.
 
 ### Bibliotheca
 
@@ -276,7 +288,9 @@ studium agenda lista
 studium agenda adia 3f2a1 +7d
 studium nota nova "Relógios lógicos" --modelo fichamento --abrir
 studium busca "sincronização"
+studium busca prioridade tipo:notae etiqueta:can desde:2027-01-01   # filtros; --todos, --diario, --pagina
 studium versao registra "Primeira versão enviada à orientação"
+studium versao desfaz                # mostra o que voltaria; com --confirmar, desfaz a última versão
 studium protocolos-de-consenso    # abre o projeto; Tab completa o nome
 studium ir agenda                 # abre a interface já no painel
 studium ir metodologia            # ou no item mais próximo do que você escreveu
@@ -291,7 +305,9 @@ bind -x '"\C-o": studium ir'         # ~/.bashrc
 bindkey -s '^o' 'studium ir\n'       # ~/.zshrc
 ```
 
-Dentro do diretório de um projeto, `-p` é dispensável. Toda listagem aceita `--json`; em um pipe, a saída vem separada por tabulação.
+Dentro do diretório de um projeto, `-p` é dispensável. Toda listagem aceita `--json`; em um pipe, a saída vem separada por tabulação. O código de saída é 0 quando o comando fez o que se pediu, 1 quando a operação falhou (ou o que se conferiu tem problemas) e 2 quando a linha não segue a gramática (comando ou opção desconhecidos, opção sem valor, argumento que falta); os erros vão para a saída de erro. `studium ajuda =112` explica uma tela; `studium ajuda planilha`, os comandos que falam de uma palavra.
+
+A linha de comando da interface lembra o que você digitou; guarda em `.studium/historico` só os comandos feitos de identificadores, chaves e códigos, nunca um título, uma busca ou o diário. `studium comandos limpa` apaga; a configuração "Comandos guardados" o desliga.
 
 Uma operação que grava vários arquivos (uma referência: o registro, a linha do tempo e `referencias.bib`) é feita de uma vez: o conteúdo novo é preparado ao lado, um diário em `.studium/transacoes` diz o que vai aonde, e os arquivos trocam de lugar. Se o processo cair no meio, o Studium avisa ao abrir:
 
@@ -311,9 +327,9 @@ eval "$(studium completar zsh)"
 
 ### Versões
 
-Cada projeto é um repositório Git local. **Quando há versão:** cada mudança feita pelo Studium (uma nota, um compromisso, uma referência, a ficha) registra uma, com descrição; e, quando você volta do editor aberto pelo Studium (`F4`), a edição vira uma versão, se o arquivo mudou. Entrar e sair de um projeto não cria versão. O que você altera por fora do Studium aparece como "não registrado" até que você o registre: `F6` abre as Versões (STU180), e lá `F6` de novo pede a descrição. `Enter` mostra o que mudou numa versão, e `r` recupera um arquivo; o estado atual é guardado antes, numa versão ou, quando o arquivo é grande demais ou fica fora do histórico, numa cópia privada em `.git/studium/preservados`, conferida byte a byte; sem isso, nada é restaurado. Uma versão leva só os arquivos da mudança que a fez: o que você preparou com `git add` continua preparado. Para registrar só quando quiser: `studium config define versoes manual`.
+Cada projeto é um repositório Git local. **Quando há versão:** cada mudança feita pelo Studium (uma nota, um compromisso, uma referência, a ficha) registra uma, com descrição; e, quando você volta do editor aberto pelo Studium (`F4`), a edição vira uma versão, se o arquivo mudou. Entrar e sair de um projeto não cria versão. O que você altera por fora do Studium aparece como "não registrado" até que você o registre: `F6` abre as Versões (STU180), e lá `F6` de novo pede a descrição. `Enter` mostra o que mudou numa versão, e `r` recupera um arquivo; o estado atual é guardado antes, numa versão ou, quando o arquivo é grande demais ou fica fora do histórico, numa cópia privada em `.git/studium/preservados`, conferida byte a byte; sem isso, nada é restaurado. Uma versão leva só os arquivos da mudança que a fez: o que você preparou com `git add` continua preparado. Para registrar só quando quiser: `studium config define versoes manual`. `studium versao desfaz` mostra o que a última versão mudou e, com `--confirmar`, devolve esses arquivos ao que eram antes dela, numa versão nova; a desfeita continua no histórico.
 
-**Quanto ocupa:** a tela de Versões diz o tamanho do histórico. Texto pesa pouco: as 83 versões do projeto de exemplo cabem em 62 kB. O Git guarda cada versão nova em arquivos pequenos, que no disco ocupam bem mais do que o conteúdo; o Studium os junta num pacote depois de cada versão, quando são muitos, e ao fechar o projeto. As fontes da Bibliotheca (PDFs, capturas) não entram no histórico: ficam na pasta e na cópia do projeto, e a ficha de cada referência guarda o SHA-256, que prova qual arquivo era e acusa uma troca. As fontes que já estavam em versões anteriores continuam nelas: o Studium não reescreve o histórico, para não apagar as autorias e as datas registradas. Outros arquivos acima de 20 MB também ficam fora do registro automático, e o Studium avisa.
+**Quanto ocupa:** a tela de Versões diz o tamanho do histórico. Texto pesa pouco: as 83 versões do projeto de exemplo cabem em 62 kB. O Git guarda cada versão nova em arquivos pequenos, que no disco ocupam bem mais do que o conteúdo; o Studium os junta num pacote depois de cada versão, quando são muitos, e ao fechar o projeto, em segundo plano e sem apagar nada (configuração "Compactação"; `studium versao compacta` faz agora). As fontes da Bibliotheca (PDFs, capturas) não entram no histórico: ficam na pasta e na cópia do projeto, e a ficha de cada referência guarda o SHA-256, que prova qual arquivo era e acusa uma troca. As fontes que já estavam em versões anteriores continuam nelas: o Studium não reescreve o histórico, para não apagar as autorias e as datas registradas. Outros arquivos acima de 20 MB também ficam fora do registro automático, e o Studium avisa.
 
 ## Notae
 
@@ -481,12 +497,16 @@ No shell, a mesma tabela: `studium config mostra` lista tudo, e `studium config 
 | `chave` | `automatica` (a do Studium, ou a padrão do sistema), `nenhuma`, ou o caminho de uma chave SSH |
 | `editor` | `nvim`, `vim`, `"emacs -nw"`; vazio detecta |
 | `versoes` | `automatico`, `manual` |
+| `compactacao` | `256`, `1024` (objetos soltos), `manual`: quando o histórico se compacta |
+| `historico` | `filtrado`, `desligado`: os comandos que a linha de comando guarda |
+| `sessao` | `retoma`, `inicio`: ao abrir sem endereço, a tela em que se parou ou o início |
 | `semana` | `segunda`, `domingo` |
 | `retencao` | `90`, `85`, `95`: a chance de lembrar no dia da revisão da Memoria |
 | `caderno` | `A4`, `B5`: a folha da transcrição, quando o texto não diz |
 | `lixeira` | `30` (dias), `7`, `15`, `60`, `90`, `manual`: quanto tempo um projeto excluído espera antes de sumir de vez |
 | `rodape` | `funcao` (F1, F2), `letras` |
 | `cor` | `auto`, `24bit`, `256`, `16`, `mono` |
+| `contraste` | `normal`, `alto`: texto mais claro sobre fundo preto, com os mesmos significados |
 | `fundo` | `studium`, `terminal` (mantém a transparência) |
 | `simbolos` | `auto`, `ascii` |
 | `mouse` | `sim`, `não` |
@@ -513,6 +533,7 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 | Proteção | Espaço só do dono, temporários privados, restos de editores, sem imagem de memória em erro grave |
 | Integridade | Nada se regrava sobre o que não foi lido; operações de vários arquivos concluídas ou desfeitas depois de uma queda (`recuperacao`); restauração que guarda o estado atual; versões que levam só o que lhes cabe; registros ilegíveis isolados; configuração conferida (`config verifica`); auditoria do espaço e reparo do que tem uma resposta (`integridade`) |
 | Tutela | Experimentos e código das notas isolados pelo Bubblewrap, com limites e cancelamento; cópias de segurança do espaço inteiro, verificadas e cifráveis pelo `age`; confiança nas chaves confirmada ou revogada; diagnóstico (STU027); operações em andamento (STU010); registro local sem conteúdo |
+| Ordinatio | Busca com índice, filtros, páginas e escopos; identificadores escritos nos cartões e nos compromissos; sessão retomada; teclas próprias e teste do teclado; ajuda por tela e por palavra; histórico de comandos filtrado; desfazer a última versão; CSV para planilha; contraste alto |
 
 Fontes não textuais na Bibliotheca são abertas pelo aplicativo associado no sistema (xdg-open); não há leitor PDF interno.
 
@@ -531,7 +552,8 @@ bash tools/fuzz.sh                                                        # fuzz
 
 - [Guia de design](docs/DESIGN.md): leitura obrigatória antes de alterar ou criar telas.
 - [Arquitetura e roteiro](docs/ARCHITECTURE.md).
-- [Segurança, memória e privacidade](docs/SEGURANCA.md), [cópia do projeto e origem](docs/COPIA.md), [integridade dos dados](docs/INTEGRIDADE.md) e [execução isolada, backups e diagnóstico](docs/TUTELA.md).
+- [Segurança, memória e privacidade](docs/SEGURANCA.md), [cópia do projeto e origem](docs/COPIA.md), [integridade dos dados](docs/INTEGRIDADE.md), [execução isolada, backups e diagnóstico](docs/TUTELA.md) e [identidades, índice, busca, sessão e teclas](docs/ORDINATIO.md).
+- `bash tools/desempenho.sh` mede a busca em 1.000 e 10.000 documentos sintéticos.
 
 ### Notae 0.4.1: rastreabilidade e rigor
 

@@ -90,6 +90,9 @@ Um resto do trabalho guarda o texto inteiro de onde veio, e continua lá quando 
 | Troca do Vim (`.arquivo.swp`) e trava do Emacs (`.#arquivo`) | Ficam: só o editor sabe se ainda servem. STU025 as lista |
 | Um documento retirado | Leva consigo a cópia do editor e a gravação automática que estivessem ao lado |
 | Imagem da memória num erro grave (*core dump*) | Desligada: o limite é 0 para o processo. `STUDIUM_DEPURA=1` mantém o limite do sistema, para depurar |
+| Índice da busca (`$XDG_CACHE_HOME/studium/indice/`) | Guarda as palavras dos documentos dos projetos, sem acento, para escolher onde procurar: 0600 em pastas 0700, um arquivo por projeto, sem o caminho do espaço no nome. Nunca indexa `.studium`, vínculos, temporários, as cópias do Studium nem `Diarium/Retiradas`; o Diarium tem índice à parte, usado só com `--diario`. Apagar a pasta não perde nada: o índice se refaz |
+| Sessão (`$XDG_STATE_HOME/studium/sessao.json`) | Só o projeto, o código da tela e o identificador da linha em que se parou, nunca um texto; 0600 |
+| Histórico de comandos (`.studium/historico`) | Só os comandos feitos de nomes que o Studium deu (identificadores, chaves, códigos); nunca um título, uma pergunta, uma busca, o Diarium ou a configuração. `comandos limpa` apaga; a configuração "Comandos guardados" o desliga |
 
 ## Memória
 
@@ -163,3 +166,7 @@ Antes de uma versão ir para o repositório, `bash tools/segredos.sh` procura no
 | Sem imagem de memória num erro grave; máscara 077 | `process::restrict_self` | `sem_imagem_de_memoria_e_mascara_077` |
 | Origem só por acréscimo, conferida pelo histórico | `core/origem` | `origem_alterada_a_mao_e_apontada`, `reg_int_011_origem_trocada_durante_a_importacao` |
 | Configuração duvidosa não apaga nada | `core/settings`, `core/lixeira` | `reg_int_016_configuracao_invalida_falha_fechada` |
+| Sequência de terminal de um arquivo não chega ao terminal | `text::printable` | `ord_009_texto_na_tela` |
+| Índice, sessão e histórico sem texto indevido, 0600 | `core/indice`, `app/sessao`, `app/launcher` | `ord_005_indice_descartavel`, `ord_007_sessao_retomada`, `ux_003_historico_de_comandos` |
+| Compactação do histórico nunca apaga | `core/history` | `ord_011_manutencao_do_historico` |
+| CSV para planilha não executa fórmula | `base/csv` | `ord_012_csv_de_ida_e_volta`, `ord_012_catalogo_em_csv` |

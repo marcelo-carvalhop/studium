@@ -5,6 +5,10 @@
 //     (the heading is the question, the body is the answer, or the subheading "Resposta");
 //   - lines "#+MEMORIA: pergunta" written inside Notae/, Investigatio/ and Scriptorium/, answered by the
 //     paragraph that follows or after " :: " on the same line.
+// The identifier of a card is written with it: ":ID:" in the drawer of a heading, "{#id}" at the end of a
+// "#+MEMORIA:" line. Editing the question or moving the card keeps it, and the reviews with it. A card written
+// without one (by hand, or in a file of the 0.15 and before) has one made from its question, until
+// "memoria ids" writes it in place (ORD-004).
 // The memory state of each card is the only thing kept in JSON: <projeto>/.studium/memoria_estado.json.
 // Scheduling follows FSRS-6 with a desired retention of 90 %: the published default parameters, until
 // "memoria ajusta" fits them to the reviews of the person (core/fsrs.hpp).
@@ -28,7 +32,7 @@ std::string_view kind_tag(Kind kind);                // cartao, questao, exercic
 std::optional<Kind> parse_kind(std::string_view s);  // also "flashcard", with or without accents
 
 struct Card {
-    std::string id;  // 8 hexadecimal digits, stable while the card exists
+    std::string id;  // written in the file (4 to 16 of a-z, 0-9, "-"), or made from the question (8 hexadecimal)
     Kind kind = Kind::Card;
     std::string question;
     std::string answer;
@@ -37,6 +41,10 @@ struct Card {
     std::string origin;     // what it was learned from: "Notae/x.org", "Investigatio/experimentos/exp01.org"
     std::string reference;  // citation key, without "@"
     bool inline_card = false;
+    // No identifier written in the file that can be used: the one in `id` was made from the question, and editing
+    // the question changes it. `refused` says why a written one was not used: "repetido" or "inválido".
+    bool derived = false;
+    std::string refused;
 };
 
 // One grade given to a card.
@@ -139,6 +147,29 @@ std::vector<Draft> drafts(const std::string& path, std::string_view content, con
                           const std::string& who);
 void grade(const std::string& project_root, const Card& card, int grade, Date today);  // the person's parameters
 void remove(const std::string& project_root, const Card& card);  // cards written inline are kept: edit the note
+
+// --- Identifiers written in place (ORD-004) ---
+// For each card without an identifier written: the one it has now, so that its reviews stay with it. Never a
+// guess: a question repeated in cards without one, when any of them has reviews, cannot say whose the reviews
+// are; those, and the identifiers written but repeated or invalid, are listed with the reason and left to the
+// person, who writes the identifier by hand in the card it belongs to.
+struct IdPlan {
+    struct Item {
+        std::string id, path, question;  // question: the whole of it, to recognize the card when writing
+        int line = 0;                    // zero based
+        bool inline_card = false;
+        int reviews = 0;      // grades kept under `id`
+        std::string problem;  // empty: written by write_ids; otherwise why it is left to the person
+    };
+    std::vector<Item> items;
+    int orphans = 0;  // states of no card: removed cards, or questions edited before having an identifier
+    int writable() const;
+};
+IdPlan id_plan(const Deck& deck);
+// Writes the identifiers of the plan that have no problem, all files or none (a transaction). Each card is
+// recognized again in the file as it is now, by its line and its question; one that changed stops everything,
+// and nothing is written. Returns the files changed, relative to the project.
+std::vector<std::string> write_ids(const std::string& project_root, const IdPlan& plan);
 
 std::vector<Command> commands();
 

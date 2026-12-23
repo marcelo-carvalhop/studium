@@ -165,7 +165,6 @@ std::vector<Item> run(const Workspace& w) {
     static const Tool tools[] = {
         {"git", "Git", "versões dos projetos", "git", true},
         {"gzip", "gzip", "cópias de projeto e backups", "gzip", true},
-        {"sha256sum", "sha256sum", "conferência das fontes e das notas", "coreutils", true},
         {"curl", "curl", "metadados por DOI, ISBN e páginas web", "curl", false},
         {"pandoc", "Pandoc", "importar BibTeX/RIS, estilos CSL, exportar manuscritos", "pandoc", false},
         {"pdfinfo", "Poppler", "título, autoria e DOI de PDFs", "poppler-utils", false},

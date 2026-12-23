@@ -36,6 +36,10 @@ public:
     virtual std::vector<std::pair<std::string, std::string>> guide() const { return {}; }  // keys for the help panel
     virtual bool typing() const { return false; }  // the panel is receiving text
     virtual void refresh() {}                      // data changed on disk
+    // The session (ORD-007): the identity of the row chosen (an identifier, a key, a path; never a text of the
+    // research), and choosing it again on the next start. False when it is no longer there.
+    virtual std::string place() const { return {}; }
+    virtual bool restore(std::string_view) { return false; }
 
 protected:
     App& app;

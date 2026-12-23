@@ -1088,3 +1088,26 @@ TEST(configuracao_geral_e_chaves_conhecidas) {
     CHECK(p.shows("id_ed25519_studium"));
     CHECK(p.shows("sem senha"));
 }
+
+// A key chosen by its path, outside the folder where keys are looked for, is described as it is; only a key that
+// left its place is said to be gone.
+TEST(chave_escolhida_fora_da_pasta) {
+    if (no_ssh()) return;
+    Space space;
+    space.simple("tcc", "TCC — CAN FD");
+    keys_of(space);
+    Context c{space.ws, "", false};
+    run(c, "chave cria", {}, {{"sem-senha", "sim"}});
+    const std::string key = space.path + "/ssh/id_ed25519_studium";
+    run(c, "chave usa", {key});
+    ::setenv("STUDIUM_SSH", (space.path + "/outra").c_str(), 1);
+    {
+        Screen s(space.ws, 100, 30, "=020");
+        EQUAL(s.code(), 20);
+        CHECK(s.shows("sem senha"));
+        CHECK(!s.shows("não está mais lá"));
+    }
+    CHECK(files::remove_file(key + ".pub"));
+    Screen s(space.ws, 100, 30, "=020");
+    CHECK(s.shows("não está mais lá"));
+}

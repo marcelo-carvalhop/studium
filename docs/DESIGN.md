@@ -144,6 +144,30 @@ O contraste é medido sobre `tela`. `fio` e `tenue` não chegam ao mínimo de le
 
 Use `ui::situation(entry, today)`, `ui::due(date, today)` e `ui::deadline_ink(days)`. Não reescreva esta lógica em um painel.
 
+### 3.4 Contraste alto
+
+A configuração "Contraste" (`config define contraste alto`) troca a paleta inteira por outra com os mesmos tokens e os mesmos significados, cada texto mais claro sobre fundo preto. Nenhuma tinta muda de sentido: o que é `Alert` na normal é `Alert` aqui. O teste `contraste` confere que cada tinta contrasta mais que na paleta normal, sobre a tela e sobre a linha selecionada. Os editores continuam com a paleta normal.
+
+| Token | `Ink` | Cor | 256 | Contraste |
+|---|---|---|---|---|
+| `tela` | `Canvas` | #000000 | 16 | |
+| `faixa` | `Band` | #1d2021 | 234 | |
+| `campo` | `Field` | #282828 | 235 | |
+| `selecao` | `Selected` | #3c3836 | 237 | |
+| `fio` | `Trace` | #7c6f64 | 242 | 4,3 |
+| `tenue` | `Faint` | #928374 | 244 | 5,7 |
+| `discreto` | `Muted` | #bdae93 | 144 | 9,6 |
+| `rotulo` | `Label` | #d5c4a1 | 187 | 12,2 |
+| `texto` | `Text` | #fbf1c7 | 230 | 18,5 |
+| `forte` | `Strong` | #ffffff | 231 | 21,0 |
+| `foco` | `Focus` | #ffd75f | 221 | 15,1 |
+| `vinculo` | `Link` | #9fc5b8 | 151 | 11,2 |
+| `registro` | `Record` | #a9d88e | 150 | 12,9 |
+| `concluido` | `Good` | #d0d33a | 185 | 13,1 |
+| `atencao` | `Warn` | #ff9a3c | 209 | 9,9 |
+| `prazo` | `Alert` | #ff6b5a | 203 | 7,5 |
+| `citacao` | `Cite` | #e8a2b5 | 181 | 10,3 |
+
 ---
 
 ## 4. Sinais
@@ -310,6 +334,7 @@ __  ◆  01/04/2027  Metodologia definida        em 10 dias
 - Uma coluna de nomes de arquivo corta no meio (`middle`): o começo diz o que é, e o fim guarda o número da cópia e a extensão (`Davis_2007_Contr…revised (1).pdf`); o nome inteiro vai à linha de mensagem. É o caso de STU118, onde os nomes vêm da internet.
 - Sem linhas, a tabela diz o fato e o próximo passo: "Nada agendado. Tecle n para agendar."
 - Sem linhas de grade, sem zebra, sem ordenar por cor.
+- Cada linha de uma lista principal leva a identidade do que mostra (`Row::key`: o identificador, a chave, o caminho). Quando a lista se refaz, o cursor e as operações pendentes seguem essa identidade, não a posição; a linha que saiu é dita na linha de mensagem (`pending_text`), e a operação pendente sobre ela é desfeita e dita, nunca passada à vizinha. Um cursor que o painel moveu ele mesmo fica onde o painel o pôs. `place()` e `restore()` do painel devolvem e escolhem essa identidade, para a sessão (ORD-007).
 
 #### Estado reversível de um registro
 
@@ -412,7 +437,7 @@ Uma frase com o que aconteceu; se for o caso, outra com o que fazer. Sempre com 
 | Tem certeza que deseja excluir? | `1 operação pendente. Enter executa, Esc desfaz.` |
 | Nenhum resultado encontrado :( | `Nenhuma ocorrência.` |
 
-No shell, o erro vai para a saída de erro com o prefixo `studium:` e código de saída 1.
+No shell, o erro vai para a saída de erro com o prefixo `studium:` e código de saída 1; 2, quando a linha não segue a gramática do comando (8.5).
 
 ### 7.4 Nomes
 
@@ -463,6 +488,7 @@ As teclas de função têm o mesmo significado em todos os painéis. Cada uma te
 | | `[` `]` | | Mês, ou dia, anterior e próximo |
 | | `t` | | Hoje |
 
+- **Teclas próprias.** Um terminal que guarda F2 ou F10 para si não envia nada por elas. `teclas define novo ctrl+o` dá à ação outra tecla: F1 a F12, Ctrl ou Alt com uma letra, nunca uma letra sozinha nem as combinações gerais (Ctrl+C, G, L, N, P, V, Z e as de editar; Alt+N, V, X). A tecla própria vira a tecla de função antes de qualquer painel, exceto onde se digita, e o rodapé a mostra no lugar dela. Perfis por `$TERM`, com `padrao` para os demais; `teclado testa` mostra o que o terminal envia. As ações: `ajuda`, `novo`, `voltar`, `editar`, `calendario`, `versoes`, `acima`, `abaixo`, `busca`, `comando`.
 - F7 e F8 percorrem o que a zona mostra em páginas: linhas em uma tabela, meses no calendário, dias em STU162.
 - Um painel pode acrescentar letras. **Nunca** pode mudar o significado das que estão acima.
 - A exceção é a sessão de trabalho (função 4), que toma as teclas do seu ritmo enquanto dura: em STU144, Espaço e `j` avançam e `v` conclui a folha; em STU154, Espaço mostra a resposta e `1` a `4` avaliam. O rodapé mostra essas teclas enquanto valem, e F3 encerra a sessão.
@@ -554,6 +580,7 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU009 | `r` traz o projeto de volta e `d` o apaga de vez (os dois esperam Enter); `E` esvazia (a linha de comando mostra `lixeira esvazia --confirmar`); `c` configuração geral, onde fica o prazo |
 | STU102 | Enter marca os papéis da pessoa (STU108); `i` a declaração em inglês ou em português; `n` alguém que colaborou sem autoria |
 | STU020 | Enter num campo de ação faz o que ele diz: cria a chave do Studium, lista as chaves conhecidas (STU026), instala as integrações, ajusta o FSRS, abre a proteção e as cópias |
+| STU090 | `b` mostra só os comandos com uma palavra no nome, na descrição ou nas opções; Esc mostra todos |
 | STU026 | Na linha, `a` confirma a chave, `x` a revoga e `d` a esquece (cada uma espera Enter); `c` configuração geral |
 | STU010 | Na linha, `x` cancela uma execução (ou registra a órfã como interrompida), `r` conclui ou desfaz uma operação interrompida, `s` e Enter abrem o registro da execução ou dizem o que a recuperação faria |
 | STU027 | `i` confere a integridade do espaço; `Tab` alterna o diagnóstico e a integridade; na linha de um achado, `r` faz o reparo que não pede decisão (Enter confirma) |
@@ -574,7 +601,7 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU147 | `n` (F2) nova obra; Enter abre a composição da obra; `s` composição; `e` exportação; `d` retira a obra (a principal não sai) |
 | STU144 | Espaço e `j` avançam; `k` recua; `v` conclui a folha; `[` `]` folhas; `m` A4 ou B5 |
 | STU145 | `c` transcreve a partir do bloco; `x` exporta; `B` insere material antes do bloco |
-| STU150 | `r` revisa os cartões de hoje; Enter revisa a partir do cartão da linha; `A` ajusta o FSRS às revisões |
+| STU150 | `r` revisa os cartões de hoje; Enter revisa a partir do cartão da linha; `A` ajusta o FSRS às revisões. A linha de mensagem diz quando o cartão não tem identificador escrito (`memoria ids`) |
 | STU154 | Espaço mostra a resposta; `1` a `4` avaliam; `o` abre a origem |
 | STU155 | `r` revisa o cartão agora; `o` abre a origem |
 | STU172 | Tab alterna itens, auditoria e disponíveis; `p` prévia; `c` promove; F4 edita a pauta |
@@ -595,7 +622,10 @@ Comando ===> agenda nova Reunião de orientação 23/12 14h
 - Sem acento e sem maiúscula nos nomes. Nos argumentos, acento é bem-vindo.
 - Opções longas em português (`--entrega 30/06/2027`). A única curta é `-p`, de projeto.
 - Toda listagem aceita `--json`. No terminal ela sai alinhada; em um pipe, separada por tabulação e sem cabeçalho.
-- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. Os módulos registram os seus (`bib::commands()`, `notae::commands()`, `investigatio::commands()`, `scriptorium::commands()`, `memoria::commands()`, `praesentatio::commands()`, `diarium::commands()`, `copia::commands()`, `espaco::commands()`, `assinatura::commands()`, `credito::commands()`, `lixeira::commands()`, `recuperacao::commands()`, `backup::commands()`, `integridade::commands()`, `diagnostico::commands()`, `operacoes::commands()`) no mesmo registro; não há segundo interpretador.
+- O código de saída diz como o comando terminou: 0, feito; 1, a operação falhou, ou o que se conferiu tem problemas; 2, a linha não segue a gramática (comando ou opção desconhecidos, opção sem valor, argumento que falta), e nada foi feito. Um valor que o próprio comando recusa (uma data inexistente, uma tecla reservada, um filtro vazio) é falha da operação: 1. O erro vai para a saída de erro, com `studium:` na frente; a saída padrão fica só com os dados. Um erro de uso é `UsageError`, em `base/error.hpp`.
+- `busca` aceita filtros na própria expressão (`tipo:`, `etiqueta:`, `autor:`, `desde:`, `ate:`, `estado:`, `id:`, `em:`), os mesmos no shell, na linha de comando e em STU190 ([ORDINATIO.md](ORDINATIO.md)).
+- `ajuda` acha um comando pelo nome, uma tela pelo código (`ajuda =112`) e, sem nome que case, os comandos que falam de uma palavra (`ajuda planilha`).
+- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. Os módulos registram os seus (`bib::commands()`, `notae::commands()`, `investigatio::commands()`, `scriptorium::commands()`, `memoria::commands()`, `praesentatio::commands()`, `diarium::commands()`, `copia::commands()`, `espaco::commands()`, `assinatura::commands()`, `credito::commands()`, `lixeira::commands()`, `recuperacao::commands()`, `backup::commands()`, `integridade::commands()`, `diagnostico::commands()`, `operacoes::commands()`, `indice::commands()`, `teclas::commands()`) no mesmo registro; não há segundo interpretador.
 - A saída `--json` de uma listagem nova é um objeto com `formato` (`"studium-tarefas"`) e `versao_formato`, e os nomes dos campos não mudam entre versões; um campo novo se acrescenta, um antigo não sai. A partir daí ele aparece sozinho no lançador, na ajuda e no completar do bash, zsh e fish.
 - Os nomes em inglês da versão 0.1.1 (`project new`, `note list`, `search`) são sinônimos permanentes. Não os remova.
 
@@ -650,20 +680,21 @@ studium tela 100 -p tcc --teclas "tab,j,d"          # depois de algumas teclas
 
 O C++ está aqui pela eficiência do código, não por um número de bytes. O que se testa é o que a pessoa sente: desenhar uma tela e responder a uma tecla (`orcamento_de_desempenho`). Abrir um projeto tem só um limite de sanidade, contra um custo que cresça por engano; o tamanho do executável é medido e informado, sem limite. Desde a 0.9.0 nenhum dos dois é requisito.
 
-| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 | Medido em 0.15.0 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms |
-| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms |
-| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms |
-| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms |
-| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB |
+| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 | Medido em 0.15.0 | Medido em 0.16.0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms |
+| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms |
+| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms | 0,04 a 0,05 ms |
+| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms | 0,27 ms |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB | 5,6 MB |
 
-Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio.
+Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio. A busca em 1.000 e 10.000 documentos sintéticos (`tools/desempenho.sh`) está em [ORDINATIO.md](ORDINATIO.md).
 
 Regras:
 
 - `draw()` não lê arquivos, não executa programas e não ordena listas grandes. Isso é trabalho de `refresh()`. O teste `desenho_sem_disco` confere.
-- O que pode demorar (Git) roda em segundo plano; a tela aparece antes e se completa depois. Enquanto isso, a tela diz "lendo versões". Sem barra de progresso.
+- O que pode demorar (Git) roda em segundo plano; a tela aparece antes e se completa depois. Enquanto isso, a tela diz "lendo versões". Sem barra de progresso. A compactação do histórico também: um trabalho por repositório, em prioridade baixa, nunca no momento de uma tecla (`app/manutencao`).
+- A busca de STU190 mantém o índice aberto: cada tecla só consulta a memória; o índice é relido quando o disco muda, e só no que mudou.
 - Só as células que mudaram são enviadas ao terminal. Não escreva direto na saída.
 - Nada cresce sem limite: leituras de arquivo têm teto (`files::kMaxText`), os leitores de JSON e de cópias limitam profundidade, quantidade e tamanho, e os caches em memória têm tamanho máximo. Um custo quadrático sobre o texto da pessoa é um defeito, mesmo que hoje seja rápido.
 - Nenhuma dependência nova sem necessidade demonstrada. Hoje são: compilador de C++20, o Git para versões e o `gzip` para a cópia do projeto e os backups, presentes em toda distribuição Linux. LaTeX, `rsvg-convert`, Pandoc e Python são opcionais e só são chamados quando a pessoa pede o que depende deles. O Bubblewrap isola os experimentos e o código das notas (sem ele, só o perfil local, pedido a cada vez), o `age` cifra os backups e o `prlimit` (util-linux) aplica os limites das execuções; os três são opcionais, e o diagnóstico (STU027) diz o que depende de cada um.
@@ -683,7 +714,10 @@ Regras:
 - **Fundo:** a configuração `fundo = terminal` preserva transparência e cor de fundo da pessoa.
 - **Mouse:** clique seleciona, duplo clique abre, roda rola. É conveniência, nunca o único caminho.
 - **Saída limpa:** ao terminar, falhar ou ser suspenso (`Ctrl+Z`), o programa devolve o terminal como o encontrou.
-- **Leitor de tela:** o comando `studium tela 100 -p tcc` e as listagens do shell dão o mesmo conteúdo em texto puro.
+- **Contraste alto:** a seção 3.4; os mesmos significados, cada texto mais claro.
+- **Terminal sem cursor:** com `TERM=dumb`, `TERM` vazio ou sem terminal nos dois lados, a interface não abre e diz como ter o mesmo em texto. Sem certificação de leitor de tela: o que existe é o texto puro.
+- **Leitor de tela:** o comando `studium tela 100 -p tcc` e as listagens do shell dão o mesmo conteúdo em texto puro, sem sequência de terminal; `--json` também.
+- **Texto que vem de arquivos:** uma sequência de terminal escrita num arquivo sai inteira do que se mostra (`text::printable`), e o arquivo não muda.
 
 ---
 
@@ -764,7 +798,7 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | F6 abre as Versões | "Registrar versão" numa tecla não dizia o que era uma versão nem quando ela se faz. A tela das versões mostra o histórico, quando uma versão é registrada e quanto ele ocupa; F6 de novo registra. Abre sobre a tela atual, e F3 volta a ela |
 | Versões e documentos recentes em telas próprias | A visão geral responde onde o projeto está; o que mudou e quando tem as suas telas (STU180, STU186), e o espaço vai para a ficha e a agenda |
 | Fontes da Bibliotheca fora do histórico | Um PDF no Git ficava duas vezes no projeto e duas vezes na cópia. A fonte fica na pasta e viaja na cópia; a ficha, que está no histórico, guarda o SHA-256, que prova qual arquivo era e acusa uma troca. Um projeto antigo passa a isso numa versão própria |
-| O histórico se compacta sozinho | O Git guarda cada versão em arquivos pequenos até milhares deles, e cada um ocupa um bloco do disco: 83 versões ocupavam 2,7 MB soltas e 62 kB num pacote. O Studium pede o pacote quando há mais de 256, depois de uma versão e ao fechar o projeto |
+| O histórico se compacta sozinho, em segundo plano | O Git guarda cada versão em arquivos pequenos até milhares deles, e cada um ocupa um bloco do disco: 83 versões ocupavam 2,7 MB soltas e 62 kB num pacote. O Studium pede o pacote quando há mais de 256 (configurável), depois de uma versão e ao fechar o projeto; na interface, numa linha de execução própria, em prioridade baixa; nunca com `prune` nem expiração do reflog, para que toda versão continue recuperável |
 | O arquivo importado é movido | Quem baixa um PDF para a pesquisa o quer no projeto, não em dois lugares; o nome longo da internet fica na ficha, e a pasta guarda um nome curto. No shell, `--mover` é opcional, e sem ela o arquivo é copiado |
 | Uma falha de leitura nunca é um arquivo vazio | Uma agenda acima de 2 MB voltou vazia da leitura e foi regravada só com a tarefa nova. `files::load` dá um estado para cada motivo; quem altera usa `load_for_change`, que recusa, e `write_atomic` recusa regravar o que não pôde ser lido, em qualquer módulo |
 | A versão do Studium ao lado, não por cima | Quando o arquivo muda por fora entre a leitura e a troca (um editor salvou), juntar textos científicos sozinho seria decidir pela pessoa. A versão do Studium vai para `nome.conflito-<data>-<hora>`, com o mesmo final, e a pessoa escolhe |
@@ -796,6 +830,11 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | Confiar numa chave é uma decisão | A primeira cópia de uma chave a torna vista, não confiável: confirmar (de preferência depois de conferir a impressão digital com a pessoa) e revogar são decisões registradas, com data, que a tela mostra. Uma chave revogada recusa as cópias; uma divergência de nome ou de chave espera a decisão |
 | O diagnóstico só lê | Ele pergunta a versão de cada programa e confere o espaço, sem instalar, criar ou enviar nada. O relatório exportado troca a pasta pessoal e o espaço por nomes, para ser mandado a alguém |
 | A auditoria aponta; o reparo faz só o que tem uma resposta | Refazer `referencias.bib` dos registros (as linhas escritas à mão ficam) e remover temporários de processos que terminaram não pedem decisão. Uma fonte alterada, uma nota ilegível ou uma origem divergente pedem: a auditoria diz o código, o caminho, o que afeta e o que fazer, e nunca chama uma divergência de fraude |
+| O identificador vai escrito com o cartão | Um identificador feito da pergunta mudava quando a pergunta mudava, e as revisões ficavam sem dono. `#+MEMORIA[id]:` e `:ID:` levam o identificador com o cartão para onde ele for; `memoria ids` os escreve depois de mostrar, e o que é ambíguo fica com a pessoa, nunca adivinhado |
+| O índice da busca fica fora do projeto | É derivado e descartável: no cache do usuário, nunca numa versão, numa cópia ou num backup. O texto encontrado é sempre o do arquivo; o índice só escolhe onde procurar |
+| A sessão guarda identificadores, não textos | Voltar à linha em que se parou pede o identificador da linha, não o título nem a busca; o estado da tela de uma pessoa não é pesquisa e não vira versão |
+| Uma tecla própria vira a tecla de função | Os painéis continuam conhecendo só F1 a F12 e as letras; a tradução fica antes deles, e o rodapé mostra a tecla que funciona naquele terminal |
+| Código 2 para o que não foi entendido | Um script distingue "não fiz porque a linha estava errada" de "tentei e falhou", como nos utilitários do sistema |
 | Registro local de falhas, sem conteúdo | Para entender uma falha é preciso saber o que falhou, não o que a pessoa escrevia. O registro guarda códigos, módulos, operações e o erro do sistema; nunca títulos, textos, caminhos de conteúdo, chaves ou senhas |
 
 ### Notae

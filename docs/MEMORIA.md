@@ -33,7 +33,7 @@ R = J + w + C, com w obtido por iteração até convergir.
 ```
 
 - O título é a pergunta; o texto abaixo dele, a resposta. Num enunciado longo, a resposta vem depois do subtítulo `Resposta` (ou `Gabarito`, `Solução`).
-- `:ID:` mantém o histórico quando a pergunta é reescrita. Sem ele, o identificador deriva da pergunta.
+- `:ID:` mantém o histórico quando a pergunta é reescrita ou o cartão muda de arquivo. Sem ele, o identificador é feito da pergunta, e editar a pergunta deixa as revisões sem cartão: `memoria ids` o escreve (abaixo). `memoria novo` e `memoria gera` sempre o escrevem.
 - `:ORIGEM:` é o que a sessão abre com `o`. `:REF:` aparece como fonte da resposta.
 - Fórmulas (`$$ … $$`, `\[ … \]`, `\begin{…}`), blocos de código e linhas `: ` aparecem atrás da margem `│`.
 
@@ -46,7 +46,7 @@ Dentro de uma nota, de um experimento, de um texto ou de um fichamento (Notae, I
 O BRS, no início da fase de dados.
 ```
 
-A resposta vem depois de ` :: ` na mesma linha, ou é o parágrafo que segue. Num fichamento, o cartão já sabe a sua referência: a da pasta (`Bibliotheca/Referencias/<chave>/`, `Notae/Referencias/<chave>/`), a da linha `#+STUDIUM_REFERENCIA:` ou a primeira chave citada que a bibliografia do projeto tem. Cópias (`Notae/Versoes`, `Notae/Resultados`, `Scriptorium/Exportacoes`, execuções de experimentos) não são lidas. Um cartão escrito numa nota se altera na nota: `d` recusa removê-lo e diz onde ele está.
+A resposta vem depois de ` :: ` na mesma linha, ou é o parágrafo que segue. O identificador vai entre colchetes, colado à palavra-chave: `#+MEMORIA[1a2b3c4d]: Quem define a prioridade? :: O identificador.` Continua uma palavra-chave do Org, que nenhuma exportação mostra. Num fichamento, o cartão já sabe a sua referência: a da pasta (`Bibliotheca/Referencias/<chave>/`, `Notae/Referencias/<chave>/`), a da linha `#+STUDIUM_REFERENCIA:` ou a primeira chave citada que a bibliografia do projeto tem. Cópias (`Notae/Versoes`, `Notae/Resultados`, `Scriptorium/Exportacoes`, execuções de experimentos) não são lidas. Um cartão escrito numa nota se altera na nota: `d` recusa removê-lo e diz onde ele está.
 
 ## Agendamento
 
@@ -123,3 +123,15 @@ studium memoria ajusta --padrao
 ```
 
 `memoria avalia --sessao` não registra versão: é o que a sessão usa, registrando uma versão ao fim.
+
+### Identificadores escritos (0.16.0)
+
+```sh
+studium -p tcc memoria ids               # cada cartão sem identificador escrito: o que usa hoje e as revisões guardadas nele
+studium -p tcc memoria ids --confirmar   # escreve os que não pedem decisão, numa versão
+studium -p tcc memoria ids --json        # formato studium-memoria-ids, versão 1
+```
+
+O identificador escrito é o que o cartão já usa, e por isso as revisões ficam com ele. Num título, entra `:ID:` na gaveta (criada logo depois do título e da linha de agendamento, se não houver); numa linha, `#+MEMORIA:` vira `#+MEMORIA[id]:`, com o resto da linha e do arquivo como estavam, também num arquivo com CRLF. Todos os arquivos mudam numa transação, ou nenhum; um arquivo que mudou entre a leitura e a escrita para tudo.
+
+Ficam para a pessoa, ditos e não escritos: uma pergunta repetida em cartões sem identificador quando algum tem revisões (de quem são as revisões? escreva à mão o identificador no cartão a que elas pertencem); um identificador escrito duas vezes (o segundo cartão é recusado); um identificador inválido. As revisões de um cartão que não existe mais ficam no estado, contadas, e nunca passam a outro cartão. Em STU150, a linha de mensagem diz quando o cartão escolhido não tem identificador escrito.

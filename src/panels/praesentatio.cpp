@@ -172,6 +172,8 @@ public:
                 {"n  F2", "cria um pacote (STU171)"}};
     }
 
+    std::string place() const override { return table_.selected_key(); }
+    bool restore(std::string_view key) override { return table_.select(key); }
     std::string status() const override { return "PACOTES " + table_.position(); }
 
     std::string help() const override {
@@ -198,6 +200,7 @@ public:
                                     {p.due ? p.due->br() : std::string(glyphs().dash), due_ink(p, today)},
                                     {std::string(praesentatio::stage_label(p.stage)), stage_ink(p.stage)},
                                     {audit_cell(c), c.critical() ? Ink::Alert : Ink::Label}}});
+            table_.rows.back().key = p.slug;
         }
         table_.clamp();
     }

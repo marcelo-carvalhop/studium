@@ -6,6 +6,7 @@
 #include "core/lixeira.hpp"
 #include "app/diagnostico.hpp"
 #include "app/operacoes.hpp"
+#include "app/teclas.hpp"
 #include "core/backup.hpp"
 #include "core/integridade.hpp"
 #include "core/recuperacao.hpp"
@@ -18,8 +19,10 @@
 #include "core/investigatio.hpp"
 #include "core/memoria.hpp"
 #include "core/praesentatio.hpp"
+#include "core/indice.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <ctime>
 #include <cstdlib>
 
@@ -29,6 +32,7 @@
 #include "base/files.hpp"
 #include "base/process.hpp"
 #include "base/text.hpp"
+#include "base/transaction.hpp"
 #include "embedded.hpp"
 
 namespace studium {
@@ -89,6 +93,12 @@ void record_change(const Context& context, std::string_view message, const std::
         throw Error(std::string("A alteração foi gravada, mas a versão não foi registrada: ") + e.what() +
                     " Ela aparece em Versões como não registrada.");
     }
+}
+
+int pack_threshold(const Workspace& workspace) {
+    const std::string chosen = workspace.setting("compactacao", "256");
+    if (chosen == "manual") return 0;
+    return chosen == "1024" ? 1024 : History::kPackAfter;
 }
 
 QuickEntry parse_quick_entry(std::string_view input, Date today) {
@@ -464,10 +474,83 @@ Result cmd_quit(Context&, const Arguments&) {
     return r;
 }
 
+}  // namespace
+
+// The command groups that belong to a screen: its help shows them first, and `ajuda =112` lists them.
+std::vector<std::string_view> command_groups(int code) {
+    if (code >= 110 && code < 120) return {"referencia", "referencias"};
+    if (code >= 120 && code < 130) return {"notae", "nota"};
+    if (code >= 130 && code < 140) return {"investigatio"};
+    if (code >= 140 && code < 150) return {"scriptorium"};
+    if (code >= 150 && code < 160) return {"memoria"};
+    if (code >= 160 && code < 170) return {"agenda"};
+    if (code >= 170 && code < 180) return {"praesentatio"};
+    if (code >= 180 && code < 190) return {"versao"};
+    if (code >= 100 && code < 110) return {"projeto", "agenda", "versao"};
+    if (code >= 30 && code < 40) return {"diario"};
+    if (code == 9) return {"lixeira"};
+    if (code == 10) return {"tarefas", "recuperacao", "backup"};
+    if (code == 27) return {"integridade", "backup", "recuperacao"};
+    if (code == 8 || code == 0) return {"projeto", "copias", "lixeira", "recuperacao", "backup", "tarefas"};
+    if (code >= 20 && code < 30) return {"config", "editor", "chave", "chaves", "espaco"};
+    if (code == 190) return {"busca", "indice"};
+    return {};
+}
+
+namespace {
+
+namespace {
+
+// "ajuda =112", "ajuda 112", "ajuda STU112": the screen, how to open it and the commands of its module (UX-005).
+std::optional<std::string> screen_help(std::string_view typed) {
+    std::string digits(typed);
+    if (!digits.empty() && digits.front() == '=') digits.erase(0, 1);
+    if (text::starts_with(text::plain(digits), "stu")) digits.erase(0, 3);
+    if (digits.empty() || digits.size() > 3 || digits.find_first_not_of("0123456789") != std::string::npos)
+        return std::nullopt;
+    const int code = std::atoi(digits.c_str());
+    for (const PanelName& p : panel_names()) {
+        if (p.code != code) continue;
+        char name[8];
+        std::snprintf(name, sizeof name, "%03d", code);
+        std::string out = "STU" + std::string(name) + "  " + std::string(p.title) + "\n\n  Abre: studium =" + name;
+        if (p.project) out += ", ou studium <projeto>/" + std::string(p.word);
+        out += "; na interface, =" + std::string(name) + ".\n";
+        const std::vector<std::string_view> groups = command_groups(code);
+        bool any = false;
+        for (const Command& k : commands()) {
+            const std::string_view group = command_group(k).empty() ? k.name : command_group(k);
+            if (k.scope == Scope::Interface || k.name.front() == '_' ||
+                std::find(groups.begin(), groups.end(), group) == groups.end())
+                continue;
+            if (!any) out += "\n  Comandos desta tela:\n";
+            any = true;
+            out += "    " + text::pad(std::string(k.name) + " " + std::string(k.arguments), 34) + "  " +
+                   std::string(k.help) + "\n";
+        }
+        return out;
+    }
+    throw Error("Nenhuma tela STU" + digits + ". Consulte: studium ajuda telas");
+}
+
+}  // namespace
+
 Result cmd_help(Context& c, const Arguments& a) {
     Result r;
     r.open = "=090";
     if (c.interactive) return r;
+    if (const auto screen = screen_help(text::trim(a.rest()))) {
+        r.text = *screen;
+        return r;
+    }
+    if (text::plain(text::trim(a.rest())) == "telas") {
+        for (const PanelName& p : panel_names()) {
+            char name[8];
+            std::snprintf(name, sizeof name, "%03d", p.code);
+            r.text += "  STU" + std::string(name) + "  " + std::string(p.title) + "\n";
+        }
+        return r;
+    }
     std::string filter = text::plain(a.rest());
     std::string out;
     if (filter.empty()) {
@@ -497,8 +580,23 @@ Result cmd_help(Context& c, const Arguments& a) {
             }
         }
     }
-    if (!any) throw Error("Comando desconhecido: " + a.rest() + ". Consulte: studium ajuda");
-    if (filter.empty()) out += "\nDetalhes de um comando: studium ajuda agenda nova\n";
+    // No command by that name: the commands whose description or options say the term.
+    if (!any && !filter.empty()) {
+        for (const Command& k : commands()) {
+            if (k.scope == Scope::Interface || k.name.front() == '_') continue;
+            std::string said = text::plain(k.help);
+            for (const Option& o : k.options) said += " " + text::plain(o.name) + " " + text::plain(o.help);
+            if (said.find(filter) == std::string::npos) continue;
+            if (!any) out += "Comandos que falam de “" + a.rest() + "”:\n\n";
+            any = true;
+            out += "  " + text::pad(std::string(k.name) + " " + std::string(k.arguments), static_cast<int>(width)) +
+                   "  " + std::string(k.help) + "\n";
+        }
+    }
+    if (!any) throw Error("Nenhum comando com “" + a.rest() + "”. Consulte: studium ajuda");
+    if (filter.empty())
+        out += "\nDetalhes de um comando: studium ajuda agenda nova. Uma tela: studium ajuda =112. Todas: studium "
+               "ajuda telas.\n";
     r.text = out;
     return r;
 }
@@ -692,20 +790,49 @@ Result cmd_references(Context& c, const Arguments& raw) {
     return r;
 }
 
+// busca: the index chooses the documents, their text as it is now decides (core/indice.hpp). The project of the
+// context, or every project with --todos (and without a project); the Diarium only with --diario, and with the
+// projects only when --todos says so too.
 Result cmd_search(Context& c, const Arguments& a) {
     const int limit = std::atoi(a.get("limite", "100").c_str());
+    const int page = std::atoi(a.get("pagina", "1").c_str());
+    indice::Query q = indice::parse(a.rest(), Moment::now().date);
+    q.accents = !a.has("sem-acentos");
+    std::vector<std::string> scopes;
+    if (a.has("diario") && !a.has("todos")) {
+        scopes.emplace_back(indice::kDiary);
+    } else {
+        if (a.has("todos") || c.project.empty())
+            for (const Project& p : c.workspace.projects()) scopes.push_back(p.id);
+        else
+            scopes.push_back(c.workspace.project(c.project).id);
+        if (a.has("diario")) scopes.emplace_back(indice::kDiary);
+    }
+    if (c.interactive && !c.project.empty() && !a.has("todos") && !a.has("diario")) {
+        Result r;
+        r.open = c.project + "/busca/" + a.rest();
+        return r;
+    }
+    const indice::Page found = indice::search(c.workspace, scopes, q, limit, page);
     Result r;
     r.heads = {"Local", "Trecho"};
     r.json = Json::array();
-    for (const Match& m : c.workspace.search(a.rest(), c.project, limit)) {
-        r.rows.push_back({m.project + "/" + m.path + ":" + std::to_string(m.line), m.excerpt});
+    for (const indice::Hit& m : found.hits) {
+        const bool diary = m.scope == indice::kDiary;
+        r.rows.push_back(
+            {(diary ? "" : m.scope + "/") + m.path + (m.line ? ":" + std::to_string(m.line) : ""), m.excerpt});
+        // The fields of 0.15 first, as the editors read them; then what the filters added.
         r.json.push(Json::object()
-                        .set("project", m.project)
+                        .set("project", diary ? std::string() : m.scope)
                         .set("relative", m.path)
                         .set("line", m.line)
-                        .set("excerpt", m.excerpt));
+                        .set("excerpt", m.excerpt)
+                        .set("title", m.title)
+                        .set("kind", m.kind)
+                        .set("scope", diary ? "diario" : "projeto"));
     }
-    if (!c.project.empty()) r.open = c.project + "/busca/" + a.rest();
+    if (found.hits.empty()) r.message = page > 1 ? "Nenhuma ocorrência nesta página." : "Nenhuma ocorrência.";
+    if (found.more) r.message = "Há mais: --pagina " + std::to_string(page + 1) + ".";
     return r;
 }
 
@@ -856,6 +983,89 @@ Result cmd_version_record(Context& c, const Arguments& a) {
     return r;
 }
 
+// versao compacta: the packing of the history, now and whatever the threshold (ORD-011). Nothing is pruned.
+Result cmd_version_pack(Context& c, const Arguments&) {
+    c.project = c.need_project();
+    const History h(c.workspace.project_path(c.project));
+    if (!h.active()) throw Error("O projeto " + c.project + " não tem histórico.");
+    const unsigned long long before = h.size();
+    if (!h.pack(true)) throw Error("O Git não compactou o histórico; as versões continuam como estavam.");
+    const auto mb = [](unsigned long long bytes) {
+        char b[32];
+        std::snprintf(b, sizeof b, "%.1f MB", static_cast<double>(bytes) / (1024.0 * 1024.0));
+        std::string s = b;
+        std::replace(s.begin(), s.end(), '.', ',');
+        return s;
+    };
+    return say("Histórico compactado: " + mb(before) + " para " + mb(h.size()) + ". Todas as versões continuam.");
+}
+
+// versao desfaz (UX-006): the files of the last version go back to what they were before it, in a version of their
+// own; the undone one stays in the history. Without --confirmar, only what would change. Refused when one of
+// those files changed since, when the version made files (they stay: removing is the person's to do), when it
+// touched the origin of the project (authorship is never undone) or when it is the first one.
+Result cmd_version_undo(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    const std::string root = c.workspace.project_path(c.project);
+    History h(root);
+    if (!h.active()) throw Error("O projeto " + c.project + " não tem histórico: nada a desfazer.");
+    h.load(1);
+    if (h.versions().empty()) throw Error("Nenhuma versão para desfazer.");
+    const Version last = h.versions().front();
+    bool ok = false;
+    const std::string parent = text::trim(h.ask({"rev-parse", "--verify", "--quiet", last.id + "^"}, &ok));
+    if (!ok || parent.empty()) throw Error("A primeira versão do projeto não se desfaz.");
+    const std::string listing =
+        h.ask({"diff-tree", "-r", "-z", "--no-commit-id", "--name-status", "--no-renames", parent, last.id}, &ok);
+    if (!ok) throw Error("O Git não disse o que a versão " + last.id + " mudou. Nada foi alterado.");
+    struct Change {
+        char kind;
+        std::string path;
+    };
+    std::vector<Change> changes;
+    const std::vector<std::string> fields = text::split(listing, '\0');
+    for (size_t i = 0; i + 1 < fields.size(); i += 2)
+        if (!fields[i].empty()) changes.push_back({fields[i][0], fields[i + 1]});
+    if (changes.empty()) throw Error("A versão " + last.id + " não mudou arquivos.");
+    Result r;
+    r.heads = {"Arquivo", "Desfazer"};
+    for (const Change& ch : changes) {
+        if (ch.path == origem::kFile || ch.path == "project.json")
+            throw Error("A versão " + last.id + " alterou a origem ou a ficha do projeto, que não se desfazem.");
+        if (ch.kind == 'A')
+            throw Error("A versão " + last.id + " criou " + ch.path +
+                        ". Desfazer não apaga: remova à mão o que quiser; a versão continua no histórico.");
+        if (h.state(ch.path))
+            throw Error(ch.path + " mudou depois da versão " + last.id +
+                        ". Registre ou desfaça essa mudança antes; nada foi alterado.");
+        r.rows.push_back({ch.path, ch.kind == 'D' ? "volta a existir" : "volta ao que era antes"});
+    }
+    if (!a.has("confirmar")) {
+        r.message = "Desfazer a versão " + last.id + " (" + last.summary +
+                    "): " + text::count(static_cast<long>(changes.size()), "arquivo", "arquivos") +
+                    ". Repita com --confirmar; a versão desfeita continua no histórico.";
+        return r;
+    }
+    Transaction tx("Versões: desfeita " + last.id, c.project);
+    std::vector<std::string> paths;
+    for (const Change& ch : changes) {
+        const std::string content = h.ask({"show", parent + ":" + ch.path}, &ok);
+        if (!ok) throw Error("O Git não devolveu " + ch.path + " como era. Nada foi alterado.");
+        const std::string full = files::safe(root, ch.path);
+        files::make_directories(files::parent(full));
+        tx.write(full, content, files::load_for_change(full));
+        paths.push_back(ch.path);
+    }
+    tx.commit();
+    const std::string id =
+        h.record("Desfeita a versão " + last.id + ": " + last.summary, c.workspace.setting("author"), paths);
+    r.changed = true;
+    r.message = "Versão " + last.id + " desfeita" + (id.empty() ? "" : " na versão " + id) + ": " +
+                text::count(static_cast<long>(paths.size()), "arquivo voltou", "arquivos voltaram") +
+                " ao que era antes. A versão desfeita continua no histórico.";
+    return r;
+}
+
 Result cmd_version_list(Context& c, const Arguments& a) {
     c.project = c.need_project();
     const History h = open_history(c);
@@ -901,6 +1111,31 @@ Result cmd_version_restore(Context& c, const Arguments& a) {
         a.rest(1) + " restaurado da versão " + a.word(0) + "." +
         (h.kept().empty() ? std::string(" Não havia arquivo antes.") : " O estado anterior ficou " + h.kept() + "."));
     r.changed = true;
+    return r;
+}
+
+// ------------------------------------------------------------------ the history of the command line (UX-003)
+
+Result cmd_history_list(Context& c, const Arguments&) {
+    Result r;
+    r.heads = {"Comando"};
+    r.json = Json::array();
+    for (const std::string& line : text::lines(files::read(files::join(c.workspace.root(), ".studium/historico")))) {
+        r.rows.push_back({line});
+        r.json.push(line);
+    }
+    if (r.rows.empty())
+        r.message = c.workspace.setting("historico_comandos", "filtrado") == "desligado"
+                        ? "O histórico de comandos está desligado na configuração geral."
+                        : "Nenhum comando guardado.";
+    return r;
+}
+
+Result cmd_history_clear(Context& c, const Arguments&) {
+    const std::string path = files::join(c.workspace.root(), ".studium/historico");
+    if (!files::exists(path)) return say("O histórico de comandos já está vazio.");
+    files::remove_file(path);
+    Result r = say("Histórico de comandos apagado. Nada da pesquisa muda.");
     return r;
 }
 
@@ -1058,8 +1293,12 @@ const std::vector<Command>& commands() {
             {"busca",
              "search;buscar",
              "<expressão>",
-             "Procura um texto nos documentos",
-             {{"limite", "limit", "<n>", "máximo de resultados; padrão: 100"}},
+             "Procura um texto nos documentos, com filtros: tipo:, etiqueta:, autor:, desde:, ate:, estado:, id:, em:",
+             {{"limite", "limit", "<n>", "resultados por página; padrão: 100"},
+              {"pagina", "", "<n>", "página dos resultados; padrão: 1"},
+              {"todos", "", "", "todos os projetos"},
+              {"diario", "", "", "o Diarium; com --todos, também os projetos"},
+              {"sem-acentos", "", "", "acao encontra ação"}},
              Scope::Everywhere,
              cmd_search},
 
@@ -1111,6 +1350,34 @@ const std::vector<Command>& commands() {
              {},
              Scope::Everywhere,
              cmd_version_record},
+            {"comandos lista",
+             "comandos listar",
+             "",
+             "Mostra os comandos que a linha de comando guarda",
+             {},
+             Scope::Everywhere,
+             cmd_history_list},
+            {"comandos limpa",
+             "comandos limpar",
+             "",
+             "Apaga os comandos guardados; nada da pesquisa muda",
+             {},
+             Scope::Everywhere,
+             cmd_history_clear},
+            {"versao compacta",
+             "versao compactar",
+             "",
+             "Compacta o histórico agora; nenhuma versão se perde",
+             {},
+             Scope::Everywhere,
+             cmd_version_pack},
+            {"versao desfaz",
+             "versao desfazer",
+             "",
+             "Desfaz a última versão numa versão nova; sem --confirmar, só mostra",
+             {{"confirmar", "", "", "desfaz"}},
+             Scope::Everywhere,
+             cmd_version_undo},
             {"versao lista",
              "versoes",
              "",
@@ -1265,6 +1532,10 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), diagnosis.begin(), diagnosis.end());
         auto operations = operacoes::commands();
         registered.insert(registered.end(), operations.begin(), operations.end());
+        auto index = indice::commands();
+        registered.insert(registered.end(), index.begin(), index.end());
+        auto own_keys = teclas::commands();
+        registered.insert(registered.end(), own_keys.begin(), own_keys.end());
         return registered;
     }();
     return all;
@@ -1325,17 +1596,17 @@ Arguments parse_arguments(const Command& command, const std::vector<std::string>
         for (const Option& o : command.options)
             if (!name.empty() && (o.name == name || o.alias == name)) option = &o;
         if (!option && name != "projeto") {
-            throw Error("Opção desconhecida: " + w + ". Consulte: studium ajuda " + std::string(command.name));
+            throw UsageError("Opção desconhecida: " + w + ". Consulte: studium ajuda " + std::string(command.name));
         }
         const bool takes_value = !option || !option->value.empty();
         if (takes_value && !attached) {
-            if (i + 1 >= words.size()) throw Error("Falta o valor de " + w + ".");
+            if (i + 1 >= words.size()) throw UsageError("Falta o valor de " + w + ".");
             value = words[++i];
         }
         out.options[option ? std::string(option->name) : name] = value;
     }
     if (command.needs_words() && out.words.empty()) {
-        throw Error("Uso: studium " + std::string(command.name) + " " + std::string(command.arguments));
+        throw UsageError("Uso: studium " + std::string(command.name) + " " + std::string(command.arguments));
     }
     return out;
 }

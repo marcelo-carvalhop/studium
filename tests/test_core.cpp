@@ -391,6 +391,36 @@ TEST(agenda_percebe_mudanca_externa) {
     THROWS(a.toggle_done(old));
 }
 
+// ORD-003: a heading with ":ID:" (org-id) is the same entry after its title, date and file change; the same
+// ":ID:" copied to another heading names only the first, and the copy goes by its hash.
+TEST(ord_003_compromisso_com_identificador) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    files::write_atomic(
+        root + "/Agenda/agenda.org",
+        "* TODO Qualificação\nDEADLINE: <2027-05-03 seg>\n:PROPERTIES:\n:ID:       qualificacao-1\n:END:\n"
+        "* TODO Sem identificador\nSCHEDULED: <2027-05-04 ter>\n");
+    Agenda a(root);
+    a.load();
+    EQUAL(a.entries().size(), size_t{2});
+    CHECK(a.find("qualificacao-1") && a.find("qualificacao-1")->written_id);
+    const std::string hashed = a.entries()[1].id;
+    CHECK(!a.entries()[1].written_id && hashed.size() == 5);
+    files::write_atomic(root + "/Agenda/agenda.org", "* TODO Sem identificador\nSCHEDULED: <2027-05-04 ter>\n");
+    files::write_atomic(root + "/Notae/banca.org",
+                        "* TODO Qualificação da banca\nDEADLINE: <2027-06-01 ter>\n:PROPERTIES:\n:ID: qualificacao-1\n"
+                        ":END:\n* Cópia\n<2027-06-02 qua>\n:PROPERTIES:\n:ID: qualificacao-1\n:END:\n");
+    a.load();
+    const Entry* moved = a.find("qualificacao-1");
+    CHECK(moved && moved->path == "Notae/banca.org" && moved->title == "Qualificação da banca" &&
+          moved->date.iso() == "2027-06-01");
+    int copies = 0;
+    for (const Entry& e : a.entries()) copies += e.title == "Cópia" && !e.written_id && e.id != "qualificacao-1";
+    EQUAL(copies, 1);
+    CHECK(a.find(hashed) && a.find(hashed)->title == "Sem identificador");
+}
+
 TEST(marcos_propostos) {
     for (const Nature& n : natures()) {
         const Date start = Date::from(2027, 2, 1), end = Date::from(2027, 11, 30);

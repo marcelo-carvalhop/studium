@@ -74,7 +74,7 @@
 <text x="212.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="248.60" textLength="9.00" fill="#928374">:</text>
 <text x="248.00" y="248.60" textLength="162.00" fill="#ebdbb2">id_ed25519_studium</text>
-<text x="554.00" y="248.60" textLength="252.00" fill="#928374">SHA256:ON68jsq3… · sem senha</text>
+<text x="554.00" y="248.60" textLength="252.00" fill="#928374">SHA256:mdrETmk+… · sem senha</text>
 <text x="32.00" y="268.60" textLength="144.00" fill="#a89984">Chave do Studium</text>
 <text x="194.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
@@ -109,57 +109,47 @@
 <text x="212.00" y="428.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="428.60" textLength="9.00" fill="#928374">:</text>
 <text x="248.00" y="428.60" textLength="90.00" fill="#ebdbb2">automático</text>
-<text x="32.00" y="448.60" textLength="144.00" fill="#a89984">Início da semana</text>
+<text x="32.00" y="448.60" textLength="99.00" fill="#a89984">Compactação</text>
+<text x="140.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="448.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="448.60" textLength="117.00" fill="#ebdbb2">segunda-feira</text>
-<text x="32.00" y="468.60" textLength="171.00" fill="#a89984">Retenção da Memoria</text>
+<text x="248.00" y="448.60" textLength="99.00" fill="#ebdbb2">256 objetos</text>
+<text x="32.00" y="468.60" textLength="162.00" fill="#a89984">Comandos guardados</text>
 <text x="212.00" y="468.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="468.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="468.60" textLength="36.00" fill="#ebdbb2">90 %</text>
-<text x="32.00" y="488.60" textLength="180.00" fill="#a89984">Folha da transcrição</text>
+<text x="248.00" y="468.60" textLength="72.00" fill="#ebdbb2">filtrado</text>
+<text x="32.00" y="488.60" textLength="72.00" fill="#a89984">Ao abrir</text>
+<text x="122.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="488.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="488.60" textLength="18.00" fill="#ebdbb2">A4</text>
-<text x="32.00" y="508.60" textLength="162.00" fill="#a89984">Parâmetros do FSRS</text>
+<text x="248.00" y="488.60" textLength="180.00" fill="#ebdbb2">retoma a última tela</text>
+<text x="32.00" y="508.60" textLength="144.00" fill="#a89984">Início da semana</text>
+<text x="194.00" y="508.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="508.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="508.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="508.60" textLength="504.00" fill="#928374">os publicados do FSRS-6, até haver revisões para ajustar</text>
-<text x="32.00" y="548.60" textLength="108.00" fill="#a89984" font-weight="600">APRESENTAÇÃO</text>
-<rect x="149.00" y="543.50" width="927.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="568.60" textLength="54.00" fill="#a89984">Rodapé</text>
-<text x="104.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="508.60" textLength="117.00" fill="#ebdbb2">segunda-feira</text>
+<text x="32.00" y="528.60" textLength="171.00" fill="#a89984">Retenção da Memoria</text>
+<text x="212.00" y="528.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="528.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="528.60" textLength="36.00" fill="#ebdbb2">90 %</text>
+<text x="32.00" y="548.60" textLength="180.00" fill="#a89984">Folha da transcrição</text>
+<text x="230.00" y="548.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="548.60" textLength="18.00" fill="#ebdbb2">A4</text>
+<text x="32.00" y="568.60" textLength="162.00" fill="#a89984">Parâmetros do FSRS</text>
 <text x="212.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="568.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="568.60" textLength="90.00" fill="#ebdbb2">F1, F2, F3</text>
-<text x="32.00" y="588.60" textLength="45.00" fill="#a89984">Cores</text>
-<text x="86.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="104.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="588.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="588.60" textLength="90.00" fill="#ebdbb2">automático</text>
-<text x="32.00" y="608.60" textLength="45.00" fill="#a89984">Fundo</text>
-<text x="86.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
-<text x="104.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="608.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="608.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="608.60" textLength="90.00" fill="#ebdbb2">do Studium</text>
-<text x="32.00" y="628.60" textLength="72.00" fill="#a89984">Símbolos</text>
+<text x="248.00" y="568.60" textLength="504.00" fill="#928374">os publicados do FSRS-6, até haver revisões para ajustar</text>
+<text x="32.00" y="608.60" textLength="108.00" fill="#a89984" font-weight="600">APRESENTAÇÃO</text>
+<rect x="149.00" y="603.50" width="927.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="628.60" textLength="54.00" fill="#a89984">Rodapé</text>
+<text x="104.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
@@ -167,7 +157,7 @@
 <text x="194.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="628.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="628.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="628.60" textLength="90.00" fill="#ebdbb2">automático</text>
+<text x="248.00" y="628.60" textLength="90.00" fill="#ebdbb2">F1, F2, F3</text>
 <text x="32.00" y="668.60" textLength="540.00" fill="#928374">Nome que assina os documentos novos, as versões e as cópias.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
@@ -181,7 +171,7 @@
 <text x="284.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="293.00" y="708.60" textLength="72.00" fill="#a89984">Cancelar</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.15.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.16.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
-<text x="986.00" y="728.60" textLength="90.00" fill="#a89984">CAMPO 1/23</text>
+<text x="986.00" y="728.60" textLength="90.00" fill="#a89984">CAMPO 1/27</text>
 </svg>

@@ -82,6 +82,8 @@ public:
             {"u", "volta à visão anterior"},
             {"Comando", "notae chamada ID mostra a chamada; notae compila expande em cópia do manuscrito"}};
     }
+    std::string place() const override { return table_.selected_key(); }
+    bool restore(std::string_view key) override { return table_.select(key); }
     std::string status() const override { return "NOTAS " + table_.position(); }
     std::string help() const override {
         if (filtering_) return "Ex.: tipo=tecnica; etiqueta=CAN. Enter aplica; Esc limpa.";
@@ -247,6 +249,7 @@ private:
                                         n.epistemic == "confirmado" ? Ink::Record : Ink::Label),
                                     val(n.tags, Ink::Label),
                                     val(n.modified ? Moment::from_unix(n.modified).date.br() : "", Ink::Label)}});
+            table_.rows.back().key = n.id;
         }
         table_.clamp();
         load_preview();

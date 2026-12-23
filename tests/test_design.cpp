@@ -182,6 +182,22 @@ TEST(contraste) {
     }
     CHECK(contrast(Ink::Text, Ink::Selected) >= 7);
     CHECK(contrast(Ink::Canvas, Ink::Focus) >= 7);
+    // UX-008: the high contrast keeps every token and stands out more than the normal palette, over the canvas and
+    // over the selected row, ink by ink.
+    std::vector<std::pair<double, double>> normal;
+    for (int i = 0; i < static_cast<int>(Ink::Count_); ++i)
+        normal.emplace_back(contrast(static_cast<Ink>(i), Ink::Canvas), contrast(static_cast<Ink>(i), Ink::Selected));
+    use_high_contrast(true);
+    for (int i = 0; i < static_cast<int>(Ink::Count_); ++i) {
+        const Ink ink = static_cast<Ink>(i);
+        if (ink == Ink::Canvas || ink == Ink::Selected) continue;
+        CHECK(swatch(ink).token == standard_swatch(ink).token);
+        if (contrast(ink, Ink::Canvas) + 1e-9 < normal[size_t(i)].first ||
+            contrast(ink, Ink::Selected) + 1e-9 < normal[size_t(i)].second)
+            check::fail("theme", 0, "alto contraste menor que o normal: " + std::string(swatch(ink).token));
+    }
+    CHECK(contrast(Ink::Muted, Ink::Canvas) >= 7);
+    use_high_contrast(false);
 }
 
 // Section 4: every symbol has a substitute of the same width.
@@ -445,6 +461,7 @@ TEST(tokens_iguais_nos_editores) {
     const std::string emacs = files::read(kSource + "/editors/emacs/studium-theme.el");
     const std::string guide = files::read(kSource + "/docs/DESIGN.md");
     for (int i = 0; i < static_cast<int>(Ink::Count_); ++i) {
+        use_high_contrast(false);  // the editors share the normal palette
         const Swatch& s = swatch(static_cast<Ink>(i));
         const std::string color(hex(static_cast<Ink>(i))), token(s.token);
         const size_t in_vim = vim.find("'" + token + "':");

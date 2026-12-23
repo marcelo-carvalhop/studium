@@ -147,6 +147,7 @@ void read_card_file(const std::string& path, const std::string& content, std::ve
             problems.push_back(path + ", linha " + std::to_string(i + 1) + ": identificador inválido, " + card.id +
                                ".");
             card.id.clear();
+            card.refused = "inválido";
         }
         if (card.question.empty()) continue;
         out.push_back(std::move(card));
@@ -154,22 +155,38 @@ void read_card_file(const std::string& path, const std::string& content, std::ve
     }
 }
 
-// Cards written inside a note, an experiment or a text: "#+MEMORIA: pergunta".
+// Cards written inside a note, an experiment or a text: "#+MEMORIA: pergunta", or "#+MEMORIA[id]: pergunta" with
+// the identifier. An Org keyword either way, which no export shows.
 void read_inline(const std::string& path, const std::string& content, std::vector<Card>& out,
-                 const std::set<std::string>& known) {
+                 const std::set<std::string>& known, std::vector<std::string>* problems = nullptr) {
     if (content.find("#+MEMORIA") == std::string::npos && content.find("#+memoria") == std::string::npos) return;
     const std::string reference = reference_of(path, content, known);  // a fichamento names its reference once
     const std::vector<std::string> lines = text::lines(content);
     for (size_t i = 0; i < lines.size(); ++i) {
         const std::string t = text::trim(lines[i]);
-        if (!text::starts_with(text::fold(t), "#+memoria:")) continue;
+        const std::string start = text::fold(t.substr(0, 10));
+        if (start != "#+memoria:" && start != "#+memoria[") continue;
         Card card;
         card.inline_card = true;
         card.path = path;
         card.origin = path;
         card.reference = reference;
         card.line = static_cast<int>(i);
-        const std::string rest = text::trim(t.substr(10));
+        size_t text_at = 10;
+        if (start.back() == '[') {
+            const size_t close = t.find("]:", 10);
+            if (close == std::string::npos) continue;  // not the keyword: "#+MEMORIA[" alone is text
+            card.id = text::fold(t.substr(10, close - 10));
+            text_at = close + 2;
+            if (!valid_id(card.id)) {
+                if (problems)
+                    problems->push_back(path + ", linha " + std::to_string(i + 1) + ": identificador inválido, " +
+                                        t.substr(10, close - 10) + ".");
+                card.id.clear();
+                card.refused = "inválido";
+            }
+        }
+        const std::string rest = text::trim(t.substr(text_at));
         if (const size_t sep = rest.find(" :: "); sep != std::string::npos) {
             card.question = text::trim(rest.substr(0, sep));
             card.answer = text::trim(rest.substr(sep + 4));
@@ -374,24 +391,30 @@ Deck load(const std::string& root) {
         known.insert(r.key);
     for (const char* area : {"Bibliotheca", "Notae", "Investigatio", "Scriptorium"})
         walk(root, area, [&](const std::string& path, const std::string& content) {
-            if (files::name(path) != "historico.org") read_inline(path, content, deck.cards, known);
+            if (files::name(path) != "historico.org") read_inline(path, content, deck.cards, known, &deck.problems);
         });
 
-    // Identifiers: the one written in the card, or one derived from the question.
-    std::set<std::string> used;
-    for (Card& c : deck.cards)
-        if (!c.id.empty() && !used.insert(c.id).second) {
-            deck.problems.push_back(c.path + ", linha " + std::to_string(c.line + 1) + ": identificador repetido, " +
-                                    c.id + ".");
+    // Identifiers: the one written in the card, or, while it has none, one made from the question (memoria ids
+    // writes it in place). A written one already taken is refused, never shared: whose reviews are whose is the
+    // person's to say.
+    std::map<std::string, std::string> owner;  // identifier: where it was first written
+    for (Card& c : deck.cards) {
+        if (c.id.empty()) continue;
+        const std::string where = c.path + ", linha " + std::to_string(c.line + 1);
+        if (const auto [it, fresh] = owner.emplace(c.id, where); !fresh) {
+            deck.problems.push_back(where + ": identificador repetido, " + c.id + " (também em " + it->second + ").");
             c.id.clear();
+            c.refused = "repetido";
         }
+    }
     for (Card& c : deck.cards) {
         if (!c.id.empty()) continue;
         std::string id = hash8(normal(c.question));
-        for (int salt = 1; used.count(id); ++salt)
+        for (int salt = 1; owner.count(id); ++salt)
             id = hash8(normal(c.question) + "\n" + c.path + std::to_string(salt));
         c.id = id;
-        used.insert(id);
+        c.derived = true;
+        owner.emplace(id, c.path);
     }
 
     const std::string state_path = files::join(root, std::string(kStateFile));
@@ -829,6 +852,118 @@ void remove(const std::string& root, const Card& card) {
     tx.commit();
 }
 
+// ------------------------------------------------------------------ identifiers written in place
+
+int IdPlan::writable() const {
+    return static_cast<int>(std::count_if(items.begin(), items.end(), [](const Item& i) { return i.problem.empty(); }));
+}
+
+IdPlan id_plan(const Deck& deck) {
+    IdPlan plan;
+    // The cards without an identifier written, by question: a question asked twice cannot say whose reviews are
+    // whose once any of the two has them.
+    std::map<std::string, std::vector<const Card*>> same;
+    for (const Card& c : deck.cards)
+        if (c.derived) same[normal(c.question)].push_back(&c);
+    std::set<std::string> held;
+    for (const Card& c : deck.cards) held.insert(c.id);
+    for (const auto& [id, state] : deck.states)
+        if (!held.count(id)) ++plan.orphans;
+    for (const Card& c : deck.cards) {
+        if (!c.derived) continue;
+        IdPlan::Item item;
+        item.id = c.id;
+        item.path = c.path;
+        item.question = c.question;
+        item.line = c.line;
+        item.inline_card = c.inline_card;
+        item.reviews = static_cast<int>(deck.state(c.id).history.size());
+        const auto& group = same[normal(c.question)];
+        const bool reviewed = std::any_of(group.begin(), group.end(),
+                                          [&](const Card* other) { return deck.states.count(other->id) > 0; }) ||
+                              deck.states.count(hash8(normal(c.question))) > 0;
+        if (c.refused == "repetido")
+            item.problem = "identificador repetido no arquivo: escolha outro à mão";
+        else if (c.refused == "inválido")
+            item.problem = "identificador inválido no arquivo: corrija-o à mão";
+        else if (group.size() > 1 && reviewed)
+            item.problem = "pergunta repetida em " + std::to_string(group.size()) +
+                           " cartões, com revisões: escreva à mão o identificador de cada um";
+        plan.items.push_back(std::move(item));
+    }
+    return plan;
+}
+
+namespace {
+
+// Writes the identifier of one card into the lines of its file; false when the card is not there as planned.
+bool write_id(std::vector<std::string>& lines, const IdPlan::Item& item, const Card& found) {
+    const size_t at = static_cast<size_t>(item.line);
+    if (at >= lines.size() || found.line != item.line || !found.id.empty() || !found.refused.empty() ||
+        normal(found.question) != normal(item.question))
+        return false;
+    const std::string cr = !lines[at].empty() && lines[at].back() == '\r' ? "\r" : "";
+    if (item.inline_card) {
+        // "#+MEMORIA:" becomes "#+MEMORIA[id]:", in the case it was written; nothing else of the line changes.
+        const size_t start = lines[at].find_first_not_of(" \t");
+        if (start == std::string::npos || text::fold(lines[at].substr(start, 10)) != "#+memoria:") return false;
+        lines[at].insert(start + 9, "[" + item.id + "]");
+        return true;
+    }
+    // A heading: ":ID:" first in its drawer, or a drawer after the heading and its planning line.
+    size_t body = at + 1;
+    if (body < lines.size() && (text::starts_with(text::trim(lines[body]), "SCHEDULED:") ||
+                                text::starts_with(text::trim(lines[body]), "DEADLINE:")))
+        ++body;
+    const std::string field = ":ID:       " + item.id + cr;
+    if (body < lines.size() && text::fold(text::trim(lines[body])) == ":properties:") {
+        lines.insert(lines.begin() + static_cast<long>(body) + 1, field);
+    } else {
+        lines.insert(lines.begin() + static_cast<long>(body), {":PROPERTIES:" + cr, field, ":END:" + cr});
+    }
+    return true;
+}
+
+}  // namespace
+
+std::vector<std::string> write_ids(const std::string& root, const IdPlan& plan) {
+    std::map<std::string, std::vector<const IdPlan::Item*>> by_file;
+    for (const IdPlan::Item& item : plan.items)
+        if (item.problem.empty()) by_file[item.path].push_back(&item);
+    std::vector<std::string> changed;
+    if (by_file.empty()) return changed;
+    Transaction tx("Memoria: identificadores escritos", files::name(root));
+    for (auto& [path, items] : by_file) {
+        const std::string full = files::safe(root, path);
+        const files::Loaded before = files::load_for_change(full);
+        if (!before.ok()) throw Error(path + " não pôde ser lido (" + before.reason() + "). Nada foi alterado.");
+        // The cards of the file as it is now, read the same way the deck reads them.
+        std::vector<Card> now;
+        std::vector<std::string> ignored;
+        if (items.front()->inline_card)
+            read_inline(path, before.bytes, now, {});
+        else
+            read_card_file(path, before.bytes, now, ignored);
+        // The lines as they are: the "\r" of a CRLF file kept, and after the last "\n" what follows it (empty when
+        // the file ends with one). Joined again with "\n", the same bytes but the identifiers.
+        std::vector<std::string> lines = text::split(before.bytes, '\n');
+        // From the last line up, so that the lines written do not move those still to write.
+        std::sort(items.begin(), items.end(),
+                  [](const IdPlan::Item* a, const IdPlan::Item* b) { return a->line > b->line; });
+        for (const IdPlan::Item* item : items) {
+            const auto found =
+                std::find_if(now.begin(), now.end(), [&](const Card& c) { return c.line == item->line; });
+            if (found == now.end() || !write_id(lines, *item, *found))
+                throw Error(path + " mudou depois da leitura (linha " + std::to_string(item->line + 1) +
+                            "). Nada foi alterado; repita memoria ids.");
+        }
+        tx.write(full, text::join(lines, "\n"), before);
+        changed.push_back(path);
+    }
+    tx.commit();
+    return changed;
+}
+
 // ------------------------------------------------------------------ commands
 
 namespace {
@@ -1000,6 +1135,55 @@ Result remove_command(Context& c, const Arguments& a) {
     remove(root, card);
     record_change(c, "Memoria: cartão removido " + card.id, {card.path, std::string(kStateFile)});
     return changed("Cartão removido: " + card.id + ". A versão anterior continua no histórico.");
+}
+
+// memoria ids: the identifiers made from the questions, written in the cards, so that editing a question or moving
+// the card keeps its reviews (ORD-004). Without --confirmar, what would be written and what is left to the person.
+Result ids_command(Context& c, const Arguments& a) {
+    const std::string project = c.need_project(), root = c.workspace.project_path(project);
+    const IdPlan plan = id_plan(load(root));
+    const int writable = plan.writable(), pending = static_cast<int>(plan.items.size()) - writable;
+    Result r;
+    r.heads = {"cartão", "arquivo", "linha", "revisões", "situação", "pergunta"};
+    const bool writing = a.has("confirmar") && writable > 0;
+    Json items = Json::array();
+    for (const IdPlan::Item& item : plan.items) {
+        r.rows.push_back({item.id, item.path, std::to_string(item.line + 1), std::to_string(item.reviews),
+                          !item.problem.empty() ? item.problem
+                          : writing             ? "escrito"
+                                                : "a escrever",
+                          text::lines(item.question).front()});
+        Json j = Json::object();
+        j.set("id", item.id).set("arquivo", item.path).set("linha", item.line + 1).set("revisoes", item.reviews);
+        j.set("acao", item.problem.empty() ? "escrever" : "decidir").set("motivo", item.problem);
+        j.set("pergunta", item.question);
+        items.push(std::move(j));
+    }
+    r.json = Json::object();
+    r.json.set("formato", "studium-memoria-ids").set("versao_formato", 1).set("itens", std::move(items));
+    r.json.set("estados_sem_cartao", plan.orphans);
+    if (plan.orphans)
+        r.text = "Aviso: " +
+                 text::count(plan.orphans, "estado de revisão sem cartão fica", "estados de revisão sem cartão ficam") +
+                 " em " + std::string(kStateFile) + ", sem dono: nada é associado a outro cartão.\n";
+    const std::string decide =
+        pending ? text::count(pending, "pede", "pedem") + " decisão: escreva o identificador à mão." : "";
+    if (plan.items.empty()) {
+        r.message = "Todos os cartões têm identificador escrito.";
+    } else if (!writing) {
+        r.message = text::count(static_cast<long>(plan.items.size()), "cartão sem identificador escrito",
+                                "cartões sem identificador escrito") +
+                    (writable ? "; " + std::to_string(writable) + " com --confirmar." : ".") +
+                    (pending ? " " + decide : "");
+    } else {
+        const std::vector<std::string> written = write_ids(root, plan);
+        record_change(c, "Memoria: identificadores escritos em " + text::count(writable, "cartão", "cartões"), written);
+        r.changed = true;
+        r.json.set("escritos", writable);
+        r.message = "Identificadores escritos em " + text::count(writable, "cartão", "cartões") +
+                    "; as revisões seguem com cada um." + (pending ? " " + decide : "");
+    }
+    return r;
 }
 
 // The reviews of every project of the workspace: the memory of one person, whatever the subject.
@@ -1189,6 +1373,13 @@ std::vector<Command> commands() {
          {{"confirmar", "", "", "confirma no shell"}},
          Scope::Everywhere,
          remove_command},
+        {"memoria ids",
+         "memoria identificadores",
+         "",
+         "Escreve nos cartões os identificadores feitos da pergunta; sem --confirmar, só mostra",
+         {{"confirmar", "", "", "escreve os que não pedem decisão"}, {"json", "", "", "saída em JSON"}},
+         Scope::Everywhere,
+         ids_command},
     };
 }
 

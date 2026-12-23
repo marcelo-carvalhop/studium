@@ -499,9 +499,8 @@ TEST(tut_011_diagnostico_em_path_controlado) {
     Scratch out;
     const auto before = everything(s);
     {
-        const fixture::OnlyPrograms path(
-            out.path + "/programas",
-            {{"git", "git version 2.43.0"}, {"gzip", "gzip 1.12"}, {"sha256sum", "sha256sum (GNU coreutils) 9.4"}});
+        const fixture::OnlyPrograms path(out.path + "/programas",
+                                         {{"git", "git version 2.43.0"}, {"gzip", "gzip 1.12"}});
         const std::vector<diagnostico::Item> items = diagnostico::run(s.ws);
         const auto item = [&](const std::string& name) -> const diagnostico::Item* {
             for (const diagnostico::Item& i : items)
@@ -763,10 +762,13 @@ TEST(ux_009_execucao_real_cancelada) {
     command(s, "investigatio experimento novo", {"Demorado"}, {{"hipotese", "H01"}});
     const std::string folder = s.ws.project_path("tcc") + "/Investigatio/experimentos/exp01";
     files::write_new(folder + "/entrada.csv", "valor\n1\n");
-    // What it starts lives in its process group: the sleep goes with it (a duration no other test uses).
+    // What it starts lives in its process group: the sleep goes with it. The duration is this run's own, so a
+    // second run of the suite at the same time, or one interrupted before, is never taken for it.
+    const std::string duration = "61." + std::to_string(::getpid());
     files::write_atomic(folder + "/experimento.py",
-                        "import subprocess\nsubprocess.run(['sleep', '61.25'])\n"
-                        "open('estatisticas.csv', 'w').write('metrica,media\\nvalor,1\\n')\n");
+                        "import subprocess\nsubprocess.run(['sleep', '" + duration +
+                            "'])\n"
+                            "open('estatisticas.csv', 'w').write('metrica,media\\nvalor,1\\n')\n");
     std::vector<std::string> argv = {STUDIUM_BINARY, "--root",      s.ws.root(), "-p",   "tcc",
                                      "investigatio", "experimento", "roda",      "EXP01"};
     if (fixture::run_options().count("local")) argv.emplace_back("--local");
@@ -794,7 +796,7 @@ TEST(ux_009_execucao_real_cancelada) {
     if (!process::which("pgrep").empty()) {
         bool gone = false;
         for (int i = 0; i < 60 && !gone; ++i) {
-            gone = process::capture({"pgrep", "-f", "sleep 61.25"}).code == 1;
+            gone = process::capture({"pgrep", "-f", "^sleep 61[.]" + std::to_string(::getpid()) + "$"}).code == 1;
             if (!gone) std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
         CHECK(gone);

@@ -38,7 +38,15 @@ void arm(Call call, int error, int after) {
     countdown = after;
     armed = static_cast<int>(call);
 }
-void disarm() { armed = -1; }
+std::function<void(const std::string&)>& hashed() {
+    static std::function<void(const std::string&)> hook;
+    return hook;
+}
+void on_hashed(std::function<void(const std::string&)> hook) { hashed() = std::move(hook); }
+void disarm() {
+    armed = -1;
+    hashed() = {};
+}
 
 }  // namespace faults
 
@@ -318,7 +326,9 @@ std::vector<Entry> list(const std::string& directory) {
         struct ::stat st {};
         if (::fstatat(fd, item->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0) continue;
         out.push_back({std::string(n), S_ISDIR(st.st_mode) != 0, S_ISLNK(st.st_mode) != 0, S_ISREG(st.st_mode) != 0,
-                       static_cast<uintmax_t>(st.st_size), static_cast<long long>(st.st_mtime)});
+                       static_cast<uintmax_t>(st.st_size), static_cast<long long>(st.st_mtime),
+                       static_cast<long long>(st.st_mtim.tv_sec) * 1000000000LL + st.st_mtim.tv_nsec,
+                       static_cast<uintmax_t>(st.st_ino)});
     }
     ::closedir(dir);
     return out;
@@ -562,6 +572,44 @@ Loaded load_beneath(const std::string& base, std::string_view relative, uintmax_
     const std::string path = join(base, std::string(relative));
     const int fd = open_beneath(base, relative, O_RDONLY | O_NONBLOCK);  // errno stays for load_file to read
     return load_file(path, limit, limit, fd);
+}
+
+std::string sha256_of(const std::string& path, std::uint64_t* bytes) {
+    const auto fail = [&](Loaded::Status status, int error) {
+        Loaded why;
+        why.status = status;
+        why.error = error;
+        throw Error("Não foi possível ler " + shorten(path) + " (" + why.reason() + ").");
+    };
+    const int fd = injected(Call::open) ? -1 : ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0) {
+        const int e = errno;
+        if (e == ENOENT || e == ENOTDIR) fail(Loaded::Status::missing, e);
+        if (e == EACCES || e == EPERM) fail(Loaded::Status::denied, e);
+        if (e == ELOOP) fail(Loaded::Status::not_regular, e);
+        fail(Loaded::Status::failed, e);
+    }
+    struct Closer {
+        int fd;
+        ~Closer() { ::close(fd); }
+    } closer{fd};
+    struct ::stat st {};
+    if (::fstat(fd, &st) != 0) fail(Loaded::Status::failed, errno);
+    if (!S_ISREG(st.st_mode)) fail(Loaded::Status::not_regular, 0);
+    Sha256 digest;
+    std::string chunk(1u << 20, '\0');
+    for (;;) {
+        const ssize_t n = injected(Call::read) ? -1 : ::read(fd, chunk.data(), chunk.size());
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) fail(Loaded::Status::failed, errno);
+        if (n == 0) break;
+        digest.update(std::string_view(chunk.data(), static_cast<size_t>(n)));
+    }
+    if (bytes) *bytes = digest.bytes();
+    std::string hex = digest.hex();
+    // A copy: the hook may replace itself while it runs.
+    if (const std::function<void(const std::string&)> hook = faults::hashed()) hook(path);
+    return hex;
 }
 
 Loaded load_for_change(const std::string& path, uintmax_t limit) {
@@ -853,6 +901,16 @@ void remove_tree(const std::string& path) {
 }
 
 std::string temporary_prefix() { return ".studium-tmp-" + std::to_string(static_cast<long>(::getpid())) + "-"; }
+
+namespace {
+std::string xdg(const char* variable, std::string_view fallback) {
+    if (const char* v = std::getenv(variable); v && *v == '/') return join(v, "studium");
+    return join(home(), std::string(fallback) + "/studium");
+}
+}  // namespace
+
+std::string cache_root() { return xdg("XDG_CACHE_HOME", ".cache"); }
+std::string state_root() { return xdg("XDG_STATE_HOME", ".local/state"); }
 
 std::string temporary_root() {
     // $XDG_RUNTIME_DIR is memory that belongs to the user alone; it is accepted only when it says so.

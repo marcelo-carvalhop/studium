@@ -21,19 +21,35 @@ public:
     int code() const override { return 90; }
     std::string title() const override { return "Ajuda"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F3", "q", "Voltar"}, {"F7", "", "Acima"}, {"F8", "", "Abaixo"}, {":", ":", "Comando"}};
+        if (typing_) return {{"Enter", "", "Filtrar"}, {"Esc", "", "Cancelar"}};
+        return {{"F3", "q", "Voltar"},
+                {"b", "", "Filtrar"},
+                {"F7", "", "Acima"},
+                {"F8", "", "Abaixo"},
+                {":", ":", "Comando"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"F7 F8", "navega pelo guia e registro de comandos"},
+                {"b", "mostra só os comandos com uma palavra no nome, na descrição ou nas opções; Esc mostra todos"},
                 {"F3", "volta à tela anterior"},
                 {" :", "abre a linha de comando"}};
     }
-    std::string status() const override { return "AJUDA " + pager_.position(); }
+    std::string status() const override { return typing_ ? "FILTRO" : "AJUDA " + pager_.position(); }
     std::string help() const override {
+        if (typing_) return "Uma palavra dos comandos: ajuste, planilha, versão. Enter filtra, Esc cancela.";
+        if (!filter_.empty())
+            return "Comandos com “" + filter_ + "”: " + std::to_string(found_) + ". Esc mostra todos.";
         return "Studium " + std::string(kVersion) + " " + std::string(kRelease) + ". No shell: studium ajuda";
     }
+    bool typing() const override { return typing_; }
 
-    void draw(Area a) override {
+    void draw(Area whole) override {
+        Area a = whole;
+        if (typing_ || !filter_.empty()) {
+            ui::leader(whole, 0, 0, 16, "Filtro", typing_ ? Ink::Focus : Ink::Label);
+            edit_.draw(whole, 18, 0, std::min(40, whole.w() - 18), typing_, typing_ ? Ink::Strong : Ink::Text);
+            a = whole.sub(0, 2, whole.w(), whole.h() - 2);
+        }
         const bool split = a.w() >= 110;
         const int left = split ? 46 : a.w();
         if (width_ != a.w()) {
@@ -55,7 +71,36 @@ public:
         pager_.draw(main);
     }
 
-    bool key(const Key& k) override { return pager_.handle(k); }
+    bool key(const Key& k) override {
+        if (typing_) {
+            if (k.is(Key::Escape) || k.is(Key::F3) || k.with_ctrl('g')) {
+                typing_ = false;
+                edit_.set(filter_);
+                return true;
+            }
+            if (k.is(Key::Enter)) {
+                typing_ = false;
+                filter_ = text::trim(edit_.text);
+                width_ = 0;  // built again, with the filter
+                pager_.offset = 0;
+                return true;
+            }
+            return edit_.handle(k);
+        }
+        if (k.is(U'b')) {
+            typing_ = true;
+            edit_.set(filter_);
+            return true;
+        }
+        if (k.is(Key::Escape) && !filter_.empty()) {
+            filter_.clear();
+            edit_.set("");
+            width_ = 0;
+            pager_.offset = 0;
+            return true;
+        }
+        return pager_.handle(k);
+    }
 
 private:
     static void heading(std::vector<ui::Line>& out, const std::string& title, int width) {
@@ -116,8 +161,24 @@ private:
                                 {Ink::Record}},
                                {"volume de mudanças registradas no dia", {Ink::Label}}});
 
+        // With a filter: only the commands that say the word, in their name, description or options (UX-005).
+        if (!filter_.empty()) {
+            const std::string wanted = text::plain(filter_);
+            found_ = 0;
+            heading(commands_, "COMANDOS COM “" + filter_ + "”", right);
+            for (const Command& c : commands()) {
+                if (c.name.front() == '_') continue;
+                std::string said = text::plain(std::string(c.name) + " " + std::string(c.help));
+                for (const Option& o : c.options) said += " " + text::plain(o.name) + " " + text::plain(o.help);
+                if (said.find(wanted) == std::string::npos) continue;
+                entry(c, right);
+                ++found_;
+            }
+            if (!found_) commands_.push_back({{"Nenhum comando com “" + filter_ + "”.", {Ink::Muted}}});
+            return;
+        }
         // The commands of the module of this screen first: the same actions as its keys, and the ones that have none.
-        const std::vector<std::string_view> own = groups_of(from_);
+        const std::vector<std::string_view> own = command_groups(from_);
         const auto mine = [&](const Command& c) {
             const std::string_view group = command_group(c).empty() ? c.name : command_group(c);
             return std::find(own.begin(), own.end(), group) != own.end();
@@ -142,27 +203,6 @@ private:
             if (c.scope == Scope::Shell && c.name.front() != '_') entry(c, right);
     }
 
-    // The command groups that belong to the screen a help was opened from.
-    static std::vector<std::string_view> groups_of(int code) {
-        if (code >= 110 && code < 120) return {"referencia", "referencias"};
-        if (code >= 120 && code < 130) return {"notae", "nota", "indice"};
-        if (code >= 130 && code < 140) return {"investigatio"};
-        if (code >= 140 && code < 150) return {"scriptorium"};
-        if (code >= 150 && code < 160) return {"memoria"};
-        if (code >= 160 && code < 170) return {"agenda"};
-        if (code >= 170 && code < 180) return {"praesentatio"};
-        if (code >= 180 && code < 190) return {"versao"};
-        if (code >= 100 && code < 110) return {"projeto", "agenda", "versao"};
-        if (code >= 30 && code < 40) return {"diario"};
-        if (code == 9) return {"lixeira"};
-        if (code == 10) return {"tarefas", "recuperacao", "backup"};
-        if (code == 27) return {"integridade", "backup", "recuperacao"};
-        if (code == 8 || code == 0) return {"projeto", "copias", "lixeira", "recuperacao", "backup", "tarefas"};
-        if (code >= 20 && code < 30) return {"config", "editor", "chave", "chaves", "espaco"};
-        if (code == 190) return {"busca"};
-        return {};
-    }
-
     void entry(const Command& c, int width) {
         const std::string usage = std::string(c.name) + " " + std::string(c.arguments);
         const int first = width >= 80 ? 38 : 30;
@@ -183,6 +223,10 @@ private:
 
     int from_;
     Pairs keys_;
+    ui::LineEdit edit_;
+    bool typing_ = false;
+    std::string filter_;
+    int found_ = 0;
     int width_ = 0;
     std::vector<ui::Line> keys_lines_;
     std::vector<ui::Line> commands_;

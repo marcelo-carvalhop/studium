@@ -643,10 +643,11 @@ private:
         field_of("editor");
         editor_echo();
         action_field("integracoes", "Integrações", "instala", "Emacs, Vim e Neovim; nenhum arquivo seu é tocado.");
-        for (const char* key : {"versoes", "semana", "retencao", "caderno"}) field_of(key);
+        for (const char* key : {"versoes", "compactacao", "historico", "sessao", "semana", "retencao", "caderno"})
+            field_of(key);
         action_field("memoria", "Parâmetros do FSRS", "ajusta",
                      "Ajusta a revisão espaçada às suas revisões, de todos os projetos.");
-        for (const char* key : {"rodape", "cor", "fundo", "simbolos", "mouse"}) field_of(key);
+        for (const char* key : {"rodape", "cor", "contraste", "fundo", "simbolos", "mouse"}) field_of(key);
         FormField pasta = fixed_field("pasta", "Pasta", "", "ESPAÇO DE TRABALHO");
         form_.fields.push_back(std::move(pasta));
         action_field("protecao", "Proteção", "abre", "Permissões e restos de editores (STU025).");
@@ -687,9 +688,21 @@ private:
         const std::string chosen = assinatura::setting(app.workspace());
         bool listed = false;
         for (const auto& [value, label] : options) listed = listed || value == chosen;
+        // A key chosen outside the folder searched (chave usa <caminho>) is still there: it is described, not
+        // called gone.
         if (!listed) {
             options.emplace_back(chosen, files::shorten(chosen));
             key_state_[chosen] = {"não está mais lá", Ink::Alert};
+            try {
+                if (std::optional<assinatura::Key> k = assinatura::chosen(app.workspace())) {
+                    assinatura::probe(*k);
+                    key_state_[chosen] = {
+                        lack.empty() ? assinatura::short_fingerprint(k->pub.fingerprint()) + dot + assinatura::state(*k)
+                                     : lack + ": cópias sem assinatura",
+                        lack.empty() ? Ink::Muted : Ink::Warn};
+                }
+            } catch (const Error&) {
+            }
         }
         for (FormField& f : form_.fields)
             if (f.key == "chave") f.options = std::move(options);

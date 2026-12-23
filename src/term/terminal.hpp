@@ -48,4 +48,23 @@ private:
     KeyDecoder decoder_;
 };
 
+// The keys alone, for a moment, outside the interface (teclado testa): no echo, no lines, no signals from the
+// keyboard, and pasted text marked as such; no screen is drawn. The terminal goes back as it was when this goes
+// out of scope, whatever ends it.
+class RawKeys {
+public:
+    RawKeys();
+    ~RawKeys();
+    RawKeys(const RawKeys&) = delete;
+    RawKeys& operator=(const RawKeys&) = delete;
+    bool active() const { return active_; }
+    // What arrived within `milliseconds`; "" when nothing did. `closed` becomes true when the terminal went away.
+    std::string read(int milliseconds, bool& closed);
+    void write(std::string_view s);  // a line ends in "\r\n": the terminal does not turn "\n" into it now
+
+private:
+    termios saved_{};
+    bool active_ = false;
+};
+
 }  // namespace studium

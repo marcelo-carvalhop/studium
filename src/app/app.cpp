@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/sessao.hpp"
 
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -51,9 +52,12 @@ long long milliseconds() {
 App::App(Workspace workspace) : workspace_(std::move(workspace)), launcher_(*this) {
     canvas_.resize(120, 36);
     if (::pipe2(wake_, O_CLOEXEC | O_NONBLOCK) != 0) wake_[0] = wake_[1] = -1;
+    // A version recorded while the interface runs never waits for the packing of its history (ORD-011).
+    History::deferred = [this](const std::string& root) { maintenance_.request(root); };
 }
 
 App::~App() {
+    History::deferred = nullptr;
     if (command_worker_.joinable()) command_worker_.join();
     if (worker_.joinable()) worker_.join();
     for (const int fd : wake_)
@@ -66,6 +70,10 @@ void App::apply_settings() {
     color_ = detect_color(workspace_.setting("cor", "auto"));
     inherit_background_ = workspace_.setting("fundo", "studium") == "terminal";
     letters_ = workspace_.setting("rodape", "funcao") == "letras";
+    use_high_contrast(workspace_.setting("contraste", "normal") == "alto");
+    const char* term = std::getenv("TERM");
+    keys_ = teclas::Map::load(workspace_.root(), term ? term : "");
+    History::pack_threshold = pack_threshold(workspace_);
 }
 
 void App::start(std::string_view address) {
@@ -98,6 +106,7 @@ int App::run(std::string_view address) {
         expired = lixeira::expire(workspace_);
     } catch (const std::exception&) {}
     start(address);
+    if (address.empty() && workspace_.initialized() && workspace_.setting("sessao", "retoma") != "inicio") resume();
     if (!expired.empty()) say(Tone::Info, expired);
     if (const std::string wrong = settings::notice(workspace_); !wrong.empty()) say(Tone::Warn, wrong);
     if (const std::string pending = recuperacao::notice(workspace_, true); !pending.empty()) say(Tone::Warn, pending);
@@ -175,7 +184,41 @@ int App::run(std::string_view address) {
     }
     process::lend_terminal({});
     terminal_.leave();
+    if (workspace_.initialized()) save_session();
     return 0;
+}
+
+void App::save_session() {
+    // The deepest screen a session can go back to, and the row chosen there.
+    for (auto it = stack_.rbegin(); it != stack_.rend(); ++it) {
+        const int code = (*it)->code();
+        if (!sessao::resumable(code)) continue;
+        sessao::save(workspace_, {code < 100 || !session_ ? "" : session_->id(), code, (*it)->place()});
+        return;
+    }
+}
+
+void App::resume() {
+    std::string problem;
+    const std::optional<sessao::State> s = sessao::load(workspace_, &problem);
+    if (!s) {
+        if (!problem.empty())
+            say(Tone::Info, text::upper(problem.substr(0, 1)) + problem.substr(1) + ": começando pelo início.");
+        return;
+    }
+    if (!s->project.empty() && !workspace_.has_project(s->project)) {
+        say(Tone::Info, "O projeto em que se parou não está mais aqui: começando pelo início.");
+        return;
+    }
+    char code[8];
+    std::snprintf(code, sizeof code, "=%03d", s->code);
+    const bool there = attempt([&] {
+        if (!s->project.empty()) go(s->project);
+        if (s->code != 100 && s->code != 0) go(code);
+    });
+    if (!there) return;
+    if (!s->place.empty() && !panel().restore(s->place))
+        say(Tone::Info, "A linha em que se parou não existe mais; o cursor está no início.");
 }
 
 void App::resize(int width, int height) {
@@ -236,8 +279,8 @@ void App::enter_project(std::string_view id) {
 
 void App::leave_project() {
     if (!session_) return;
-    // Closing is a moment nobody waits on: the history gets packed, if it has grown loose (core/history).
-    if (History::available() && session_->history.active()) session_->history.pack();
+    // The history of the project left gets packed, if it has grown loose, by the worker: nobody waits on it.
+    if (History::available() && session_->history.active()) maintenance_.request(session_->root);
     session_.reset();
     watch();
     if (live_ && terminal_.active()) terminal_.title("Studium");
@@ -1003,7 +1046,10 @@ void App::edit(const std::string& relative, int line) {
 
 // ---------------------------------------------------------------- input
 
-void App::route(const Key& key) {
+void App::route(const Key& typed) {
+    // A key of one's own becomes its action's function key, except where text is typed (UX-001).
+    const bool typing = launcher_.active() || (!stack_.empty() && panel().typing());
+    const Key key = typing ? typed : keys_.translate(typed);
     if (key.code == Key::Click) {
         const long long now = milliseconds();
         const bool twice = now - last_click_time_ < 400 && last_click_.x == key.x && last_click_.y == key.y;
@@ -1178,7 +1224,12 @@ void App::draw_footer(Area screen) {
         {"Enter", "", "Executar"}, {"Tab", "", "Completar"}, {"↑↓", "", "Escolher"}, {"Esc", "", "Cancelar"}};
     for (const KeyHint& hint : arranged_hints(launcher_.active() ? launcher_hints : current.hints(), w - 4, letters_,
                                               !launcher_.active(), footer_limit(current.code()))) {
-        const std::string& name = letters_ && !hint.letter.empty() ? hint.letter : hint.key;
+        // A function key that has a key of one's own shows that one: it is the one that works here.
+        const Key function = Key::parse(hint.key);
+        const std::string mine = !launcher_.active() && function.code >= Key::F1 && function.code <= Key::F12
+                                     ? keys_.shown(function.code)
+                                     : std::string();
+        const std::string& name = !mine.empty() ? mine : letters_ && !hint.letter.empty() ? hint.letter : hint.key;
         const int need = text::width(name) + 1 + text::width(hint.label);
         const int from = x;
         x = screen.put(x, h - 2, name, {Ink::Text});

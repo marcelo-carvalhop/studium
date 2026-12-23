@@ -1,6 +1,7 @@
 // File access restricted to the workspace: no traversal, no symbolic links, no partial writes.
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -18,10 +19,17 @@ struct Entry {
     bool link = false;
     bool regular = false;
     uintmax_t size = 0;
-    long long modified = 0;  // unix seconds
+    long long modified = 0;     // unix seconds
+    long long modified_ns = 0;  // nanoseconds since the epoch: two writes in the same second still differ
+    uintmax_t inode = 0;
 };
 
 std::string home();
+// Where derived data goes, never the person's own: $XDG_CACHE_HOME/studium (or ~/.cache/studium), what can be
+// thrown away and made again; $XDG_STATE_HOME/studium (or ~/.local/state/studium), what is kept between sessions
+// but is no research (the last screen). Only absolute XDG paths are accepted, as the specification asks.
+std::string cache_root();
+std::string state_root();
 // Where the browser saves: XDG_DOWNLOAD_DIR of user-dirs.dirs, then ~/Downloads and its translations, then ~.
 std::string downloads();
 std::string expand(std::string_view path);   // ~ and relative paths -> absolute, resolved when it exists
@@ -77,6 +85,10 @@ struct Loaded {
 // For a change: what the file holds, or `missing` when it does not exist yet. Any other reason for not having the
 // bytes throws, naming the file and the reason and saying that nothing was changed.
 [[nodiscard]] Loaded load_for_change(const std::string& path, uintmax_t limit = kMaxText);
+// The SHA-256 of a regular file, read in pieces whatever its size, never through a link; `bytes` receives how many
+// were read. Throws, naming the file and the reason, when it cannot be read whole. The one way Studium hashes a
+// file: sources, evidence, backups, journals.
+std::string sha256_of(const std::string& path, std::uint64_t* bytes = nullptr);
 // Opens `relative` inside `base` without passing through any link and without leaving `base`, even when a folder
 // on the way is swapped for a link meanwhile (openat2 with RESOLVE_BENEATH; on older kernels, one component at a
 // time with O_NOFOLLOW). -1 with errno: ELOOP or EXDEV for a link or a way out.
@@ -147,6 +159,8 @@ enum class Call { open, read, write, chmod, fsync, close, rename, link, director
 void arm(Call call, int error, int after = 0);  // fails the (after + 1)-th call of that kind
 void disarm();
 bool fires(Call call);  // for the other modules of base: true (errno set) when this call must fail now
+// Called with the path after each sha256_of, until replaced or disarmed: a test changes a file in that instant.
+void on_hashed(std::function<void(const std::string&)> hook);
 }  // namespace faults
 // Removes a folder and what it holds without ever following a symbolic link: a link inside is removed as a link,
 // and a link given as `path` is removed itself. Used only on folders this program created.

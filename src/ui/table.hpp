@@ -4,6 +4,7 @@
 #pragma once
 #include <functional>
 #include <map>
+#include <string_view>
 #include <set>
 #include <string>
 #include <utility>
@@ -34,6 +35,9 @@ struct Value {
 
 struct Row {
     std::vector<Value> values;
+    // The identity of what the row shows (an identifier, a key, a path): when the rows are made again, the cursor
+    // and the pending operations follow it, not the position (UX-004). Empty: the position is all there is.
+    std::string key = {};
 };
 
 struct Operation {
@@ -58,17 +62,34 @@ public:
     Outcome handle(const Key& key);
 
     void draw(Area a, bool active, const std::function<void(int)>& on_click = {});
-    void clamp();  // after the rows change
+    // After the rows change. With keys, the row chosen before is chosen again wherever it went, and the pending
+    // operations stay on their rows; a row that left the list is said once (pending_text), never replaced in
+    // silence by its neighbour. A cursor the panel moved itself is kept.
+    void clamp();
     void clear_pending() {
         pending_.clear();
         marks_.clear();
+        pending_keys_.clear();
+        mark_keys_.clear();
     }
-    std::string pending_text() const;  // "1 operação pendente. Enter executa, Esc desfaz."
-    std::string position() const;      // "3/48"
+    // "1 operação pendente. Enter executa, Esc desfaz.", or what the last change of the rows undid.
+    std::string pending_text() const;
+    std::string position() const;  // "3/48"
+    std::string selected_key() const;
+    bool select(std::string_view key);  // false when no row has it
 
 private:
+    Outcome handle_key(const Key& key);
+    std::string key_at(int row) const;
+    int index_of(const std::string& key) const;
+    void capture();  // the keys of the cursor and of the pending rows, as they are now
     std::map<int, char> pending_;
     std::set<int> marks_;
+    std::string held_;  // the key under the cursor when it was last seen
+    int held_cursor_ = -1;
+    std::map<std::string, char> pending_keys_;
+    std::set<std::string> mark_keys_;
+    std::string notice_;
     int offset_ = 0;
     int page_ = 10;
 };

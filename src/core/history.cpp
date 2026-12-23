@@ -267,19 +267,41 @@ std::string History::record(std::string_view message, std::string_view author, c
         load_pending();
         return {};
     }
-    pack();
+    after_change();
     load();
     return id;
 }
 
-void History::pack() const {
+void History::after_change() const {
+    if (deferred)
+        deferred(root_);
+    else if (pack_threshold > 0)
+        pack();
+}
+
+long History::loose() const {
+    if (!active()) return 0;
+    for (const std::string& line : text::lines(ask({"count-objects", "-v"})))
+        if (text::starts_with(line, "count:")) return std::strtol(text::trim(line.substr(6)).c_str(), nullptr, 10);
+    return 0;
+}
+
+bool History::pack(bool force, const std::atomic<bool>* cancel) const {
     // Git keeps each version as small files until thousands of them pile up, and on disk each one costs a whole
-    // block: 83 versions took 2,7 MB loose and 62 kB packed. Packing early keeps a project small; when there is
-    // little to pack, Git answers at once.
-    const std::string limit = "gc.auto=" + std::to_string(kPackAfter);
-    process::git(command({"-c", limit, "-c", "gc.autoDetach=false", "-c", "maintenance.autoDetach=false", "gc",
-                          "--auto", "--quiet"}),
-                 kQuiet);
+    // block. Packing early keeps a project small; nothing is ever pruned or expired here.
+    if (!active()) return true;
+    if (!force && (pack_threshold <= 0 || loose() < pack_threshold)) return true;
+    process::Options o;
+    o.extra = kQuiet;
+    o.timeout = std::chrono::minutes(30);
+    o.cancel = cancel;
+    const auto out =
+        process::git_with(command({"-c", "gc.autoDetach=false", "-c", "maintenance.autoDetach=false", "-c",
+                                   "gc.pruneExpire=never", "-c", "gc.reflogExpire=never", "-c",
+                                   "gc.reflogExpireUnreachable=never", "-c", "gc.worktreePruneExpire=never", "-c",
+                                   "gc.rerereResolved=never", "-c", "gc.rerereUnresolved=never", "gc", "--quiet"}),
+                          o);
+    return out.ok();
 }
 
 unsigned long long History::size() const {
@@ -334,7 +356,7 @@ bool History::leave_out(std::string_view pattern, std::string_view why, std::str
             process::git(command({"reset", "-q", "--", ".gitignore"}), theirs);
         });
     if (id.empty()) return false;
-    pack();
+    after_change();
     load();
     return true;
 }

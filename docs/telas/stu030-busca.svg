@@ -50,7 +50,7 @@
 <text x="32.00" y="328.60" textLength="756.00" fill="#ebdbb2">pergunta do TCC, que deixa de ser quanto o relógio erra e passa a ser quanto a ordem</text>
 <text x="32.00" y="348.60" textLength="72.00" fill="#ebdbb2">resiste.</text>
 <text x="113.00" y="348.60" textLength="135.00" fill="#d3869b">(LAMPORT, 1978)</text>
-<text x="32.00" y="668.60" textLength="684.00" fill="#928374">O tempo de Lamport não é o tempo do relógio: é a ordem do que pôde causar o…</text>
+<text x="32.00" y="668.60" textLength="567.00" fill="#928374">A linha escolhida saiu da lista; o cursor está na mais próxima.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
@@ -66,7 +66,7 @@
 <text x="311.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="320.00" y="708.60" textLength="117.00" fill="#a89984">Escrever hoje</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.15.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.16.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="968.00" y="728.60" textLength="108.00" fill="#a89984">ENTRADAS 1/1</text>
 </svg>

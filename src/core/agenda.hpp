@@ -30,7 +30,10 @@ struct NewEntry {
 };
 
 struct Entry {
-    std::string id;      // short hash, stable while title, date and file do not change
+    // The ":ID:" of the heading's drawer when it has one (Org's own identity: editing the title, the date or the
+    // file keeps it); otherwise a short hash, stable while title, date and file do not change.
+    std::string id;
+    bool written_id = false;
     std::string path;    // relative to the project
     int line = 0;        // heading, zero based
     int stamp_line = 0;  // where the date is

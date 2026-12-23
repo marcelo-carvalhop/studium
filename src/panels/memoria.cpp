@@ -129,9 +129,12 @@ public:
                 {"e  F4", "edita o cartão no arquivo em que ele está escrito"},
                 {"d", "remove o cartão de Memoria/; Enter confirma"},
                 {"n  F2", "cria um cartão (STU151)"},
-                {"#+MEMORIA:", "em Notae, Investigatio ou Scriptorium, cria um cartão sem copiar a nota"}};
+                {"#+MEMORIA:", "em Notae, Investigatio ou Scriptorium, cria um cartão sem copiar a nota"},
+                {"memoria ids", "escreve nos cartões o identificador que falta: a pergunta muda, as revisões ficam"}};
     }
 
+    std::string place() const override { return table_.selected_key(); }
+    bool restore(std::string_view key) override { return table_.select(key); }
     std::string status() const override { return "CARTÕES " + table_.position(); }
 
     std::string help() const override {
@@ -141,7 +144,10 @@ public:
         if (rows_.empty()) return "";
         const Card& c = rows_[static_cast<size_t>(table_.cursor)];
         const std::string origin = origin_of(c);
-        return where(c) + (origin.empty() || origin == c.path ? "" : "; origem " + origin);
+        // A card without an identifier written loses its reviews when its question is edited: memoria ids writes it,
+        // said first so that a long path is what the width cuts.
+        return (c.derived ? "Sem identificador escrito (memoria ids); " : "") + where(c) +
+               (origin.empty() || origin == c.path ? "" : "; origem " + origin);
     }
 
     void refresh() override {
@@ -172,6 +178,7 @@ public:
                                                   : now ? Ink::Focus
                                                         : Ink::Label},
                   {st.lapses ? std::to_string(st.lapses) : "", st.lapses >= 2 ? Ink::Text : Ink::Label}}});
+            table_.rows.back().key = c.id;
         }
         table_.clamp();
     }

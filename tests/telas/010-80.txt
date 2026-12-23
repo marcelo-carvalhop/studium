@@ -21,4 +21,4 @@
   O processo desta execução já não existe; x a registra como interrompida.
   Comando ===> _______________________________________________________________
   F1=Ajuda  F3=Voltar  x=Cancelar  r=Resolver
-  Studium 0.15.0   /tmp/studium-teste-XXXXXX/Pesquisa            OPERAÇÕES 1/6
+  Studium 0.16.0   /tmp/studium-teste-XXXXXX/Pesquisa            OPERAÇÕES 1/6

@@ -201,4 +201,45 @@ Terminal::Wake Terminal::wait(int timeout_ms, const std::vector<int>& watched) {
     return wake;
 }
 
+RawKeys::RawKeys() {
+    if (!::isatty(STDIN_FILENO) || ::tcgetattr(STDIN_FILENO, &saved_) != 0) return;
+    termios raw = saved_;
+    raw.c_iflag &= ~static_cast<tcflag_t>(BRKINT | ICRNL | INPCK | ISTRIP | IXON);
+    raw.c_oflag &= ~static_cast<tcflag_t>(OPOST);
+    raw.c_lflag &= ~static_cast<tcflag_t>(ECHO | ICANON | IEXTEN | ISIG);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    active_ = ::tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw) == 0;
+    if (active_) write("\x1b[?2004h");  // bracketed paste
+}
+
+RawKeys::~RawKeys() {
+    if (!active_) return;
+    write("\x1b[?2004l");
+    ::tcsetattr(STDIN_FILENO, TCSAFLUSH, &saved_);
+}
+
+std::string RawKeys::read(int milliseconds, bool& closed) {
+    pollfd p{STDIN_FILENO, POLLIN, 0};
+    if (::poll(&p, 1, milliseconds) <= 0) return {};
+    char b[256];
+    const ssize_t n = ::read(STDIN_FILENO, b, sizeof b);
+    if (n <= 0) {
+        closed = n == 0 || (errno != EINTR && errno != EAGAIN);
+        return {};
+    }
+    return {b, static_cast<size_t>(n)};
+}
+
+void RawKeys::write(std::string_view s) {
+    while (!s.empty()) {
+        const ssize_t n = ::write(STDOUT_FILENO, s.data(), s.size());
+        if (n <= 0) {
+            if (n < 0 && errno == EINTR) continue;
+            return;
+        }
+        s.remove_prefix(static_cast<size_t>(n));
+    }
+}
+
 }  // namespace studium

@@ -16,7 +16,8 @@ at 2027-02-01T09:10
 export STUDIUM_SSH="$(dirname "$root")/ssh-demonstracao"
 s iniciar --autor "Marina Duarte" --editor "nvim"
 s config define email "marina@exemplo.org"
-s chave cria --sem-senha
+# Uma segunda demonstração na mesma pasta usa a chave que a primeira criou.
+if [[ -e "$STUDIUM_SSH/id_ed25519_studium" ]]; then s chave usa "$STUDIUM_SSH/id_ed25519_studium"; else s chave cria --sem-senha; fi
 s config define instituicao "Instituto de Engenharia Elétrica"
 s config define departamento "Departamento de Eletrônica e Sistemas"
 s config define programa "Engenharia Eletrônica"

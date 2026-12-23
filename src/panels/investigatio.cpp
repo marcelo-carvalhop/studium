@@ -42,6 +42,16 @@ public:
         return (exp ? "EXPERIMENTOS " : "HIPÓTESES ") + (exp ? et.position() : ht.position());
     }
     std::string help() const override { return exp ? et.pending_text() : ht.pending_text(); }
+    // "x:EXP01" or "h:H01": the zone and the row.
+    std::string place() const override {
+        const std::string k = exp ? et.selected_key() : ht.selected_key();
+        return k.empty() ? "" : std::string(exp ? "x:" : "h:") + k;
+    }
+    bool restore(std::string_view key) override {
+        if (key.size() < 3 || key[1] != ':') return false;
+        exp = key[0] == 'x';
+        return (exp ? et : ht).select(key.substr(2));
+    }
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"},    {"F3", "q", "Voltar"}, {"F2", "n", "Novo"}, {"x", "", "Executar"},
                 {"Enter", "s", "Abrir"}, {"F4", "e", "Editar"}, {"D", "", "Diário"}, {"Tab", "", "Zona"}};
@@ -80,6 +90,7 @@ public:
                 ++b;
             ht.rows.push_back(
                 {{{h.id, Ink::Link}, {h.title, Ink::Text}, {h.objective, Ink::Link}, {h.status, state(h.status)}}});
+            ht.rows.back().key = h.id;
         }
         for (auto& e : es) {
             if (e.status == "executado" && !e.retired) ++done;
@@ -93,6 +104,7 @@ public:
                   {e.deadline,
                    date && *date < app.today() && !e.retired && e.status != "executado" ? Ink::Alert : Ink::Muted},
                   {s, state(s), attr}}});
+            et.rows.back().key = e.id;
         }
         summary = text::tally({{o, "objetivo", "objetivos"}, {c + b + r, "hipótese", "hipóteses"}});
         results = text::tally(

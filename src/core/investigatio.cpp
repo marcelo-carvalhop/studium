@@ -129,11 +129,7 @@ double number(std::string_view s) {
                ? d
                : std::numeric_limits<double>::quiet_NaN();
 }
-std::string digest(const std::string& path) {
-    auto o = process::capture({"sha256sum", "--", path}, {}, {}, 1024);
-    if (!o.ok() || o.out.size() < 64) throw Error("SHA-256 indisponível para " + files::name(path));
-    return o.out.substr(0, 64);
-}
+std::string digest(const std::string& path) { return files::sha256_of(path); }
 bool output_name(std::string_view s) {
     return s == "resultados.json" || s == "estatisticas.csv" || s == "resultado.ipynb" ||
            files::extension(s) == ".png" || files::extension(s) == ".svg";

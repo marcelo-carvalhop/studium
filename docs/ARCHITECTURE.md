@@ -48,11 +48,15 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `core/genres` | Formatos de texto (capítulo, seção de artigo, diário, ensaio, conto, poema, resumo, conclusão) e estado (em redação, em revisão, pronto): o cabeçalho de um texto, lido e alterado linha a linha, e a conferência do resumo pela NBR 6028 |
 | `core/diarium` | O diário pessoal em `Diarium/`, fora dos projetos: entradas por data, materiais de todos os projetos, citações pelas bibliografias do cabeçalho, agenda pessoal |
 | `core/fsrs` | O modelo FSRS-6 em números e o ajuste dos 21 parâmetros às revisões de uma pessoa (derivadas exatas em modo direto, Adam, penalidade L2); sem arquivo e sem relógio |
-| `core/memoria` | Cartões em Org, agendamento FSRS-6 com os parâmetros da pessoa, estado em `.studium/memoria_estado.json`, cartões gerados de fichamentos |
+| `core/memoria` | Cartões em Org, com o identificador escrito (`:ID:`, `#+MEMORIA[id]:`), agendamento FSRS-6 com os parâmetros da pessoa, estado em `.studium/memoria_estado.json`, cartões gerados de fichamentos; `id_plan` e `write_ids` escrevem os identificadores que faltam (`memoria ids`) |
 | `core/praesentatio` | Pacotes, modelos de pauta, composição seletiva, auditoria, escrita em Markdown, LaTeX e HTML, citações pelo CSL do projeto (Pandoc), publicação congelada |
+| `core/praesentatio_comandos` | Os comandos da Praesentatio; o que eles e a composição partilham está em `core/praesentatio_interno.hpp` |
+| `core/bibliotheca_metadados` | A consulta de metadados por DOI, PMID, ISBN e arXiv e a fusão com o registro (`core/bibliotheca_interno.hpp`) |
+| `core/notae_execucao` | A execução dos blocos de código e das fórmulas de uma nota, pelo executor isolado (`core/notae_interno.hpp`) |
+| `core/indice` | O índice da busca no cache do usuário (palavras e metadados de cada documento, relido só no que mudou), a gramática dos filtros e a busca, que lê sempre o arquivo atual; `indice reconstroi` e `indice situacao` |
 | `core/scriptorium`, `core/manuscript` | Compilação dos textos (versos, citações longas, cenas), transcrição, bibliotecas de redação, a composição final como arquivo de `#+INCLUDE:` e a sua auditoria |
-| `core/agenda` | Lê datas de todo `.org` do projeto; altera só as linhas envolvidas |
-| `core/history` | Chama o Git com argumentos, sem shell, sem ganchos e sem paginador; registra cada versão num índice próprio (`GIT_INDEX_FILE`), só com os arquivos da mudança, e só avança o histórico se ninguém o avançou no meio (`update-ref` com o valor anterior); antes de restaurar, guarda o estado atual numa versão ou numa cópia privada conferida; junta as versões num pacote quando há muitos arquivos soltos (depois de cada versão e ao fechar o projeto), diz quanto o histórico ocupa, e deixa de fora o que uma linha do `.gitignore` manda (as fontes da Bibliotheca) |
+| `core/agenda` | Lê datas de todo `.org` do projeto; altera só as linhas envolvidas; o `:ID:` de um título é a identidade do compromisso |
+| `core/history` | Chama o Git com argumentos, sem shell, sem ganchos e sem paginador; registra cada versão num índice próprio (`GIT_INDEX_FILE`), só com os arquivos da mudança, e só avança o histórico se ninguém o avançou no meio (`update-ref` com o valor anterior); antes de restaurar, guarda o estado atual numa versão ou numa cópia privada conferida; junta as versões num pacote quando os objetos soltos chegam ao limite da configuração, sem `prune` nem expiração do reflog (na interface, por `app/manutencao`), diz quanto o histórico ocupa, e deixa de fora o que uma linha do `.gitignore` manda (as fontes da Bibliotheca) |
 | `core/origem` | A origem do projeto em `.studium/origem.json`: autoria original, data de criação, coautorias e eventos, só por acréscimo; conferida contra a cadeia de versões registradas |
 | `core/copia` | A cópia do projeto inteiro (`.studium`): tar com gzip, manifesto com o SHA-256 de cada arquivo, histórico em pacote do Git; a conferência e a importação, que verificam tudo antes de tocar no espaço |
 | `core/assinatura` | A assinatura das cópias com a chave SSH da pessoa, pelo `ssh-keygen` (`-Y sign` e `-Y verify`, uso `studium`); as chaves encontradas, a chave do Studium, as chaves conhecidas e como uma chave é conhecida. Nenhuma senha passa por ele |
@@ -60,12 +64,18 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `core/credito` | Os 14 papéis do CRediT (identificador, nome em português e em inglês, o que cada um quer dizer), os papéis em vigor de cada pessoa, lidos dos eventos da origem, a declaração de contribuição e os comandos `projeto papel` e `projeto papeis` |
 | `core/settings` | A tabela das configurações do espaço: nome, chave guardada, rótulo, seção, opções e ajuda. A Configuração geral, `config define` e `config mostra` a leem; `review` confere o arquivo sem alterá-lo, e `trusted` só dá um valor que pode ser usado por quem apaga (a Lixeira) |
 | `core/espaco` | A proteção do espaço: permissões, temporários de processos encerrados, cópias de editores, trocas, travas e vínculos; sem seguir vínculos e sem remover o que guarda algo da pessoa |
-| `app/commands` | O registro de comandos: nome, sinônimos, argumentos, ajuda e função |
-| `app/app` | Laço de eventos, pilha de painéis, moldura |
+| `app/commands` | O registro de comandos: nome, sinônimos, argumentos, ajuda e função; os grupos de comandos de cada tela (`command_groups`) |
+| `app/app` | Laço de eventos, pilha de painéis, moldura; a tradução das teclas próprias antes dos painéis; a sessão ao fechar e ao abrir |
+| `app/sessao` | A tela e a linha em que se parou, em `$XDG_STATE_HOME/studium/sessao.json`, por identificador, nunca por texto |
+| `app/teclas` | As ações gerais e as teclas próprias por perfil de terminal (`.studium/teclas.json`); `teclas` e `teclado testa` |
+| `app/manutencao` | A compactação dos históricos numa linha de execução própria, em prioridade baixa: um trabalho por repositório, nunca duas vezes dentro de um minuto, cancelada ao fechar |
+| `app/launcher` | A linha de comando da interface: candidatos, completar e o histórico, do qual só se guarda o que `keep_in_history` permite |
 | `app/session` | O projeto aberto, carregado uma vez e compartilhado pelos painéis; inclui os cartões e o resumo do dia da Memoria |
 | `app/editors` | Instala as integrações e monta a linha de comando do editor |
 | `ui/theme` | Os tokens de cor e os sinais |
-| `base/sha256` | SHA-256 para os manifestos de publicação e da cópia, também por partes, sem programa externo |
+| `base/sha256` | SHA-256 para os manifestos de publicação e da cópia, também por partes, sem programa externo; o de um arquivo é `files::sha256_of` |
+| `base/csv` | CSV da RFC 4180 lido e escrito num só lugar: erros com a linha, modo bruto que conta o risco de fórmula e modo planilha que o neutraliza |
+| `base/error` | `Error`, a falha esperada (saída 1), e `UsageError`, a linha não entendida (saída 2) |
 | `base/tar` | Escrita e leitura de tar ustar e pax, em fluxo: a leitura recusa vínculos, dispositivos, nomes que saem da cópia, repetidos e tamanhos além dos limites |
 | `base/process` | Programas por `posix_spawn`, sem shell, cada um no seu grupo de processos: `run` com tempo-limite, cancelamento, saída limitada e o fim dito sem ambiguidade (`Ending`); o grupo é encerrado inteiro, com o que o programa começou; `git` sem o ambiente `GIT_*` de quem chamou; `pipeline` passa um fluxo por vários programas (o `gzip`, o `age`) em memória limitada, com vigia de progresso; `restrict_self` fixa a máscara 077 e desliga a imagem de memória em erro grave; `with_terminal` empresta o terminal a um programa que pergunta uma senha (a interface sai da tela e volta) |
 | `base/files` | Leitura tipada (`load`: cada motivo de não ter os bytes é um estado; só um arquivo vazio é sucesso vazio) e `load_for_change`, que recusa o que não leu inteiro; `load_beneath`, que lê um arquivo dentro de uma pasta sem passar por vínculo nenhum nem sair dela (`openat2`); gravação atômica com `fsync` do arquivo e da pasta, que recusa regravar um arquivo que não pôde ser lido; `replace`, que só troca o arquivo se ele não mudou desde a leitura (senão guarda a nova versão ao lado, num `.conflito`); arquivo novo inteiro ou nada (`link`); `copy_verified`, cópia lida de volta; o bloqueio de escrita do espaço (`WriteLock`); remoção por descritores sem seguir vínculos; `Temporary`; e pontos de injeção de falha para os testes. Contratos em [INTEGRIDADE.md](INTEGRIDADE.md) |
@@ -89,7 +99,9 @@ Modelos, integrações de editor e scripts de shell são embutidos no executáve
 4. `Session::reload` relê os arquivos; cada painel da pilha recebe `refresh()`.
 5. A moldura e o painel desenham em uma grade de células. Só as células que mudaram seguem para o terminal, em uma atualização sincronizada.
 
-O histórico do Git é lido em outra linha de execução e entregue ao laço principal. Nenhum outro dado é compartilhado entre linhas de execução.
+O histórico do Git é lido em outra linha de execução e entregue ao laço principal; a compactação dos históricos roda numa linha de execução própria (`app/manutencao`), que recebe só o caminho do projeto. Nenhum outro dado é compartilhado entre linhas de execução.
+
+Fora dos projetos, derivados: o índice da busca em `$XDG_CACHE_HOME/studium/indice/` e a sessão em `$XDG_STATE_HOME/studium/sessao.json` (sem as variáveis, `~/.cache/studium` e `~/.local/state/studium`). Os dois podem ser apagados a qualquer momento; o Studium os faz de novo. Ver [ORDINATIO.md](ORDINATIO.md).
 
 ## Formatos
 
@@ -113,9 +125,9 @@ DEADLINE: <2027-05-03 seg>
 
 A data da entrega existe só aqui. Títulos com data em outros documentos Org do projeto também entram na agenda. `#+TODO:` é respeitado.
 
-**Versões.** Um repositório Git por projeto, em `Proiecta/<id>/.git`. Se o projeto já for um repositório seu, o Studium usa o que existe. Uma versão a cada mudança feita pelo Studium e a cada edição aberta por ele que mudou o arquivo; nada a cada abertura. As fontes da Bibliotheca ficam fora: a linha `/Bibliotheca/Referencias/*/Fontes/` do `.gitignore` (o Studium a escreve num projeto novo e a acrescenta, com um comentário, na primeira mudança da Bibliotheca de um projeto antigo, tirando do índice o que já estava registrado, sem tocar na pasta). O histórico não é reescrito: as versões antigas guardam as fontes que já tinham. Depois de cada versão, e ao fechar o projeto, `git gc --auto` com `gc.auto=256` junta os arquivos soltos num pacote.
+**Versões.** Um repositório Git por projeto, em `Proiecta/<id>/.git`. Se o projeto já for um repositório seu, o Studium usa o que existe. Uma versão a cada mudança feita pelo Studium e a cada edição aberta por ele que mudou o arquivo; nada a cada abertura. As fontes da Bibliotheca ficam fora: a linha `/Bibliotheca/Referencias/*/Fontes/` do `.gitignore` (o Studium a escreve num projeto novo e a acrescenta, com um comentário, na primeira mudança da Bibliotheca de um projeto antigo, tirando do índice o que já estava registrado, sem tocar na pasta). O histórico não é reescrito: as versões antigas guardam as fontes que já tinham. Depois de cada versão, e ao fechar o projeto, `git gc` junta os arquivos soltos num pacote quando passam de 256 (configuração `compactacao`: 256, 1024 ou manual; `versao compacta` a qualquer hora), com `gc.pruneExpire=never` e o reflog sem expiração: nada se apaga. Na interface, isso roda em segundo plano.
 
-**Memoria.** Cartões são títulos de `Memoria/*.org` com `:cartao:`, `:questao:` ou `:exercicio:`, e linhas `#+MEMORIA:` em Notae, Investigatio e Scriptorium. O estado de cada cartão (estabilidade, dificuldade, próxima revisão, histórico) fica em `.studium/memoria_estado.json`, chaveado pelo identificador do cartão. Formato em [docs/MEMORIA.md](MEMORIA.md).
+**Memoria.** Cartões são títulos de `Memoria/*.org` com `:cartao:`, `:questao:` ou `:exercicio:`, e linhas `#+MEMORIA:` (ou `#+MEMORIA[id]:`, com o identificador) em Notae, Investigatio e Scriptorium. O estado de cada cartão (estabilidade, dificuldade, próxima revisão, histórico) fica em `.studium/memoria_estado.json`, chaveado pelo identificador do cartão: o escrito (`:ID:` da gaveta, `[id]` da linha), ou, sem ele, um feito da pergunta, até `memoria ids` escrevê-lo. Formato em [docs/MEMORIA.md](MEMORIA.md).
 
 **Formato e estado de um texto.** Duas linhas do cabeçalho, `#+STUDIUM_FORMATO:` e `#+STUDIUM_ESTADO:`, lidas no bloco de palavras-chave que abre o arquivo. Sem elas, o texto é livre e está em redação. Um comando que as muda reescreve só a linha, ou a acrescenta logo depois de `#+TITLE:`.
 
@@ -135,7 +147,13 @@ A data da entrega existe só aqui. Títulos com data em outros documentos Org do
 
 **Registro.** `~/Studium/.studium/registro.log` (0600): uma linha por evento, `data nível código modulo=… operacao=… erro=… detalhe=…`; o anterior fica em `registro.log.1`.
 
-**Configuração.** `~/Studium/.studium/config.json` (0600): as chaves da tabela de `core/settings` (`author`, `email`, `institution`, `department`, `programme`, `chave`, `editor`, `versoes`, `semana`, `retencao`, `caderno`, `rodape`, `cor`, `fundo`, `simbolos`, `mouse`).
+**Configuração.** `~/Studium/.studium/config.json` (0600): as chaves da tabela de `core/settings` (`author`, `email`, `institution`, `department`, `programme`, `chave`, `editor`, `versoes`, `compactacao`, `historico_comandos`, `sessao`, `semana`, `retencao`, `caderno`, `rodape`, `cor`, `contraste`, `fundo`, `simbolos`, `mouse`).
+
+**Teclas próprias.** `~/Studium/.studium/teclas.json` (0600), formato `studium-teclas`, versão 1: `perfis`, cada um (`padrao`, ou o `$TERM` de um terminal) com ação e tecla (`"novo": "ctrl+o"`).
+
+**Histórico de comandos.** `~/Studium/.studium/historico` (0600): uma linha por comando, os 200 últimos, só os que `keep_in_history` permite.
+
+**Índice e sessão.** Fora do espaço: `$XDG_CACHE_HOME/studium/indice/<resumo do espaço>/<projeto>.idx` (cabeçalho `studium-indice 1`, a pasta, e uma linha por documento: caminho, tamanho, modificação, inode, módulo, título, autoria, data, etiquetas, identificador, estado e palavras) e `$XDG_STATE_HOME/studium/sessao.json` (formato `studium-sessao`, versão 1: para cada espaço, por um resumo da sua pasta, o projeto, o código da tela e o identificador da linha). Ambos 0600, e descartáveis.
 
 **Diarium.** `<espaço de trabalho>/Diarium/AAAA/AAAA-MM-DD[-nome].org`, pasta 0700, sem Git. As citações usam `#+BIBLIOGRAPHY:` com o caminho relativo da bibliografia de cada projeto; as notas, links relativos. As notas para uma data ficam em `Diarium/Agenda/agenda.org`, no formato das agendas.
 

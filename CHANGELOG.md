@@ -1,5 +1,62 @@
 # Mudanças
 
+## 0.16.0 — Ordinatio
+
+Ordem no que já existia: identificadores que não mudam quando o texto muda, um índice para a busca, a volta ao ponto em que se parou, teclas próprias, ajuda que se procura e uma linha de comando que diz sempre como terminou. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.15.0 abrem sem conversão. Detalhes em [docs/ORDINATIO.md](docs/ORDINATIO.md).
+
+Identidades (ORD-003, ORD-004):
+
+- O identificador de um cartão vai escrito com ele: `:ID:` na gaveta do título, ou `#+MEMORIA[id]:` na linha. Editar a pergunta ou levar o cartão a outra nota mantém as revisões.
+- `memoria ids` mostra os cartões sem identificador escrito, o que cada um usa hoje e as revisões guardadas nele; com `--confirmar`, escreve esse identificador em todos os arquivos numa transação, e registra uma versão. Uma pergunta repetida com revisões, um identificador escrito duas vezes e um inválido ficam para a pessoa, com o motivo; revisões sem cartão nunca passam a outro.
+- O `:ID:` de um título datado (org-id) é a identidade do compromisso na agenda: o título, a data e o arquivo mudam, o compromisso é o mesmo. Um `:ID:` repetido vale só para o primeiro.
+
+Busca (ORD-005, ORD-006):
+
+- Um índice derivado, em `~/.cache/studium/indice` (0600), com as palavras e os metadados de cada documento; relido só no que mudou, refeito quando não pode ser lido. O texto encontrado é sempre o do arquivo como está.
+- `busca` aceita filtros na expressão: `tipo:`, `etiqueta:`, `autor:`, `desde:`, `ate:`, `estado:`, `id:`, `em:`. Páginas (`--pagina`, `--limite`), todos os projetos (`--todos`), o Diarium só com `--diario` (e com os projetos só com os dois), `--sem-acentos`. STU190 usa a mesma gramática e mantém o índice aberto entre as teclas.
+- As cópias que o Studium faz (`Notae/Versoes`, `Notae/Resultados`, as exportações, `Praesentatio/publicados`, as execuções) não entram mais na busca.
+- `indice reconstroi` e `indice situacao`. `tools/desempenho.sh` mede a busca: 10.000 documentos em meio segundo do zero e 0,13 s com o índice pronto.
+
+Sessão e seleção (ORD-007, UX-004):
+
+- Ao abrir sem endereço, o Studium volta à tela e à linha em que se parou (configuração "Ao abrir"). A sessão fica em `~/.local/state/studium/sessao.json`, com identificadores, nunca textos; uma linha ou um projeto que não existe mais dá o começo, e o motivo.
+- Quando uma lista se refaz, o cursor e as operações pendentes seguem a linha pela sua identidade; a linha que saiu é dita, e a operação pendente sobre ela é desfeita, nunca passada à vizinha. Ao limpar um filtro da Bibliotheca, o cursor fica na referência em que estava.
+
+Teclas, ajuda e linha de comando (UX-001, UX-002, UX-003, UX-005, ORD-010):
+
+- `teclas define <ação> <tecla>` dá a uma ação geral outra tecla (F1 a F12, Ctrl ou Alt com uma letra), por terminal; o rodapé a mostra. `teclas lista`, `teclas padrao`. `teclado testa` mostra os bytes de cada tecla e o que o Studium entende.
+- `ajuda =112` explica uma tela; `ajuda telas` lista todas; `ajuda <palavra>` acha os comandos que falam dela. Em STU090, `b` filtra os comandos.
+- O histórico da linha de comando guarda em `.studium/historico` só os comandos feitos de identificadores, chaves e códigos; nunca um título, uma busca, o Diarium ou a configuração. `comandos lista`, `comandos limpa`, configuração "Comandos guardados". O completar conhece os cartões, as notas, as hipóteses, os experimentos, os pacotes, as entradas do Diarium e da Lixeira, as operações e as tarefas.
+- Códigos de saída: 0 feito, 1 falhou, 2 linha fora da gramática (comando ou opção desconhecidos, opção sem valor, argumento que falta). Corrigido: `-p projeto` antes do comando era tomado como valor da última opção quando ela ficava sem valor.
+
+Versões (UX-006, ORD-011):
+
+- `versao desfaz` mostra o que a última versão mudou; com `--confirmar`, devolve esses arquivos ao que eram, numa versão nova, e a desfeita continua no histórico. Recusado quando um deles mudou depois, quando a versão criou arquivos, tocou a origem ou a ficha, e na primeira versão.
+- A compactação do histórico roda, na interface, numa linha de execução própria, em prioridade baixa, nunca no momento de uma tecla, e nunca apaga nada (`gc.pruneExpire=never`, reflog sem expiração). Configuração "Compactação" (256, 1.024, manual) e `versao compacta`.
+
+CSV (ORD-012):
+
+- Leitor e escritor de CSV da RFC 4180 num só lugar, com o erro na linha certa. `referencia exporta csv`: bruto, com os valores exatos e o risco de fórmula dito; `--planilha`, com o texto que pareceria fórmula neutralizado por um `'` (os números nunca), o BOM do UTF-8 e a quantidade de campos alterados; `--separador`.
+- Novo alvo de fuzzing, `fuzz_csv`, com a ida e volta em cada separador.
+
+Terminal e texto (UX-008, UX-010, ORD-009):
+
+- Configuração "Contraste": alto, com os mesmos significados e cada texto mais claro sobre fundo preto.
+- Com `TERM=dumb` ou vazio, a interface não abre e diz como ter o mesmo em texto.
+- Uma sequência de terminal escrita num arquivo sai inteira do que se mostra, não só o ESC.
+- O terminal volta como estava depois de `SIGTERM` e de um editor que falha; Ctrl+C diz como sair; uma nova dimensão é desenhada na hora. Testado num PTY.
+
+Arquitetura (ORD-001, ORD-002):
+
+- A Praesentatio, a Bibliotheca e a Notae foram divididas pelo que fazem (comandos, metadados, execução), sem mudar comando, formato ou tela.
+- Uma só soma SHA-256 de arquivos (`files::sha256_of`), sem o `sha256sum` externo, que saiu do diagnóstico.
+
+Corrigido:
+
+- Em STU020, uma chave escolhida pelo caminho fora da pasta onde as chaves são procuradas (`chave usa <caminho>`) aparecia como "não está mais lá"; agora aparece com a impressão e o estado dela.
+- Em STU190, uma expressão incompleta (`tipo:` sem valor) mostrava "Nenhuma ocorrência."; agora diz que ainda não pode ser procurada, e o motivo fica na linha de mensagem.
+- `tools/demo.sh` falhava ao criar uma segunda demonstração na mesma pasta, porque a chave de demonstração já existia.
+
 ## 0.15.0 — Tutela
 
 Proteção do que roda e do que sai: subprocessos supervisionados, experimentos isolados, cópias de segurança verificadas, confiança nas chaves como decisão da pessoa, diagnóstico e auditoria do espaço. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.14.1 abrem sem conversão.

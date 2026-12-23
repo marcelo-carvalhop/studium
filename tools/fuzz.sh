@@ -8,7 +8,7 @@
 #   bash tools/fuzz.sh --lista         os alvos
 set -euo pipefail
 cd "$(dirname "$0")/.."
-targets=(json tar manifesto org bibtex datas texto teclas)
+targets=(json tar manifesto org bibtex csv datas texto teclas)
 if [[ "${1:-}" == "--lista" ]]; then printf '%s\n' "${targets[@]}"; exit 0; fi
 which=${1:-todos}
 seconds=${2:-60}
@@ -25,12 +25,13 @@ for t in "${chosen[@]}"; do cmake --build "$build" --target "fuzz_$t" -j"$(nproc
 
 # Sementes: exemplos válidos, para que o fuzzer comece de dentro do formato.
 seeds="$build/sementes"
-mkdir -p "$seeds"/{json,tar,manifesto,org,bibtex,datas,texto,teclas}
+mkdir -p "$seeds"/{json,tar,manifesto,org,bibtex,csv,datas,texto,teclas}
 cp -n tests/fuzz/sementes/*.json "$seeds/json/" 2>/dev/null || true
 cp -n tests/fuzz/sementes/*.json "$seeds/manifesto/" 2>/dev/null || true
 cp -n tests/fuzz/sementes/*.org "$seeds/org/" 2>/dev/null || true
 cp -n templates/*.org "$seeds/org/" 2>/dev/null || true
 cp -n tests/fuzz/sementes/*.bib tests/fuzz/sementes/*.csv "$seeds/bibtex/" 2>/dev/null || true
+cp -n tests/fuzz/sementes/*.csv "$seeds/csv/" 2>/dev/null || true
 cp -n tests/fuzz/sementes/datas.txt tests/fuzz/sementes/filtros.txt "$seeds/datas/" 2>/dev/null || true
 cp -n tests/fuzz/sementes/*.org "$seeds/texto/" 2>/dev/null || true
 printf '\x1b[A\x1b[1;5C\x1b[<0;10;5M\x1b[200~colado\x1b[201~\x1bOP\x1b[15~é' > "$seeds/teclas/sequencias"

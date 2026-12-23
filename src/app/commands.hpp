@@ -83,6 +83,11 @@ Arguments parse_arguments(const Command& command, const std::vector<std::string>
 
 // Records the change as a version, when the project has history and recording is automatic.
 void record_change(const Context& context, std::string_view message, const std::vector<std::string>& paths);
+// Why the interface cannot open here ("" when it can): no terminal on both ends, or one that cannot move the
+// cursor (TERM empty or dumb).
+std::string interface_refusal(bool terminal, std::string_view term);
+// The loose objects from which a history is packed, as the setting "compactacao" says; 0 for manual.
+int pack_threshold(const Workspace& workspace);
 
 // What a command wrote that the system did not confirm on disk (files::take_unconfirmed), as a sentence; "" almost
 // always. Said after the command's own message, never in place of it.
@@ -118,6 +123,7 @@ struct PanelName {
     int below = 0;  // 0: the project overview
 };
 const std::vector<PanelName>& panel_names();
+std::vector<std::string_view> command_groups(int code);  // the command groups of a screen: 112 has "referencia"
 
 int run_shell(int argc, char** argv);  // entry point of the executable
 

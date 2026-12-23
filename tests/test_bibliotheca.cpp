@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fixture.hpp"
 #include "core/bibliotheca.hpp"
+#include "base/csv.hpp"
 #include "base/process.hpp"
 #include <unistd.h>
 #include <utime.h>
@@ -284,7 +285,9 @@ TEST(importacao_bibliotecas_pendentes_e_filtros) {
     CHECK(!screen.shows("lamport1978"));
     screen.press({"b", "esc"});
     CHECK(screen.shows("lamport1978"));
-    screen.press({"s"});  // first reference in sort order, source is a local text file
+    // UX-004: without the filter the cursor stays on the reference chosen with it; g goes to the first one.
+    CHECK(screen.app.panel().place() == "tese");
+    screen.press({"g", "s"});  // first reference in sort order, source is a local text file
     EQUAL(bib::get(s.ws, "tcc", "lamport1978").consultations, 3);
 }
 TEST(importacao_pandoc_bibtex_e_ris) {
@@ -724,4 +727,50 @@ TEST(auditoria_somente_leitura) {
     EQUAL(files::read(r + "/Bibliotheca/referencias.bib"), before);
     EQUAL(files::read(r + "/" + bib::timeline("can2027")), hist);
 }
+// ORD-012: the catalog as CSV, raw (values exact, the risk said) or for a spreadsheet (formula-like text
+// neutralized, the number of fields said); read back with the same reader, every value where it was.
+TEST(ord_012_catalogo_em_csv) {
+    Space s;
+    fixture_source(s);
+    auto a = reference(s);
+    a.words = {"=HYPERLINK(\"http://exemplo.invalid\";\"x\"), um título hostil"};
+    a.options["tags"] = "-negativo, @menção";
+    run(s, "referencia nova", a);
+    const std::string root = s.ws.project_path("tcc");
+    Arguments raw;
+    raw.words = {"csv"};
+    raw.options["saida"] = "Bibliotheca/Exportacoes/bruto.csv";
+    const Result plain = run(s, "referencia exporta", raw);
+    CHECK(plain.message.find("2 campos começam com =, +, - ou @: para abrir numa planilha, use --planilha.") !=
+          std::string::npos);
+    const csv::Rows rows = csv::parse(files::read(root + "/Bibliotheca/Exportacoes/bruto.csv"));
+    EQUAL(rows.size(), size_t{2});
+    EQUAL(rows[0][0], std::string("chave"));
+    const auto col = [&](std::string_view name) {
+        for (size_t i = 0; i < rows[0].size(); ++i)
+            if (rows[0][i] == name) return rows[1][i];
+        return std::string("(ausente)");
+    };
+    EQUAL(col("chave"), std::string("can2027"));
+    EQUAL(col("titulo"), a.words[0]);
+    EQUAL(col("autoria"), std::string("Pereira, Marcelo and Duarte, Marina"));
+    EQUAL(col("etiquetas"), std::string("-negativo, @menção"));
+    EQUAL(col("doi"), std::string("10.1234/example"));
+    EQUAL(col("no_de_patente"), std::string(""));
+    Arguments sheet = raw;
+    sheet.options["saida"] = "Bibliotheca/Exportacoes/planilha.csv";
+    sheet.options["planilha"] = "";
+    sheet.options["separador"] = ";";
+    CHECK(run(s, "referencia exporta", sheet).message.find("2 campos receberam ' na frente") != std::string::npos);
+    const std::string written = files::read(root + "/Bibliotheca/Exportacoes/planilha.csv");
+    CHECK(text::starts_with(written, "\xef\xbb\xbf"
+                                     "chave;"));
+    const csv::Rows neutral = csv::parse(written);
+    CHECK(neutral[1][2].front() == '\'' && neutral[1][2].substr(1) == a.words[0]);
+    Arguments bad = raw;
+    bad.options["saida"] = "Bibliotheca/Exportacoes/outro.csv";
+    bad.options["separador"] = "|";
+    THROWS(run(s, "referencia exporta", bad));
+}
+
 int main(int argc, char** argv) { return check::run(argc, argv); }

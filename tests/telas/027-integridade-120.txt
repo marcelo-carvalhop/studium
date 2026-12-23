@@ -3,9 +3,9 @@
 
   Situação  . . . : nada impede o trabalho; 1 aviso, 14 indisponíveis
 
-  DIAGNÓSTICO ─────────────────────────────────────────────────────────────────────────────────────────────── 28 itens
+  DIAGNÓSTICO ─────────────────────────────────────────────────────────────────────────────────────────────── 27 itens
   Grupo         Item                      Situação       Encontrado
-  Programa      Studium                   ok             0.15.0 Tutela
+  Programa      Studium                   ok             0.16.0 Ordinatio
   Programa      Compilado com             (varia com a máquina)
   Espaço        Pasta                     ok             0700
   Espaço        Espaço livre              (varia com a máquina)
@@ -33,4 +33,4 @@
   Integridade conferida: 2 achados. Nada foi alterado.
   Comando ===> _______________________________________________________________________________________________________
   F1=Ajuda  F3=Voltar  i=Integridade
-  Studium 0.15.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                  INTEGRIDADE 1/2
+  Studium 0.16.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                  INTEGRIDADE 1/2

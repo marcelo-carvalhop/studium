@@ -633,8 +633,8 @@ Result run_command(Space& s, std::string_view name, const Arguments& a) {
 
 }  // namespace
 
-// REG-INT-011: the file in Downloads replaced while the import runs (here by the program that computes the SHA-256,
-// between the copy and the move). The new file is not removed, and the message does not say that it moved.
+// REG-INT-011: the file in Downloads replaced while the import runs (here when the SHA-256 is computed, between the
+// copy and the move). The new file is not removed, and the message does not say that it moved.
 TEST(reg_int_011_origem_trocada_durante_a_importacao) {
     Space s;
     s.simple();
@@ -642,19 +642,16 @@ TEST(reg_int_011_origem_trocada_durante_a_importacao) {
     files::make_directories(downloads);
     const std::string original = downloads + "/artigo.txt";
     files::write_new(original, "Fonte baixada.\n");
-    const std::string bin = s.path + "/bin";
-    files::make_directories(bin);
-    files::write_new(bin + "/sha256sum", "#!/bin/sh\nprintf 'Outro arquivo, posto no lugar.\\n' > '" + original +
-                                             ".novo' && mv '" + original + ".novo' '" + original +
-                                             "'\nexec /usr/bin/sha256sum \"$@\"\n");
-    ::chmod((bin + "/sha256sum").c_str(), 0755);
-    const std::string old_path = std::getenv("PATH");
-    ::setenv("PATH", (bin + ":" + old_path).c_str(), 1);
+    files::faults::on_hashed([&](const std::string&) {
+        files::faults::on_hashed({});
+        files::write_new(original + ".novo", "Outro arquivo, posto no lugar.\n");
+        files::rename(original + ".novo", original);
+    });
     Arguments a;
     a.words = {"Fonte baixada"};
     a.options = {{"arquivo", original}, {"mover", "sim"}, {"chave", "baixada"}};
     const Result r = run_command(s, "referencia nova", a);
-    ::setenv("PATH", old_path.c_str(), 1);
+    files::faults::disarm();
     CHECK(r.message.find("O original continua em ~/Downloads: mudou durante a importação") != std::string::npos);
     CHECK(r.message.find("saiu de") == std::string::npos);
     EQUAL(bytes_of(original), std::string("Outro arquivo, posto no lugar.\n"));

@@ -192,6 +192,8 @@ studium referencia exporta bibtex -p tcc
 studium referencia exporta biblatex -p tcc
 studium referencia exporta ris -p tcc
 studium referencia exporta csl-json -p tcc
+studium referencia exporta csv -p tcc                    # valores exatos; diz quantos campos parecem fórmula
+studium referencia exporta csv -p tcc --planilha --separador ";"
 studium referencia estilos -p tcc
 studium referencia estilo instala ABNT -p tcc
 studium referencia exporta csl -p tcc --estilo ABNT \
@@ -200,6 +202,8 @@ studium referencia exporta csl -p tcc --estilo ABNT \
 # Para qualquer estilo adicional, inclusive um CSL SBC validado:
 studium referencia estilo instala SBC -p tcc --arquivo "$HOME/Downloads/sbc.csl"
 ```
+
+O CSV (desde a 0.16.0) tem uma linha por referência: `chave`, cada campo do registro com o nome da sua etiqueta sem acento (`titulo`, `autoria`, `publicacao`, `doi`, `etiquetas`…), `leitura`, `retirada` e `sem_fonte`. Bruto, os valores saem exatos, e a mensagem diz quantos campos uma planilha tomaria por fórmula (começam com `=`, `+`, `-` ou `@` e não são números). Com `--planilha`, esses campos recebem um `'` na frente (os números, também negativos, nunca), o arquivo leva o BOM do UTF-8, e a mensagem diz quantos mudaram. Leitura e escrita seguem a RFC 4180 ([ORDINATIO.md](ORDINATIO.md)).
 
 As exportações são armazenadas em `Bibliotheca/Exportacoes/` sem sobrescrever versões anteriores. Para nova exportação no mesmo dia, indique outro nome com `--saida`. Registros gerenciados pendentes são omitidos da exportação por padrão, com contagem; inclua-os conscientemente com `--sem-fonte`. Registros legados sem fonte são mantidos no BibTeX existente, mas não entram nos arquivos de exportação gerenciada; incorpore-os previamente.
 

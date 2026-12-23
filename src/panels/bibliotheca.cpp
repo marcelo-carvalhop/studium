@@ -80,6 +80,8 @@ public:
                 {"x", "exporta; informe formato e saída na linha de comando"},
                 {"c", "estilos CSL (STU116)"}};
     }
+    std::string place() const override { return table_.selected_key(); }
+    bool restore(std::string_view key) override { return table_.select(key); }
     std::string status() const override { return "REFERÊNCIAS " + table_.position(); }
     std::string help() const override {
         if (filtering_) return "Ex.: autor=Silva; tipo=article; ano=2020. Enter aplica; Esc limpa.";
@@ -238,6 +240,7 @@ private:
                                     val(bib::reading_label(r), Ink::Label),
                                     val(last, Ink::Label),
                                     val(r.get("tags"), Ink::Label)}});
+            table_.rows.back().key = r.key;
             if (r.key == keep) table_.cursor = int(rows_.size()) - 1;
         }
         table_.clamp();

@@ -32,10 +32,13 @@ std::string_view label(Severity s) {
 
 namespace {
 
-// The SHA-256 of a file read in pieces, or "" when it cannot be read.
+// The SHA-256 of a file read in pieces, whatever its size, or "" when it cannot be read.
 std::string digest(const std::string& path) {
-    const files::Loaded l = files::load(path, 1ull << 40);
-    return l.ok() ? sha256(l.bytes) : std::string();
+    try {
+        return files::sha256_of(path);
+    } catch (const Error&) {
+        return {};
+    }
 }
 
 struct Audit {

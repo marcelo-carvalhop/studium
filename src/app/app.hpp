@@ -11,6 +11,8 @@
 
 #include "app/commands.hpp"
 #include "app/launcher.hpp"
+#include "app/manutencao.hpp"
+#include "app/teclas.hpp"
 #include "app/panel.hpp"
 #include "app/session.hpp"
 #include "app/watcher.hpp"
@@ -40,6 +42,10 @@ public:
     void press(const Key& key);
     const Canvas& frame();
     void start(std::string_view address = {});
+    // The session (ORD-007): where the person stopped, kept at the end of run(); resume() goes back there, or says
+    // why it could not and stays at the start.
+    void save_session();
+    void resume();
     void sketch() { sketch_ = true; }  // `studium tela`: an editor would wait for a terminal that is not there
 
     // ---- services for panels
@@ -133,6 +139,8 @@ private:
     std::mutex mutex_;
     std::vector<std::function<void()>> posted_;
     int wake_[2] = {-1, -1};
+    teclas::Map keys_;         // the keys of one's own (UX-001), of the profile of this terminal
+    Maintenance maintenance_;  // last: the first to go, its job cancelled and waited for
 };
 
 Result render_panel(Context& context, const Arguments& arguments);  // studium tela

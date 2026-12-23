@@ -175,6 +175,13 @@ Output capture(const std::vector<std::string>& argv, const Environment& extra, s
     return run(argv, o);
 }
 
+Output git_with(const std::vector<std::string>& argv, Options options) {
+    options.drop.push_back("GIT_*");
+    for (const char* kept : {"GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM"})
+        options.keep.emplace_back(kept);
+    return run(argv, options);
+}
+
 bool pandoc_sandbox() {
     static const bool supported = [] {
         const std::string pandoc = which("pandoc");

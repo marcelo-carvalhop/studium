@@ -105,7 +105,7 @@ Cada decisão é um evento com data, guardado em `chaves.json` (formato 2). Só 
 | Espaço | permissão da pasta, espaço livre, configuração, projetos, último backup |
 | Pendências | operações interrompidas |
 | Terminal | `TERM`, cores (`NO_COLOR`), codificação (a primeira de `LC_ALL`, `LC_CTYPE`, `LANG`) |
-| Ferramentas | Git, gzip, sha256sum, curl, Pandoc, Poppler, LaTeX, rsvg-convert, Python 3, OpenSSH e a assinatura, age, prlimit, xdg-open, Bubblewrap, Jupyter |
+| Ferramentas | Git, gzip, curl, Pandoc, Poppler, LaTeX, rsvg-convert, Python 3, OpenSSH e a assinatura, age, prlimit, xdg-open, Bubblewrap, Jupyter |
 | Editores | Emacs, Vim e Neovim: ausente, sem integração, integração a atualizar, em dia |
 
 Cada item tem a situação (`ok`, `aviso`, `indisponível`, `erro`), o que foi encontrado, o que depende dele e o que fazer. O diagnóstico só lê: nenhum arquivo do espaço muda, nada é instalado, nada vai para a rede. Sai com 1 quando há um erro. `--exportar <arquivo>` grava o relatório em texto, num arquivo novo, trocando o caminho do espaço por `<espaço>` e a pasta pessoal por `~`.

@@ -50,7 +50,8 @@ struct Temporary {
         const std::string home = path + "/casa";
         ::mkdir(home.c_str(), 0700);
         ::setenv("HOME", home.c_str(), 1);
-        for (const char* xdg : {"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"})
+        for (const char* xdg :
+             {"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR"})
             ::unsetenv(xdg);
         clock("2027-03-22T13:42");
     }

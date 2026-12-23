@@ -11,7 +11,7 @@
 <text x="140.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="88.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="88.60" textLength="639.00" fill="#ebdbb2">id_ed25519_studium · SHA256:ON68jsq3LRls1JGLo9aOMHC+eiIca/5oTrbk0/MzUJ8</text>
+<text x="194.00" y="88.60" textLength="639.00" fill="#ebdbb2">id_ed25519_studium · SHA256:mdrETmk+EYldyeHpNHD+lYVZj6at/2cKRKLOrYp8a3Q</text>
 <text x="32.00" y="128.60" textLength="54.00" fill="#fabd2f" font-weight="600">CHAVES</text>
 <rect x="95.00" y="123.50" width="909.00" height="1.00" fill="#504945"/>
 <text x="1013.00" y="128.60" textLength="63.00" fill="#928374">1 chave</text>
@@ -23,7 +23,7 @@
 <rect x="32.00" y="154.00" width="1044.00" height="20.00" fill="#3c3836"/>
 <text x="32.00" y="168.60" textLength="18.00" fill="#fabd2f">__</text>
 <text x="68.00" y="168.60" textLength="117.00" fill="#fbf1c7">Marina Duarte</text>
-<text x="320.00" y="168.60" textLength="450.00" fill="#83a598">SHA256:ON68jsq3LRls1JGLo9aOMHC+eiIca/5oTrbk0/MzUJ8</text>
+<text x="320.00" y="168.60" textLength="450.00" fill="#83a598">SHA256:mdrETmk+EYldyeHpNHD+lYVZj6at/2cKRKLOrYp8a3Q</text>
 <text x="797.00" y="168.60" textLength="90.00" fill="#a89984">01/02/2027</text>
 <text x="905.00" y="168.60" textLength="45.00" fill="#fbf1c7">a sua</text>
 <text x="32.00" y="668.60" textLength="639.00" fill="#928374">A sua chave: passe esta impressão digital a quem recebe as suas cópias.</text>
@@ -42,7 +42,7 @@
 <text x="347.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="356.00" y="708.60" textLength="63.00" fill="#a89984">Revogar</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.15.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.16.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="986.00" y="728.60" textLength="90.00" fill="#a89984">CHAVES 1/1</text>
 </svg>

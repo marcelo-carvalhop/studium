@@ -51,8 +51,12 @@ struct Swatch {
     uint8_t ansi;            // 16 colours
 };
 
-const Swatch& swatch(Ink ink);
-std::string_view hex(Ink ink);  // "#fabd2f"
+const Swatch& swatch(Ink ink);           // of the palette in use
+const Swatch& standard_swatch(Ink ink);  // of the Gruvbox palette, whatever is in use: the editors share it
+std::string_view hex(Ink ink);           // "#fabd2f", of the palette in use
+// High contrast (setting "contraste"): the same inks, the same meanings, lighter texts over a black canvas.
+void use_high_contrast(bool high);
+bool high_contrast();
 
 // Symbols. Every one has an ASCII equivalent, used when the terminal cannot draw it.
 struct Glyphs {

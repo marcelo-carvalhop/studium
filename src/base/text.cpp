@@ -442,15 +442,55 @@ bool has_control(std::string_view s) {
     return false;
 }
 
+// A terminal sequence written in a file (ORD-009) goes whole, never only its ESC: ESC [ 31 m leaves nothing, not
+// "[31m"; a title set by OSC, a DCS, an APC, up to their end (BEL or ST). What is left of the control characters
+// becomes a space; the text itself, its accents and its marks, stays as it is. Only the presentation is cleaned:
+// the file is not touched.
 std::string printable(std::string_view s) {
-    return map_chars(s, [](char32_t c, std::string& out) {
+    std::string out;
+    out.reserve(s.size());
+    for (size_t i = 0; i < s.size();) {
+        const char32_t c = decode(s, i);
+        if (c == 0x1B || c == 0x9B || c == 0x9D || c == 0x90 || c == 0x9F || c == 0x9E) {
+            char32_t kind = c == 0x9B ? '[' : c == 0x9D ? ']' : c == 0x90 ? 'P' : c == 0x9F ? '_' : c == 0x9E ? '^' : 0;
+            if (c == 0x1B && i < s.size()) {
+                kind = static_cast<unsigned char>(s[i]);
+                ++i;  // the character after ESC belongs to the sequence
+            }
+            if (kind == '[') {  // CSI: parameters and intermediates, then one final byte
+                while (i < s.size() && static_cast<unsigned char>(s[i]) >= 0x20 &&
+                       static_cast<unsigned char>(s[i]) < 0x40)
+                    ++i;
+                if (i < s.size() && static_cast<unsigned char>(s[i]) >= 0x40 && static_cast<unsigned char>(s[i]) < 0x7F)
+                    ++i;
+            } else if (kind == ']' || kind == 'P' || kind == '_' || kind == '^' || kind == 'X') {  // up to BEL or ST
+                while (i < s.size()) {
+                    const unsigned char b = static_cast<unsigned char>(s[i]);
+                    if (b == 0x07) {
+                        ++i;
+                        break;
+                    }
+                    if (b == 0x1B && i + 1 < s.size() && s[i + 1] == '\\') {
+                        i += 2;
+                        break;
+                    }
+                    if (b == 0xC2 && i + 1 < s.size() && static_cast<unsigned char>(s[i + 1]) == 0x9C) {
+                        i += 2;
+                        break;
+                    }
+                    ++i;
+                }
+            }
+            continue;
+        }
         const bool control = (c < 0x20 && c != '\n' && c != '\t') || (c >= 0x7F && c < 0xA0) ||
                              (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069);
         if (control)
             out += ' ';
         else
-            encode(c, out);
-    });
+            encode(c, out);  // decoded and written again: what is not UTF-8 never reaches the terminal
+    }
+    return out;
 }
 
 std::string repeat(std::string_view s, int times) {

@@ -70,6 +70,8 @@ public:
     std::string status() const override {
         return zone_ == 0 ? "PROJETOS " + table_.position() : "COMPROMISSOS " + next_.position();
     }
+    std::string place() const override { return table_.selected_key(); }
+    bool restore(std::string_view key) override { return table_.select(key); }
     std::string help() const override {
         if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
         if (projects_.empty()) return "Um projeto reúne referências, notas, experimentos, textos, agenda e versões.";
@@ -148,6 +150,7 @@ public:
                                         {std::string(glyphs().dash), Ink::Faint},
                                         {"ilegível", Ink::Alert},
                                         {"", Ink::Label}}});
+                table_.rows.back().key = s.project.id;
                 continue;
             }
             const Nature* n = find_nature(s.project.nature);
@@ -169,6 +172,7 @@ public:
                               : "sem prazo",
                    !s.delivery ? Ink::Muted : ui::deadline_ink(left)},
                   elapsed}});
+            table_.rows.back().key = s.project.id;
         }
         next_.rows.clear();
         for (const Upcoming& u : upcoming_) {

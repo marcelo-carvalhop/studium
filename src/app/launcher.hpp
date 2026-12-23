@@ -10,6 +10,9 @@ namespace studium {
 
 class App;
 
+// Whether a command line typed in the interface may be kept in .studium/historico (UX-003).
+bool keep_in_history(const std::string& line);
+
 class Launcher {
 public:
     explicit Launcher(App& app) : app_(app) {}
@@ -31,6 +34,7 @@ private:
     void update();
     void accept(const Candidate& c);
     void remember(const std::string& line);
+    void forget_if_cleared(const std::string& line);
 
     App& app_;
     bool active_ = false;

@@ -1,8 +1,10 @@
 #include "app/launcher.hpp"
 
 #include <algorithm>
+#include <set>
 
 #include "app/app.hpp"
+#include "app/commands.hpp"
 #include "base/files.hpp"
 #include "base/text.hpp"
 
@@ -13,6 +15,51 @@ namespace {
 constexpr size_t kMaximum = 9;
 
 std::string history_file(const Workspace& w) { return files::join(w.root(), ".studium/historico"); }
+
+}  // namespace
+
+// What may be kept of a command line (UX-003): the commands whose words are names the Studium gave (an identifier,
+// a key, a code, a project, a version) or none; never one with a text of the research or of the person (a title,
+// a question, a search, a diary). A line not understood is not kept either.
+bool keep_in_history(const std::string& line) {
+    static const std::set<std::string_view> safe = {
+        "<id>",     "[id]",         "<chave>",      "<cartão>",        "<código>",   "[projeto]", "[endereço]",
+        "<pacote>", "<versão>",     "<formato>",    "<norma>",         "<tipo>",     "<data>",    "[data]",
+        "<n>",      "<manuscrito>", "[manuscrito]", "<identificador>", "<operação>", "[comando]", "<id|chave>"};
+    const auto allowed = [](std::string_view placeholder) {
+        if (placeholder.empty()) return true;
+        const std::string first(placeholder.substr(0, placeholder.find(' ')));
+        return safe.count(first) > 0 || (first.find('|') != std::string::npos && first.find(' ') == std::string::npos);
+    };
+    const std::vector<std::string> words = text::words(line);
+    size_t used = 0;
+    const Command* command = words.empty() ? nullptr : find_command(words, used);
+    if (!command || text::starts_with(command->name, "diario") || text::starts_with(command->name, "config"))
+        return false;
+    bool positional = false;
+    for (size_t i = used; i < words.size(); ++i) {
+        const std::string& w = words[i];
+        if (w.size() > 1 && w[0] == '-' && !(w[1] >= '0' && w[1] <= '9')) {
+            const std::string name = text::plain(w.substr(w.find_first_not_of('-')));
+            if (name == "json" || name == "p" || name == "projeto") {
+                if (name != "json") ++i;
+                continue;
+            }
+            const auto option = std::find_if(command->options.begin(), command->options.end(), [&](const Option& o) {
+                return o.name == name.substr(0, name.find('=')) || o.alias == name.substr(0, name.find('='));
+            });
+            if (option == command->options.end()) return false;
+            if (option->value.empty()) continue;
+            if (!allowed(option->value)) return false;
+            if (name.find('=') == std::string::npos) ++i;
+            continue;
+        }
+        positional = true;
+    }
+    return !positional || allowed(command->arguments);
+}
+
+namespace {
 
 // Quotes a value so that it goes through the command parser unchanged.
 std::string quoted(const std::string& s) {
@@ -32,7 +79,9 @@ void Launcher::open(std::string text) {
     edit_.set(std::move(text));
     recall_ = -1;
     targets_ = index_targets(app_.workspace(), app_.in_project() ? app_.session().id() : "");
-    if (past_.empty()) past_ = text::lines(files::read(history_file(app_.workspace())));
+    if (past_.empty() && app_.workspace().setting("historico_comandos", "filtrado") != "desligado")
+        for (const std::string& line : text::lines(files::read(history_file(app_.workspace()))))
+            if (keep_in_history(line)) past_.push_back(line);  // a file of 0.15 may hold what is no longer kept
     update();
 }
 
@@ -132,10 +181,16 @@ void Launcher::update() {
 }
 
 void Launcher::remember(const std::string& line) {
+    // The whole line is recalled while the interface runs; the file keeps only what keep_in_history allows.
     std::erase(past_, line);
     past_.push_back(line);
     if (past_.size() > 200) past_.erase(past_.begin(), past_.end() - 200);
-    app_.attempt([&] { files::write_atomic(history_file(app_.workspace()), text::join(past_, "\n") + "\n", 0600); });
+    if (app_.workspace().setting("historico_comandos", "filtrado") == "desligado") return;
+    std::vector<std::string> kept;
+    for (const std::string& l : past_)
+        if (keep_in_history(l)) kept.push_back(l);
+    const std::string path = history_file(app_.workspace());
+    app_.attempt([&] { files::write_replacing(path, kept.empty() ? "" : text::join(kept, "\n") + "\n", 0600); });
 }
 
 void Launcher::accept(const Candidate& c) {
@@ -148,6 +203,15 @@ void Launcher::accept(const Candidate& c) {
     close();
     if (!text::starts_with(line, "ir ")) remember(line);
     app_.execute(line);
+    forget_if_cleared(line);
+}
+
+// After "comandos limpa", what this session recalls goes too: nothing of it is written back.
+void Launcher::forget_if_cleared(const std::string& line) {
+    size_t used = 0;
+    const std::vector<std::string> words = text::words(line);
+    const Command* command = words.empty() ? nullptr : find_command(words, used);
+    if (command && command->name == "comandos limpa" && !files::exists(history_file(app_.workspace()))) past_.clear();
 }
 
 void Launcher::handle(const Key& key) {
@@ -206,6 +270,7 @@ void Launcher::handle(const Key& key) {
                 close();
                 remember(typed);
                 app_.execute(typed);
+                forget_if_cleared(typed);
                 return;
             }
         }
