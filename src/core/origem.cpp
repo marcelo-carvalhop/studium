@@ -291,14 +291,30 @@ std::string compare(const Origin& first, const Origin& later) {
             return "uma coautoria foi trocada";
     // A key is its fingerprint under a name. The key itself may be missing on either side (an older Studium left
     // the list out, a later copy put it back); where both have it, it is the same, since it has that fingerprint.
-    for (const KeyRecord& k : first.keys) {
-        const auto same = std::find_if(later.keys.begin(), later.keys.end(), [&](const KeyRecord& l) {
-            return l.fingerprint == k.fingerprint && l.name == k.name;
-        });
-        if (same == later.keys.end()) return "uma chave foi retirada";
-        if (same->when != k.when || (!k.key.empty() && !same->key.empty() && same->key != k.key))
-            return "uma chave foi trocada";
-    }
+    // Imported records may repeat a key under the same name in distinct events. Match occurrences, not just
+    // the first record with that identity. Prefer the complete key, reserving missing material for legacy records.
+    const size_t end = later.keys.size();
+    std::vector<bool> matched(end, false);
+    for (const bool complete : {true, false})
+        for (const KeyRecord& k : first.keys) {
+            if (complete != !k.key.empty()) continue;
+            size_t same = end, legacy = end;
+            bool identity = false;
+            for (size_t i = 0; i < end; ++i) {
+                const KeyRecord& l = later.keys[i];
+                if (l.fingerprint != k.fingerprint || l.name != k.name) continue;
+                identity = true;
+                if (matched[i] || l.when != k.when) continue;
+                if (l.key == k.key) {
+                    same = i;
+                    break;
+                }
+                if ((l.key.empty() || k.key.empty()) && legacy == end) legacy = i;
+            }
+            if (same == end) same = legacy;
+            if (same == end) return identity ? "uma chave foi trocada" : "uma chave foi retirada";
+            matched[same] = true;
+        }
     if (later.events.size() < first.events.size()) return "um evento foi apagado";
     for (size_t i = 0; i < first.events.size(); ++i) {
         const Event &a = first.events[i], &b = later.events[i];

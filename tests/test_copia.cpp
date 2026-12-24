@@ -179,6 +179,38 @@ TEST(origem_alterada_a_mao_e_apontada) {
     CHECK(origem::read(space.ws, "tcc").authors == std::vector<std::string>{"Marina Duarte"});
 }
 
+TEST(origem_chave_repetida_compara_cada_ocorrencia) {
+    const std::string path = std::string(STUDIUM_SOURCE) + "/tests/fuzz/sementes/origem-chave-repetida.json";
+    const origem::Origin first = origem::from_json(Json::parse_strict(files::read(path)));
+    EQUAL(first.keys.size(), size_t{2});
+    CHECK(first.keys[0].fingerprint == first.keys[1].fingerprint && first.keys[0].name == first.keys[1].name);
+    CHECK(first.keys[0].when != first.keys[1].when);
+    const origem::Origin roundtrip = origem::from_json(Json::parse_strict(origem::to_json(first).dump()));
+    EQUAL(origem::compare(first, first), std::string());
+    EQUAL(origem::compare(first, roundtrip), std::string());
+    origem::Origin changed = roundtrip;
+    changed.keys[1].when = changed.keys[0].when;
+    CHECK(!origem::compare(first, changed).empty());
+    changed = roundtrip;
+    changed.keys.pop_back();
+    CHECK(!origem::compare(first, changed).empty());
+    changed = roundtrip;
+    changed.events.pop_back();
+    CHECK(!origem::compare(first, changed).empty());
+    // A missing public key in an older record is still compatible.
+    changed = roundtrip;
+    changed.keys[0].key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHNfi/ibdRk8AxMev+OVbnZzzfMvcb9NkbNPQgHwvKtD";
+    EQUAL(origem::compare(first, changed), std::string());
+    EQUAL(origem::compare(changed, first), std::string());
+    // Even identical timestamps do not let one occurrence stand in for two.
+    changed.keys[1].when = changed.keys[0].when;
+    origem::Origin reversed = changed;
+    std::swap(reversed.keys[0], reversed.keys[1]);
+    EQUAL(origem::compare(changed, reversed), std::string());
+    reversed.keys.pop_back();
+    CHECK(!origem::compare(changed, reversed).empty());
+}
+
 TEST(copia_vai_e_volta_com_historico_e_origem) {
     Space space;
     const std::string root = project_with_history(space);

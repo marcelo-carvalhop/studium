@@ -58,6 +58,44 @@ Release -O2, runtime dinâmico, sem LTO. Testes sem dados reais.
 
 ## Gates de CI e de campo
 
+### Registro da execução de 24/12/2026
+
+Na [execução 51647121343](https://github.com/marcelo-carvalhop/studium/actions/runs/51647121343),
+da main após a correção da leitura de TERM (9ee3de38), passaram GCC, Clang,
+construção Debian com debhelper, lintian, AppStream (`--no-net`), instalação e
+remoção em Ubuntu 24.04, testes instrumentados (inclusive LeakSanitizer),
+análise estática dos caminhos críticos e a comparação dos dois builds limpos.
+O alvo de fuzzing `manifesto` falhou; os demais alvos terminaram sem falha
+reportada. O log detalhado e a entrada do fuzzer não foram publicados nessa
+execução, portanto a causa exata desse achado não está confirmada.
+
+Uma falha independente e reproduzível foi descoberta no mesmo alvo:
+uma origem com a mesma chave registrada em duas datas divergia de si
+própria, porque a comparação considerava somente a primeira ocorrência.
+A correção compara as ocorrências individualmente e preserva as verificações
+de datas, material de chave e eventos. Caso de regressão:
+`origem-chave-repetida.json`; teste convencional:
+`origem_chave_repetida_compara_cada_ocorrencia`.
+A entrada de regressão reproduziu a violação da propriedade na revisão
+original (abort, código 134). Depois da correção, o replay determinístico
+de todas as sementes JSON passou, inclusive com ASan e UBSan (detecção de
+vazamentos desabilitada por limitação do ambiente), e as 24 verificações
+da suíte copia passaram com GCC. Isso não substitui nova execução do
+libFuzzer com Clang e sanitizadores na CI.
+
+A CI passa a conservar logs e entradas que provocam falha no artefato
+`studium-fuzz-achados` por 14 dias. Para reproduzir uma falha, compile o
+alvo correspondente com `bash tools/fuzz.sh manifesto 60` e execute:
+
+```sh
+build/fuzz/tests/fuzz_manifesto /caminho/para/entrada-reprodutora
+```
+
+O mantenedor também informou aprovação dos 20 grupos de testes locais em
+45,99 s, dos painéis sem cores e da verificação de linha e integração nos
+três editores (Emacs via Snap, Vim e Neovim). A verificação interativa e a
+atualização de uma instalação 0.19 em VM Mint continuam em aberto.
+
 As instruções abaixo devem ser executadas em ambientes Linux confiáveis.
 A edição do workflow não prova que um job remoto tenha passado.
 

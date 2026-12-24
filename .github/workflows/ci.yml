@@ -18,7 +18,7 @@ jobs:
   testes:
     name: ${{ matrix.compilador }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -35,7 +35,9 @@ jobs:
         # Bubblewrap (execução isolada), age (backup cifrado) e Pandoc (exportação do Scriptorium), dos pacotes do
         # Ubuntu: os testes que dependem deles também passam sem eles, mas assim os caminhos isolado, cifrado e
         # convertido rodam aqui. Onde o sistema impede o isolamento, os testes dizem e seguem pelo perfil local.
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap age pandoc latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils emacs-nox vim-nox neovim
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends bubblewrap age pandoc latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils emacs-nox vim-nox neovim
       - name: Versões das ferramentas
         run: |
           ${{ matrix.cxx }} --version | head -1
@@ -113,10 +115,21 @@ jobs:
         run: |
           clang-tidy-18 -p build-sanitized -checks='-*,clang-analyzer-*' -warnings-as-errors='clang-analyzer-*' src/base/files.cpp src/base/transaction.cpp src/core/integridade.cpp src/app/app.cpp
       - name: Fuzzing de todos os leitores
+        id: fuzz
         env:
           CXX: clang++-18
           STUDIUM_JOBS: "2"
         run: bash tools/fuzz.sh todos 15
+      - name: Preservar casos de falha do fuzzing
+        if: ${{ failure() && steps.fuzz.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: studium-fuzz-achados
+          path: |
+            build/fuzz/*.log
+            build/fuzz/achados/
+          if-no-files-found: warn
+          retention-days: 14
 
   reproducibilidade:
     name: Build reproduzível (mesmo toolchain)

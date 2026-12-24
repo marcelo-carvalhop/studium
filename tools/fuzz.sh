@@ -61,8 +61,11 @@ for t in "${chosen[@]}"; do
     if ! "$build/tests/fuzz/fuzz_$t" "$corpus" "$seeds/$t" -max_total_time="$seconds" -timeout=10 \
          -rss_limit_mb=2048 -max_len=65536 -artifact_prefix="$found/" -print_final_stats=1 2> "$build/$t.log"; then
         echo "fuzz: $t encontrou um problema; veja $build/$t.log e $found/" >&2
+        # Hosted runners discard their filesystem. Keep the failure summary and reproducer in the job log as well.
+        tail -n 100 -- "$build/$t.log" >&2 || true
         status=1
     fi
-    grep -E "stat::number_of_executed_units|stat::peak_rss_mb" "$build/$t.log" | sed 's/^/      /'
+    # Some failures happen before libFuzzer writes its final statistics. Do not stop checking other readers.
+    grep -E "stat::number_of_executed_units|stat::peak_rss_mb" "$build/$t.log" | sed 's/^/      /' || true
 done
 exit $status
