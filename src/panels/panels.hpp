@@ -51,6 +51,7 @@ Made note_form(App& app, std::string id = {}, std::string reference = {}, std::s
 Made note_detail(App& app, std::string id);
 Made note_history(App& app, std::string id = {});
 Made note_tasks(App& app, std::string id = {});
+Made note_links(App& app, std::string id);  // STU127
 Made investigatio_catalogue(App& app);
 Made investigatio_new(App& app);
 Made investigatio_detail(App& app, std::string id = {});
@@ -76,6 +77,8 @@ Made new_document(App& app, int module_index);              // STU1m1
 Made agenda(App& app);                                      // STU160
 Made entry(App& app, std::optional<Entry> existing, Date date, std::string title = {});  // STU161, STU163
 Made day(App& app, Date date);                                                           // STU162
+Made agenda_schedule(App& app);                                                          // STU164
+Made agenda_week(App& app);                                                              // STU165
 Made versions(App& app);                                                                 // STU180
 Made version(App& app, std::string id);                                                  // STU182
 Made recent(App& app);                                                                   // STU186

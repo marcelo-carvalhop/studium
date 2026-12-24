@@ -16,7 +16,7 @@
   t = d / v
 
   HISTÓRICO ────────────────────────────────────────────────────────────────────── 1 avaliação
-  15/03/2027  bom           intervalo de 2 dias
+  15/03/2027  bom           intervalo de 2 dias, parâmetros publicados, 90 %
 
 
 

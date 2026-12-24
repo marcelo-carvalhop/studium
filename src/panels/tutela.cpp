@@ -65,7 +65,9 @@ public:
             o.what = busy->command;
             o.state = "em andamento";
             o.started = busy->since;
-            o.detail = "Termina sozinha; o resultado vem para a linha de mensagens.";
+            o.cancellable = busy->cancellable;
+            o.detail = busy->cancellable ? "x cancela; nada muda. O resultado vem para a linha de mensagens."
+                                         : "Termina sozinha; o resultado vem para a linha de mensagens.";
             all_.push_back(std::move(o));
         }
         app.attempt([&] {
@@ -127,6 +129,10 @@ public:
                         : o.kind == operacoes::Operation::Kind::command
                             ? "Este comando termina sozinho; cancelá-lo no meio deixaria a obra pela metade."
                             : "Só uma execução em andamento ou órfã se cancela.");
+            else if (op == 'x' && o.kind == operacoes::Operation::Kind::command)
+                app.say(app.cancel_busy() ? Tone::Done : Tone::Warn,
+                        app.busy() ? "Cancelamento pedido: " + o.what + " para no próximo passo, sem mudar nada."
+                                   : "O comando já terminou.");
             else if (op == 'x')
                 run_command(app, "tarefas cancela", {o.id}, {{"confirmar", ""}});
             else if (op == 'r' && !o.resolvable)

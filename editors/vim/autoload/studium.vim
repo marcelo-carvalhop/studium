@@ -470,17 +470,23 @@ function! s:biblioteca_diario() abort
   call s:cabecalho(get(l:item, 'bibliografia', ''))
 endfunction
 
-" Leva a entrada, ou as linhas marcadas, a uma nota de um projeto. A nota guarda a entrada de onde
-" veio e a entrada ganha no cabeçalho a linha #+STUDIUM_LEVADO; o buffer é gravado antes e relido depois.
+" Leva a entrada, ou as linhas marcadas, a uma nota de um projeto. Antes, diz que o trecho passa a ter as
+" versões do projeto e pergunta pelo vínculo: com ele, a nota guarda a entrada de onde veio e a entrada ganha no
+" cabeçalho a linha #+STUDIUM_LEVADO. O buffer é gravado antes e relido depois.
 function! studium#levar(inicio, fim, marcado) abort
   if !exists('b:studium_diario') | call s:erro('isto não é uma entrada do Diarium.') | return | endif
   let l:projetos = map(s:json('projeto', 'lista'), {_, p -> p.id})
   if empty(l:projetos) | call s:erro('crie um projeto primeiro.') | return | endif
   let l:n = inputlist(['Levar ao projeto:'] + map(copy(l:projetos), {i, v -> printf('%d  %s', i + 1, v)}))
   if l:n < 1 || l:n > len(l:projetos) | return | endif
+  let l:vinculo = confirm('O trecho vira uma nota privada de ' . l:projetos[l:n - 1]
+        \ . ' e passa a ter as versões e as cópias do projeto. Guardar o vínculo com a entrada?',
+        \ "&Não\n&Sim\n&Cancelar", 1)
+  if l:vinculo == 3 || l:vinculo == 0 | return | endif
   if &modified | silent write | endif
   let l:entrada = substitute(expand('%:p'), '^\V' . escape(b:studium_raiz, '\') . '/Diarium/', '', '')
-  let l:args = ['diario', 'leva', l:entrada, l:projetos[l:n - 1]]
+  let l:args = ['diario', 'leva', l:entrada, l:projetos[l:n - 1], '--confirmar']
+  if l:vinculo == 2 | call add(l:args, '--vinculo') | endif
   if a:marcado | call extend(l:args, ['--linhas', a:inicio . '-' . a:fim]) | endif
   let l:saida = call('studium#executa', l:args + ['--json'])
   if l:saida is v:null | return | endif

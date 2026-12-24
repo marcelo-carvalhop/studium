@@ -676,6 +676,17 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
         }
         case 124: return panels::note_history(*this, rest);
         case 126: return panels::note_tasks(*this, rest);
+        case 127: {
+            std::string id = rest;
+            if (id.empty())
+                for (auto& n : notae::list(workspace_, project))
+                    if (!n.legacy) {
+                        id = n.id;
+                        break;
+                    }
+            if (id.empty()) throw Error("Crie ou incorpore uma nota primeiro.");
+            return panels::note_links(*this, id);
+        }
         case 130: return panels::investigatio_catalogue(*this);
         case 131: return panels::investigatio_new(*this);
         case 132: return panels::investigatio_detail(*this, rest);
@@ -702,6 +713,8 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
             return panels::memoria_card(*this, rest);
         }
         case 160: return panels::agenda(*this);
+        case 164: return panels::agenda_schedule(*this);
+        case 165: return panels::agenda_week(*this);
         case 161: {
             const QuickEntry quick = parse_quick_entry(rest, today());
             return panels::entry(*this, {}, quick.date.value_or(today()), quick.title);
@@ -896,6 +909,7 @@ bool App::execute(const Command& command, const Arguments& arguments) {
              arguments.get("formato") != "md" && arguments.get("formato") != "html") ||
             // A backup reads the whole workspace; a passphrase, though, is asked in the terminal, here.
             (command.name == "backup cria" && !arguments.has("senha") && !arguments.has("prever")) ||
+            (command.name == "memoria ajusta" && !arguments.has("padrao")) ||
             ((command.name == "backup verifica" || command.name == "backup restaura") &&
              (arguments.has("identidade") || !text::ends_with(arguments.word(0), ".age")) && !arguments.has("prever"));
         if (live_ && slow) {
@@ -903,11 +917,14 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             const bool anywhere = text::starts_with(command.name, "backup ");
             auto project = anywhere ? context.project : context.need_project();
             command_busy_ = true;
-            busy_ = Busy{std::string(command.name), project, iso_now()};
-            say(Tone::Info, "Operação em andamento. Aguarde; =010 mostra o que roda.");
+            command_stop_ = false;
+            busy_ = Busy{std::string(command.name), project, iso_now(), command.name == "memoria ajusta"};
+            say(Tone::Info, busy_->cancellable ? "Operação em andamento. =010 mostra o que roda; x lá a cancela."
+                                               : "Operação em andamento. Aguarde; =010 mostra o que roda.");
             command_worker_ = std::thread([this, command, arguments, project, workspace = workspace_]() mutable {
                 try {
                     Context ctx{workspace, project, true};
+                    ctx.stop = &command_stop_;
                     Result r = [&] {
                         try {
                             return command.run(ctx, arguments);
@@ -950,6 +967,12 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             finish_command(r, context.project);
         }
     });
+}
+
+bool App::cancel_busy() {
+    if (!busy_ || !busy_->cancellable) return false;
+    command_stop_ = true;
+    return true;
 }
 
 bool App::view_file(const std::string& file) {
@@ -1085,7 +1108,14 @@ void App::route(const Key& typed) {
         return;
     }
     if (session_ && panel().code() >= 100 && key.with_alt('n') && !panel().typing()) {
-        launcher_.open("notae captura --tipo post-it ");
+        // A capture knows where it came from (NOT-007): the reference chosen in the Bibliotheca, the text chosen
+        // in the Scriptorium. Only what needs no quoting goes on the line.
+        const std::string at = panel().place();
+        const bool plain = !at.empty() && at.find_first_of(" \"'\\") == std::string::npos;
+        std::string line = "notae captura --tipo post-it ";
+        if (plain && panel().code() == 110) line += "--referencia " + at + " ";
+        if (plain && panel().code() == 140) line += "--origem " + at + " ";
+        launcher_.open(line);
         return;
     }
     if (key.with_alt('x')) {

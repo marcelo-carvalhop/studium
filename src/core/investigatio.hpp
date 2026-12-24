@@ -66,6 +66,8 @@ struct Diary {
 const std::vector<std::pair<std::string, std::string>>& diary_kinds();
 std::string diary_label(std::string_view kind);
 std::vector<Hypothesis> hypotheses(const Workspace&, const std::string&);
+// What the :EVIDENCIAS: of a hypothesis or objective name: "@chave" for a reference, "nota:<id>" for a note.
+std::vector<std::string> evidences_of(const Workspace&, const std::string& p, const std::string& id);
 std::vector<Experiment> experiments(const Workspace&, const std::string&);
 // The run of an experiment as it really is: "" (none), "em execução" (its process lives), or "órfã" (reserved,
 // and its process is gone: it ended badly and was not recorded). Reads only.

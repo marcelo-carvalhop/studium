@@ -64,6 +64,14 @@ void Session::index_days() {
         }
         mark.late = mark.late || e.late(today);
     }
+    // The dates to come of each series, a year ahead (AGE-001).
+    for (const Entry& e : agenda.occurrences(today - 1, today + 366)) {
+        ui::DayMark& mark = days_[e.date];
+        if (!mark.kind || (mark.done && !e.done) || (mark.done == e.done && e.kind < *mark.kind)) {
+            mark.kind = e.kind;
+            mark.done = e.done;
+        }
+    }
     for (const auto& [day, activity] : history.days()) {
         days_[day].lines = activity.lines;
         days_[day].versions = activity.versions;

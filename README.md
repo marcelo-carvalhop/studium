@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.17.0, Scientia: cada execução de um experimento grava um manifesto com o que entrou, o que saiu e com que ambiente, os resultados do experimento são sempre os de uma execução inteira, conferidos antes de publicar, os parâmetros e os lotes vêm do protocolo, o plano de análise se congela antes dos resultados, e uma execução se empacota para outra pessoa repetir; na Bibliotheca, cada versão de fonte é conferida pelo SHA-256, as consultas ficam guardadas e só se renovam quando você pede, cada campo diz de onde veio, as duplicatas se fundem e se separam, as retratações são avisadas onde a referência é citada, e as matrizes de literatura organizam a leitura. Da 0.16 (Ordinatio) vêm a busca com índice e filtros, os identificadores escritos dos cartões, a volta à tela em que se parou e as teclas próprias. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.18.0, Eruditio: as notas se ligam por identificadores que não se quebram, com relações que você escreve e justifica, uma conferência do que ficou órfão ou quebrado, versões comparadas linha a linha e modelos seus; a Memoria tem o FSRS-6 conferido contra a referência, cartões que guardam o histórico, lacunas, ida e volta com o Anki e o ajuste validado no tempo; a agenda planeja e acompanha, em Org: séries com exceções, dependências, cronograma, semana, tempo dedicado, linha de base, iCalendar e caminho crítico; e o diário tem revisões, índice pessoal, coleções e exportação. Da 0.17 (Scientia) vêm os manifestos de execução e os resultados conferidos do Investigatio, e as fontes conferidas, a proveniência dos campos e as matrizes de literatura da Bibliotheca. Da 0.16 (Ordinatio) vêm a busca com índice e filtros, os identificadores escritos dos cartões, a volta à tela em que se parou e as teclas próprias. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -22,6 +22,18 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+### Quem vem da versão 0.17.0
+
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. Os projetos não mudam. O que muda no uso:
+
+- `diario leva` pede `--confirmar`, e só grava o vínculo entre a nota e a entrada com `--vinculo`. O Emacs e o Vim perguntam.
+- `agenda conclui` e `agenda adia` numa série perguntam qual: `--ocorrencia` ou `--serie`. Toda mudança de data guarda a data anterior como linha de base (`:BASE_DATA:`, uma vez) e uma linha no `:LOGBOOK:` da entrada; `--motivo` diz por quê.
+- Um modelo seu em `~/Studium/Templates/Notae/<tipo>.org` passa a valer para as notas novas daquele tipo; um modelo que não pode ser usado é recusado, e nada é criado.
+- O ajuste da Memoria (`memoria ajusta`) só aceita os parâmetros novos quando eles preveem melhor as revisões que ficaram de fora do treino; o piso de estabilidade passou a 0,001, o da referência.
+- Na ficha de uma nota, G mostra os vínculos (STU127); no calendário, G abre o cronograma (STU164) e S a semana (STU165).
+
+Detalhes em [docs/ERUDITIO.md](docs/ERUDITIO.md).
 
 ### Quem vem da versão 0.16.0
 
@@ -147,12 +159,14 @@ studium diario insere hoje tcc/@lamport1978time
 studium diario nota nova "Ligar para a editora" 29/03 15h
 ```
 
-Em STU030, `b` ou `/` filtra as entradas (`lamport; formato=diario; ano=2027`). Uma ideia que vira trabalho vai para o projeto sem copiar o diário: `L` na leitura leva a entrada, ou uma seção dela, a uma nota privada do projeto (STU033). A nota guarda a entrada de onde veio (`D` na ficha volta a ela) e a entrada guarda a nota que fez (`N` a abre).
+Em STU030, `b` ou `/` filtra as entradas (`lamport; formato=diario; ano=2027`). Uma ideia que vira trabalho vai para o projeto sem copiar o diário: `L` na leitura leva a entrada, ou uma seção dela, a uma nota privada do projeto (STU033), que passa a ter as versões e as cópias do projeto. Com o vínculo, que se escolhe, a nota guarda a entrada de onde veio (`D` na ficha volta a ela) e a entrada guarda a nota que fez (`N` a abre).
+
+Desde a 0.18.0: `diario revisao semana` (ou `mes`, `ano`) abre a revisão do período com o que ele teve, e a síntese é sua; um índice pessoal de pessoas, lugares e temas, citados por `[[id:…]]`; relações entre entradas; coleções de escritos (`diario colecao`); `diario exporta` leva só as entradas e os campos escolhidos, e `diario backup` grava um backup só do diário, cifrável.
 
 ```bash
 studium diario busca lamport --etiqueta leitura
-studium diario leva 2027-03-21-sobre-o-tempo-de-lamport.org tcc --tipo ensaio
-studium diario leva hoje tcc --secao "Para lembrar"
+studium diario leva 2027-03-21-sobre-o-tempo-de-lamport.org tcc --tipo ensaio --vinculo --confirmar
+studium diario leva hoje tcc --secao "Para lembrar" --vinculo --confirmar
 ```
 
 Detalhes em [docs/DIARIUM.md](docs/DIARIUM.md).
@@ -305,7 +319,9 @@ Os mesmos comandos funcionam no shell:
 studium projeto novo "Protocolos de consenso" --natureza dissertacao --entrega 30/09/2027 --marcos
 studium agenda nova Reunião de orientação 23/12 14h -p protocolos-de-consenso
 studium agenda lista
-studium agenda adia 3f2a1 +7d
+studium agenda adia 3f2a1 +7d --motivo "Equipamento atrasou"
+studium agenda nova Seminário 24/03 10h --reuniao --repete semanal --ate 31/05   # uma série
+studium agenda tempo inicia 3f2a1    # sessão de trabalho; agenda tempo encerra fecha
 studium nota nova "Relógios lógicos" --modelo fichamento --abrir
 studium busca "sincronização"
 studium busca prioridade tipo:notae etiqueta:can desde:2027-01-01   # filtros; --todos, --diario, --pagina
@@ -367,7 +383,9 @@ studium notae lista --tipo tecnica --etiqueta CAN -p tcc
 
 Citações, tabelas, fórmulas e código são trechos de autoria do pesquisador, em arquivos separados. Insira a chamada `{{notae:resultados}}` numa linha isolada de um manuscrito Org. `studium notae compila Scriptorium/manuscrito.org -p tcc` gera uma nova cópia do texto em `Scriptorium/Exportacoes/`, sem executar código nem mudar o manuscrito. Use o mesmo formato na nota e no manuscrito.
 
-Leia [o guia do Notae](docs/NOTAE.md) para os 17 tipos, as opções de vínculo, as instruções de expansão e as limitações.
+Desde a 0.18.0, `notae vinculos <nota>` (e G na ficha) mostra os vínculos nos dois sentidos, com a situação de cada um; `notae relaciona` registra uma relação com tipo e motivo; `notae vinculos confere` diz as órfãs e o que se quebrou; `notae move` muda o texto de lugar sem perder link; `notae versao compara` mostra o que mudou entre versões; e os seus modelos ficam em `~/Studium/Templates/Notae`.
+
+Leia [o guia do Notae](docs/NOTAE.md) para os 18 tipos, as opções de vínculo, as instruções de expansão e as limitações, e [o guia da Agenda](docs/AGENDA.md) para séries, dependências, cronograma, semana, tempo dedicado, linha de base, iCalendar e caminho crítico.
 
 ## Memoria
 
@@ -560,6 +578,7 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 | Tutela | Experimentos e código das notas isolados pelo Bubblewrap, com limites e cancelamento; cópias de segurança do espaço inteiro, verificadas e cifráveis pelo `age`; confiança nas chaves confirmada ou revogada; diagnóstico (STU027); operações em andamento (STU010); registro local sem conteúdo |
 | Ordinatio | Busca com índice, filtros, páginas e escopos; identificadores escritos nos cartões e nos compromissos; sessão retomada; teclas próprias e teste do teclado; ajuda por tela e por palavra; histórico de comandos filtrado; desfazer a última versão; CSV para planilha; contraste alto |
 | Scientia | Manifesto de cada execução, execução ativa, resultados conferidos e estatística de referência, parâmetros, lotes, comparação, pré-registro, ambiente, pacote reproduzível e vínculos no Investigatio; fontes conferidas, cache bibliográfico, proveniência por campo, fusão de duplicatas, situação editorial, curadoria, exportação seletiva, matriz de literatura e capturas com recursos na Bibliotheca. Sem OCR (para depois da 1.0) |
+| Eruditio | Vínculos das notas nos dois sentidos, relações com motivo, conferência, mover sem perder link, versões comparadas, modelos da pessoa, fila de revisão epistêmica, decisões com prazo; FSRS-6 conferido, lacunas, Anki, estatística e ajuste validado; séries, dependências, cronograma, semana, tempo dedicado, linha de base, iCalendar e caminho crítico; revisões, índice, coleções e exportação do diário |
 
 Fontes não textuais na Bibliotheca são abertas pelo aplicativo associado no sistema (xdg-open); não há leitor PDF interno.
 

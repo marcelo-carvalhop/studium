@@ -5,6 +5,8 @@
 #include <numbers>
 #include <random>
 
+#include "base/error.hpp"
+
 namespace studium::fsrs {
 
 namespace {
@@ -92,11 +94,10 @@ template <class T> T retention_at(const W<T>& w, double t, const T& s) {
     return pow(T(1.0) + factor * T(t) / s, -w[20]);
 }
 
-constexpr double kFloor = 0.01;  // the smallest stability, in days
-
 // Loss of one card: the sum of the cross-entropies of its predicted reviews. `seen` receives each prediction.
 template <class T>
-T replay(const W<T>& w, const History& h, int& counted, std::vector<std::pair<double, bool>>* seen = nullptr) {
+T replay(const W<T>& w, const History& h, int& counted, std::vector<std::pair<double, bool>>* seen = nullptr,
+         int from = INT_MIN) {
     T loss(0.0);
     if (h.empty() || h[0].grade < 1 || h[0].grade > 4) return loss;
     T s = w[size_t(h[0].grade - 1)];
@@ -106,16 +107,18 @@ T replay(const W<T>& w, const History& h, int& counted, std::vector<std::pair<do
         if (g < 1 || g > 4) continue;
         const int t = h[i].day - h[i - 1].day;
         if (t <= 0) {  // the same day: short-term memory
-            s = greater(same_day_s(w, s, g), T(kFloor));
+            s = greater(same_day_s(w, s, g), T(kStabilityMin));
             d = next_d(w, d, g);
             continue;
         }
         const T r = retention_at(w, double(t), s);
-        const T p = bound(r, 1e-6, 1.0 - 1e-6);
-        loss = loss - (g > 1 ? log(p) : log(T(1.0) - p));
-        ++counted;
-        if (seen) seen->push_back({value(p), g > 1});
-        s = greater(g == 1 ? forget_s(w, d, s, r) : recall_s(w, d, s, r, g), T(kFloor));
+        if (h[i].day >= from) {  // scored; before `from`, the review only moves the state forward
+            const T p = bound(r, 1e-6, 1.0 - 1e-6);
+            loss = loss - (g > 1 ? log(p) : log(T(1.0) - p));
+            ++counted;
+            if (seen) seen->push_back({value(p), g > 1});
+        }
+        s = greater(g == 1 ? forget_s(w, d, s, r) : recall_s(w, d, s, r, g), T(kStabilityMin));
         d = next_d(w, d, g);
     }
     return loss;
@@ -183,7 +186,8 @@ Weights pretrain(const std::vector<History>& histories, Weights w) {
 constexpr std::array<double, kCount> kSpread = {6.43, 9.66, 17.58, 27.85, 0.57, 0.28, 0.6,  0.12, 0.39, 0.18, 0.33,
                                                 0.3,  0.09, 0.16,  0.57,  0.25, 1.03, 0.31, 0.32, 0.14, 0.27};
 
-Weights optimize(const std::vector<History>& histories, const Weights& start, int total) {
+Weights optimize(const std::vector<History>& histories, const Weights& start, int total,
+                 const std::function<bool()>& stop) {
     constexpr int kEpochs = 5, kBatch = 512;
     constexpr double kRate = 0.04, kBeta1 = 0.9, kBeta2 = 0.999, kEpsilon = 1e-8, kGamma = 1.0;
     std::vector<size_t> order;
@@ -197,6 +201,7 @@ Weights optimize(const std::vector<History>& histories, const Weights& start, in
     for (int epoch = 0; epoch < kEpochs; ++epoch) {
         std::shuffle(order.begin(), order.end(), random);
         for (size_t at = 0; at < order.size();) {
+            if (stop && stop()) throw Error("Ajuste cancelado: os parâmetros não mudaram.");
             W<Dual> x;
             for (int i = 0; i < kCount; ++i) {
                 x[size_t(i)] = Dual(w[size_t(i)]);
@@ -263,13 +268,15 @@ int interval(const Weights& w, double s, double retention) {
     return std::clamp(static_cast<int>(std::lround(days)), 1, 36500);
 }
 
-Score evaluate(const std::vector<History>& histories, const Weights& w) {
+Score evaluate(const std::vector<History>& histories, const Weights& w, int from) {
     Score out;
     std::vector<std::pair<double, bool>> seen;
     double loss = 0;
-    for (const History& h : histories) loss += replay(w, h, out.reviews, &seen);
+    for (const History& h : histories) loss += replay(w, h, out.reviews, &seen, from);
     if (!out.reviews) return out;
     out.loss = loss / out.reviews;
+    for (const auto& [p, recalled] : seen) out.brier += (p - (recalled ? 1.0 : 0.0)) * (p - (recalled ? 1.0 : 0.0));
+    out.brier /= out.reviews;
     std::array<double, 20> predicted{}, observed{};
     std::array<int, 20> n{};
     for (const auto& [p, recalled] : seen) {
@@ -288,28 +295,69 @@ Score evaluate(const std::vector<History>& histories, const Weights& w) {
     return out;
 }
 
-Report fit(const std::vector<History>& histories) {
+Report fit(const std::vector<History>& given, const Weights& baseline, int today, const std::function<bool()>& stop) {
     Report r;
+    r.weights = baseline;
+    // What happened up to today, nothing after.
+    std::vector<History> histories;
+    for (const History& h : given) {
+        History kept;
+        for (const Review& x : h) {
+            if (x.day > today) {
+                ++r.future;
+                continue;
+            }
+            kept.push_back(x);
+        }
+        if (!kept.empty()) histories.push_back(std::move(kept));
+    }
+    std::vector<int> days;  // of the countable reviews
     for (const History& h : histories) {
         const int n = countable(h);
         r.reviews += n;
         r.cards += n > 0;
+        for (size_t i = 1; i < h.size(); ++i)
+            if (h[i].day > h[i - 1].day) days.push_back(h[i].day);
     }
-    r.before = evaluate(histories, defaults());
-    r.after = r.before;
-    if (r.reviews < kPretrain) {
-        r.mode = "insuficiente";
+    r.mode = "insuficiente";
+    if (r.reviews < kValidate) {
+        r.decision = "menos de " + std::to_string(kValidate) + " revisões em dias seguintes: nada a validar";
         return r;
     }
-    Weights w = pretrain(histories, defaults());
+    // The last fifth, by date: the reviews of the cutoff day all go to the same side.
+    std::sort(days.begin(), days.end());
+    r.cutoff = days[days.size() * 4 / 5];
+    std::vector<History> training;
+    for (const History& h : histories) {
+        History part;
+        for (const Review& x : h)
+            if (x.day < r.cutoff) part.push_back(x);
+        if (!part.empty()) training.push_back(std::move(part));
+    }
+    for (const History& h : training) r.train += countable(h);
+    r.validation = r.reviews - r.train;
+    if (r.train < kPretrain || r.validation < 4) {
+        r.decision = "revisões de menos de um lado da data de corte: nada a validar";
+        return r;
+    }
+    Weights w = pretrain(training, defaults());
     r.mode = "iniciais";
-    if (r.reviews >= kFull) {
-        w = optimize(histories, w, r.reviews);
+    if (r.train >= kFull) {
+        w = optimize(training, w, r.train, stop);
         r.mode = "completo";
     }
-    r.after = evaluate(histories, w);
+    r.train_before = evaluate(training, baseline);
+    r.train_after = evaluate(training, w);
+    r.before = evaluate(histories, baseline, r.cutoff);
+    r.after = evaluate(histories, w, r.cutoff);
     r.improved = r.after.loss < r.before.loss - 1e-9;
-    r.weights = r.improved ? w : defaults();
+    r.weights = r.improved ? w : baseline;
+    if (r.improved)
+        r.decision = "a validação melhorou";
+    else if (r.train_after.loss < r.train_before.loss - 1e-9)
+        r.decision = "o ajuste melhorou o treino e piorou a validação: sinal de sobreajuste";
+    else
+        r.decision = "o ajuste não melhorou a previsão";
     return r;
 }
 

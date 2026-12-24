@@ -362,7 +362,11 @@ int dispatch(Words words) {
     if (!r.message.empty() && !r.heads.empty() &&
         (::isatty(STDOUT_FILENO) || name == "referencia importa" || name == "referencia consulta-doi" ||
          name == "referencia consulta-id" || name == "referencia auditoria" || name == "espaco verifica" ||
-         name == "espaco limpa" || name == "memoria ids"))
+         name == "espaco limpa" || name == "memoria ids" || name == "memoria importa" || name == "notae move" ||
+         name == "notae vinculos corrige" || name == "notae vinculos confere" || name == "diario exporta" ||
+         name == "agenda importa ics" || name == "agenda base" || name == "agenda replaneja" ||
+         name == "agenda caminho" || name == "agenda semana" || name == "agenda tempo relatorio" ||
+         name == "agenda desvios" || name == "agenda serie" || name == "agenda impacto"))
         print("\n" + r.message);
     if (!r.view.empty()) {
         if (r.view_background) {

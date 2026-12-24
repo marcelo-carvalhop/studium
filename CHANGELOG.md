@@ -1,5 +1,38 @@
 # Mudanças
 
+## 0.18.0 — Eruditio
+
+O conhecimento que se forma e se conserva. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.17.0 abrem sem conversão. Detalhes e rastreabilidade em [docs/ERUDITIO.md](docs/ERUDITIO.md).
+
+Notae:
+
+- Vínculos de uma nota nos dois sentidos, com a situação de cada um, em `notae vinculos` e na STU127 (G na ficha); `notae move` muda o texto de lugar e reescreve todos os links para ele numa transação (NOT-001).
+- Conferência dos vínculos: órfãs (avisos), vínculos e relações para notas ausentes, referências ausentes, links quebrados, âncoras alteradas, chamadas aninhadas, ciclos e etiquetas escritas de dois modos; `notae vinculos corrige` com prévia; `notae independente` (NOT-002).
+- Relações com tipo, sentido, autoria, data e motivo: fundamenta, contradiz, complementa, deriva de, exemplifica, exige verificação, sintetiza, ou um tipo da pessoa (NOT-003).
+- Versões com motivo; `notae versao compara`, linha a linha; cada espelho guarda a versão de cada nota que usou, e `notae verifica` diz quais mudaram (NOT-004).
+- Modelos da pessoa em `Templates/Notae`, com campos trocados como texto; `notae modelos`, `notae modelo copia`, `notae nova --modelo`; tipo novo: análise metodológica (NOT-005).
+- `notae revisao`, a fila manual das afirmações a rever; `notae indice grupos` (NOT-006).
+- Captura de fichamento com `--origem`, e Alt+n já com a referência ou o texto escolhido; decisões com alternativas, hipótese, objetivo, experimento e prazo na Agenda; `notae decisao altera`, `notae decisoes` e `notae lista --hipotese` (NOT-007).
+
+Memoria:
+
+- FSRS-6 conferido contra a referência (py-fsrs 6.3.4) em 48 históricos; estado gravado sem arredondar (MEM-001).
+- Cartões com identidade e histórico preservados ao mudar, remover ou recomeçar (MEM-002); suspensão, retomada e cartões esquecidos (MEM-003); lacunas (MEM-004); ida e volta com o Anki (MEM-005); estatística e plano (MEM-006); ajuste dos parâmetros validado no tempo e cancelável (MEM-007).
+
+Agenda:
+
+- Séries com exceções e fim; concluir ou mudar só uma ocorrência ou a série inteira; fins de mês e 29/02 (AGE-001).
+- Dependências de término a início em `:BLOCKER:`, com ciclos recusados e bloqueios ditos; `agenda impacto` (AGE-002).
+- Cronograma (STU164), com zoom de dias e semanas (AGE-003); semana (STU165) (AGE-005).
+- Tempo dedicado em linhas `CLOCK:`, com pausa, retomada, lançamento, correção auditável e relatório (AGE-004).
+- Linha de base preservada, datas reais e desvios (AGE-006).
+- iCalendar local, com UID estável, prévia, deduplicação e o que fica de fora (AGE-007).
+- Caminho crítico e replanejamento com prévia e transação (AGE-008).
+
+Diarium:
+
+- Revisões da semana, do mês e do ano; índice pessoal e relações entre entradas; coleções; exportação e cópia só do diário; `diario leva` pede `--confirmar` e só guarda o vínculo com `--vinculo` (DIA-001 a DIA-004).
+
 ## 0.17.0 — Scientia
 
 O que sustenta uma afirmação: no Investigatio, cada execução registrada por inteiro e os resultados do experimento sempre os de uma execução; na Bibliotheca, cada fonte conferida, cada campo com a sua origem e as consultas só quando pedidas. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.16.0 abrem sem conversão. Detalhes em [docs/SCIENTIA.md](docs/SCIENTIA.md). O OCR (BIB-004) fica para depois da 1.0.

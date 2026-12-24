@@ -112,7 +112,7 @@ Um resto do trabalho guarda o texto inteiro de onde veio, e continua lá quando 
 |---|---|
 | Os testes sob AddressSanitizer e UndefinedBehaviorSanitizer, com `_GLIBCXX_ASSERTIONS` | Leitura e escrita fora dos limites, uso depois de liberar, vazamentos (LeakSanitizer), estouro de inteiro com sinal, deslocamentos inválidos, índices fora dos contêineres |
 | Valgrind (memcheck) sobre os comandos do shell: criar, registrar versões, exportar, conferir e importar uma cópia, compor, buscar no diário | Vazamentos e leituras de memória não inicializada no executável de verdade, sem instrumentação |
-| Fuzzing com libFuzzer: `bash tools/fuzz.sh` | Os leitores do que vem de fora recebem bytes quaisquer: JSON, a cópia (tar), o manifesto e a origem, Org (cabeçalhos, formatos, agenda, citações, trechos do diário), BibTeX e CSV, datas e filtros, as funções de texto, as sequências do terminal. Além de não travar, cada alvo confere propriedades: o que se grava lê-se igual, o reader de tar entrega exatamente o tamanho declarado, um texto mostrado não leva escapes do terminal |
+| Fuzzing com libFuzzer: `bash tools/fuzz.sh` | Os leitores do que vem de fora recebem bytes quaisquer: JSON, a cópia (tar), o manifesto e a origem, Org (cabeçalhos, formatos, agenda, citações, trechos do diário), BibTeX e CSV, datas e filtros, as funções de texto, as sequências do terminal. Além de não travar, cada alvo confere propriedades: o que se grava lê-se igual, o reader de tar entrega exatamente o tamanho declarado, um texto mostrado não leva escapes do terminal; desde a 0.18.0, o iCalendar, os arquivos de fuso (TZif) e a regra POSIX de fuso (`fuzz_agenda`, que achou e levou a corrigir quatro defeitos antes da versão sair) |
 | Teclas ao acaso em todos os painéis, sob os sanitizadores | Estados que só uma sequência rara de teclas alcança |
 
 ```text
@@ -179,3 +179,10 @@ Antes de uma versão ir para o repositório, `bash tools/segredos.sh` procura no
 | Índice, sessão e histórico sem texto indevido, 0600 | `core/indice`, `app/sessao`, `app/launcher` | `ord_005_indice_descartavel`, `ord_007_sessao_retomada`, `ux_003_historico_de_comandos` |
 | Compactação do histórico nunca apaga | `core/history` | `ord_011_manutencao_do_historico` |
 | CSV para planilha não executa fórmula | `base/csv` | `ord_012_csv_de_ida_e_volta`, `ord_012_catalogo_em_csv` |
+| Modelos de nota não executam nada; um vínculo simbólico é dito, não seguido | `core/notae_conhecimento` | `not_005_modelos_da_pessoa` |
+| Mover uma nota não perde link: tudo numa transação | `core/notae_conhecimento`, `base/transaction` | `not_001_vinculos_nos_dois_sentidos_e_mover` |
+| Importar `.ics` mostra antes, não duplica e diz o que fica de fora; só arquivos locais | `core/agenda_ical` | `age_007_icalendar_ida_e_volta` |
+| Exportar `.ics` não leva as notas do dia nem as observações sem `--notas` | `core/agenda_ical` | `age_007_icalendar_ida_e_volta` |
+| Um fuso é lido só pelo nome simples, dentro de `/usr/share/zoneinfo` | `base/fuso` | `age_007_icalendar_ida_e_volta` |
+| O replanejamento pelo caminho crítico só grava com motivo, numa transação | `core/planejamento` | `age_008_caminho_critico_e_replanejamento` |
+| O tempo dedicado só conta o que a pessoa registrou; nada é medido do sistema | `core/planejamento` | `age_004_sessoes_de_trabalho` |

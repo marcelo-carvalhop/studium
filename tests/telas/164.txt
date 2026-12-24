@@ -1,0 +1,30 @@
+  STU164  tcc                                CRONOGRAMA                      seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  De 15/03/2027 a 04/05/2027, uma coluna por dia
+                                   15/03  22/03  29/03  05/04  12/04  19/04  26/04
+  Atividade                        ┴──────▲──────┴──┼───┴──────┴──────┴──────┴────┼─┴─ Situação
+  Revisão bibliográfica                                                                atrasada
+  Comprar transceptores                ─  ·                                            atrasada
+  Metodologia definida                              ◆                                  marco
+  Experimentos concluídos                                                              marco
+  Primeira versão completa                                                             marco
+  Revisão da orientação                                                                marco
+  Entrega do TCC                                                                       marco
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Revisão bibliográfica: 10/03/2027 a 10/03/2027, atrasada.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  z=Meses  t=Hoje
+  tcc   main   1 arquivo não registrado                                             CRONOGRAMA 1/7

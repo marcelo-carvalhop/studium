@@ -23,20 +23,17 @@
 <text x="212.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="108.60" textLength="9.00" fill="#928374">:</text>
 <text x="248.00" y="108.60" textLength="144.00" fill="#ebdbb2">tcc/para-lembrar</text>
-<text x="32.00" y="148.60" textLength="126.00" fill="#fabd2f" font-weight="600">PARA O PROJETO</text>
-<rect x="167.00" y="143.50" width="909.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="168.60" textLength="63.00" fill="#a89984">Projeto</text>
-<text x="104.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="168.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="168.60" textLength="360.00" fill="#ebdbb2">tcc · IoT sobre CAN FD: sincronização l…</text>
-<rect x="248.00" y="174.00" width="360.00" height="20.00" fill="#32302f"/>
-<text x="32.00" y="188.60" textLength="54.00" fill="#fabd2f">Trecho</text>
+<text x="32.00" y="128.60" textLength="90.00" fill="#a89984">No projeto</text>
+<text x="140.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="128.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="128.60" textLength="405.00" fill="#a89984">nota privada, nas versões e cópias do projeto</text>
+<text x="32.00" y="168.60" textLength="126.00" fill="#fabd2f" font-weight="600">PARA O PROJETO</text>
+<rect x="167.00" y="163.50" width="909.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="188.60" textLength="63.00" fill="#a89984">Projeto</text>
 <text x="104.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
@@ -45,9 +42,9 @@
 <text x="194.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="188.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="188.60" textLength="108.00" fill="#fbf1c7">Para lembrar</text>
-<text x="626.00" y="188.60" textLength="63.00" fill="#fabd2f">← → 2/2</text>
-<text x="32.00" y="208.60" textLength="54.00" fill="#a89984">Título</text>
+<text x="248.00" y="188.60" textLength="360.00" fill="#ebdbb2">tcc · IoT sobre CAN FD: sincronização l…</text>
+<rect x="248.00" y="194.00" width="360.00" height="20.00" fill="#32302f"/>
+<text x="32.00" y="208.60" textLength="54.00" fill="#fabd2f">Trecho</text>
 <text x="104.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
@@ -56,14 +53,35 @@
 <text x="194.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="208.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="208.60" textLength="486.00" fill="#665c54">______________________________________________________</text>
-<text x="32.00" y="228.60" textLength="108.00" fill="#a89984">Tipo da nota</text>
+<text x="248.00" y="208.60" textLength="108.00" fill="#fbf1c7">Para lembrar</text>
+<text x="626.00" y="208.60" textLength="63.00" fill="#fabd2f">← → 2/2</text>
+<text x="32.00" y="228.60" textLength="54.00" fill="#a89984">Título</text>
+<text x="104.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="228.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="228.60" textLength="36.00" fill="#ebdbb2">Nota</text>
+<text x="248.00" y="228.60" textLength="486.00" fill="#665c54">______________________________________________________</text>
+<text x="32.00" y="248.60" textLength="108.00" fill="#a89984">Tipo da nota</text>
+<text x="158.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="248.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="248.60" textLength="36.00" fill="#ebdbb2">Nota</text>
+<text x="32.00" y="268.60" textLength="63.00" fill="#a89984">Vínculo</text>
+<text x="104.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="268.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="268.60" textLength="27.00" fill="#ebdbb2">não</text>
 <text x="32.00" y="668.60" textLength="378.00" fill="#928374">A entrada inteira, ou uma das suas seções.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
@@ -77,7 +95,7 @@
 <text x="275.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="284.00" y="708.60" textLength="72.00" fill="#a89984">Cancelar</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.17.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.18.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="932.00" y="728.60" textLength="144.00" fill="#a89984">LEVAR AO PROJETO</text>
 </svg>

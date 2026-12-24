@@ -152,7 +152,11 @@ void walk(const std::string& root, const std::string& relative, const Choice& c,
         const std::string path = relative.empty() ? e.name : relative + "/" + e.name;
         if (text::starts_with(e.name, ".studium-tmp-") || text::starts_with(e.name, ".studium-tx-")) continue;
         if (relative.empty()) {
-            if (e.name == "Diarium" && !c.diarium) {
+            if (c.diarium_only && e.name != "Diarium") {
+                p.left.push_back({path, "fora do diário: diario backup leva só o Diarium"});
+                continue;
+            }
+            if (e.name == "Diarium" && !c.diarium && !c.diarium_only) {
                 p.left.push_back({path, "diário pessoal: entra só com --diario"});
                 continue;
             }
@@ -482,7 +486,8 @@ Json Manifest::json() const {
         .set("versao_formato", kFormat)
         .set("studium", studium)
         .set("criado", created)
-        .set("diario", choice.diarium)
+        .set("diario", choice.diarium || choice.diarium_only)
+        .set("somente_diario", choice.diarium_only)
         .set("lixeira", choice.trash)
         .set("copias", choice.received)
         .set("bytes", static_cast<long long>(total))
@@ -499,6 +504,7 @@ Manifest Manifest::from(const Json& j) {
     m.studium = j.str("studium");
     m.created = j.str("criado");
     m.choice.diarium = j.flag("diario");
+    m.choice.diarium_only = j.flag("somente_diario");
     m.choice.trash = j.flag("lixeira");
     m.choice.received = j.flag("copias");
     const tar::Limits l = limits();
@@ -637,10 +643,13 @@ Made create(const Workspace& w, const std::string& destination, const Choice& c,
 
     // The file is written under a temporary name and renamed when complete; a second one in the same second
     // gets a number.
-    std::string name = std::string(kPrefix) + stamp_now();
+    // A backup of the diary alone has a name of its own: the list and the pruning of the backups of the workspace
+    // never take one for the other.
+    const std::string prefix = c.diarium_only ? "studium-diario-" : std::string(kPrefix);
+    std::string name = prefix + stamp_now();
     const std::string extension = protection.kind == Protection::Kind::none ? ".tar.gz" : ".tar.gz.age";
     for (int n = 2; files::exists(files::join(dest, name + extension)); ++n)
-        name = std::string(kPrefix) + stamp_now() + "-" + std::to_string(n);
+        name = prefix + stamp_now() + "-" + std::to_string(n);
     const std::string final_path = files::join(dest, name + extension);
     const std::string part = files::join(dest, "." + name + ".parcial");
 
@@ -709,7 +718,7 @@ Made create(const Workspace& w, const std::string& destination, const Choice& c,
     made.total = m.total;
     made.left = m.left;
     made.encrypted = protection.kind != Protection::Kind::none;
-    remember(w, made, m.created);
+    if (!c.diarium_only) remember(w, made, m.created);  // the list of the backups is of the whole workspace
     return made;
 }
 
@@ -865,6 +874,8 @@ std::string left_text(const std::vector<Left>& left) {
     return out;
 }
 
+}  // namespace
+
 Protection protection_of(const Arguments& a) {
     Protection p;
     if (a.has("senha")) p.kind = Protection::Kind::passphrase;
@@ -878,8 +889,6 @@ Protection protection_of(const Arguments& a) {
     }
     return p;
 }
-
-}  // namespace
 
 std::vector<Command> commands() {
     return {
@@ -895,7 +904,7 @@ std::vector<Command> commands() {
           {"prever", "", "", "só diz o que iria e o tamanho, sem gravar"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
-             const Choice choice{a.has("diario"), a.has("lixeira"), a.has("copias")};
+             const Choice choice{a.has("diario"), a.has("lixeira"), a.has("copias"), false};
              if (a.has("prever")) {
                  const Plan p = plan(c.workspace, choice);
                  Result r;

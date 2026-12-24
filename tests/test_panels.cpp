@@ -426,7 +426,8 @@ TEST(teclas_ao_acaso) {
         }
         // An entry taken to the project, so that both ways of the link are on screens the keys reach.
         for (const auto& cmd : commands())
-            if (cmd.name == "diario leva") cmd.run(personal, {{"2027-03-22-barramento.org", "tcc"}, {}});
+            if (cmd.name == "diario leva")
+                cmd.run(personal, {{"2027-03-22-barramento.org", "tcc"}, {{"confirmar", ""}, {"vinculo", ""}}});
     }
     const char* names[] = {"up",      "down",      "left",   "right",  "enter",  "enter",  "esc",      "tab",
                            "backtab", "backspace", "delete", "home",   "end",    "pageup", "pagedown", "F1",
@@ -526,6 +527,8 @@ TEST(referencia_das_telas) {
         {"160", "tcc/agenda", 120, 36, {}},
         {"161", "tcc/novo-agendamento", 100, 30, {}},
         {"162", "tcc/dia/2027-03-19", 100, 30, {}},
+        {"164", "tcc/cronograma", 100, 30, {}},
+        {"165", "tcc/semana", 100, 30, {}},
         {"180", "tcc/versoes", 100, 30, {}},
         {"190", "tcc/busca/prioridade", 100, 30, {}},
         {"comando", "tcc", 100, 30, {":", "a", "g", "e"}},
@@ -592,7 +595,8 @@ TEST(referencia_notae) {
                                                                       {"122", "tcc/nota-ficha/metodo"},
                                                                       {"123", "tcc/nota-alterar/metodo"},
                                                                       {"124", "tcc/nota-historico"},
-                                                                      {"126", "tcc/nota-tarefas"}};
+                                                                      {"126", "tcc/nota-tarefas"},
+                                                                      {"127", "tcc/nota-vinculos/metodo"}};
     for (const auto& [name, address] : screens) {
         Screen screen(space.ws, 100, 30, address);
         reference(name, screen.text(), space.path);

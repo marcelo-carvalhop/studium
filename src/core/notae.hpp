@@ -32,6 +32,23 @@ std::vector<Note> unreadable(const Workspace& w, const std::string& project);
 Note get(const Workspace&, const std::string&, std::string_view);
 std::vector<std::string> links(const Note&);
 std::vector<Note> backlinks(const Workspace&, const std::string&, std::string_view);
+// The relations a person wrote between two notes (NOT-003), seen from one of them: `incoming` when the other one
+// wrote it, and then `label` is the reverse reading ("fundamentada por"). `project` is the other note's.
+struct Relation {
+    std::string kind, label, other, title, project, author, reason, date, anchor;
+    bool incoming = false;
+};
+std::vector<Relation> relations(const Workspace&, const std::string& project, const Note&);
+// A kind of the person's own reads as they wrote it (`written`), and the other way with "(recebida)".
+std::string relation_label(std::string_view kind, bool incoming, std::string_view written = {});
+// Every link of a note, out of it and into it (NOT-001), with the state of the other side. `open` says where it
+// leads: "nota:<id>", "arquivo:<caminho>", "referencia:<chave>", "dia:<aaaa-mm-dd>", or "" for nowhere. Other
+// projects only when `other_projects`; the Diarium never.
+struct Link {
+    std::string way, kind, title, project, target, state, open;
+    bool broken = false;
+};
+std::vector<Link> link_table(const Workspace&, const std::string& project, const Note&, bool other_projects = false);
 std::vector<Task> tasks(const Workspace&, const std::string&, std::string_view id = {});
 std::vector<Event> history(const Workspace&, const std::string&, std::string_view id = {});
 bool matches(const Note&, const Arguments&);

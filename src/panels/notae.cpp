@@ -416,6 +416,7 @@ public:
                 {"R", "abre referência da Bibliotheca, quando existente"},
                 {"D", "abre a entrada do Diarium de onde a nota veio, quando veio de lá"},
                 {"V", "abre uma nota vinculada, informando seu ID na linha de comando"},
+                {"G", "os vínculos da nota nos dois sentidos, com a situação de cada um (STU127)"},
                 {"S", "registra estado epistêmico; confirmado vale para a versão avaliada"},
                 {"B", "ancora página, parágrafo ou timestamp da fonte"},
                 {"E", "abre evidência na versão ancorada"},
@@ -436,8 +437,8 @@ public:
         if (note_.type == "diario") return "J registra decisão; V abre ficha por ID. F1: guia.";
         if (note_.type == "codigo" || note_.type == "formula")
             return "X executa ou renderiza; O abre resultado; K salva versão. F1: guia.";
-        if (note_.reference.empty()) return "S estado; K versão; W lê versão; J decisão. F1: guia.";
-        return "S estado; B âncora; E evidência; K versão; W lê versão. F1: guia.";
+        if (note_.reference.empty()) return "G vínculos; S estado; K versão; J decisão. F1: guia.";
+        return "G vínculos; S estado; B âncora; E evidência; K versão. F1: guia.";
     }
     void refresh() override {
         note_ = notae::get(app.workspace(), app.session().id(), id_);
@@ -452,6 +453,7 @@ public:
             }
         out_ = notae::links(note_);
         in_ = notae::backlinks(app.workspace(), app.session().id(), id_);
+        relations_ = notae::relations(app.workspace(), app.session().id(), note_);
         members_ = notae::index_members(app.workspace(), app.session().id(), note_);
         decisions_ = notae::diary_decisions(app.workspace(), app.session().id(), note_);
         tasks_ = notae::tasks(app.workspace(), app.session().id(), id_);
@@ -507,6 +509,10 @@ public:
         }
         if (k.is(U'V')) {
             app.ask("notae ficha ");
+            return true;
+        }
+        if (k.is(U'G')) {
+            app.attempt([&] { app.open(note_links(app, id_)); });
             return true;
         }
         if (k.is(U'S')) {
@@ -603,8 +609,16 @@ private:
             heading("DECISÃO METODOLÓGICA");
             field("Escolha", d->str("choice"));
             field("Motivo", d->str("reason"));
+            if (!d->str("alternatives").empty()) field("Alternativas", d->str("alternatives"));
             field("Evidência", d->str("evidence"));
+            std::vector<std::string> about;
+            for (const char* f : {"hypothesis", "objective", "experiment"})
+                if (!d->str(f).empty()) about.push_back(d->str(f));
+            if (!about.empty()) field("Sobre", text::join(about, ", "));
+            if (!d->str("due").empty()) field("Rever em", date_text(d->str("due"), app.today()));
         }
+        if (auto m = note_.data.find("model"); m && m->is_object())
+            field("Modelo", m->str("name") + (m->str("file").empty() ? "" : " (" + m->str("file") + ")"));
         if (note_.type == "indice") {
             heading("ÍNDICE VIVO");
             field("Filtro", note_.data.str("filter"));
@@ -636,6 +650,11 @@ private:
         std::vector<std::string> incoming;
         for (auto& n : in_) incoming.push_back(n.id);
         field("Vínculos recebidos", text::join(incoming, ", "));
+        for (const notae::Relation& r : relations_)
+            field(r.incoming ? "Relação recebida" : "Relação",
+                  r.label + " " + (r.project == app.session().id() ? r.other : r.project + "/" + r.other) +
+                      (r.reason.empty() ? "" : ": " + r.reason));
+        if (note_.data.flag("independent")) field("Independente", "sem vínculos de propósito");
         heading("AGENDA");
         if (tasks_.empty()) field("Entradas", "Nenhuma. N cria uma tarefa.");
         for (auto& t : tasks_)
@@ -645,6 +664,7 @@ private:
     std::string id_;
     notae::Note note_;
     std::vector<std::string> out_;
+    std::vector<notae::Relation> relations_;
     std::vector<notae::Note> in_, members_, decisions_;
     std::vector<notae::Task> tasks_;
     int width_ = 0;

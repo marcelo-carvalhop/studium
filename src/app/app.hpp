@@ -1,5 +1,6 @@
 // The application: event loop, panel stack, frame, and the services panels rely on.
 #pragma once
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -86,8 +87,11 @@ public:
     // and its result comes to the message line.
     struct Busy {
         std::string command, project, since;  // since: ISO 8601
+        bool cancellable = false;             // the command stops in the middle when asked (cancel_busy)
     };
     const std::optional<Busy>& busy() const { return busy_; }
+    // Asks the slow command in course to stop; false when there is none, or it cannot stop in the middle.
+    bool cancel_busy();
 
 private:
     bool guessing_ = false;  // go_nearby() is opening what it found
@@ -133,6 +137,7 @@ private:
     std::thread worker_;
     std::thread command_worker_;
     bool command_busy_ = false;
+    std::atomic<bool> command_stop_{false};
     std::optional<Busy> busy_;
     bool loading_ = false;
     bool load_again_ = false;

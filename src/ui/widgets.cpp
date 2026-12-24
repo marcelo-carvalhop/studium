@@ -83,6 +83,53 @@ Situation due(Date date, Date today) {
 
 // ---------------------------------------------------------------- ruler
 
+void gantt_ruler(Area a, const GanttModel& m) {
+    const int days = std::max(1, m.days);
+    // Line 0: the label of each week (zoom semana) or month (zoom mês) where it begins; line 1: the ticks.
+    int free_from = 0;
+    for (int c = 0; c < a.w(); ++c) {
+        const Date first = m.from + c * days, last = first + days - 1;
+        const bool month = first.day() == 1 || (days > 1 && last.month() != first.month()) || c == 0;
+        const bool week = days == 1 && first.weekday() == 0;
+        std::string_view mark = glyphs().rule;
+        if (days == 1 ? week : month) mark = glyphs().tick;
+        if (days == 1 ? first.day() == 1 : last.month() != first.month() && c > 0) mark = glyphs().major;
+        const bool today = m.today >= first && m.today <= last;
+        a.put(c, 1, today ? glyphs().today : mark, {today ? Ink::Focus : Ink::Trace});
+        if (c >= free_from && (days == 1 ? week || c == 0 : month)) {
+            const Date at = days == 1 ? first : (last.month() != first.month() ? last.first_of_month() : first);
+            const std::string label = days == 1
+                                          ? at.br_short()
+                                          : std::string(month_short(at.month())) +
+                                                (at.month() == 1 || c == 0 ? " " + std::to_string(at.year()) : "");
+            if (c + text::width(label) <= a.w()) {
+                a.put(c, 0, label, {Ink::Muted});
+                free_from = c + text::width(label) + 1;
+            }
+        }
+    }
+}
+
+void gantt_bar(Area a, int y, const GanttModel& m, const GanttBar& b) {
+    const int days = std::max(1, m.days);
+    for (int c = 0; c < a.w(); ++c) {
+        const Date first = m.from + c * days, last = first + days - 1;
+        const auto overlaps = [&](const std::optional<Date>& s, const std::optional<Date>& e) {
+            return s && e && *s <= last && *e >= first;
+        };
+        if (b.milestone) {
+            if (b.plan_end && *b.plan_end >= first && *b.plan_end <= last) a.put(c, y, glyphs().milestone, {b.ink});
+            continue;
+        }
+        if (overlaps(b.done_start, b.done_end))
+            a.put(c, y, glyphs().heavy, {b.ink});
+        else if (overlaps(b.plan_start, b.plan_end))
+            a.put(c, y, glyphs().rule, {b.ink});
+        else if (m.today >= first && m.today <= last)
+            a.put(c, y, glyphs().dot, {Ink::Faint});
+    }
+}
+
 void ruler(Area a, const RulerModel& m, const std::function<void(Date)>& on_click) {
     const int width = a.w();
     const int span = m.end - m.start;

@@ -740,20 +740,6 @@ std::string home_relative(const std::string& path) {
     return path;
 }
 
-std::vector<std::string> evidences_of(const Workspace& w, const std::string& p, const std::string& id) {
-    std::vector<std::string> out;
-    const files::Loaded l = files::load(safe(w, p, hypotheses_file));
-    if (!l.ok()) return out;
-    bool inside = false;
-    for (const std::string& line : text::lines(l.bytes)) {
-        if (text::starts_with(line, "* ")) inside = text::starts_with(line, "* " + id + " ");
-        if (inside && text::starts_with(line, ":EVIDENCIAS:"))
-            for (const std::string& x : text::split(line.substr(12), ';'))
-                if (!text::trim(x).empty()) out.push_back(text::trim(x));
-    }
-    return out;
-}
-
 std::vector<Command> protocol_commands() {
     return {
         {"investigatio protocolo confere",
@@ -871,4 +857,19 @@ std::vector<Command> protocol_commands() {
 }
 
 }  // namespace detail
+
+std::vector<std::string> evidences_of(const Workspace& w, const std::string& p, const std::string& id) {
+    std::vector<std::string> out;
+    const files::Loaded l = files::load(detail::safe(w, p, detail::hypotheses_file));
+    if (!l.ok()) return out;
+    bool inside = false;
+    for (const std::string& line : text::lines(l.bytes)) {
+        if (text::starts_with(line, "* ")) inside = text::starts_with(line, "* " + id + " ");
+        if (inside && text::starts_with(line, ":EVIDENCIAS:"))
+            for (const std::string& x : text::split(line.substr(12), ';'))
+                if (!text::trim(x).empty()) out.push_back(text::trim(x));
+    }
+    return out;
+}
+
 }  // namespace studium::investigatio

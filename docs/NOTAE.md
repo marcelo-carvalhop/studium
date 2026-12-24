@@ -36,6 +36,7 @@ O identificador é composto de até 64 letras minúsculas sem acentos, números 
 | codigo | Folha de código |
 | ensaio | Texto autoral elaborado (tese, argumento, evidências, conclusão) |
 | tecnica | Procedimento, contexto e observações |
+| metodologia | Análise metodológica: pergunta, método, pressupostos, alternativas consideradas, limitações (0.18.0) |
 | informacao | Informação relevante |
 | pensamento | Reflexão ou hipótese informal |
 | traducao | Texto original, tradução, observações |
@@ -179,6 +180,16 @@ studium notae versao abre conferencia-oscilador v0001 -p tcc
 studium notae versao restaura conferencia-oscilador v0001 --confirmar -p tcc
 ```
 
+Desde a 0.18.0, `--motivo` diz por que a versão foi guardada, e a lista mostra o motivo, o SHA-256 e os espelhos feitos de cada texto (NOT-004):
+
+```bash
+studium notae versao salva conferencia-oscilador "Antes da medição nova" --motivo "Guardar o raciocínio antes de trocar o cristal" -p tcc
+studium notae versao compara conferencia-oscilador v0001 -p tcc           # v0001 contra o texto atual
+studium notae versao compara conferencia-oscilador v0001 v0002 -p tcc
+```
+
+A comparação mostra as linhas que saíram (`-`) e as que entraram (`+`), com três linhas em volta, à maneira do `diff -u`, e o SHA-256 dos dois textos; uma versão que não confere com o SHA-256 registrado não é comparada. Cada espelho (`notae espelha`) guarda no manifesto, em `notas`, o identificador e o SHA-256 do texto de cada nota chamada. `notae versao lista` diz assim que espelho usou que versão, e `notae verifica`, quando um espelho está desatualizado, diz que notas mudaram desde então e que versão delas o espelho tem. Nada sobrescreve o manuscrito: `notae sincroniza` continua sendo a única forma de refazer um espelho.
+
 A ficha mostra as versões, K salva e W abre a indicada. A restauração salva automaticamente o conteúdo anterior, volta a Em verificação e registra a alteração. O corpo das versões fica em `Notae/Versoes/<id>/`, com SHA-256 na ficha. Versões são conteúdos textuais pontuais, não cópias de toda a ficha ou do projeto. Não entram nas notas nem na agenda.
 
 ### Índices vivos, captura e decisões
@@ -194,6 +205,77 @@ studium notae lista --tipo decisao --escolha descartar --de 2027-03-01 -p tcc
 ```
 
 I no catálogo prepara o índice vivo; sua ficha mostra membros gerenciados, não arquivados e atuais, sem duplicar conteúdo. Filtros de índice são combinados por E; a etiqueta é exata, e as datas referem-se ao diário ou, quando não há data de diário, à criação. V permite abrir uma ficha pelo ID, e I na ficha do índice prepara a alteração do filtro. Alt+n, em qualquer painel de projeto fora de um campo de edição, prepara a captura na barra de comandos. A nota não muda o painel de origem. No Emacs, C-c s c (ou M-x studium-quick-capture); no Vim/Neovim, :StudiumCaptura texto ou <LocalLeader>sc. Ambos preservam o buffer. A mesma CLI funciona no projeto, com `STUDIUM_PROJETO` e `STUDIUM_HOME` fornecidos pela integração existente. Tarefas com data usam a própria Agenda; decidir exige uma justificativa. J na ficha ou catálogo prepara uma decisão; o diário da data reúne as decisões em sua ficha. As escolhas são adotar, descartar e revisar. Registre uma nova decisão para rever uma anterior; a justificativa estruturada original permanece no registro.
+
+Desde a 0.18.0 (NOT-007), a captura aceita também `--tipo fichamento` e `--origem <arquivo do projeto>`: Alt+n na Bibliotheca (STU110) já traz a referência escolhida, e no Scriptorium (STU140), o texto escolhido; a nota guarda de onde veio em `captured_from` e mostra isso entre os vínculos. Uma decisão registra também `--alternativas`, `--hipotese`, `--objetivo`, `--experimento` (identificadores do Investigatio, como H01) e `--prazo`, uma data para revê-la. O prazo vira uma tarefa na Agenda, "Rever a decisão: …", com vínculo para a nota; `notae decisao altera` muda o motivo, as alternativas, o que a decisão afeta ou o prazo, e move a mesma tarefa em vez de criar outra. No texto da nota, uma linha que `notae decisao` escreveu ("Motivo: …") só muda enquanto estiver como foi escrita; se a pessoa a reescreveu, fica como está, e a mensagem diz isso. O registro guarda o valor novo, e o anterior fica no histórico.
+
+```bash
+studium notae captura "O atraso do transceptor domina" --tipo fichamento --referencia davis2007 --origem Scriptorium/introducao.org -p tcc
+studium notae decisao "Usar cristal de 20 ppm" --escolha adotar --motivo "Margem para 5 Mbit/s" --alternativas "Oscilador MEMS" --hipotese H01 --experimento EXP01 --prazo 2027-04-05 -p tcc
+studium notae decisao altera usar-cristal-de-20-ppm --motivo "Margem confirmada na bancada" --prazo 2027-04-12 -p tcc
+studium notae decisoes --hipotese H01 -p tcc        # linha do tempo
+studium notae lista --hipotese H01 -p tcc
+```
+
+## Vínculos, relações e conferência (0.18.0)
+
+Toda ligação entre notas é por identificador permanente: renomear uma nota, ou movê-la com `notae move`, não quebra nada (NOT-001). `notae vinculos <nota>`, e G na ficha (STU127), mostram numa só tabela o que sai dela e o que chega a ela, com o tipo, o título, o projeto, o alvo e a situação do outro lado:
+
+| Sentido | Tipos |
+|---|---|
+| saída | vínculo (`notae vincula`), uma relação com tipo, referência, citação no texto (`[cite:@chave]`), âncora, chamada `{{notae:id}}`, link para arquivo, captura, tarefa da agenda, membro de índice, decisão do dia |
+| entrada | as mesmas, vistas do outro lado: notas que a vinculam ou relacionam, textos do Scriptorium que a chamam ou têm link para o seu arquivo, evidências de hipóteses e objetivos do Investigatio, cartões da Memoria feitos dela, índices que a reúnem |
+
+Uma referência ausente ou retirada, uma nota que já não existe, um arquivo que não está mais lá e uma âncora que não confere aparecem como quebrados. Outro projeto entra só quando escolhido: `--todos` mostra as relações escritas noutros projetos para esta nota. O Diarium não é lido. Na STU127, Enter abre o outro lado, x prepara a correção de um vínculo quebrado e o mostra também as relações dos outros projetos.
+
+```bash
+studium notae relaciona conferencia-oscilador hipotese-ressincronizacao --tipo fundamenta --motivo "A medição do cristal sustenta a hipótese" -p tcc
+studium notae relaciona sobre-o-tempo-de-lamport hipotese-ressincronizacao --tipo contradiz --motivo "Relógios lógicos dispensam a ressincronização" --ancora "§ 2" -p tcc
+studium notae relacoes hipotese-ressincronizacao -p tcc
+studium notae vinculos hipotese-ressincronizacao -p tcc
+studium notae vinculos confere -p tcc
+studium notae vinculos corrige ensaio Notae/Acervo/sumiu.org Notae/Acervo/achado.org -p tcc     # mostra
+studium notae vinculos corrige ensaio Notae/Acervo/sumiu.org Notae/Acervo/achado.org --confirmar -p tcc
+studium notae independente para-lembrar -p tcc
+studium notae move hipotese-ressincronizacao Notae/Temas/hipotese-ressincronizacao.md --confirmar -p tcc
+```
+
+Relações (NOT-003) têm tipo, sentido, autoria, data e motivo obrigatório; a âncora (página, parágrafo) é opcional. Os tipos são fundamenta, contradiz, complementa, deriva-de, exemplifica, exige-verificacao e sintetiza, e cada um tem a sua leitura do outro lado (fundamentada por, contradita por, complementada por, origina, exemplificada por, verificação pedida por, sintetizada por). Um tipo da própria pessoa fica como ela o escreveu, e do outro lado lê-se com "(recebida)". A relação é gravada na nota que a escreveu, em `relations`; nada é inferido de texto, e duas notas podem se relacionar de mais de um modo. Para mudar o motivo, a relação sai com `--remove` e é registrada de novo: o histórico guarda as duas. Uma relação para outro projeto exige `--projeto-alvo`.
+
+A conferência (NOT-002) diz as órfãs (sem vínculo de entrada nem de saída), vínculos e relações para notas ausentes, referências ausentes ou retiradas, links quebrados, âncoras alteradas (e, numa nota confirmada, que a confirmação pede conferência), chamadas dentro de notas, ciclos de chamadas, chamadas de textos do projeto para notas ausentes e uma etiqueta escrita de dois modos. Órfã é aviso, não erro; `notae independente` diz que a nota fica de pé sozinha de propósito, e a conferência passa a chamá-la de independente. A saída é 1 quando há problema. A correção nunca é automática: `notae vinculos corrige` mostra as linhas que mudariam e só as muda com `--confirmar`, trocando apenas o destino do link. Um vínculo do registro para uma nota que já não existe se corrige para outra nota do mesmo modo.
+
+`notae move` muda o texto de lugar dentro de Notae (fora de Registros, Versoes, Resultados e Diario), no mesmo formato, e reescreve, numa só operação, os links relativos do próprio texto, os links de outros textos do projeto para ele, os da Agenda e a `:ORIGEM:` dos cartões da Memoria. Sem `--confirmar`, mostra o que mudaria. Uma nota de uma referência fica em `Notae/Referencias/<chave>/`.
+
+## Modelos da pessoa (0.18.0)
+
+Cada tipo tem o seu modelo do Studium, em Org, Markdown e LaTeX (NOT-005). Um modelo da pessoa fica em `Templates/Notae/` do espaço (normalmente `~/Studium/Templates/Notae/`), como `<nome>.org`, `<nome>.md` ou `<nome>.tex`:
+
+- com o nome de um tipo (`ensaio.org`), toma o lugar do modelo do Studium para esse tipo e formato;
+- com outro nome (`entrevista.md`), é um modelo próprio, que faz notas do tipo declarado numa das primeiras linhas: `#+STUDIUM_MODELO_TIPO: tecnica` (Org), `<!-- STUDIUM_MODELO_TIPO: tecnica -->` (Markdown) ou `% STUDIUM_MODELO_TIPO: tecnica` (LaTeX). Sem a linha, o tipo é nota. Diário, índice e decisão têm comandos próprios e não têm modelos com outro nome.
+
+Os campos `{{titulo}}`, `{{data}}` (dd/mm/aaaa), `{{data_iso}}`, `{{autoria}}`, `{{tipo}}`, `{{referencia}}`, `{{etiquetas}}`, `{{pagina}}` e `{{projeto}}` são trocados como texto (no LaTeX, com os caracteres especiais escapados); nada num modelo é executado. Os campos de controle (tipo, referência, estado, autoria, datas) continuam no registro, não no texto. Uma nota guarda em `model` o nome, o arquivo e o SHA-256 do texto do modelo que a fez: editar o modelo depois muda as notas novas, nunca as que já existem.
+
+Um modelo que não pode ser usado (campo desconhecido, chamada `{{notae:…}}`, tipo desconhecido, texto que não é UTF-8, acima de 256 KiB, vínculo simbólico, nome fora de letras minúsculas, números e hífens) é recusado antes de qualquer gravação: nenhuma nota é criada, e a mensagem diz o que corrigir. `--texto` cria a nota sem modelo.
+
+```bash
+studium notae modelos -p tcc
+studium notae modelo copia ensaio -p tcc                                  # Templates/Notae/ensaio.org
+studium notae modelo copia tecnica --como entrevista --formato markdown -p tcc
+studium notae modelo mostra entrevista -p tcc
+studium notae nova "Entrevista com a equipe" --modelo entrevista -p tcc
+```
+
+## Revisão epistêmica (0.18.0)
+
+`notae revisao` é a fila manual das afirmações a rever (NOT-006): hipóteses, verificações e especulações há mais de 30 dias no mesmo estado (`--estado`, `--dias`), e as confirmações cujo texto ou evidência ancorada mudou desde então. `--etiqueta` e `--capitulo <texto do Scriptorium>` limitam a fila. A idade conta da última mudança de estado no histórico. A fila só lista: a classificação continua sendo da pessoa, com `notae estado`, e nenhuma fonte, prazo ou evidência muda um estado sozinha. O estado fica na listagem (`notae lista --json`, campo `epistemic`) e na ficha; o texto científico (espelho, compilação) não leva metadados internos, e uma hipótese só sai num espelho com `--provisorias`.
+
+`notae indice grupos <índice> --agrupar etiqueta|periodo|relacao` mostra os membros de um índice vivo agrupados por etiqueta, por mês do diário (ou da criação) ou pelas relações que escrevem.
+
+```bash
+studium notae revisao -p tcc
+studium notae revisao --dias 60 --etiqueta CAN -p tcc
+studium notae revisao --capitulo Scriptorium/fundamentacao-teorica.org -p tcc
+studium notae indice grupos metodo-can --agrupar periodo -p tcc
+```
 
 ### Código, fórmulas e resultados isolados (opcional)
 

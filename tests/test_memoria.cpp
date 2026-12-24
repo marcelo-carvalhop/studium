@@ -195,7 +195,8 @@ TEST(estado_em_json) {
     EQUAL(files::read(root + "/" + std::string(memoria::kStateFile)), std::string("{ quebrado"));
     files::remove_file(root + "/" + std::string(memoria::kStateFile));
 
-    // A card written in a note is changed in the note; one of Memoria/ leaves the file and the state.
+    // A card written in a note is changed in the note; one of Memoria/ leaves the file, and its reviews stay in the
+    // state, marked as removed (MEM-002, 0.18.0; until 0.17 they went with it).
     files::write_atomic(root + "/Notae/x.org", "#+MEMORIA: Pergunta da nota :: resposta\n");
     const memoria::Deck deck = memoria::load(root);
     refused = false;
@@ -208,7 +209,9 @@ TEST(estado_em_json) {
     run(c, "memoria avalia", {id, "4"});
     run(c, "memoria remove", {id}, {{"confirmar", ""}});
     CHECK(files::read(root + "/Memoria/cartoes.org").find("CAN FD") == std::string::npos);
-    CHECK(!Json::parse(files::read(root + "/" + std::string(memoria::kStateFile))).find("cartoes")->has(id));
+    const Json kept =
+        *Json::parse(files::read(root + "/" + std::string(memoria::kStateFile))).find("cartoes")->find(id);
+    CHECK(!kept.str("removido").empty() && kept.num("revisoes") >= 1);
 }
 
 TEST(sessao_de_revisao) {
@@ -335,19 +338,22 @@ TEST(parametros_da_pessoa) {
     space.simple("livro", "Livro");
     Context c{space.ws, "tcc", false};
     CHECK(text::starts_with(run(c, "memoria ajusta", {}).message, "Ainda não"));
-    // The reviews of every project are one person's: they are fitted together.
+    // The reviews of every project are one person's: they are fitted together. Someone who forgets much sooner than
+    // the average person, so that what the fit learns also holds for the later reviews it is judged on (MEM-007),
+    // and all of it before today.
     fsrs::Weights truth = fsrs::defaults();
-    truth[2] = 0.9, truth[20] = 0.35;
+    truth[0] = 0.08, truth[2] = 1.1, truth[8] = 1.4, truth[20] = 0.3;
     const auto many = simulate(truth, 300, 11);
+    int last = 0;
+    for (const auto& h : many) last = std::max(last, h.back().day);
+    const int first = Date::from(2027, 3, 21).days - last;
     for (const char* project : {"tcc", "livro"}) {
         Json cards = Json::object();
         for (size_t i = 0; i < many.size(); i += 2) {
             Json history = Json::array();
             for (const fsrs::Review& r : many[i + (project[0] == 'l')])
-                history.push(Json::object()
-                                 .set("data", Date{r.day + Date::from(2026, 1, 1).days}.iso())
-                                 .set("nota", r.grade)
-                                 .set("intervalo", 1));
+                history.push(
+                    Json::object().set("data", Date{r.day + first}.iso()).set("nota", r.grade).set("intervalo", 1));
             cards.set("c" + std::to_string(i), Json::object()
                                                    .set("estabilidade", 1)
                                                    .set("dificuldade", 5)
@@ -360,6 +366,7 @@ TEST(parametros_da_pessoa) {
     }
     const Result fitted = run(c, "memoria ajusta", {});
     CHECK(fitted.message.find("Parâmetros ajustados a") == 0);
+    CHECK(fitted.message.find("de validação a partir de") != std::string::npos);
     const memoria::Parameters p = memoria::parameters(space.ws.root());
     CHECK(p.fitted);
     EQUAL(p.mode, std::string("completo"));

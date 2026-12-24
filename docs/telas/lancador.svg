@@ -275,20 +275,20 @@
 <text x="608.00" y="568.60" textLength="252.00" fill="#928374">Muda a data; aceita +7d, +2s</text>
 <rect x="14.00" y="574.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="588.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="588.60" textLength="108.00" fill="#ebdbb2">agenda lista</text>
-<text x="608.00" y="588.60" textLength="234.00" fill="#928374">Lista o que está em aberto</text>
+<text x="122.00" y="588.60" textLength="144.00" fill="#ebdbb2">agenda real &lt;id&gt;</text>
+<text x="608.00" y="588.60" textLength="468.00" fill="#928374">As datas em que a atividade de fato começou ou term…</text>
 <rect x="14.00" y="594.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="608.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="608.60" textLength="162.00" fill="#ebdbb2">agenda remove &lt;id&gt;</text>
-<text x="608.00" y="608.60" textLength="162.00" fill="#928374">Remove uma entrada</text>
+<text x="122.00" y="608.60" textLength="144.00" fill="#ebdbb2">agenda base [id]</text>
+<text x="608.00" y="608.60" textLength="468.00" fill="#928374">Guarda a linha de base das atividades que não a têm…</text>
 <rect x="14.00" y="614.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="628.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="628.60" textLength="171.00" fill="#ebdbb2">agenda conclui &lt;id&gt;</text>
-<text x="608.00" y="628.60" textLength="261.00" fill="#928374">Conclui ou reabre uma entrada</text>
+<text x="122.00" y="628.60" textLength="108.00" fill="#ebdbb2">agenda lista</text>
+<text x="608.00" y="628.60" textLength="234.00" fill="#928374">Lista o que está em aberto</text>
 <rect x="14.00" y="634.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="648.60" textLength="63.00" fill="#928374">comando</text>
-<text x="122.00" y="648.60" textLength="189.00" fill="#ebdbb2">agenda entrega &lt;data&gt;</text>
-<text x="608.00" y="648.60" textLength="270.00" fill="#928374">Define a data da entrega final</text>
+<text x="122.00" y="648.60" textLength="153.00" fill="#ebdbb2">agenda serie &lt;id&gt;</text>
+<text x="608.00" y="648.60" textLength="423.00" fill="#928374">As próximas datas de uma série, com as exceções</text>
 <text x="32.00" y="668.60" textLength="936.00" fill="#a89984">Digite parte de um comando, painel, documento, tarefa ou projeto. Tab completa, Enter abre, Esc cancela.</text>
 <rect x="149.00" y="674.00" width="927.00" height="20.00" fill="#32302f"/>
 <text x="32.00" y="688.60" textLength="63.00" fill="#ebdbb2">Comando</text>

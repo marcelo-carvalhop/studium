@@ -267,8 +267,8 @@ s diario nota nova "Devolver o livro de Tanenbaum" 26/03
 s diario nota nova "Ligar para a editora" 29/03 15h
 # 0.9.0: o trecho do diário vira nota do projeto, com o vínculo nos dois sentidos; um artigo sai dos mesmos textos.
 at 2027-03-22T08:05
-s diario leva 2027-03-21-sobre-o-tempo-de-lamport.org tcc --tipo ensaio
-s diario leva 2027-03-22.org tcc --secao "Para lembrar"
+s diario leva 2027-03-21-sobre-o-tempo-de-lamport.org tcc --tipo ensaio --vinculo --confirmar
+s diario leva 2027-03-22.org tcc --secao "Para lembrar" --vinculo --confirmar
 at 2027-03-22T09:40
 s scriptorium composicao nova "Ressincronização em CAN FD: um estudo em bancada" --tipo artigo --de manuscrito -p tcc
 s projeto coautoria "Prof. Dr. Heitor Valadares" -p tcc

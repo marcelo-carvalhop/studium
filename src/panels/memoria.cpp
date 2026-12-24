@@ -108,7 +108,7 @@ public:
         // The question is what matters: the other columns leave before it gets narrower than 40 columns.
         table_.columns = {{"Pergunta", 0, false, 0, 40}, {"Tipo", 9, false, 2}, {"Origem", 22, false, 3},
                           {"Próxima", 10, false, 4},     {"Situação", 16},      {"Lapsos", 6, true, 1}};
-        table_.operations = {{'s', "abrir"}, {'e', "editar"}, {'d', "remover", true}};
+        table_.operations = {{'s', "abrir"}, {'e', "editar"}, {'p', "suspender ou retomar"}, {'d', "remover", true}};
         table_.empty = "Nenhum cartão. Tecle n para criar, ou escreva #+MEMORIA: em uma nota.";
         refresh();
     }
@@ -127,10 +127,13 @@ public:
                 {"Enter", "revisa a partir do cartão da linha atual"},
                 {"s", "abre o cartão e o histórico de revisões (STU155)"},
                 {"e  F4", "edita o cartão no arquivo em que ele está escrito"},
-                {"d", "remove o cartão de Memoria/; Enter confirma"},
+                {"p", "suspende o cartão, que sai das sessões com o histórico; de novo, o retoma"},
+                {"d", "remove o cartão de Memoria/; as revisões ficam no estado; Enter confirma"},
                 {"n  F2", "cria um cartão (STU151)"},
                 {"#+MEMORIA:", "em Notae, Investigatio ou Scriptorium, cria um cartão sem copiar a nota"},
-                {"memoria ids", "escreve nos cartões o identificador que falta: a pergunta muda, as revisões ficam"}};
+                {"memoria ids", "escreve nos cartões o identificador que falta: a pergunta muda, as revisões ficam"},
+                {"memoria estatistica", "revisões feitas, retenção observada, lapsos e previsão"},
+                {"memoria plano --data", "o que uma data de avaliação pede"}};
     }
 
     std::string place() const override { return table_.selected_key(); }
@@ -143,6 +146,12 @@ public:
         if (!problems.empty()) return "Aviso: " + problems.front();
         if (rows_.empty()) return "";
         const Card& c = rows_[static_cast<size_t>(table_.cursor)];
+        const State& st = app.session().deck.state(c.id);
+        if (st.suspended)
+            return "Suspenso em " + st.suspended->br() + (st.suspend_reason.empty() ? "" : ": " + st.suspend_reason) +
+                   "; p retoma.";
+        if (memoria::forgotten(st, forgotten_))
+            return text::count(st.lapses, "lapso", "lapsos") + ": reveja a formulação; " + where(c);
         const std::string origin = origin_of(c);
         // A card without an identifier written loses its reviews when its question is edited: memoria ids writes it,
         // said first so that a long path is what the width cuts.
@@ -153,6 +162,7 @@ public:
     void refresh() override {
         const Session& s = app.session();
         const Date today = app.today();
+        forgotten_ = memoria::forgotten_threshold(app.workspace().root());
         // Today's work first, in the order of the session; then the rest, by the date of the next review.
         rows_.clear();
         const std::vector<std::string> today_queue = memoria::queue(s.deck, today);
@@ -174,9 +184,10 @@ public:
                   origin.empty() ? ui::Value{std::string(glyphs().dash), Ink::Faint}
                                  : ui::Value{files::stem(origin), Ink::Link},
                   {st.due && !st.fresh() ? st.due->br() : "", Ink::Label},
-                  {memoria::situation(st, today), late  ? Ink::Warn
-                                                  : now ? Ink::Focus
-                                                        : Ink::Label},
+                  {memoria::situation(st, today), st.suspended ? Ink::Faint
+                                                  : late       ? Ink::Warn
+                                                  : now        ? Ink::Focus
+                                                               : Ink::Label},
                   {st.lapses ? std::to_string(st.lapses) : "", st.lapses >= 2 ? Ink::Text : Ink::Label}}});
             table_.rows.back().key = c.id;
         }
@@ -188,7 +199,8 @@ public:
         const Date today = app.today();
         if (r.today() || !r.next)
             ui::field(a, 0, 0, kLabel, a.w(), "Para hoje",
-                      text::tally({{r.due, "revisão", "revisões"}, {r.fresh_today, "cartão novo", "cartões novos"}}));
+                      text::tally({{r.due, "revisão", "revisões"}, {r.fresh_today, "cartão novo", "cartões novos"}}) +
+                          (r.suspended ? "; " + text::count(r.suspended, "suspenso", "suspensos") + " fora" : ""));
         else
             ui::field(a, 0, 0, kLabel, a.w(), "Próxima revisão", next_review(r, today), Ink::Label);
         ui::field(a, 0, 1, kLabel, a.w(), "Consolidados",
@@ -237,6 +249,9 @@ public:
                 app.edit(card.path, card.line);
                 break;
             }
+            if (operation == 'p')
+                run_command(app, app.session().deck.state(card.id).suspended ? "memoria retoma" : "memoria suspende",
+                            {card.id});
             if (operation == 'd') run_command(app, "memoria remove", {card.id});
         }
         return r.handled;
@@ -255,6 +270,7 @@ private:
 
     std::vector<Card> rows_;
     ui::Table table_;
+    int forgotten_ = memoria::kForgotten;
 };
 
 // ------------------------------------------------------------------ STU151
@@ -700,7 +716,11 @@ private:
             pager_.lines.insert(pager_.lines.end(), lines.begin(), lines.end());
         };
         const State& s = state_;
-        row("Tipo", std::string(memoria::kind_label(card_->kind)));
+        row("Tipo", std::string(memoria::kind_label(card_->kind)) +
+                        (card_->gap ? ", lacuna c" + std::to_string(card_->gap) + " do texto " + card_->base : ""));
+        if (s.suspended)
+            row("Suspenso", "desde " + s.suspended->br() + (s.suspend_reason.empty() ? "" : ": " + s.suspend_reason));
+        if (!card_->tags.empty()) row("Assuntos", text::join(card_->tags, ", "));
         row("Origem", origin_of(*card_));
         row("Referência", card_->reference.empty() ? "" : "@" + card_->reference);
         row("Próxima revisão", next_);
@@ -726,10 +746,19 @@ private:
         if (s.history.empty()) pager_.lines.push_back({{"Nenhuma avaliação.", {Ink::Muted}}});
         for (const memoria::Review& h : s.history) {
             const std::string label(memoria::grade_label(h.grade));
+            // What scheduled it, when the review says (MEM-002): the parameters and the retention then.
+            std::string by = h.parameters == "publicados" ? "parâmetros publicados" : h.parameters;
+            if (text::starts_with(by, "ajuste de "))
+                if (const std::optional<Date> d = Date::parse(by.substr(10), app.today())) by = "ajuste de " + d->br();
+            const std::string context =
+                h.parameters.empty()
+                    ? ""
+                    : ", " + by + ", " + std::to_string(static_cast<int>(h.retention * 100 + 0.5)) + " %";
             pager_.lines.push_back(
                 {{h.date.br() + "  ", {Ink::Text}},
                  {text::pad(label, 14), {h.grade == 1 ? Ink::Warn : Ink::Label}},
-                 {h.interval ? "intervalo de " + text::count(h.interval, "dia", "dias") : "de novo no mesmo dia",
+                 {(h.interval ? "intervalo de " + text::count(h.interval, "dia", "dias") : "de novo no mesmo dia") +
+                      context,
                   {Ink::Label}}});
         }
     }

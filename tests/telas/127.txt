@@ -1,0 +1,30 @@
+  STU127  tcc                             VÍNCULOS DA NOTA                   seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Nota  . . . : Nota de método
+  Estado  . . : não classificada                    Mostra  . . : este projeto
+
+  metodo ─────────────────────────────────────────────────────────────────────────────── 1 vínculo
+  Sentido  Tipo                Título                    Alvo                      Situação
+  saída    agenda              Revisar método            01/04/2027                aberta
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Enter abre o dia 01/04/2027.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  x=Corrigir  o=Projetos
+  tcc   sem histórico                                                                 VÍNCULOS 1/1

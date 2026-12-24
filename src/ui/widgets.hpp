@@ -56,6 +56,22 @@ struct RulerModel {
 inline constexpr int kRulerHeight = 3;
 void ruler(Area a, const RulerModel& model, const std::function<void(Date)>& on_click = {});
 
+// ---- Schedule (AGE-003): one line per activity over columns of days (zoom semana) or of weeks (zoom mês). The
+// planned span is a hairline, what was done a heavy line, a milestone its glyph; the state is the ink, and the
+// screen says it in words too, for a terminal without colour. Today is marked on the ruler.
+struct GanttBar {
+    std::optional<Date> plan_start, plan_end, done_start, done_end;
+    bool milestone = false;
+    Ink ink = Ink::Text;
+};
+struct GanttModel {
+    Date from, today;
+    int days = 1;  // days per column
+};
+inline constexpr int kGanttRulerHeight = 2;
+void gantt_ruler(Area a, const GanttModel& m);
+void gantt_bar(Area a, int y, const GanttModel& m, const GanttBar& bar);
+
 // ---- Calendar: on the left of each day, what is planned; on the right, what was done.
 struct DayMark {
     std::optional<EntryKind> kind;

@@ -1,6 +1,7 @@
 // The command language. One registry serves the shell, the "Comando ===>" line, the help panel and
 // the shell completion: a command added here exists in all of them.
 #pragma once
+#include <atomic>
 #include <functional>
 #include <map>
 #include <optional>
@@ -27,6 +28,10 @@ struct Context {
     Workspace& workspace;
     std::string project;       // current project, or ""
     bool interactive = false;  // called from the interface
+    // Set by the interface when the person cancels a slow command in course (STU010); a command that can stop in
+    // the middle reads it between steps, and leaves everything as it was.
+    const std::atomic<bool>* stop = nullptr;
+    bool stopped() const { return stop && stop->load(); }
 
     std::string need_project() const;  // throws with instructions when there is none
 };

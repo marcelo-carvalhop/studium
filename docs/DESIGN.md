@@ -399,6 +399,18 @@ A lista abre para cima, presa à linha `Comando ===>`. Cada linha tem tipo, nome
 
 ---
 
+### 6.10 Cronograma: `ui::gantt_ruler` e `ui::gantt_bar`
+
+```text
+                   15/03  22/03  29/03  05/04  12/04
+Atividade          ┴──────▲──────┴──┼───┴──────┴──── Situação
+Coleta de dados      ━━━━━━━━──────────              em curso
+Comprar peças       ─  ·                             atrasada
+Qualificação                    ◆                    marco
+```
+
+Uma linha por atividade sobre colunas de dias (zoom semana) ou de semanas (zoom mês): o planejado com `glyphs().rule`, o realizado com `glyphs().heavy`, o marco com `glyphs().milestone`; a régua tem o rótulo de cada semana ou mês, os traços de `tick` e `major` e hoje com `glyphs().today`. A tinta diz a situação (Good concluída, Alert atrasada, Warn crítica), e a tela a repete em palavras numa coluna, para terminais sem cor; o traço fino e o grosso também se distinguem pela forma, e no modo ASCII viram `-` e `=`. Use-o só na STU164.
+
 ## 7. Texto
 
 ### 7.1 Voz
@@ -560,11 +572,11 @@ Cada módulo ocupa a sua dezena. O código sem identificador abre o mais natural
 | Módulo | Painéis |
 |---|---|
 | Bibliotheca | STU110 catálogo, STU111 cadastro, STU112 ficha, STU113 alteração, STU114 histórico, STU115 leitura da fonte, STU116 estilos CSL, STU117 auditoria, STU118 importar arquivo |
-| Notae | STU120 catálogo, STU121 nova nota, STU122 ficha, STU123 alteração, STU124 linha do tempo, STU125 leitura, STU126 agenda da nota |
+| Notae | STU120 catálogo, STU121 nova nota, STU122 ficha, STU123 alteração, STU124 linha do tempo, STU125 leitura, STU126 agenda da nota, STU127 vínculos da nota |
 | Investigatio | STU130 painel geral, STU131 novo registro, STU132 ficha experimental, STU135 diário científico |
 | Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 composição final, STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto, STU148 autoria editorial |
 | Memoria | STU150 cartões, STU151 novo cartão, STU154 sessão de revisão, STU155 cartão |
-| Agenda | STU160 agenda, STU161 novo agendamento, STU162 um dia, STU163 alteração |
+| Agenda | STU160 agenda, STU161 novo agendamento, STU162 um dia, STU163 alteração, STU164 cronograma, STU165 semana |
 | Praesentatio | STU170 pacotes, STU171 novo pacote, STU172 composição e auditoria, STU175 prévia |
 | Diarium (fora dos projetos) | STU030 entradas, STU031 nova entrada, STU032 materiais dos projetos, STU033 levar ao projeto, STU035 leitura, STU036 agenda pessoal |
 
@@ -586,15 +598,19 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU027 | `i` confere a integridade do espaço; `Tab` alterna o diagnóstico e a integridade; na linha de um achado, `r` faz o reparo que não pede decisão (Enter confirma) |
 | STU008 | `i` (Enter) confere e importa a cópia; `c` só confere |
 | STU025 | `P` tira de outros toda permissão; `L` remove os restos removíveis (a linha de comando mostra `espaco limpa --confirmar`; Enter confirma) |
-| STU030 | `E` escreve a página de hoje; `M` materiais dos projetos; `A` agenda pessoal; `t` a entrada de hoje; `b` e `/` filtram (Enter aplica, Esc limpa) |
-| STU035 | `[` `]` entrada anterior e seguinte; `M` insere material; `C` completa as bibliografias do cabeçalho; `L` leva a entrada a um projeto (STU033); `N` abre a nota que veio dela |
+| STU030 | `E` escreve a página de hoje; `M` materiais dos projetos; `A` agenda pessoal; `t` a entrada de hoje; `R` prepara a revisão do período na linha de comando; `b` e `/` filtram (Enter aplica, Esc limpa; `colecao=` entre os campos) |
+| STU035 | `[` `]` entrada anterior e seguinte; `M` insere material; `C` completa as bibliografias do cabeçalho; `L` leva a entrada a um projeto (STU033, que diz antes que o trecho passa a ter as versões do projeto, e guarda o vínculo só quando se escolhe); `N` abre a nota que veio dela. Mostra as coleções e as relações da entrada |
 | STU100 | `X` cópia do projeto (STU107); `R` documentos alterados por último (STU186) |
 | STU107 | Enter e Ctrl+S gravam a cópia; `I` cópias recebidas |
 | STU036 | `E` escreve a página do dia selecionado; `n` nota para uma data |
 | STU110 | `b` filtro; `i` e `p` importam um arquivo de Downloads (STU118); `D` importa por DOI; `I` identificador exato; `L` leitura; `A` auditoria (STU117); `h` mostra retiradas |
 | STU112 | `u` nova fonte, de Downloads (STU118), ou de novo a página numa captura web; `D` completa campos; `p` extrai do PDF; `O`, `U` acesso aberto; `V` notas; `n` nota; `a` ensaio; `o` pasta da referência; `M` cartões dos fichamentos. A ficha mostra cada versão das fontes com a sua situação (íntegra, alterada, ausente), a situação editorial e a origem dos campos; abrir uma fonte que mudou deixa o aviso na linha de mensagem |
 | STU118 | `i` e Enter trazem o arquivo da linha (numa pasta, entram nela); `u` e Backspace sobem; `~` pasta pessoal; `D` volta à de downloads |
-| STU120, STU122 | `S` estado; `B`, `E` âncora e evidência; `K`, `W` versão; `J` decisão; `X`, `O` execução e resultado; `I` índice vivo; `P` arquivos; `D` (STU122) a entrada do Diarium de onde a nota veio; Alt+n captura em qualquer painel |
+| STU120, STU122 | `S` estado; `B`, `E` âncora e evidência; `K`, `W` versão; `J` decisão; `X`, `O` execução e resultado; `I` índice vivo; `P` arquivos; `D` (STU122) a entrada do Diarium de onde a nota veio; `G` (STU122) os vínculos da nota; Alt+n captura em qualquer painel, com a referência escolhida na STU110 e o texto escolhido na STU140 |
+| STU160 | `G` cronograma (STU164); `S` semana (STU165) |
+| STU164 | `j k` atividade; `h l` tempo; `z` dias ou semanas; `t` hoje; Enter abre o dia |
+| STU165 | `h l` semana anterior e seguinte; `t` esta semana |
+| STU127 | Enter abre o outro lado (ficha, texto, referência, dia); `x` prepara a correção de um vínculo quebrado; `o` mostra também as relações de outros projetos |
 | STU130, STU132 | `x` executa; `D` diário; `P` arquivos; `E` código; `l` leitura do protocolo. STU132 mostra a situação da última execução e, numa linha à parte, de qual execução são os resultados e se estão desatualizados; o p-valor só aparece com o teste que o produziu, dito na linha de mensagem |
 | STU140 | `S` estado do texto; `F` formato; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos. `v` e F6 são as versões do projeto, como em toda tela; a versão de uma só seção é `scriptorium versao` |
 | STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` formato; `T` título da obra; `C` autoria editorial (STU148); `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147) |
@@ -602,7 +618,7 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU147 | `n` (F2) nova obra; Enter abre a composição da obra; `s` composição; `e` exportação; `d` retira a obra (a principal não sai) |
 | STU144 | Espaço e `j` avançam; `k` recua; `v` conclui a folha; `[` `]` folhas; `m` A4 ou B5 |
 | STU145 | `c` transcreve a partir do bloco; `x` exporta; `B` insere material antes do bloco |
-| STU150 | `r` revisa os cartões de hoje; Enter revisa a partir do cartão da linha; `A` ajusta o FSRS às revisões. A linha de mensagem diz quando o cartão não tem identificador escrito (`memoria ids`) |
+| STU150 | `r` revisa os cartões de hoje; Enter revisa a partir do cartão da linha; `p` suspende ou retoma; `A` ajusta o FSRS às revisões, em segundo plano. A linha de mensagem diz quando o cartão não tem identificador escrito (`memoria ids`), quando está suspenso e quando foi esquecido tantas vezes quanto a configuração Lapsos |
 | STU154 | Espaço mostra a resposta; `1` a `4` avaliam; `o` abre a origem |
 | STU155 | `r` revisa o cartão agora; `o` abre a origem |
 | STU172 | Tab alterna itens, auditoria e disponíveis; `p` prévia; `c` promove; F4 edita a pauta |
@@ -681,13 +697,13 @@ studium tela 100 -p tcc --teclas "tab,j,d"          # depois de algumas teclas
 
 O C++ está aqui pela eficiência do código, não por um número de bytes. O que se testa é o que a pessoa sente: desenhar uma tela e responder a uma tecla (`orcamento_de_desempenho`). Abrir um projeto tem só um limite de sanidade, contra um custo que cresça por engano; o tamanho do executável é medido e informado, sem limite. Desde a 0.9.0 nenhum dos dois é requisito.
 
-| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 | Medido em 0.15.0 | Medido em 0.16.0 | Medido em 0.17.0 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms |
-| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms |
-| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms | 0,04 a 0,05 ms | 0,04 a 0,07 ms |
-| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms | 0,27 ms | 0,27 a 0,31 ms |
-| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB | 5,6 MB | 6,5 MB |
+| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 | Medido em 0.15.0 | Medido em 0.16.0 | Medido em 0.17.0 | Medido em 0.18.0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms | 0,09 ms |
+| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms | 0,09 ms |
+| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms | 0,04 a 0,05 ms | 0,04 a 0,07 ms | 0,04 a 0,05 ms |
+| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms | 0,27 ms | 0,27 a 0,31 ms | 0,27 a 0,29 ms |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB | 5,6 MB | 6,5 MB | 7,6 MB |
 
 Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio. A busca em 1.000 e 10.000 documentos sintéticos (`tools/desempenho.sh`) está em [ORDINATIO.md](ORDINATIO.md); o catálogo com 5.000 referências, em [SCIENTIA.md](SCIENTIA.md).
 
@@ -844,10 +860,14 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | Consultas guardadas não se renovam sozinhas | Abrir uma tela não é pedir uma consulta. Um cache vencido serve, com a idade dita, quando a rede falha; só um pedido vai à rede |
 | Um lote roda uma execução de cada vez | A reserva por experimento é a garantia de que duas execuções não publicam ao mesmo tempo; o lote passa por ela, item a item, e não troca os resultados do experimento |
 | A matriz de literatura é escrita pela pessoa | Nenhuma célula é preenchida pelo programa. A matriz se mostra e se exporta por comandos; uma tela própria fica para uma versão seguinte |
+| Os vínculos de uma nota são uma tabela, nos dois sentidos (STU127) | O que se apoia numa nota e em que ela se apoia é uma pergunta só; a situação do outro lado (ativa, ausente, quebrada) fica na mesma linha, em palavras. |
+| O cronograma não edita datas (STU164) | Arrastar uma barra mudaria o compromisso da pessoa sem prévia; a mudança é um comando (`agenda adia`, `agenda replaneja`), que mostra antes e registra o motivo. |
+| A semana mostra contagens, não notas (STU165) | "N de M atividades previstas concluídas" é um fato; uma nota de produtividade seria um juízo que o programa não tem como fazer. |
+| Planejado e realizado se distinguem pela forma, não só pela cor | Traço fino e traço grosso, e a situação escrita ao lado: sem cor (`NO_COLOR`), o cronograma continua completo. |
 
 ### Notae
 
-- STU120 é o catálogo do projeto, com leitura rápida quando há largura e o navegador de arquivos em `P`. STU121 e STU123 são formulários (Ctrl+S); STU122, a ficha somente de leitura; STU124, a linha do tempo; STU126, a agenda das entradas vinculadas. O filtro segue a sintaxe da Bibliotheca.
+- STU120 é o catálogo do projeto, com leitura rápida quando há largura e o navegador de arquivos em `P`. STU121 e STU123 são formulários (Ctrl+S); STU122, a ficha somente de leitura; STU124, a linha do tempo; STU126, a agenda das entradas vinculadas; STU127, os vínculos da nota nos dois sentidos, com a situação de cada um. O filtro segue a sintaxe da Bibliotheca.
 - Operações destrutivas não excluem notas: `d` e `r` arquivam e restauram, com confirmação; a nota arquivada aparece riscada e também escrita.
 - O estado epistêmico (não classificada, hipótese, em verificação, confirmado, refutado, especulação) é texto, separado do arquivamento; nenhuma cor é a única indicação de certeza.
 - Ações específicas passam pela linha de comando (8.4); não há diálogo. Alt+n prepara uma captura em qualquer painel do projeto, fora de campos ativos.

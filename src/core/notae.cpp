@@ -246,7 +246,9 @@ std::string inferred_type(std::string_view path) {
     return parts.size() >= 5 && parts[0] == "Notae" && parts[1] == "Referencias" && parts[3] == "Ensaios" ? "ensaio"
                                                                                                           : "nota";
 }
-std::string template_body(const std::string& type, const std::string& f) {
+}  // namespace
+std::string builtin_body(std::string_view type_view, std::string_view f_view) {
+    const std::string type(type_view), f(f_view);
     auto section = [&](std::string s) {
         return f == "org" ? "* " + s + "\n\n" : f == "markdown" ? "## " + s + "\n\n" : "\\subsection{" + s + "}\n\n";
     };
@@ -273,8 +275,17 @@ std::string template_body(const std::string& type, const std::string& f) {
         return section("Atividades") + section("Observações") + section("Questões") + section("Próximos passos");
     if (type == "fichamento") return section("Síntese") + section("Evidências") + section("Análise crítica");
     if (type == "tarefa") return section("Contexto") + section("Ações");
+    if (type == "metodologia")
+        return section("Pergunta") + section("Método") + section("Pressupostos") +
+               section("Alternativas consideradas") + section("Limitações");
+    if (type == "pensamento") return section("A ideia") + section("De onde veio") + section("O que fazer com ela");
+    if (type == "poema")
+        return f == "org"        ? "#+begin_verse\n\n#+end_verse\n"
+               : f == "markdown" ? "<!-- Um verso por linha; uma linha em branco entre as estrofes. -->\n\n"
+                                 : "\\begin{verse}\n\n\\end{verse}\n";
     return "\n";
 }
+namespace {
 std::string validate_ref(Context& c, std::string ref) {
     if (ref.empty()) return ref;
     auto r = bib::get(c.workspace, c.project, ref);
@@ -299,13 +310,42 @@ Result done(const Note& n, std::string msg, const std::string& project_id, bool 
     if (open) r.open = project_id + "/nota-ficha/" + n.id;
     return r;
 }
+// An identifier of Investigatio as the person typed it: H01, O02, EXP01 (NOT-007).
+std::string investigatio_id(const Arguments& a, std::string_view option) {
+    const std::string id = text::upper(text::trim(a.get(option)));
+    if (id.empty() || id.size() > 24 ||
+        id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") != std::string::npos)
+        throw UsageError("--" + std::string(option) + ": um identificador do Investigatio, como H01, O01 ou EXP01.");
+    return id;
+}
 Result create(Context& c, const Arguments& a, std::string diary = {}) {
     auto root = project(c);
     auto title = single_line(a.rest(), "Título", 160);
     auto t = kind(a.get("tipo", "nota")), f = format(a.get("formato", "org"));
+    // The model the text starts from (NOT-005): named, or the person's own for the type. Chosen before anything is
+    // written, so that a model that cannot be used leaves everything as it was.
+    std::optional<Model> model;
+    if (a.has("modelo")) {
+        if (a.has("texto")) throw UsageError("Use --modelo ou --texto, não os dois.");
+        model = named_model(c.workspace, a.get("modelo"), a.has("formato") ? f : "");
+        if (a.has("tipo") && t != model->type)
+            throw Error("O modelo " + model->name + " faz notas do tipo " + type_label(model->type) + ".");
+        t = model->type;
+        f = model->format;
+        if (model->file.empty()) model.reset();  // the Studium's own text: written below as always
+    } else if (!a.has("texto")) {
+        model = type_model(c.workspace, t, f);
+    }
     auto ref = validate_ref(c, a.get("referencia")), tags = normalize_tags(a.get("etiquetas")),
          page = page_value(a.get("pagina"));
     validate_citation(t, ref);
+    // Where a quick capture was taken from (NOT-007): a text of the project, kept as written.
+    std::string origin;
+    if (a.has("origem")) {
+        origin = single_line(a.get("origem"), "Origem", 400);
+        if (origin.find("..") != std::string::npos || origin.front() == '/' || !files::exists(safe(root, origin)))
+            throw Error("Origem: um arquivo do projeto, como Scriptorium/capitulo-1.org.");
+    }
     // Validate all inputs before creating a body.
     Agenda agenda(root);
     std::optional<Entry> entry;
@@ -328,20 +368,51 @@ Result create(Context& c, const Arguments& a, std::string diary = {}) {
             throw Error("Índice vivo reúne notas gerenciadas ativas; não aceita filtro de agenda.");
         data.set("filter", filter);
     }
+    std::optional<Date> due;
     if (t == "decisao") {
         auto choice = a.get("escolha"), reason = single_line(a.get("motivo"), "Motivo", 1000);
         if (choice != "adotar" && choice != "descartar" && choice != "revisar")
             throw Error("Escolha: adotar, descartar ou revisar.");
         auto evidence = a.get("evidencia");
         if (!evidence.empty()) (void)get_managed(root, evidence);
-        data.set("decision", Json::object().set("choice", choice).set("reason", reason).set("evidence", evidence));
+        Json decided = Json::object().set("choice", choice).set("reason", reason).set("evidence", evidence);
+        // What else the decision weighed and what it bears on (NOT-007).
+        if (a.has("alternativas"))
+            decided.set("alternatives", single_line(a.get("alternativas"), "Alternativas", 1000));
+        if (a.has("hipotese")) decided.set("hypothesis", investigatio_id(a, "hipotese"));
+        if (a.has("objetivo")) decided.set("objective", investigatio_id(a, "objetivo"));
+        if (a.has("experimento")) decided.set("experiment", investigatio_id(a, "experimento"));
+        if (a.has("prazo")) {
+            due = Date::parse(a.get("prazo"), Moment::now().date);
+            if (!due) throw UsageError("Prazo não reconhecido: " + a.get("prazo") + ".");
+            decided.set("due", due->iso());
+        }
+        data.set("decision", decided);
         if (!evidence.empty()) {
             Json links = Json::array();
             links.push(evidence);
             data.set("links", links);
         }
     }
-    auto content = a.has("texto") ? a.get("texto") + "\n" : template_body(t, f);
+    if (!origin.empty()) data.set("captured_from", origin);
+    std::string content;
+    if (a.has("texto"))
+        content = a.get("texto") + "\n";
+    else if (model) {
+        content = fill(*model, {{"titulo", title},
+                                {"data", Moment::now().date.br()},
+                                {"data_iso", Moment::now().date.iso()},
+                                {"autoria", c.workspace.setting("author")},
+                                {"tipo", type_label(t)},
+                                {"referencia", ref},
+                                {"etiquetas", tags},
+                                {"pagina", page},
+                                {"projeto", c.project}});
+        // Which model, and which text of it: editing the model later changes no note made before.
+        data.set("model",
+                 Json::object().set("name", model->name).set("file", model->file).set("sha256", digest(model->text)));
+    } else
+        content = builtin_body(t, f);
     if (content.size() > limit || content.find('\0') != std::string::npos)
         throw Error("Texto da nota inválido ou acima de 2 MiB.");
     files::make_directories(safe(root, dir));
@@ -365,6 +436,17 @@ Result create(Context& c, const Arguments& a, std::string diary = {}) {
         }
         changed.push_back(entry->path);
         save(root, n, "Vínculo com agenda: " + entry->title);
+        n = get_managed(root, id);
+    }
+    if (due) {
+        try {
+            changed.push_back(decision_due(root, n, *due));
+        } catch (...) {
+            files::remove_file(safe(root, metadata(id)));
+            files::remove_file(safe(root, path));
+            throw;
+        }
+        save(root, n, "Prazo para rever: " + due->br());
         n = get_managed(root, id);
     }
     if (!ref.empty()) {
@@ -678,6 +760,7 @@ std::string snippet(const Workspace& w, const std::string& p, const std::string&
 struct Render {
     std::string content, format;
     int calls;
+    std::vector<std::pair<std::string, std::string>> used;  // each note called, with the SHA-256 of its text then
 };
 Render render(Context& c, const Arguments& a) {
     auto root = project(c), source = a.word(0);
@@ -692,6 +775,7 @@ Render render(Context& c, const Arguments& a) {
     if (raw.size() != st->size) throw Error("Não foi possível ler o manuscrito.");
     std::string out;
     int count = 0;
+    std::vector<std::pair<std::string, std::string>> used;
     std::string block;
     auto lines = text::split(raw, '\n');
     for (size_t i = 0; i < lines.size(); ++i) {
@@ -736,7 +820,9 @@ Render render(Context& c, const Arguments& a) {
         }
         if (!inside && text::starts_with(t, "{{notae:") && t.size() > 10 && t.substr(t.size() - 2) == "}}") {
             auto id = t.substr(8, t.size() - 10);
-            out += snippet(c.workspace, c.project, root, get_managed(root, id), f, a);
+            const Note called = get_managed(root, id);
+            out += snippet(c.workspace, c.project, root, called, f, a);
+            used.emplace_back(called.id, digest(read_body(root, called)));
             ++count;
         } else {
             out += line;
@@ -745,7 +831,7 @@ Render render(Context& c, const Arguments& a) {
         if (out.size() > limit) throw Error("Resultado acima de 2 MiB.");
     }
     if (!count) throw Error("Nenhuma chamada Notae reconhecida no manuscrito.");
-    return {out, f, count};
+    return {out, f, count, used};
 }
 Result compile(Context& c, const Arguments& a) {
     auto root = project(c), source = a.word(0);
@@ -956,6 +1042,17 @@ Result snapshot(Context& c, const Arguments& a) {
     auto n = get_managed(root, a.word(0));
     auto label = single_line(a.rest(1), "Descrição da versão", 160);
     auto path = add_snapshot(root, n, label);
+    // NOT-004: why this version, when the person says it.
+    if (a.has("motivo")) {
+        Json list = versions(n);
+        Json kept = Json::array();
+        for (size_t i = 0; i < list.items().size(); ++i) {
+            Json v = list.items()[i];
+            if (i + 1 == list.items().size()) v.set("reason", single_line(a.get("motivo"), "Motivo", 500));
+            kept.push(std::move(v));
+        }
+        n.data.set("snapshots", kept);
+    }
     try {
         save(root, n, "Versão salva: " + files::stem(path) + " — " + label);
     } catch (...) {
@@ -968,9 +1065,34 @@ Result snapshot(Context& c, const Arguments& a) {
 Result snapshot_list(Context& c, const Arguments& a) {
     auto n = get_managed(project(c), a.word(0));
     Result r;
-    r.heads = {"Versão", "Data", "Descrição"};
+    r.heads = {"Versão", "Data", "Descrição", "Motivo", "SHA-256", "Nos espelhos"};
     r.json = versions(n);
-    for (auto& v : r.json.items()) r.rows.push_back({v.str("id"), v.str("date"), v.str("label")});
+    const auto mirrors = mirrors_using(c.workspace.project_path(c.project), n.id);
+    for (auto& v : r.json.items()) {
+        std::vector<std::string> where;
+        for (const auto& [mirror, sha] : mirrors)
+            if (sha == v.str("sha256")) where.push_back(mirror);
+        const std::optional<Date> d = Date::parse(v.str("date").substr(0, 10), Moment::now().date);
+        const std::string when =
+            d ? d->br() + (v.str("date").size() >= 16 ? " " + v.str("date").substr(11, 5) : "") : v.str("date");
+        r.rows.push_back({v.str("id"), when, v.str("label"), v.str("reason"), v.str("sha256").substr(0, 12),
+                          text::join(where, ", ")});
+    }
+    // The text in use now: the mirrors made from it, and those made from a text that is no version.
+    const std::string now = digest(read_body(c.workspace.project_path(c.project), n));
+    std::vector<std::string> other;
+    for (const auto& [mirror, sha] : mirrors) {
+        bool versioned = sha == now;
+        for (auto& v : r.json.items()) versioned = versioned || v.str("sha256") == sha;
+        if (!versioned) other.push_back(mirror);
+    }
+    std::vector<std::string> current;
+    for (const auto& [mirror, sha] : mirrors)
+        if (sha == now) current.push_back(mirror);
+    r.rows.push_back({"atual", "", "o texto de agora", "", now.substr(0, 12), text::join(current, ", ")});
+    if (!other.empty())
+        r.message = "Espelhos feitos de um texto que não é versão nem o atual: " + text::join(other, ", ") +
+                    ". notae verifica mostra o que mudou.";
     if (c.interactive) r.open = c.project + "/nota-ficha/" + n.id;
     return r;
 }
@@ -1032,6 +1154,9 @@ std::string mirror_path(const Arguments& a) {
     return path;
 }
 Json mirror_metadata(const std::string& source, const std::string& path, const Render& rendered, const Arguments& a) {
+    // Which text of each note went in (NOT-004): the versions of a note say which mirror used them.
+    Json notes = Json::array();
+    for (const auto& [id, sha] : rendered.used) notes.push(Json::object().set("id", id).set("sha256", sha));
     return Json::object()
         .set("schema", 1)
         .set("source", source)
@@ -1039,7 +1164,8 @@ Json mirror_metadata(const std::string& source, const std::string& path, const R
         .set("sha256", digest(rendered.content))
         .set("date", iso_now())
         .set("rigor", a.has("rigor"))
-        .set("provisorias", a.has("provisorias"));
+        .set("provisorias", a.has("provisorias"))
+        .set("notas", std::move(notes));
 }
 Arguments mirror_args(const Json& j) {
     Arguments a;
@@ -1126,6 +1252,23 @@ Result verify_mirrors(Context& c, const Arguments& a) {
             } else if (digest(render(c, args).content) != j.str("sha256")) {
                 status = "desatualizado";
                 detail = "Execute notae sincroniza com o manuscrito original.";
+                // Which notes changed since, and which of their versions the mirror has (NOT-004).
+                std::vector<std::string> moved;
+                if (const Json* used = j.find("notas"))
+                    for (const Json& u : used->items()) {
+                        try {
+                            const Note called = get_managed(root, u.str("id"));
+                            if (digest(read_body(root, called)) == u.str("sha256")) continue;
+                            std::string version = "um texto sem versão";
+                            if (const Json* vs = called.data.find("snapshots"))
+                                for (const Json& v : vs->items())
+                                    if (v.str("sha256") == u.str("sha256")) version = v.str("id");
+                            moved.push_back(called.id + " (o espelho tem " + version + ")");
+                        } catch (const Error&) {
+                            moved.push_back(u.str("id") + " (ausente)");
+                        }
+                    }
+                if (!moved.empty()) detail = "Mudaram desde então: " + text::join(moved, ", ") + ". " + detail;
             }
         } catch (const std::exception& e) {
             status = "bloqueado";
@@ -1144,8 +1287,8 @@ Result verify_mirrors(Context& c, const Arguments& a) {
 Result capture_note(Context& c, const Arguments& a) {
     Arguments copy = a;
     auto type = kind(a.get("tipo", "post-it"));
-    if (type != "post-it" && type != "pensamento" && type != "tarefa")
-        throw Error("Captura rápida: post-it, pensamento ou tarefa.");
+    if (type != "post-it" && type != "pensamento" && type != "tarefa" && type != "fichamento")
+        throw Error("Captura rápida: post-it, pensamento, tarefa ou fichamento.");
     copy.options["tipo"] = type;
     if (!copy.has("texto")) copy.options["texto"] = a.rest();
     if (a.has("prazo") && !a.has("data")) throw Error("Prazo exige --data.");
@@ -1171,7 +1314,16 @@ Result decision(Context& c, const Arguments& a) {
     if (!d) throw Error("Data da decisão inválida.");
     Arguments b = a;
     b.options["tipo"] = "decisao";
-    b.options["texto"] = "Decisão: " + a.get("escolha") + "\n\nMotivo: " + a.get("motivo");
+    // The text says what the record says, once; afterwards it is the person's (notae decisao altera changes the
+    // record, and a line of the text only while it is still as written here).
+    std::string body = "Decisão: " + a.get("escolha") + "\n\nMotivo: " + a.get("motivo");
+    if (a.has("alternativas")) body += "\n\nAlternativas: " + a.get("alternativas");
+    if (a.has("hipotese")) body += "\n\nHipótese: " + text::upper(text::trim(a.get("hipotese")));
+    if (a.has("objetivo")) body += "\n\nObjetivo: " + text::upper(text::trim(a.get("objetivo")));
+    if (a.has("experimento")) body += "\n\nExperimento: " + text::upper(text::trim(a.get("experimento")));
+    if (a.has("prazo"))
+        if (const auto due = Date::parse(a.get("prazo"), Moment::now().date)) body += "\n\nRever em: " + due->br();
+    b.options["texto"] = body;
     return create(c, b, d->iso());
 }
 
@@ -1209,6 +1361,7 @@ const std::vector<std::pair<std::string, std::string>>& types() {
                                                                        {"codigo", "Código"},
                                                                        {"ensaio", "Ensaio"},
                                                                        {"tecnica", "Nota técnica"},
+                                                                       {"metodologia", "Análise metodológica"},
                                                                        {"informacao", "Informação"},
                                                                        {"pensamento", "Pensamento"},
                                                                        {"traducao", "Tradução"},
@@ -1392,6 +1545,13 @@ bool matches(const Note& n, const Arguments& a) {
         auto d = n.data.find("decision");
         if (!d || d->str("choice") != a.get("escolha")) return false;
     }
+    // The decisions about a hypothesis, an objective or an experiment (NOT-007).
+    for (const auto& [option, field] : {std::pair{"hipotese", "hypothesis"}, std::pair{"objetivo", "objective"},
+                                        std::pair{"experimento", "experiment"}})
+        if (a.has(option)) {
+            auto d = n.data.find("decision");
+            if (!d || d->str(field) != text::upper(text::trim(a.get(option)))) return false;
+        }
     return contains("etiqueta", n.tags) && contains("busca", n.title + " " + n.id + " " + n.path + " " + n.tags);
 }
 Arguments parse_filter(std::string_view expr) {
@@ -1408,7 +1568,8 @@ Arguments parse_filter(std::string_view expr) {
         } else {
             auto key = text::plain(text::trim(part.substr(0, eq))), val = text::trim(part.substr(eq + 1));
             if (key != "tipo" && key != "formato" && key != "referencia" && key != "etiqueta" && key != "busca" &&
-                key != "agenda" && key != "estado" && key != "de" && key != "ate" && key != "escolha")
+                key != "agenda" && key != "estado" && key != "de" && key != "ate" && key != "escolha" &&
+                key != "hipotese" && key != "objetivo" && key != "experimento")
                 throw Error("Filtro Notae desconhecido: " + key + ".");
             if (val.empty()) throw Error("Informe " + key + ".");
             if (key == "estado") epistemic(val);
@@ -1453,7 +1614,9 @@ std::string register_linked(const std::string& root, const std::string& path, co
     files::write_new(safe(root, metadata(id)), data.dump() + "\n");
     return metadata(id);
 }
-std::vector<Command> commands() {
+namespace {
+// The commands up to the 0.17.0; those of the 0.18.0 are in notae_conhecimento.cpp.
+std::vector<Command> base_commands() {
     const std::vector<Option> common = {{"id", "", "<id>", "identificador estável"},
                                         {"tipo", "", "<tipo>", "tipo da nota"},
                                         {"etiquetas", "", "<lista>", "etiquetas separadas por vírgulas"},
@@ -1463,6 +1626,7 @@ std::vector<Command> commands() {
     create_opts.insert(create_opts.end(), {{"formato", "", "<formato>", "org, markdown ou latex"},
                                            {"agenda", "", "<id>", "vincula à entrada existente"},
                                            {"texto", "", "<texto>", "conteúdo inicial"},
+                                           {"modelo", "", "<nome>", "um modelo seu, de notae modelos"},
                                            {"abrir", "", "", "abre no editor"}});
     auto adopt_opts = common;
     adopt_opts.push_back({"titulo", "", "<título>", "título do registro"});
@@ -1540,7 +1704,7 @@ std::vector<Command> commands() {
              "",
              "<id> <descrição>",
              "Preserva uma versão do conteúdo",
-             {},
+             {{"motivo", "", "<texto>", "por que esta versão"}},
              Scope::Everywhere,
              snapshot},
             {"notae versao lista", "", "<id>", "Lista versões preservadas", {}, Scope::Everywhere, snapshot_list},
@@ -1608,10 +1772,11 @@ std::vector<Command> commands() {
              "",
              "<texto>",
              "Captura pensamento, post-it ou tarefa sem navegar",
-             {{"tipo", "", "<tipo>", "post-it, pensamento, tarefa"},
+             {{"tipo", "", "<tipo>", "post-it, pensamento, tarefa, fichamento"},
               {"texto", "", "<texto>", "corpo opcional"},
               {"etiquetas", "", "<lista>", "etiquetas"},
               {"referencia", "", "<chave>", "referência em leitura"},
+              {"origem", "", "<arquivo>", "texto do projeto de onde veio"},
               {"data", "", "<data>", "data para tarefa"},
               {"prazo", "", "", "marca tarefa como prazo"}},
              Scope::Everywhere,
@@ -1622,8 +1787,13 @@ std::vector<Command> commands() {
              "Registra decisão metodológica datada",
              {{"escolha", "", "<escolha>", "adotar, descartar ou revisar"},
               {"motivo", "", "<texto>", "justificativa obrigatória"},
+              {"alternativas", "", "<texto>", "o que se considerou"},
               {"data", "", "<data>", "data do diário"},
               {"evidencia", "", "<id>", "nota relacionada"},
+              {"hipotese", "", "<id>", "H01"},
+              {"objetivo", "", "<id>", "O01"},
+              {"experimento", "", "<id>", "EXP01"},
+              {"prazo", "", "<data>", "quando rever: uma tarefa na agenda"},
               {"etiquetas", "", "<lista>", "etiquetas"}},
              Scope::Everywhere,
              decision},
@@ -1664,6 +1834,9 @@ std::vector<Command> commands() {
               {"de", "", "<data>", "início do período"},
               {"ate", "", "<data>", "fim do período"},
               {"escolha", "", "<escolha>", "decisão metodológica"},
+              {"hipotese", "", "<id>", "decisões sobre a hipótese"},
+              {"objetivo", "", "<id>", "decisões sobre o objetivo"},
+              {"experimento", "", "<id>", "decisões sobre o experimento"},
               {"agenda", "", "<id>", "vinculadas à entrada"}},
              Scope::Everywhere,
              [](Context& c, const Arguments& a) {
@@ -1881,5 +2054,11 @@ std::vector<Command> commands() {
                  }
                  return r;
              }}};
+}
+}  // namespace
+std::vector<Command> commands() {
+    std::vector<Command> all = base_commands();
+    for (Command& c : knowledge_commands()) all.push_back(std::move(c));
+    return all;
 }
 }  // namespace studium::notae

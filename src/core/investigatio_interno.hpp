@@ -118,7 +118,6 @@ struct Analysis {
     std::string preregistration, kind, reason;
 };
 Analysis analysis_of(const Workspace&, const std::string& p, const Experiment&, const std::string& protocol);
-std::vector<std::string> evidences_of(const Workspace&, const std::string& p, const std::string& id);
 std::vector<Command> protocol_commands();
 
 }  // namespace studium::investigatio::detail

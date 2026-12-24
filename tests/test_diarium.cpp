@@ -251,8 +251,10 @@ TEST(trecho_levado_ao_projeto) {
     files::write_atomic(page, files::read(page) +
                                   "Reunião na quarta.\n\n* Para lembrar\nO relógio de [cite:@lamport1978] ordena.\n\n"
                                   "* Poema\n#+BEGIN_VERSE\nQuem fala primeiro\nno fio\n#+END_VERSE\n");
-    // A section: the note is born private in the Acervo, reading the bibliography of the project.
-    const Result r = run(c, "diario leva", {"2027-03-22.org", "tcc"}, {{"secao", "para lembrar"}});
+    // A section: the note is born private in the Acervo, reading the bibliography of the project. Since 0.18.0 the
+    // person confirms, and the way back between the two exists because it was asked for (DIA-004).
+    const Result r = run(c, "diario leva", {"2027-03-22.org", "tcc"},
+                         {{"secao", "para lembrar"}, {"confirmar", ""}, {"vinculo", ""}});
     EQUAL(r.json.str("nota"), std::string("para-lembrar"));
     const std::string note = files::read(space.ws.project_path("tcc") + "/Notae/Acervo/para-lembrar.org");
     CHECK(note.find("#+TITLE: Para lembrar\n#+STUDIUM_DIARIO: 2027/2027-03-22.org\n") != std::string::npos);
@@ -274,11 +276,15 @@ TEST(trecho_levado_ao_projeto) {
         if (lines[i] == "#+BEGIN_VERSE") verse = static_cast<int>(i) + 1;
     CHECK(verse > 0);
     run(c, "diario leva", {"2027-03-22.org", "livro"},
-        {{"linhas", std::to_string(verse) + "-" + std::to_string(verse + 1)}, {"titulo", "Fio"}, {"tipo", "ensaio"}});
+        {{"linhas", std::to_string(verse) + "-" + std::to_string(verse + 1)},
+         {"titulo", "Fio"},
+         {"tipo", "ensaio"},
+         {"confirmar", ""}});
     const std::string poem = files::read(space.ws.project_path("livro") + "/Notae/Acervo/fio.org");
     CHECK(poem.find("#+BEGIN_VERSE\nQuem fala primeiro\n#+END_VERSE\n") != std::string::npos);
-    CHECK(poem.find("#+BIBLIOGRAPHY") == std::string::npos);  // no citation, no bibliography
-    EQUAL(diarium::taken(files::read(page)).size(), size_t{2});
+    CHECK(poem.find("#+BIBLIOGRAPHY") == std::string::npos);    // no citation, no bibliography
+    CHECK(poem.find("#+STUDIUM_DIARIO") == std::string::npos);  // no link asked: none written
+    EQUAL(diarium::taken(files::read(page)).size(), size_t{1});
 
     // What cannot be done says why, and changes nothing.
     const std::string before = files::read(page);

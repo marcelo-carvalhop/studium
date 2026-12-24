@@ -35,6 +35,8 @@ public:
                 {"d", "remove; Enter confirma"},
                 {"Espaço", "marca linhas para a próxima operação"},
                 {"o", "mostra também as concluídas"},
+                {"G", "o cronograma das atividades (STU164)"},
+                {"S", "a semana: prioridades, reuniões, entregas, bloqueios, atrasos (STU165)"},
                 {"[ ]", "mês anterior, próximo mês"},
                 {"t", "volta para hoje"}};
     }
@@ -116,6 +118,14 @@ public:
             all_ = !all_;
             table_.cursor = 0;
             refresh();
+            return true;
+        }
+        if (k.is(U'G')) {
+            app.open(agenda_schedule(app));
+            return true;
+        }
+        if (k.is(U'S')) {
+            app.open(agenda_week(app));
             return true;
         }
         if (zone_ == 0) {

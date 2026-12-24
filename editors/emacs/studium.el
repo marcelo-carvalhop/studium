@@ -375,8 +375,9 @@ O Diarium fica fora dos projetos: nada dele entra em versões ou exportações."
 
 (defun studium-take-to-project (project &optional start end)
   "Leva a entrada do diário, ou as linhas da região, a uma nota de PROJECT.
-A nota nasce privada no Notae do projeto e guarda a entrada de onde veio;
-a entrada ganha no cabeçalho a linha #+STUDIUM_LEVADO com a nota que fez.
+A nota nasce privada no Notae do projeto e passa a ter as versões dele.
+Com o vínculo, que se pergunta antes, a nota guarda a entrada de onde veio
+e a entrada ganha no cabeçalho a linha #+STUDIUM_LEVADO com a nota que fez.
 O buffer é gravado antes, porque o Studium lê o arquivo em disco."
   (interactive
    (progn
@@ -387,16 +388,19 @@ O buffer é gravado antes, porque o Studium lê o arquivo em disco."
            (when (use-region-p) (region-beginning))
            (when (use-region-p) (region-end)))))
   (unless studium-diary (user-error "Studium: isto não é uma entrada do Diarium"))
+  ;; O trecho passa a ser do projeto; o vínculo com a entrada só quando se diz que sim.
+  (let ((link (y-or-n-p (format "O trecho vira uma nota privada de %s, com as versões e as cópias do projeto. Guardar o vínculo com a entrada? "
+                                project))))
   (when (buffer-modified-p) (save-buffer))
   (let* ((entry (file-relative-name (file-truename buffer-file-name)
                                     (expand-file-name "Diarium" studium-root)))
          (last (and start (if (and (> end start) (eq (char-before end) ?\n)) (1- end) end)))
          (span (and start (format "%d-%d" (line-number-at-pos start) (line-number-at-pos last))))
-         (answer (apply #'studium--json "diario" "leva" entry project
-                        (and span (list "--linhas" span)))))
+         (answer (apply #'studium--json "diario" "leva" entry project "--confirmar"
+                        (append (and link (list "--vinculo")) (and span (list "--linhas" span))))))
     (deactivate-mark)
     (revert-buffer :ignore-auto :noconfirm :preserve-modes)
-    (message "Studium: levado para %s, em %s" project (alist-get 'arquivo answer))))
+    (message "Studium: levado para %s, em %s" project (alist-get 'arquivo answer)))))
 
 ;;;; Biblioteca de redação
 

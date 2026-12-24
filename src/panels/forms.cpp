@@ -643,8 +643,8 @@ private:
         field_of("editor");
         editor_echo();
         action_field("integracoes", "Integrações", "instala", "Emacs, Vim e Neovim; nenhum arquivo seu é tocado.");
-        for (const char* key : {"versoes", "compactacao", "historico", "sessao", "semana", "retencao", "caderno",
-                                "consultas", "acesso-aberto"})
+        for (const char* key : {"versoes", "compactacao", "historico", "sessao", "semana", "retencao", "lapsos",
+                                "caderno", "consultas", "acesso-aberto"})
             field_of(key);
         action_field("memoria", "Parâmetros do FSRS", "ajusta",
                      "Ajusta a revisão espaçada às suas revisões, de todos os projetos.");

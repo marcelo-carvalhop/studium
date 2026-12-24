@@ -23,8 +23,8 @@
   Ao abrir  . . . . . . : retoma a última tela
   Início da semana  . . : segunda-feira
   Retenção da Memoria . : 90 %
-  Folha da transcrição  : A4
+  Lapsos da Memoria . . : 4 lapsos
   Nome que assina os documentos novos, as versões e as cópias.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  Ctrl+S=Gravar  Esc=Cancelar
-  Studium 0.17.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/30
+  Studium 0.18.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/31

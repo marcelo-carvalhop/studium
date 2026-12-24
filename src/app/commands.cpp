@@ -13,6 +13,7 @@
 #include "core/espaco.hpp"
 #include "core/settings.hpp"
 #include "core/diarium.hpp"
+#include "core/planejamento.hpp"
 #include "core/notae.hpp"
 #include "core/origem.hpp"
 #include "core/scriptorium.hpp"
@@ -177,6 +178,7 @@ const std::vector<PanelName>& panel_names() {
         {123, "nota-alterar", "Alterar ficha da nota", true, 120},
         {124, "nota-historico", "Histórico do Notae", true, 120},
         {126, "nota-tarefas", "Agenda do Notae", true, 120},
+        {127, "nota-vinculos", "Vínculos da nota", true, 120},
         {130, "investigatio", "Investigatio", true},
         {131, "experimento-novo", "Novo registro científico", true, 130},
         {132, "experimento", "Ficha experimental", true, 130},
@@ -197,6 +199,8 @@ const std::vector<PanelName>& panel_names() {
         {160, "agenda", "Agenda", true},
         {161, "novo-agendamento", "Novo agendamento", true},
         {162, "dia", "Dia da agenda", true},
+        {164, "cronograma", "Cronograma", true, 160},
+        {165, "semana", "Semana", true, 160},
         {170, "praesentatio", "Praesentatio", true},
         {171, "pacote-novo", "Novo pacote de comunicação", true, 170},
         {172, "pacote", "Composição do pacote", true, 170},
@@ -292,8 +296,9 @@ Date need_date(std::string_view s, Date today) {
     throw Error("Data não reconhecida: " + std::string(s) + ". Exemplos: 30/06/2027, 30 jun, sexta, +10d, +3s");
 }
 
-const Entry& need_entry(const Agenda& agenda, std::string_view id) {
+Entry need_entry(const Agenda& agenda, std::string_view id) {
     if (const Entry* e = agenda.find(id)) return *e;
+    if (const auto o = agenda.occurrence(id)) return *o;  // a later date of a series
     throw Error("Entrada não encontrada: " + std::string(id) + ". Consulte: studium agenda lista");
 }
 
@@ -867,11 +872,48 @@ Result cmd_agenda_new(Context& c, const Arguments& raw) {
                                        {"entrega", EntryKind::Delivery}}) {
         if (a.has(option)) e.kind = kind;
     }
-    open_agenda(c).add(e);
+    // A series (AGE-001) and the plan of an activity (AGE-003, AGE-008), in the Org of the entry.
+    std::string repeat;
+    std::vector<std::pair<std::string, std::string>> properties;
+    if (a.has("repete")) {
+        const std::string every = a.get("intervalo", "1");
+        if (every.empty() || every.size() > 3 || every.find_first_not_of("0123456789") != std::string::npos)
+            throw UsageError("Intervalo da repetição: de 1 a 999.");
+        repeat = repeater_for(a.get("repete"), std::stoi(every));
+        if (e.kind == EntryKind::Delivery) throw Error("A entrega final não se repete.");
+    }
+    if (a.has("ate")) {
+        if (repeat.empty()) throw UsageError("--ate é o fim de uma série: use com --repete.");
+        const Date until = need_date(a.get("ate"), e.date);
+        if (until < e.date) throw Error("A série termina antes de começar.");
+        properties.emplace_back("REPETE_ATE", until.iso());
+    }
+    if (a.has("inicio")) {
+        const Date start = need_date(a.get("inicio"), today);
+        if (start > e.date) throw Error("O início vem antes do fim, " + e.date.br() + ".");
+        properties.emplace_back("INICIO", start.iso());
+    }
+    if (a.has("duracao")) {
+        if (!planejamento::duration_days(a.get("duracao")))
+            throw UsageError("Duração: dias (5), semanas (2s) ou meses (1m).");
+        properties.emplace_back("DURACAO", text::trim(a.get("duracao")));
+    }
+    {
+        Agenda agenda = open_agenda(c);
+        agenda.add(e, repeat, properties);
+        // A series changes its date at each occurrence: it gets an :ID: at once, so that it keeps its name.
+        if (!repeat.empty())
+            for (const Entry& made : agenda.entries())
+                if (made.path == Agenda::kFile && made.title == text::trim(e.title) && made.date == e.date &&
+                    made.repeat == repeat && !made.written_id) {
+                    agenda.set_properties(made, {{"ID", made.id}});
+                    break;
+                }
+    }
     record_change(c, "Agenda: " + std::string(kind_label(e.kind)) + ", " + e.title + " (" + e.date.br() + ")",
                   {std::string(Agenda::kFile)});
-    Result r =
-        say("Agendado para " + e.date.br() + (e.time ? " às " + format_time(*e.time) : "") + ": " + e.title + ".");
+    Result r = say("Agendado para " + e.date.br() + (e.time ? " às " + format_time(*e.time) : "") + ": " + e.title +
+                   (repeat.empty() ? "." : ", " + rule_label(repeat) + "."));
     r.open = c.project + "/dia/" + e.date.iso();
     r.changed = true;
     return r;
@@ -897,6 +939,35 @@ Result cmd_agenda_done(Context& c, const Arguments& a) {
     c.project = c.need_project();
     Agenda agenda = open_agenda(c);
     const Entry e = need_entry(agenda, a.word(0));
+    // A series asks which (AGE-001): this occurrence, which goes to the next date, or the whole series.
+    if (!e.repeat.empty() && !e.done) {
+        if (!a.has("ocorrencia") && !a.has("serie"))
+            throw Error(e.title + " é uma série (" + rule_label(e.repeat) + "): --ocorrencia conclui a de " +
+                        e.date.br() + " e passa à próxima; --serie encerra a série.");
+        if (a.has("ocorrencia"))
+            agenda.conclude_occurrence(e);
+        else
+            agenda.end_series(e);
+        agenda.load();
+        const Entry* now = agenda.find(e.id);
+        const std::string what = a.has("serie")      ? "série encerrada"
+                                 : now && !now->done ? "a próxima é " + now->date.br()
+                                                     : "era a última";
+        auto paths = notae::agenda_event(c.workspace.project_path(c.project), e, "Agenda: " + e.title + ", " + what);
+        paths.push_back(e.path);
+        record_change(c,
+                      "Agenda: " + e.title + ", " +
+                          (a.has("serie") ? "série encerrada" : "ocorrência de " + e.date.br() + " concluída"),
+                      paths);
+        Result r =
+            say(e.title + ": " +
+                (a.has("serie") ? "série encerrada." : "ocorrência de " + e.date.br() + " concluída; " + what + "."));
+        r.changed = true;
+        return r;
+    }
+    if (!e.occurrence_of.empty())
+        throw Error("Conclua as ocorrências em ordem: a próxima de " + e.title + " é a da série " + e.occurrence_of +
+                    ".");
     agenda.toggle_done(e);
     auto paths = notae::agenda_event(c.workspace.project_path(c.project), e,
                                      std::string(e.done ? "Agenda reaberta: " : "Agenda concluída: ") + e.title);
@@ -915,7 +986,62 @@ Result cmd_agenda_move(Context& c, const Arguments& a) {
     const std::string where = a.rest(1);
     const Date date =
         need_date(where, !where.empty() && (where[0] == '+' || where[0] == '-') ? e.date : Moment::now().date);
-    agenda.move(e, date);
+    if (!e.repeat.empty() || !e.occurrence_of.empty()) {
+        if (!a.has("ocorrencia") && !a.has("serie"))
+            throw Error(e.title + " é uma série: --ocorrencia muda só a de " + e.date.br() +
+                        "; --serie muda todas as próximas.");
+        if (a.has("ocorrencia")) {
+            // Only this one: it leaves the series (an exception, or the series goes to its next date) and becomes an
+            // entry of its own on the new date, which says where it came from.
+            const Entry series = e.occurrence_of.empty() ? e : need_entry(agenda, e.occurrence_of);
+            NewEntry single{series.kind, series.title, date, series.time, "", series.deadline};
+            agenda.add(single, "", {{"SERIE", series.id}, {"OCORRENCIA_DE", e.date.iso()}});
+            agenda.load();
+            const Entry again = need_entry(agenda, series.id);
+            if (e.occurrence_of.empty()) {
+                const auto next = next_of_series(again, again.date);
+                if (next)
+                    agenda.move(again, *next);
+                else
+                    agenda.end_series(again);
+            } else {
+                std::string skipped = again.prop("EXCECOES");
+                agenda.set_properties(again, {{"EXCECOES", text::trim(skipped + " " + e.date.iso())}});
+            }
+            record_change(c, "Agenda: " + e.title + ", só a de " + e.date.br() + " para " + date.br(),
+                          {series.path, std::string(Agenda::kFile)});
+            Result r =
+                say(e.title + ": só a de " + e.date.br() + " vai para " + date.br() + "; a série segue como era.");
+            r.changed = true;
+            return r;
+        }
+        if (!e.occurrence_of.empty())
+            throw Error("Para mudar a série toda, use o identificador dela: " + e.occurrence_of + ".");
+        // The whole series: its anchor moves by the same days, so every later date follows.
+        if (const std::string anchor = e.prop("SERIE_INICIO"); !anchor.empty())
+            if (const auto d = Date::parse(anchor, e.date))
+                agenda.set_properties(e, {{"SERIE_INICIO", (*d + (date - e.date)).iso()}});
+        agenda.load();
+    }
+    // A change of date keeps the first plan (AGE-006): the baseline is written the first time, never again, and
+    // the replanning goes to the logbook with its reason.
+    {
+        const Entry now = need_entry(agenda, e.id);
+        std::vector<std::pair<std::string, std::string>> base;
+        if (now.prop("BASE_DATA").empty() && now.kind != EntryKind::Note && now.kind != EntryKind::Event)
+            base.emplace_back("BASE_DATA", now.date.iso());
+        if (!base.empty()) agenda.set_properties(now, base);
+        agenda.load();
+        const Moment m = Moment::now();
+        const std::string reason = text::trim(a.get("motivo"));
+        if (text::has_control(reason)) throw UsageError("Motivo: uma linha.");
+        if (now.kind != EntryKind::Note && now.kind != EntryKind::Event)
+            agenda.log(need_entry(agenda, e.id),
+                       {"- Replanejado de " + now.date.br() + " para " + date.br() + " " +
+                        org_stamp(m.date, m.minutes, '[') + (reason.empty() ? "" : ": " + reason)});
+        agenda.load();
+    }
+    agenda.move(need_entry(agenda, e.id), date);
     auto paths = notae::agenda_event(c.workspace.project_path(c.project), e,
                                      "Agenda adiada: " + e.title + ", de " + e.date.br() + " para " + date.br());
     paths.push_back(e.path);
@@ -1311,7 +1437,12 @@ const std::vector<Command>& commands() {
               {"reuniao", "", "", "reunião"},
               {"nota", "", "", "nota em uma data, sem estado de conclusão"},
               {"entrega", "", "", "entrega final"},
-              {"obs", "", "<texto>", "observação"}},
+              {"obs", "", "<texto>", "observação"},
+              {"repete", "", "<regra>", "diaria, semanal, mensal ou anual: uma série"},
+              {"intervalo", "", "<n>", "a cada quantas; 1 por padrão"},
+              {"ate", "", "<data>", "fim da série"},
+              {"inicio", "", "<data>", "início planejado"},
+              {"duracao", "", "<n>", "duração planejada: 5, 2s, 1m"}},
              Scope::Everywhere,
              cmd_agenda_new},
             {"agenda lista",
@@ -1325,14 +1456,17 @@ const std::vector<Command>& commands() {
              "agenda concluir;agenda done",
              "<id>",
              "Conclui ou reabre uma entrada",
-             {},
+             {{"ocorrencia", "", "", "numa série: só esta, e a série passa à próxima"},
+              {"serie", "", "", "numa série: encerra a série"}},
              Scope::Everywhere,
              cmd_agenda_done},
             {"agenda adia",
              "agenda move;agenda adiar",
              "<id> <data>",
              "Muda a data; aceita +7d, +2s",
-             {},
+             {{"motivo", "", "<texto>", "por que muda; fica no registro"},
+              {"ocorrencia", "", "", "numa série: só esta"},
+              {"serie", "", "", "numa série: todas as próximas"}},
              Scope::Everywhere,
              cmd_agenda_move},
             {"agenda remove", "agenda remover", "<id>", "Remove uma entrada", {}, Scope::Everywhere, cmd_agenda_remove},
@@ -1533,6 +1667,8 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), diagnosis.begin(), diagnosis.end());
         auto operations = operacoes::commands();
         registered.insert(registered.end(), operations.begin(), operations.end());
+        auto planning = planejamento::commands();
+        registered.insert(registered.end(), planning.begin(), planning.end());
         auto index = indice::commands();
         registered.insert(registered.end(), index.begin(), index.end());
         auto own_keys = teclas::commands();

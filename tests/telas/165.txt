@@ -1,0 +1,30 @@
+  STU165  tcc                                  SEMANA                        seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Semana  . . : 22/03/2027 a 28/03/2027
+  Concluídas  : 0 de 0 atividades previstas
+
+  Quando        Assunto                                                   Situação
+                ATRASADAS
+  10/03         Revisão bibliográfica                                     atrasada
+  19/03         Comprar transceptores                                     atrasada
+                REUNIÕES E EVENTOS
+  24/03 14:00   Reunião de orientação                                     marcada
+                NOTAS DO DIA
+  22/03         Usar o carimbo do controlador
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Contagens, não notas: previsto e concluído. Riscado é concluído.
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  h=Anterior  l=Seguinte
+  tcc   main   1 arquivo não registrado                                                 SEMANA 1/7

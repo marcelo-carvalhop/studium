@@ -1,0 +1,4473 @@
+{
+ "formato": "studium-fsrs-referencia",
+ "versao_formato": 1,
+ "referencia": "py-fsrs 6.3.4 (open-spaced-repetition, licença MIT)",
+ "gerado_por": "tools/fsrs_referencia.py",
+ "configuracao": "sem passos de aprendizado nem de reaprendizado, sem sorteio, intervalo máximo de 36500 dias",
+ "casos": [
+  {
+   "cenario": "bom nos intervalos",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.85,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 2.3065,
+     "dificuldade": 2.118103970459016,
+     "intervalo": 4
+    },
+    {
+     "dia": 4,
+     "nota": 3,
+     "r_antes": 0.8579857892330743,
+     "estabilidade": 16.17726320265468,
+     "dificuldade": 2.111214235785395,
+     "intervalo": 31
+    },
+    {
+     "dia": 35,
+     "nota": 3,
+     "r_antes": 0.8495599811711279,
+     "estabilidade": 90.98893922984011,
+     "dificuldade": 2.1043313908464483,
+     "intervalo": 173
+    },
+    {
+     "dia": 208,
+     "nota": 3,
+     "r_antes": 0.8502284736139464,
+     "estabilidade": 405.30979632701576,
+     "dificuldade": 2.0974554287524403,
+     "intervalo": 773
+    },
+    {
+     "dia": 981,
+     "nota": 3,
+     "r_antes": 0.8499661015746419,
+     "estabilidade": 1499.8300953724781,
+     "dificuldade": 2.0905863426205262,
+     "intervalo": 2859
+    },
+    {
+     "dia": 3840,
+     "nota": 3,
+     "r_antes": 0.8500094154999003,
+     "estabilidade": 4758.267940293471,
+     "dificuldade": 2.083724125574744,
+     "intervalo": 9071
+    },
+    {
+     "dia": 12911,
+     "nota": 3,
+     "r_antes": 0.8500026953259103,
+     "estabilidade": 13293.924048286939,
+     "dificuldade": 2.0768687707460076,
+     "intervalo": 25344
+    },
+    {
+     "dia": 38255,
+     "nota": 3,
+     "r_antes": 0.8499996099219532,
+     "estabilidade": 33405.53376658671,
+     "dificuldade": 2.0700202712721,
+     "intervalo": 36500
+    },
+    {
+     "dia": 74755,
+     "nota": 3,
+     "r_antes": 0.893799029744863,
+     "estabilidade": 63578.25527958416,
+     "dificuldade": 2.0631786202976663,
+     "intervalo": 36500
+    },
+    {
+     "dia": 111255,
+     "nota": 3,
+     "r_antes": 0.9334682540315183,
+     "estabilidade": 95408.45017582577,
+     "dificuldade": 2.056343810974207,
+     "intervalo": 36500
+    },
+    {
+     "dia": 147755,
+     "nota": 3,
+     "r_antes": 0.9520756061958927,
+     "estabilidade": 127350.9293919508,
+     "dificuldade": 2.049515836460071,
+     "intervalo": 36500
+    },
+    {
+     "dia": 184255,
+     "nota": 3,
+     "r_antes": 0.9625363532071247,
+     "estabilidade": 159006.94089070885,
+     "dificuldade": 2.0426946899204492,
+     "intervalo": 36500
+    }
+   ]
+  },
+  {
+   "cenario": "notas misturadas e atrasos",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.85,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 2.3065,
+     "dificuldade": 2.118103970459016,
+     "intervalo": 4
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.8809479557659419,
+     "estabilidade": 9.234870781784839,
+     "dificuldade": 4.752858488532557,
+     "intervalo": 18
+    },
+    {
+     "dia": 10,
+     "nota": 4,
+     "r_antes": 0.9178846985628343,
+     "estabilidade": 42.00515011729776,
+     "dificuldade": 2.984736681491411,
+     "intervalo": 80
+    },
+    {
+     "dia": 40,
+     "nota": 1,
+     "r_antes": 0.9214216430952782,
+     "estabilidade": 2.665556795377851,
+     "dificuldade": 7.679359020293631,
+     "intervalo": 5
+    },
+    {
+     "dia": 41,
+     "nota": 3,
+     "r_antes": 0.9528535298284971,
+     "estabilidade": 4.534932903393039,
+     "dificuldade": 7.666908030570175,
+     "intervalo": 9
+    },
+    {
+     "dia": 100,
+     "nota": 3,
+     "r_antes": 0.6675014225779122,
+     "estabilidade": 27.685488077989834,
+     "dificuldade": 7.654469491836443,
+     "intervalo": 53
+    },
+    {
+     "dia": 101,
+     "nota": 2,
+     "r_antes": 0.9946485800926751,
+     "estabilidade": 28.574678820178416,
+     "dificuldade": 8.428155916256188,
+     "intervalo": 54
+    },
+    {
+     "dia": 400,
+     "nota": 3,
+     "r_antes": 0.6884362490365131,
+     "estabilidade": 105.5181174435412,
+     "dificuldade": 8.414956129636769,
+     "intervalo": 201
+    }
+   ]
+  },
+  {
+   "cenario": "lapso depois de muito tempo",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.85,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 8.2956,
+     "dificuldade": 1.0,
+     "intervalo": 16
+    },
+    {
+     "dia": 8,
+     "nota": 4,
+     "r_antes": 0.9024733005284542,
+     "estabilidade": 65.62422616189994,
+     "dificuldade": 1.0,
+     "intervalo": 125
+    },
+    {
+     "dia": 60,
+     "nota": 4,
+     "r_antes": 0.9151769930307324,
+     "estabilidade": 343.6677805592607,
+     "dificuldade": 1.0,
+     "intervalo": 655
+    },
+    {
+     "dia": 900,
+     "nota": 1,
+     "r_antes": 0.8281731869193801,
+     "estabilidade": 7.179767871000061,
+     "dificuldade": 7.0269895692968385,
+     "intervalo": 14
+    },
+    {
+     "dia": 901,
+     "nota": 3,
+     "r_antes": 0.980457251960132,
+     "estabilidade": 9.273732167070035,
+     "dificuldade": 7.0151909490243805,
+     "intervalo": 18
+    },
+    {
+     "dia": 905,
+     "nota": 3,
+     "r_antes": 0.9470718391202597,
+     "estabilidade": 16.408570984269076,
+     "dificuldade": 7.003404127372194,
+     "intervalo": 31
+    }
+   ]
+  },
+  {
+   "cenario": "no mesmo dia, até o piso",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.85,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.212,
+     "dificuldade": 6.4133,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.08335671711031604,
+     "dificuldade": 8.806304468856837,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.03485140985964798,
+     "dificuldade": 9.592868765339693,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.01543191751473265,
+     "dificuldade": 9.85140710095639,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.007209406358391926,
+     "dificuldade": 9.936386893812918,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.003541011675383867,
+     "dificuldade": 9.964319173862265,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 0.41991680075229143,
+     "estabilidade": 0.03937345347655373,
+     "dificuldade": 9.94958322398524,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 1.0,
+     "estabilidade": 0.051183062932389396,
+     "dificuldade": 9.934862010058092,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 3,
+     "r_antes": 0.5677170832102545,
+     "estabilidade": 0.29008474033565435,
+     "dificuldade": 9.920155517344872,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "anos sem revisar",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.85,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 2.3065,
+     "dificuldade": 2.118103970459016,
+     "intervalo": 4
+    },
+    {
+     "dia": 2,
+     "nota": 3,
+     "r_antes": 0.9094932559773545,
+     "estabilidade": 10.964332335820698,
+     "dificuldade": 2.111214235785395,
+     "intervalo": 21
+    },
+    {
+     "dia": 3652,
+     "nota": 3,
+     "r_antes": 0.40943415908167613,
+     "estabilidade": 266.1765554877744,
+     "dificuldade": 2.1043313908464483,
+     "intervalo": 507
+    },
+    {
+     "dia": 7304,
+     "nota": 1,
+     "r_antes": 0.6624387876623873,
+     "estabilidade": 8.270028121557477,
+     "dificuldade": 7.389975788014609,
+     "intervalo": 16
+    },
+    {
+     "dia": 7305,
+     "nota": 4,
+     "r_antes": 0.9828739167161727,
+     "estabilidade": 11.779937211149122,
+     "dificuldade": 6.503055692794208,
+     "intervalo": 22
+    }
+   ]
+  },
+  {
+   "cenario": "sempre fácil, até o limite",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.85,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 8.2956,
+     "dificuldade": 1.0,
+     "intervalo": 16
+    },
+    {
+     "dia": 16,
+     "nota": 4,
+     "r_antes": 0.8490052843213628,
+     "estabilidade": 98.99491127665843,
+     "dificuldade": 1.0,
+     "intervalo": 189
+    },
+    {
+     "dia": 205,
+     "nota": 4,
+     "r_antes": 0.8498763229810802,
+     "estabilidade": 810.7226239715848,
+     "dificuldade": 1.0,
+     "intervalo": 1546
+    },
+    {
+     "dia": 1751,
+     "nota": 4,
+     "r_antes": 0.8499769543083365,
+     "estabilidade": 4913.8530599298765,
+     "dificuldade": 1.0,
+     "intervalo": 9368
+    },
+    {
+     "dia": 11119,
+     "nota": 4,
+     "r_antes": 0.849999069290958,
+     "estabilidade": 23331.089530813515,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 47619,
+     "nota": 4,
+     "r_antes": 0.8664454531192447,
+     "estabilidade": 82993.22574159839,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 84119,
+     "nota": 4,
+     "r_antes": 0.9462225259126769,
+     "estabilidade": 149977.50338036625,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 120619,
+     "nota": 4,
+     "r_antes": 0.9675440439546471,
+     "estabilidade": 215611.7379852804,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 157119,
+     "nota": 4,
+     "r_antes": 0.9766016522781082,
+     "estabilidade": 279413.4332665397,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 193619,
+     "nota": 4,
+     "r_antes": 0.98159010145748,
+     "estabilidade": 341593.85859304754,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    }
+   ]
+  },
+  {
+   "cenario": "sempre difícil",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.85,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 2,
+     "r_antes": null,
+     "estabilidade": 1.2931,
+     "dificuldade": 5.112170705601056,
+     "intervalo": 2
+    },
+    {
+     "dia": 1,
+     "nota": 2,
+     "r_antes": 0.9166697187203525,
+     "estabilidade": 3.2494117658571677,
+     "dificuldade": 6.7404595108297,
+     "intervalo": 6
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.9297850712910951,
+     "estabilidade": 5.806148601183973,
+     "dificuldade": 7.821393497998797,
+     "intervalo": 11
+    },
+    {
+     "dia": 7,
+     "nota": 2,
+     "r_antes": 0.9235098311859358,
+     "estabilidade": 9.186156649132727,
+     "dificuldade": 8.538967850205447,
+     "intervalo": 18
+    },
+    {
+     "dia": 15,
+     "nota": 2,
+     "r_antes": 0.9092140825256998,
+     "estabilidade": 13.76505405700492,
+     "dificuldade": 9.015327144165033,
+     "intervalo": 26
+    },
+    {
+     "dia": 31,
+     "nota": 2,
+     "r_antes": 0.8893347095682028,
+     "estabilidade": 20.121133463136683,
+     "dificuldade": 9.331556641838505,
+     "intervalo": 38
+    },
+    {
+     "dia": 63,
+     "nota": 2,
+     "r_antes": 0.8651126204440526,
+     "estabilidade": 29.14584065363823,
+     "dificuldade": 9.541484518688746,
+     "intervalo": 56
+    }
+   ]
+  },
+  {
+   "cenario": "esquecido em todas",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.85,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.212,
+     "dificuldade": 6.4133,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 1,
+     "r_antes": 0.7661957302284143,
+     "estabilidade": 0.10088578982099844,
+     "dificuldade": 8.806304468856837,
+     "intervalo": 1
+    },
+    {
+     "dia": 2,
+     "nota": 1,
+     "r_antes": 0.6936817601938027,
+     "estabilidade": 0.05503453011833104,
+     "dificuldade": 9.592868765339693,
+     "intervalo": 1
+    },
+    {
+     "dia": 4,
+     "nota": 1,
+     "r_antes": 0.5739348152608996,
+     "estabilidade": 0.03696546901203984,
+     "dificuldade": 9.85140710095639,
+     "intervalo": 1
+    },
+    {
+     "dia": 8,
+     "nota": 1,
+     "r_antes": 0.486426766043022,
+     "estabilidade": 0.028819178900019178,
+     "dificuldade": 9.936386893812918,
+     "intervalo": 1
+    },
+    {
+     "dia": 16,
+     "nota": 1,
+     "r_antes": 0.42102711034108037,
+     "estabilidade": 0.025085635384836415,
+     "dificuldade": 9.964319173862265,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "bom nos intervalos",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 2.3065,
+     "dificuldade": 2.118103970459016,
+     "intervalo": 2
+    },
+    {
+     "dia": 2,
+     "nota": 3,
+     "r_antes": 0.9094932559773545,
+     "estabilidade": 10.964332335820698,
+     "dificuldade": 2.111214235785395,
+     "intervalo": 11
+    },
+    {
+     "dia": 13,
+     "nota": 3,
+     "r_antes": 0.8997767176252718,
+     "estabilidade": 46.28021728755693,
+     "dificuldade": 2.1043313908464483,
+     "intervalo": 46
+    },
+    {
+     "dia": 59,
+     "nota": 3,
+     "r_antes": 0.9004166937961716,
+     "estabilidade": 162.86220163874916,
+     "dificuldade": 2.0974554287524403,
+     "intervalo": 163
+    },
+    {
+     "dia": 222,
+     "nota": 3,
+     "r_antes": 0.8999418855553695,
+     "estabilidade": 497.4471936002745,
+     "dificuldade": 2.0905863426205262,
+     "intervalo": 497
+    },
+    {
+     "dia": 719,
+     "nota": 3,
+     "r_antes": 0.9000617768063983,
+     "estabilidade": 1345.52877754259,
+     "dificuldade": 2.083724125574744,
+     "intervalo": 1346
+    },
+    {
+     "dia": 2065,
+     "nota": 3,
+     "r_antes": 0.8999759422592774,
+     "estabilidade": 3292.2795956995105,
+     "dificuldade": 2.0768687707460076,
+     "intervalo": 3292
+    },
+    {
+     "dia": 5357,
+     "nota": 3,
+     "r_antes": 0.9000058345801907,
+     "estabilidade": 7397.830529065618,
+     "dificuldade": 2.0700202712721,
+     "intervalo": 7398
+    },
+    {
+     "dia": 12755,
+     "nota": 3,
+     "r_antes": 0.8999984261863673,
+     "estabilidade": 15465.868623106442,
+     "dificuldade": 2.0631786202976663,
+     "intervalo": 15466
+    },
+    {
+     "dia": 28221,
+     "nota": 3,
+     "r_antes": 0.8999994164085542,
+     "estabilidade": 30394.12337483417,
+     "dificuldade": 2.056343810974207,
+     "intervalo": 30394
+    },
+    {
+     "dia": 58615,
+     "nota": 3,
+     "r_antes": 0.9000002788706205,
+     "estabilidade": 56628.42300851843,
+     "dificuldade": 2.049515836460071,
+     "intervalo": 36500
+    },
+    {
+     "dia": 95115,
+     "nota": 3,
+     "r_antes": 0.9272637333829303,
+     "estabilidade": 88353.94090464058,
+     "dificuldade": 2.0426946899204492,
+     "intervalo": 36500
+    }
+   ]
+  },
+  {
+   "cenario": "notas misturadas e atrasos",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 2.3065,
+     "dificuldade": 2.118103970459016,
+     "intervalo": 2
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.8809479557659419,
+     "estabilidade": 9.234870781784839,
+     "dificuldade": 4.752858488532557,
+     "intervalo": 9
+    },
+    {
+     "dia": 10,
+     "nota": 4,
+     "r_antes": 0.9178846985628343,
+     "estabilidade": 42.00515011729776,
+     "dificuldade": 2.984736681491411,
+     "intervalo": 42
+    },
+    {
+     "dia": 40,
+     "nota": 1,
+     "r_antes": 0.9214216430952782,
+     "estabilidade": 2.665556795377851,
+     "dificuldade": 7.679359020293631,
+     "intervalo": 3
+    },
+    {
+     "dia": 41,
+     "nota": 3,
+     "r_antes": 0.9528535298284971,
+     "estabilidade": 4.534932903393039,
+     "dificuldade": 7.666908030570175,
+     "intervalo": 5
+    },
+    {
+     "dia": 100,
+     "nota": 3,
+     "r_antes": 0.6675014225779122,
+     "estabilidade": 27.685488077989834,
+     "dificuldade": 7.654469491836443,
+     "intervalo": 28
+    },
+    {
+     "dia": 101,
+     "nota": 2,
+     "r_antes": 0.9946485800926751,
+     "estabilidade": 28.574678820178416,
+     "dificuldade": 8.428155916256188,
+     "intervalo": 29
+    },
+    {
+     "dia": 400,
+     "nota": 3,
+     "r_antes": 0.6884362490365131,
+     "estabilidade": 105.5181174435412,
+     "dificuldade": 8.414956129636769,
+     "intervalo": 106
+    }
+   ]
+  },
+  {
+   "cenario": "lapso depois de muito tempo",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 8.2956,
+     "dificuldade": 1.0,
+     "intervalo": 8
+    },
+    {
+     "dia": 8,
+     "nota": 4,
+     "r_antes": 0.9024733005284542,
+     "estabilidade": 65.62422616189994,
+     "dificuldade": 1.0,
+     "intervalo": 66
+    },
+    {
+     "dia": 60,
+     "nota": 4,
+     "r_antes": 0.9151769930307324,
+     "estabilidade": 343.6677805592607,
+     "dificuldade": 1.0,
+     "intervalo": 344
+    },
+    {
+     "dia": 900,
+     "nota": 1,
+     "r_antes": 0.8281731869193801,
+     "estabilidade": 7.179767871000061,
+     "dificuldade": 7.0269895692968385,
+     "intervalo": 7
+    },
+    {
+     "dia": 901,
+     "nota": 3,
+     "r_antes": 0.980457251960132,
+     "estabilidade": 9.273732167070035,
+     "dificuldade": 7.0151909490243805,
+     "intervalo": 9
+    },
+    {
+     "dia": 905,
+     "nota": 3,
+     "r_antes": 0.9470718391202597,
+     "estabilidade": 16.408570984269076,
+     "dificuldade": 7.003404127372194,
+     "intervalo": 16
+    }
+   ]
+  },
+  {
+   "cenario": "no mesmo dia, até o piso",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.212,
+     "dificuldade": 6.4133,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.08335671711031604,
+     "dificuldade": 8.806304468856837,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.03485140985964798,
+     "dificuldade": 9.592868765339693,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.01543191751473265,
+     "dificuldade": 9.85140710095639,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.007209406358391926,
+     "dificuldade": 9.936386893812918,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.003541011675383867,
+     "dificuldade": 9.964319173862265,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 0.41991680075229143,
+     "estabilidade": 0.03937345347655373,
+     "dificuldade": 9.94958322398524,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 1.0,
+     "estabilidade": 0.051183062932389396,
+     "dificuldade": 9.934862010058092,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 3,
+     "r_antes": 0.5677170832102545,
+     "estabilidade": 0.29008474033565435,
+     "dificuldade": 9.920155517344872,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "anos sem revisar",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 2.3065,
+     "dificuldade": 2.118103970459016,
+     "intervalo": 2
+    },
+    {
+     "dia": 2,
+     "nota": 3,
+     "r_antes": 0.9094932559773545,
+     "estabilidade": 10.964332335820698,
+     "dificuldade": 2.111214235785395,
+     "intervalo": 11
+    },
+    {
+     "dia": 3652,
+     "nota": 3,
+     "r_antes": 0.40943415908167613,
+     "estabilidade": 266.1765554877744,
+     "dificuldade": 2.1043313908464483,
+     "intervalo": 266
+    },
+    {
+     "dia": 7304,
+     "nota": 1,
+     "r_antes": 0.6624387876623873,
+     "estabilidade": 8.270028121557477,
+     "dificuldade": 7.389975788014609,
+     "intervalo": 8
+    },
+    {
+     "dia": 7305,
+     "nota": 4,
+     "r_antes": 0.9828739167161727,
+     "estabilidade": 11.779937211149122,
+     "dificuldade": 6.503055692794208,
+     "intervalo": 12
+    }
+   ]
+  },
+  {
+   "cenario": "sempre fácil, até o limite",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 8.2956,
+     "dificuldade": 1.0,
+     "intervalo": 8
+    },
+    {
+     "dia": 8,
+     "nota": 4,
+     "r_antes": 0.9024733005284542,
+     "estabilidade": 65.62422616189994,
+     "dificuldade": 1.0,
+     "intervalo": 66
+    },
+    {
+     "dia": 74,
+     "nota": 4,
+     "r_antes": 0.899607248317662,
+     "estabilidade": 396.7750233497581,
+     "dificuldade": 1.0,
+     "intervalo": 397
+    },
+    {
+     "dia": 471,
+     "nota": 4,
+     "r_antes": 0.899961051738456,
+     "estabilidade": 1874.9169554074524,
+     "dificuldade": 1.0,
+     "intervalo": 1875
+    },
+    {
+     "dia": 2346,
+     "nota": 4,
+     "r_antes": 0.8999969570898693,
+     "estabilidade": 7265.432894791257,
+     "dificuldade": 1.0,
+     "intervalo": 7265
+    },
+    {
+     "dia": 9611,
+     "nota": 4,
+     "r_antes": 0.9000040934883285,
+     "estabilidade": 23932.922499822544,
+     "dificuldade": 1.0,
+     "intervalo": 23933
+    },
+    {
+     "dia": 33544,
+     "nota": 4,
+     "r_antes": 0.8999997775297924,
+     "estabilidade": 68949.18220077343,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 70044,
+     "nota": 4,
+     "r_antes": 0.9375729227681329,
+     "estabilidade": 135806.9865065576,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 106544,
+     "nota": 4,
+     "r_antes": 0.9645795946710545,
+     "estabilidade": 201827.87661845866,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 143044,
+     "nota": 4,
+     "r_antes": 0.9751459176449742,
+     "estabilidade": 266005.83566347085,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    }
+   ]
+  },
+  {
+   "cenario": "sempre difícil",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 2,
+     "r_antes": null,
+     "estabilidade": 1.2931,
+     "dificuldade": 5.112170705601056,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 2,
+     "r_antes": 0.9166697187203525,
+     "estabilidade": 3.2494117658571677,
+     "dificuldade": 6.7404595108297,
+     "intervalo": 3
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.9297850712910951,
+     "estabilidade": 5.806148601183973,
+     "dificuldade": 7.821393497998797,
+     "intervalo": 6
+    },
+    {
+     "dia": 7,
+     "nota": 2,
+     "r_antes": 0.9235098311859358,
+     "estabilidade": 9.186156649132727,
+     "dificuldade": 8.538967850205447,
+     "intervalo": 9
+    },
+    {
+     "dia": 15,
+     "nota": 2,
+     "r_antes": 0.9092140825256998,
+     "estabilidade": 13.76505405700492,
+     "dificuldade": 9.015327144165033,
+     "intervalo": 14
+    },
+    {
+     "dia": 31,
+     "nota": 2,
+     "r_antes": 0.8893347095682028,
+     "estabilidade": 20.121133463136683,
+     "dificuldade": 9.331556641838505,
+     "intervalo": 20
+    },
+    {
+     "dia": 63,
+     "nota": 2,
+     "r_antes": 0.8651126204440526,
+     "estabilidade": 29.14584065363823,
+     "dificuldade": 9.541484518688746,
+     "intervalo": 29
+    }
+   ]
+  },
+  {
+   "cenario": "esquecido em todas",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.212,
+     "dificuldade": 6.4133,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 1,
+     "r_antes": 0.7661957302284143,
+     "estabilidade": 0.10088578982099844,
+     "dificuldade": 8.806304468856837,
+     "intervalo": 1
+    },
+    {
+     "dia": 2,
+     "nota": 1,
+     "r_antes": 0.6936817601938027,
+     "estabilidade": 0.05503453011833104,
+     "dificuldade": 9.592868765339693,
+     "intervalo": 1
+    },
+    {
+     "dia": 4,
+     "nota": 1,
+     "r_antes": 0.5739348152608996,
+     "estabilidade": 0.03696546901203984,
+     "dificuldade": 9.85140710095639,
+     "intervalo": 1
+    },
+    {
+     "dia": 8,
+     "nota": 1,
+     "r_antes": 0.486426766043022,
+     "estabilidade": 0.028819178900019178,
+     "dificuldade": 9.936386893812918,
+     "intervalo": 1
+    },
+    {
+     "dia": 16,
+     "nota": 1,
+     "r_antes": 0.42102711034108037,
+     "estabilidade": 0.025085635384836415,
+     "dificuldade": 9.964319173862265,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "bom nos intervalos",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.95,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 2.3065,
+     "dificuldade": 2.118103970459016,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 0.9468474993825461,
+     "estabilidade": 7.31530074407728,
+     "dificuldade": 2.111214235785395,
+     "intervalo": 3
+    },
+    {
+     "dia": 4,
+     "nota": 3,
+     "r_antes": 0.9492258833357938,
+     "estabilidade": 19.833473465759585,
+     "dificuldade": 2.1043313908464483,
+     "intervalo": 8
+    },
+    {
+     "dia": 12,
+     "nota": 3,
+     "r_antes": 0.9499176686513291,
+     "estabilidade": 48.19959255862878,
+     "dificuldade": 2.0974554287524403,
+     "intervalo": 19
+    },
+    {
+     "dia": 31,
+     "nota": 3,
+     "r_antes": 0.9508642512917695,
+     "estabilidade": 106.55485547174699,
+     "dificuldade": 2.0905863426205262,
+     "intervalo": 43
+    },
+    {
+     "dia": 74,
+     "nota": 3,
+     "r_antes": 0.9498981677261864,
+     "estabilidade": 221.9454240152416,
+     "dificuldade": 2.083724125574744,
+     "intervalo": 89
+    },
+    {
+     "dia": 163,
+     "nota": 3,
+     "r_antes": 0.9501606581626003,
+     "estabilidade": 433.6643792595567,
+     "dificuldade": 2.0768687707460076,
+     "intervalo": 175
+    },
+    {
+     "dia": 338,
+     "nota": 3,
+     "r_antes": 0.949899211130063,
+     "estabilidade": 805.9306066398435,
+     "dificuldade": 2.0700202712721,
+     "intervalo": 324
+    },
+    {
+     "dia": 662,
+     "nota": 3,
+     "r_antes": 0.950055511283397,
+     "estabilidade": 1428.384470998488,
+     "dificuldade": 2.0631786202976663,
+     "intervalo": 575
+    },
+    {
+     "dia": 1237,
+     "nota": 3,
+     "r_antes": 0.9500006188484502,
+     "estabilidade": 2433.1525815019295,
+     "dificuldade": 2.056343810974207,
+     "intervalo": 979
+    },
+    {
+     "dia": 2216,
+     "nota": 3,
+     "r_antes": 0.9500206000810191,
+     "estabilidade": 3999.9267438922598,
+     "dificuldade": 2.049515836460071,
+     "intervalo": 1610
+    },
+    {
+     "dia": 3826,
+     "nota": 3,
+     "r_antes": 0.9500052847306387,
+     "estabilidade": 6373.431996357396,
+     "dificuldade": 2.0426946899204492,
+     "intervalo": 2566
+    }
+   ]
+  },
+  {
+   "cenario": "notas misturadas e atrasos",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.95,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 2.3065,
+     "dificuldade": 2.118103970459016,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.8809479557659419,
+     "estabilidade": 9.234870781784839,
+     "dificuldade": 4.752858488532557,
+     "intervalo": 4
+    },
+    {
+     "dia": 10,
+     "nota": 4,
+     "r_antes": 0.9178846985628343,
+     "estabilidade": 42.00515011729776,
+     "dificuldade": 2.984736681491411,
+     "intervalo": 17
+    },
+    {
+     "dia": 40,
+     "nota": 1,
+     "r_antes": 0.9214216430952782,
+     "estabilidade": 2.665556795377851,
+     "dificuldade": 7.679359020293631,
+     "intervalo": 1
+    },
+    {
+     "dia": 41,
+     "nota": 3,
+     "r_antes": 0.9528535298284971,
+     "estabilidade": 4.534932903393039,
+     "dificuldade": 7.666908030570175,
+     "intervalo": 2
+    },
+    {
+     "dia": 100,
+     "nota": 3,
+     "r_antes": 0.6675014225779122,
+     "estabilidade": 27.685488077989834,
+     "dificuldade": 7.654469491836443,
+     "intervalo": 11
+    },
+    {
+     "dia": 101,
+     "nota": 2,
+     "r_antes": 0.9946485800926751,
+     "estabilidade": 28.574678820178416,
+     "dificuldade": 8.428155916256188,
+     "intervalo": 12
+    },
+    {
+     "dia": 400,
+     "nota": 3,
+     "r_antes": 0.6884362490365131,
+     "estabilidade": 105.5181174435412,
+     "dificuldade": 8.414956129636769,
+     "intervalo": 42
+    }
+   ]
+  },
+  {
+   "cenario": "lapso depois de muito tempo",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.95,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 8.2956,
+     "dificuldade": 1.0,
+     "intervalo": 3
+    },
+    {
+     "dia": 8,
+     "nota": 4,
+     "r_antes": 0.9024733005284542,
+     "estabilidade": 65.62422616189994,
+     "dificuldade": 1.0,
+     "intervalo": 26
+    },
+    {
+     "dia": 60,
+     "nota": 4,
+     "r_antes": 0.9151769930307324,
+     "estabilidade": 343.6677805592607,
+     "dificuldade": 1.0,
+     "intervalo": 138
+    },
+    {
+     "dia": 900,
+     "nota": 1,
+     "r_antes": 0.8281731869193801,
+     "estabilidade": 7.179767871000061,
+     "dificuldade": 7.0269895692968385,
+     "intervalo": 3
+    },
+    {
+     "dia": 901,
+     "nota": 3,
+     "r_antes": 0.980457251960132,
+     "estabilidade": 9.273732167070035,
+     "dificuldade": 7.0151909490243805,
+     "intervalo": 4
+    },
+    {
+     "dia": 905,
+     "nota": 3,
+     "r_antes": 0.9470718391202597,
+     "estabilidade": 16.408570984269076,
+     "dificuldade": 7.003404127372194,
+     "intervalo": 7
+    }
+   ]
+  },
+  {
+   "cenario": "no mesmo dia, até o piso",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.95,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.212,
+     "dificuldade": 6.4133,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.08335671711031604,
+     "dificuldade": 8.806304468856837,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.03485140985964798,
+     "dificuldade": 9.592868765339693,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.01543191751473265,
+     "dificuldade": 9.85140710095639,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.007209406358391926,
+     "dificuldade": 9.936386893812918,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.003541011675383867,
+     "dificuldade": 9.964319173862265,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 0.41991680075229143,
+     "estabilidade": 0.03937345347655373,
+     "dificuldade": 9.94958322398524,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 1.0,
+     "estabilidade": 0.051183062932389396,
+     "dificuldade": 9.934862010058092,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 3,
+     "r_antes": 0.5677170832102545,
+     "estabilidade": 0.29008474033565435,
+     "dificuldade": 9.920155517344872,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "anos sem revisar",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.95,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 2.3065,
+     "dificuldade": 2.118103970459016,
+     "intervalo": 1
+    },
+    {
+     "dia": 2,
+     "nota": 3,
+     "r_antes": 0.9094932559773545,
+     "estabilidade": 10.964332335820698,
+     "dificuldade": 2.111214235785395,
+     "intervalo": 4
+    },
+    {
+     "dia": 3652,
+     "nota": 3,
+     "r_antes": 0.40943415908167613,
+     "estabilidade": 266.1765554877744,
+     "dificuldade": 2.1043313908464483,
+     "intervalo": 107
+    },
+    {
+     "dia": 7304,
+     "nota": 1,
+     "r_antes": 0.6624387876623873,
+     "estabilidade": 8.270028121557477,
+     "dificuldade": 7.389975788014609,
+     "intervalo": 3
+    },
+    {
+     "dia": 7305,
+     "nota": 4,
+     "r_antes": 0.9828739167161727,
+     "estabilidade": 11.779937211149122,
+     "dificuldade": 6.503055692794208,
+     "intervalo": 5
+    }
+   ]
+  },
+  {
+   "cenario": "sempre fácil, até o limite",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.95,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 8.2956,
+     "dificuldade": 1.0,
+     "intervalo": 3
+    },
+    {
+     "dia": 3,
+     "nota": 4,
+     "r_antes": 0.9542852058192565,
+     "estabilidade": 34.614276209412175,
+     "dificuldade": 1.0,
+     "intervalo": 14
+    },
+    {
+     "dia": 17,
+     "nota": 4,
+     "r_antes": 0.9498046352981288,
+     "estabilidade": 129.82762646290018,
+     "dificuldade": 1.0,
+     "intervalo": 52
+    },
+    {
+     "dia": 69,
+     "nota": 4,
+     "r_antes": 0.9502089607160887,
+     "estabilidade": 413.99872065781085,
+     "dificuldade": 1.0,
+     "intervalo": 167
+    },
+    {
+     "dia": 236,
+     "nota": 4,
+     "r_antes": 0.949915158337306,
+     "estabilidade": 1165.4709632263246,
+     "dificuldade": 1.0,
+     "intervalo": 469
+    },
+    {
+     "dia": 705,
+     "nota": 4,
+     "r_antes": 0.9500150621392965,
+     "estabilidade": 2942.2923017866924,
+     "dificuldade": 1.0,
+     "intervalo": 1184
+    },
+    {
+     "dia": 1889,
+     "nota": 4,
+     "r_antes": 0.9500155867757083,
+     "estabilidade": 6786.6125155693,
+     "dificuldade": 1.0,
+     "intervalo": 2732
+    },
+    {
+     "dia": 4621,
+     "nota": 4,
+     "r_antes": 0.9500001495646365,
+     "estabilidade": 14503.696817238346,
+     "dificuldade": 1.0,
+     "intervalo": 5839
+    },
+    {
+     "dia": 10460,
+     "nota": 4,
+     "r_antes": 0.9499970835863919,
+     "estabilidade": 29036.758347775507,
+     "dificuldade": 1.0,
+     "intervalo": 11689
+    },
+    {
+     "dia": 22149,
+     "nota": 4,
+     "r_antes": 0.9499999980853895,
+     "estabilidade": 54953.23169490415,
+     "dificuldade": 1.0,
+     "intervalo": 22122
+    }
+   ]
+  },
+  {
+   "cenario": "sempre difícil",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.95,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 2,
+     "r_antes": null,
+     "estabilidade": 1.2931,
+     "dificuldade": 5.112170705601056,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 2,
+     "r_antes": 0.9166697187203525,
+     "estabilidade": 3.2494117658571677,
+     "dificuldade": 6.7404595108297,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.9297850712910951,
+     "estabilidade": 5.806148601183973,
+     "dificuldade": 7.821393497998797,
+     "intervalo": 2
+    },
+    {
+     "dia": 7,
+     "nota": 2,
+     "r_antes": 0.9235098311859358,
+     "estabilidade": 9.186156649132727,
+     "dificuldade": 8.538967850205447,
+     "intervalo": 4
+    },
+    {
+     "dia": 15,
+     "nota": 2,
+     "r_antes": 0.9092140825256998,
+     "estabilidade": 13.76505405700492,
+     "dificuldade": 9.015327144165033,
+     "intervalo": 6
+    },
+    {
+     "dia": 31,
+     "nota": 2,
+     "r_antes": 0.8893347095682028,
+     "estabilidade": 20.121133463136683,
+     "dificuldade": 9.331556641838505,
+     "intervalo": 8
+    },
+    {
+     "dia": 63,
+     "nota": 2,
+     "r_antes": 0.8651126204440526,
+     "estabilidade": 29.14584065363823,
+     "dificuldade": 9.541484518688746,
+     "intervalo": 12
+    }
+   ]
+  },
+  {
+   "cenario": "esquecido em todas",
+   "parametros": "publicados",
+   "w": [
+    0.212,
+    1.2931,
+    2.3065,
+    8.2956,
+    6.4133,
+    0.8334,
+    3.0194,
+    0.001,
+    1.8722,
+    0.1666,
+    0.796,
+    1.4835,
+    0.0614,
+    0.2629,
+    1.6483,
+    0.6014,
+    1.8729,
+    0.5425,
+    0.0912,
+    0.0658,
+    0.1542
+   ],
+   "retencao": 0.95,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.212,
+     "dificuldade": 6.4133,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 1,
+     "r_antes": 0.7661957302284143,
+     "estabilidade": 0.10088578982099844,
+     "dificuldade": 8.806304468856837,
+     "intervalo": 1
+    },
+    {
+     "dia": 2,
+     "nota": 1,
+     "r_antes": 0.6936817601938027,
+     "estabilidade": 0.05503453011833104,
+     "dificuldade": 9.592868765339693,
+     "intervalo": 1
+    },
+    {
+     "dia": 4,
+     "nota": 1,
+     "r_antes": 0.5739348152608996,
+     "estabilidade": 0.03696546901203984,
+     "dificuldade": 9.85140710095639,
+     "intervalo": 1
+    },
+    {
+     "dia": 8,
+     "nota": 1,
+     "r_antes": 0.486426766043022,
+     "estabilidade": 0.028819178900019178,
+     "dificuldade": 9.936386893812918,
+     "intervalo": 1
+    },
+    {
+     "dia": 16,
+     "nota": 1,
+     "r_antes": 0.42102711034108037,
+     "estabilidade": 0.025085635384836415,
+     "dificuldade": 9.964319173862265,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "bom nos intervalos",
+   "parametros": "limites inferiores",
+   "w": [
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    1.0,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.01,
+    0.1
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 0.4708035411268901,
+     "estabilidade": 0.0010052933650802256,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 2,
+     "nota": 3,
+     "r_antes": 0.47105202956894593,
+     "estabilidade": 0.0010106122505145116,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 3,
+     "r_antes": 0.4713005319612656,
+     "estabilidade": 0.0010159567648033545,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 4,
+     "nota": 3,
+     "r_antes": 0.4715490481780443,
+     "estabilidade": 0.0010213270168294788,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 5,
+     "nota": 3,
+     "r_antes": 0.4717975780934349,
+     "estabilidade": 0.0010267231158587885,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 6,
+     "nota": 3,
+     "r_antes": 0.47204612158154846,
+     "estabilidade": 0.0010321451715413037,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 7,
+     "nota": 3,
+     "r_antes": 0.47229467851645374,
+     "estabilidade": 0.0010375932939121171,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 8,
+     "nota": 3,
+     "r_antes": 0.47254324877217796,
+     "estabilidade": 0.001043067593392337,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 9,
+     "nota": 3,
+     "r_antes": 0.4727918322227069,
+     "estabilidade": 0.001048568180790034,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 10,
+     "nota": 3,
+     "r_antes": 0.4730404287419848,
+     "estabilidade": 0.0010540951673011969,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 11,
+     "nota": 3,
+     "r_antes": 0.4732890382039151,
+     "estabilidade": 0.0010596486645106738,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "notas misturadas e atrasos",
+   "parametros": "limites inferiores",
+   "w": [
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    1.0,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.01,
+    0.1
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.42183546498083907,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0009959954954966,
+     "intervalo": 1
+    },
+    {
+     "dia": 10,
+     "nota": 4,
+     "r_antes": 0.38756971962033326,
+     "estabilidade": 0.0010061255683763142,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 40,
+     "nota": 1,
+     "r_antes": 0.33528589015264093,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0019949954954968,
+     "intervalo": 1
+    },
+    {
+     "dia": 41,
+     "nota": 3,
+     "r_antes": 0.4708035411268901,
+     "estabilidade": 0.0010052923090562765,
+     "dificuldade": 1.0019899959954979,
+     "intervalo": 1
+    },
+    {
+     "dia": 100,
+     "nota": 3,
+     "r_antes": 0.3133333360896965,
+     "estabilidade": 0.0010121963126250321,
+     "dificuldade": 1.0019850014949991,
+     "intervalo": 1
+    },
+    {
+     "dia": 101,
+     "nota": 2,
+     "r_antes": 0.47137431292874704,
+     "estabilidade": 0.0010121963126250321,
+     "dificuldade": 1.002978791653835,
+     "intervalo": 1
+    },
+    {
+     "dia": 400,
+     "nota": 3,
+     "r_antes": 0.26657673321029973,
+     "estabilidade": 0.0010196205067323886,
+     "dificuldade": 1.0029728083576779,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "lapso depois de muito tempo",
+   "parametros": "limites inferiores",
+   "w": [
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    1.0,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.01,
+    0.1
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 8,
+     "nota": 4,
+     "r_antes": 0.3824292125241249,
+     "estabilidade": 0.0010061776152357695,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 60,
+     "nota": 4,
+     "r_antes": 0.3173435274814523,
+     "estabilidade": 0.0010130486968785502,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 900,
+     "nota": 1,
+     "r_antes": 0.24043519466826888,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0019949954954968,
+     "intervalo": 1
+    },
+    {
+     "dia": 901,
+     "nota": 3,
+     "r_antes": 0.4708035411268901,
+     "estabilidade": 0.0010052923090562765,
+     "dificuldade": 1.0019899959954979,
+     "intervalo": 1
+    },
+    {
+     "dia": 905,
+     "nota": 3,
+     "r_antes": 0.4100911132309957,
+     "estabilidade": 0.0010112231867630958,
+     "dificuldade": 1.0019850014949991,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "no mesmo dia, até o piso",
+   "parametros": "limites inferiores",
+   "w": [
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    1.0,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.01,
+    0.1
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.0010715193052376064,
+     "dificuldade": 1.0019949954954968,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.0011473607789425286,
+     "dificuldade": 1.003987553106498,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.001227730372858988,
+     "dificuldade": 1.0059776758120984,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.001312840512506331,
+     "dificuldade": 1.0079653665877526,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.0014029101272676958,
+     "dificuldade": 1.0099506284052793,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 0.48700491503037224,
+     "estabilidade": 0.0014101016703945914,
+     "dificuldade": 1.0099376732723706,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 1.0,
+     "estabilidade": 0.0015057675123009958,
+     "dificuldade": 1.009924731094595,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 3,
+     "r_antes": 0.4576339716441641,
+     "estabilidade": 0.0015139283913444023,
+     "dificuldade": 1.009911801858997,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "anos sem revisar",
+   "parametros": "limites inferiores",
+   "w": [
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    1.0,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.01,
+    0.1
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 2,
+     "nota": 3,
+     "r_antes": 0.43928698992079857,
+     "estabilidade": 0.0010056087023900453,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 3652,
+     "nota": 3,
+     "r_antes": 0.20743239105739536,
+     "estabilidade": 0.0010135819905054673,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 7304,
+     "nota": 1,
+     "r_antes": 0.20758490479383238,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0019949954954968,
+     "intervalo": 1
+    },
+    {
+     "dia": 7305,
+     "nota": 4,
+     "r_antes": 0.4708035411268901,
+     "estabilidade": 0.0010052923090562765,
+     "dificuldade": 1.000991217439998,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "sempre fácil, até o limite",
+   "parametros": "limites inferiores",
+   "w": [
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    1.0,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.01,
+    0.1
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 4,
+     "r_antes": 0.4708035411268901,
+     "estabilidade": 0.0010052933650802256,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 2,
+     "nota": 4,
+     "r_antes": 0.47105202956894593,
+     "estabilidade": 0.0010106122505145116,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 4,
+     "r_antes": 0.4713005319612656,
+     "estabilidade": 0.0010159567648033545,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 4,
+     "nota": 4,
+     "r_antes": 0.4715490481780443,
+     "estabilidade": 0.0010213270168294788,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 5,
+     "nota": 4,
+     "r_antes": 0.4717975780934349,
+     "estabilidade": 0.0010267231158587885,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 6,
+     "nota": 4,
+     "r_antes": 0.47204612158154846,
+     "estabilidade": 0.0010321451715413037,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 7,
+     "nota": 4,
+     "r_antes": 0.47229467851645374,
+     "estabilidade": 0.0010375932939121171,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 8,
+     "nota": 4,
+     "r_antes": 0.47254324877217796,
+     "estabilidade": 0.001043067593392337,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 9,
+     "nota": 4,
+     "r_antes": 0.4727918322227069,
+     "estabilidade": 0.001048568180790034,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "sempre difícil",
+   "parametros": "limites inferiores",
+   "w": [
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    1.0,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.01,
+    0.1
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 2,
+     "r_antes": null,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 2,
+     "r_antes": 0.4708035411268901,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0009959954954966,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.43928698992079857,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0019908844399978,
+     "intervalo": 1
+    },
+    {
+     "dia": 7,
+     "nota": 2,
+     "r_antes": 0.40987473876917646,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0029846680628818,
+     "intervalo": 1
+    },
+    {
+     "dia": 15,
+     "nota": 2,
+     "r_antes": 0.3824292125241249,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0039773475921605,
+     "intervalo": 1
+    },
+    {
+     "dia": 31,
+     "nota": 2,
+     "r_antes": 0.3568202660263951,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0049689242544824,
+     "intervalo": 1
+    },
+    {
+     "dia": 63,
+     "nota": 2,
+     "r_antes": 0.3329256372008382,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0059593992751323,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "esquecido em todas",
+   "parametros": "limites inferiores",
+   "w": [
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    1.0,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.01,
+    0.1
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 1,
+     "r_antes": 0.4708035411268901,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0019949954954968,
+     "intervalo": 1
+    },
+    {
+     "dia": 2,
+     "nota": 1,
+     "r_antes": 0.4708035411268901,
+     "estabilidade": 0.001,
+     "dificuldade": 1.003987553106498,
+     "intervalo": 1
+    },
+    {
+     "dia": 4,
+     "nota": 1,
+     "r_antes": 0.43928698992079857,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0059776758120984,
+     "intervalo": 1
+    },
+    {
+     "dia": 8,
+     "nota": 1,
+     "r_antes": 0.40987473876917646,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0079653665877526,
+     "intervalo": 1
+    },
+    {
+     "dia": 16,
+     "nota": 1,
+     "r_antes": 0.3824292125241249,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0099506284052793,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "bom nos intervalos",
+   "parametros": "limites superiores",
+   "w": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    10.0,
+    4.0,
+    4.0,
+    0.75,
+    4.5,
+    0.8,
+    3.5,
+    5.0,
+    0.25,
+    0.9,
+    4.0,
+    1.0,
+    6.0,
+    2.0,
+    2.0,
+    0.8,
+    0.8
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 100.0,
+     "dificuldade": 1.0,
+     "intervalo": 100
+    },
+    {
+     "dia": 100,
+     "nota": 3,
+     "r_antes": 0.9,
+     "estabilidade": 1047.5654129278687,
+     "dificuldade": 1.0,
+     "intervalo": 1048
+    },
+    {
+     "dia": 1148,
+     "nota": 3,
+     "r_antes": 0.8999631437255918,
+     "estabilidade": 2564.0398991102566,
+     "dificuldade": 1.0,
+     "intervalo": 2564
+    },
+    {
+     "dia": 3712,
+     "nota": 3,
+     "r_antes": 0.9000013825312987,
+     "estabilidade": 4376.994962952945,
+     "dificuldade": 1.0,
+     "intervalo": 4377
+    },
+    {
+     "dia": 8089,
+     "nota": 3,
+     "r_antes": 0.899999897756503,
+     "estabilidade": 6394.64080054351,
+     "dificuldade": 1.0,
+     "intervalo": 6395
+    },
+    {
+     "dia": 14484,
+     "nota": 3,
+     "r_antes": 0.8999950094019039,
+     "estabilidade": 8571.338499312584,
+     "dificuldade": 1.0,
+     "intervalo": 8571
+    },
+    {
+     "dia": 23055,
+     "nota": 3,
+     "r_antes": 0.9000035087048609,
+     "estabilidade": 10879.152847872418,
+     "dificuldade": 1.0,
+     "intervalo": 10879
+    },
+    {
+     "dia": 33934,
+     "nota": 3,
+     "r_antes": 0.9000012482477342,
+     "estabilidade": 13299.745947077909,
+     "dificuldade": 1.0,
+     "intervalo": 13300
+    },
+    {
+     "dia": 47234,
+     "nota": 3,
+     "r_antes": 0.8999983028676286,
+     "estabilidade": 15819.665083544107,
+     "dificuldade": 1.0,
+     "intervalo": 15820
+    },
+    {
+     "dia": 63054,
+     "nota": 3,
+     "r_antes": 0.89999811906421,
+     "estabilidade": 18428.570525189247,
+     "dificuldade": 1.0,
+     "intervalo": 18429
+    },
+    {
+     "dia": 81483,
+     "nota": 3,
+     "r_antes": 0.8999979294738815,
+     "estabilidade": 21118.359364792756,
+     "dificuldade": 1.0,
+     "intervalo": 21118
+    },
+    {
+     "dia": 102601,
+     "nota": 3,
+     "r_antes": 0.9000015118613368,
+     "estabilidade": 23882.330182679427,
+     "dificuldade": 1.0,
+     "intervalo": 23882
+    }
+   ]
+  },
+  {
+   "cenario": "notas misturadas e atrasos",
+   "parametros": "limites superiores",
+   "w": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    10.0,
+    4.0,
+    4.0,
+    0.75,
+    4.5,
+    0.8,
+    3.5,
+    5.0,
+    0.25,
+    0.9,
+    4.0,
+    1.0,
+    6.0,
+    2.0,
+    2.0,
+    0.8,
+    0.8
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 100.0,
+     "dificuldade": 1.0,
+     "intervalo": 100
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.9966343873347623,
+     "estabilidade": 126.79277977828558,
+     "dificuldade": 1.0,
+     "intervalo": 127
+    },
+    {
+     "dia": 10,
+     "nota": 4,
+     "r_antes": 0.9938259888068978,
+     "estabilidade": 437.55740273230373,
+     "dificuldade": 1.0,
+     "intervalo": 438
+    },
+    {
+     "dia": 40,
+     "nota": 1,
+     "r_antes": 0.9923454178506796,
+     "estabilidade": 8.014143381537307,
+     "dificuldade": 1.0,
+     "intervalo": 8
+    },
+    {
+     "dia": 41,
+     "nota": 3,
+     "r_antes": 0.9861667191410156,
+     "estabilidade": 75.723042540086,
+     "dificuldade": 1.0,
+     "intervalo": 76
+    },
+    {
+     "dia": 100,
+     "nota": 3,
+     "r_antes": 0.9201148846046947,
+     "estabilidade": 765.6963780421962,
+     "dificuldade": 1.0,
+     "intervalo": 766
+    },
+    {
+     "dia": 101,
+     "nota": 2,
+     "r_antes": 0.9998529511273067,
+     "estabilidade": 767.445330463832,
+     "dificuldade": 1.0,
+     "intervalo": 767
+    },
+    {
+     "dia": 400,
+     "nota": 3,
+     "r_antes": 0.9581855735086621,
+     "estabilidade": 1303.1136519609472,
+     "dificuldade": 1.0,
+     "intervalo": 1303
+    }
+   ]
+  },
+  {
+   "cenario": "lapso depois de muito tempo",
+   "parametros": "limites superiores",
+   "w": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    10.0,
+    4.0,
+    4.0,
+    0.75,
+    4.5,
+    0.8,
+    3.5,
+    5.0,
+    0.25,
+    0.9,
+    4.0,
+    1.0,
+    6.0,
+    2.0,
+    2.0,
+    0.8,
+    0.8
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 100.0,
+     "dificuldade": 1.0,
+     "intervalo": 100
+    },
+    {
+     "dia": 8,
+     "nota": 4,
+     "r_antes": 0.9910812857800622,
+     "estabilidade": 530.1725594578427,
+     "dificuldade": 1.0,
+     "intervalo": 530
+    },
+    {
+     "dia": 60,
+     "nota": 4,
+     "r_antes": 0.9890902344137306,
+     "estabilidade": 1267.331784033471,
+     "dificuldade": 1.0,
+     "intervalo": 1267
+    },
+    {
+     "dia": 900,
+     "nota": 1,
+     "r_antes": 0.931125051773469,
+     "estabilidade": 23.211991308572312,
+     "dificuldade": 1.0,
+     "intervalo": 23
+    },
+    {
+     "dia": 901,
+     "nota": 3,
+     "r_antes": 0.9951748112935257,
+     "estabilidade": 51.96758734415472,
+     "dificuldade": 1.0,
+     "intervalo": 52
+    },
+    {
+     "dia": 905,
+     "nota": 3,
+     "r_antes": 0.9914157058232931,
+     "estabilidade": 112.47169304585765,
+     "dificuldade": 1.0,
+     "intervalo": 112
+    }
+   ]
+  },
+  {
+   "cenario": "no mesmo dia, até o piso",
+   "parametros": "limites superiores",
+   "w": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    10.0,
+    4.0,
+    4.0,
+    0.75,
+    4.5,
+    0.8,
+    3.5,
+    5.0,
+    0.25,
+    0.9,
+    4.0,
+    1.0,
+    6.0,
+    2.0,
+    2.0,
+    0.8,
+    0.8
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 100.0,
+     "dificuldade": 10.0,
+     "intervalo": 100
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 2.5118864315095792,
+     "dificuldade": 1.0,
+     "intervalo": 3
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 1.2022644346174127,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 1.0375284158180125,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 1.007395484811251,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 1.0014747408218245,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 0.9001308526497973,
+     "estabilidade": 377.7601893152748,
+     "dificuldade": 1.0,
+     "intervalo": 378
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 1.0,
+     "estabilidade": 377.7601893152748,
+     "dificuldade": 1.0,
+     "intervalo": 378
+    },
+    {
+     "dia": 3,
+     "nota": 3,
+     "r_antes": 0.9994041831844326,
+     "estabilidade": 383.9176566278147,
+     "dificuldade": 1.0,
+     "intervalo": 384
+    }
+   ]
+  },
+  {
+   "cenario": "anos sem revisar",
+   "parametros": "limites superiores",
+   "w": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    10.0,
+    4.0,
+    4.0,
+    0.75,
+    4.5,
+    0.8,
+    3.5,
+    5.0,
+    0.25,
+    0.9,
+    4.0,
+    1.0,
+    6.0,
+    2.0,
+    2.0,
+    0.8,
+    0.8
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 100.0,
+     "dificuldade": 1.0,
+     "intervalo": 100
+    },
+    {
+     "dia": 2,
+     "nota": 3,
+     "r_antes": 0.9977534234717149,
+     "estabilidade": 117.84937367304147,
+     "dificuldade": 1.0,
+     "intervalo": 118
+    },
+    {
+     "dia": 3652,
+     "nota": 3,
+     "r_antes": 0.261024738613127,
+     "estabilidade": 28816.497906528948,
+     "dificuldade": 1.0,
+     "intervalo": 28816
+    },
+    {
+     "dia": 7304,
+     "nota": 1,
+     "r_antes": 0.9859535624188595,
+     "estabilidade": 527.7925696939487,
+     "dificuldade": 1.0,
+     "intervalo": 528
+    },
+    {
+     "dia": 7305,
+     "nota": 4,
+     "r_antes": 0.9997866843899139,
+     "estabilidade": 541.9251638797423,
+     "dificuldade": 1.0,
+     "intervalo": 542
+    }
+   ]
+  },
+  {
+   "cenario": "sempre fácil, até o limite",
+   "parametros": "limites superiores",
+   "w": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    10.0,
+    4.0,
+    4.0,
+    0.75,
+    4.5,
+    0.8,
+    3.5,
+    5.0,
+    0.25,
+    0.9,
+    4.0,
+    1.0,
+    6.0,
+    2.0,
+    2.0,
+    0.8,
+    0.8
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 100.0,
+     "dificuldade": 1.0,
+     "intervalo": 100
+    },
+    {
+     "dia": 100,
+     "nota": 4,
+     "r_antes": 0.9,
+     "estabilidade": 5785.392477567213,
+     "dificuldade": 1.0,
+     "intervalo": 5785
+    },
+    {
+     "dia": 5885,
+     "nota": 4,
+     "r_antes": 0.9000060272759244,
+     "estabilidade": 18584.98050379961,
+     "dificuldade": 1.0,
+     "intervalo": 18585
+    },
+    {
+     "dia": 24470,
+     "nota": 4,
+     "r_antes": 0.8999999067983483,
+     "estabilidade": 34750.63722333147,
+     "dificuldade": 1.0,
+     "intervalo": 34751
+    },
+    {
+     "dia": 59221,
+     "nota": 4,
+     "r_antes": 0.8999990725043928,
+     "estabilidade": 53072.00020736049,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 95721,
+     "nota": 4,
+     "r_antes": 0.9287404482885815,
+     "estabilidade": 66550.57706042862,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 132221,
+     "nota": 4,
+     "r_antes": 0.9422400373805497,
+     "estabilidade": 77704.80410296925,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 168721,
+     "nota": 4,
+     "r_antes": 0.9500676202768842,
+     "estabilidade": 87511.39856143402,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 205221,
+     "nota": 4,
+     "r_antes": 0.9553833405063143,
+     "estabilidade": 96399.41735372401,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 241721,
+     "nota": 4,
+     "r_antes": 0.95930935731591,
+     "estabilidade": 104605.69813375511,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    }
+   ]
+  },
+  {
+   "cenario": "sempre difícil",
+   "parametros": "limites superiores",
+   "w": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    10.0,
+    4.0,
+    4.0,
+    0.75,
+    4.5,
+    0.8,
+    3.5,
+    5.0,
+    0.25,
+    0.9,
+    4.0,
+    1.0,
+    6.0,
+    2.0,
+    2.0,
+    0.8,
+    0.8
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 2,
+     "r_antes": null,
+     "estabilidade": 100.0,
+     "dificuldade": 1.0,
+     "intervalo": 100
+    },
+    {
+     "dia": 1,
+     "nota": 2,
+     "r_antes": 0.9988752906411742,
+     "estabilidade": 108.91843391681202,
+     "dificuldade": 1.0,
+     "intervalo": 109
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.997936950262342,
+     "estabilidade": 125.58676360434411,
+     "dificuldade": 1.0,
+     "intervalo": 126
+    },
+    {
+     "dia": 7,
+     "nota": 2,
+     "r_antes": 0.9964276203039357,
+     "estabilidade": 155.36215584785035,
+     "dificuldade": 1.0,
+     "intervalo": 155
+    },
+    {
+     "dia": 15,
+     "nota": 2,
+     "r_antes": 0.9942388178576418,
+     "estabilidade": 205.66120912657613,
+     "dificuldade": 1.0,
+     "intervalo": 206
+    },
+    {
+     "dia": 31,
+     "nota": 2,
+     "r_antes": 0.9913243956808075,
+     "estabilidade": 286.1867596777797,
+     "dificuldade": 1.0,
+     "intervalo": 286
+    },
+    {
+     "dia": 63,
+     "nota": 2,
+     "r_antes": 0.9875839128329508,
+     "estabilidade": 410.1173339511994,
+     "dificuldade": 1.0,
+     "intervalo": 410
+    }
+   ]
+  },
+  {
+   "cenario": "esquecido em todas",
+   "parametros": "limites superiores",
+   "w": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    10.0,
+    4.0,
+    4.0,
+    0.75,
+    4.5,
+    0.8,
+    3.5,
+    5.0,
+    0.25,
+    0.9,
+    4.0,
+    1.0,
+    6.0,
+    2.0,
+    2.0,
+    0.8,
+    0.8
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 100.0,
+     "dificuldade": 10.0,
+     "intervalo": 100
+    },
+    {
+     "dia": 1,
+     "nota": 1,
+     "r_antes": 0.9988752906411742,
+     "estabilidade": 1.8315638888734183,
+     "dificuldade": 1.0,
+     "intervalo": 2
+    },
+    {
+     "dia": 2,
+     "nota": 1,
+     "r_antes": 0.942483762591537,
+     "estabilidade": 0.03354626279025119,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 4,
+     "nota": 1,
+     "r_antes": 0.16663984627140682,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 8,
+     "nota": 1,
+     "r_antes": 0.006294125355362442,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    },
+    {
+     "dia": 16,
+     "nota": 1,
+     "r_antes": 0.0036175913108240218,
+     "estabilidade": 0.001,
+     "dificuldade": 1.0,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "bom nos intervalos",
+   "parametros": "ajustados",
+   "w": [
+    0.4,
+    1.8,
+    3.1,
+    15.7,
+    7.1,
+    0.6,
+    2.2,
+    0.01,
+    1.4,
+    0.12,
+    0.95,
+    1.9,
+    0.08,
+    0.31,
+    1.2,
+    0.4,
+    2.6,
+    0.6,
+    0.2,
+    0.09,
+    0.25
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 3.1,
+     "dificuldade": 4.779883077263452,
+     "intervalo": 3
+    },
+    {
+     "dia": 3,
+     "nota": 3,
+     "r_antes": 0.9025134999592588,
+     "estabilidade": 9.724343907142107,
+     "dificuldade": 4.752587771846688,
+     "intervalo": 10
+    },
+    {
+     "dia": 13,
+     "nota": 3,
+     "r_antes": 0.8978198462940269,
+     "estabilidade": 28.839105989390237,
+     "dificuldade": 4.7255654194840915,
+     "intervalo": 29
+    },
+    {
+     "dia": 42,
+     "nota": 3,
+     "r_antes": 0.8995688261293214,
+     "estabilidade": 77.91244837106757,
+     "dificuldade": 4.698813290645121,
+     "intervalo": 78
+    },
+    {
+     "dia": 120,
+     "nota": 3,
+     "r_antes": 0.8999130704972338,
+     "estabilidade": 195.66223512244096,
+     "dificuldade": 4.67232868309454,
+     "intervalo": 196
+    },
+    {
+     "dia": 316,
+     "nota": 3,
+     "r_antes": 0.8998664754654532,
+     "estabilidade": 461.67699465601476,
+     "dificuldade": 4.646108921619465,
+     "intervalo": 462
+    },
+    {
+     "dia": 778,
+     "nota": 3,
+     "r_antes": 0.899945872138903,
+     "estabilidade": 1029.7863403628444,
+     "dificuldade": 4.620151357759141,
+     "intervalo": 1030
+    },
+    {
+     "dia": 1808,
+     "nota": 3,
+     "r_antes": 0.8999839464647194,
+     "estabilidade": 2184.91163387808,
+     "dificuldade": 4.594453369537421,
+     "intervalo": 2185
+    },
+    {
+     "dia": 3993,
+     "nota": 3,
+     "r_antes": 0.8999968705873247,
+     "estabilidade": 4432.932943852668,
+     "dificuldade": 4.569012361197917,
+     "intervalo": 4433
+    },
+    {
+     "dia": 8426,
+     "nota": 3,
+     "r_antes": 0.8999988295288388,
+     "estabilidade": 8639.224712703599,
+     "dificuldade": 4.543825762941808,
+     "intervalo": 8639
+    },
+    {
+     "dia": 17065,
+     "nota": 3,
+     "r_antes": 0.9000020126579654,
+     "estabilidade": 16235.348722473043,
+     "dificuldade": 4.518891030668261,
+     "intervalo": 16235
+    },
+    {
+     "dia": 33300,
+     "nota": 3,
+     "r_antes": 0.9000016620152849,
+     "estabilidade": 29520.795143609324,
+     "dificuldade": 4.494205645717448,
+     "intervalo": 29521
+    }
+   ]
+  },
+  {
+   "cenario": "notas misturadas e atrasos",
+   "parametros": "ajustados",
+   "w": [
+    0.4,
+    1.8,
+    3.1,
+    15.7,
+    7.1,
+    0.6,
+    2.2,
+    0.01,
+    1.4,
+    0.12,
+    0.95,
+    1.9,
+    0.08,
+    0.31,
+    1.2,
+    0.4,
+    2.6,
+    0.6,
+    0.2,
+    0.09,
+    0.25
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 3.1,
+     "dificuldade": 4.779883077263452,
+     "intervalo": 3
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.9025134999592588,
+     "estabilidade": 5.7497375628568435,
+     "dificuldade": 6.015856067148933,
+     "intervalo": 6
+    },
+    {
+     "dia": 10,
+     "nota": 4,
+     "r_antes": 0.883919301809298,
+     "estabilidade": 34.30698767544958,
+     "dificuldade": 5.012038200083356,
+     "intervalo": 34
+    },
+    {
+     "dia": 40,
+     "nota": 1,
+     "r_antes": 0.9099850930115124,
+     "estabilidade": 3.7563063661988063,
+     "dificuldade": 7.396594854598049,
+     "intervalo": 4
+    },
+    {
+     "dia": 41,
+     "nota": 3,
+     "r_antes": 0.9678711228214659,
+     "estabilidade": 5.207678994752941,
+     "dificuldade": 7.3431324314079385,
+     "intervalo": 5
+    },
+    {
+     "dia": 100,
+     "nota": 3,
+     "r_antes": 0.616148024702445,
+     "estabilidade": 33.08456120229473,
+     "dificuldade": 7.290204632449729,
+     "intervalo": 33
+    },
+    {
+     "dia": 101,
+     "nota": 2,
+     "r_antes": 0.9960780146924267,
+     "estabilidade": 33.57291147981774,
+     "dificuldade": 7.8935765904282675,
+     "intervalo": 34
+    },
+    {
+     "dia": 400,
+     "nota": 3,
+     "r_antes": 0.6480966333990861,
+     "estabilidade": 143.70272393907035,
+     "dificuldade": 7.835144349879855,
+     "intervalo": 144
+    }
+   ]
+  },
+  {
+   "cenario": "lapso depois de muito tempo",
+   "parametros": "ajustados",
+   "w": [
+    0.4,
+    1.8,
+    3.1,
+    15.7,
+    7.1,
+    0.6,
+    2.2,
+    0.01,
+    1.4,
+    0.12,
+    0.95,
+    1.9,
+    0.08,
+    0.31,
+    1.2,
+    0.4,
+    2.6,
+    0.6,
+    0.2,
+    0.09,
+    0.25
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 15.7,
+     "dificuldade": 2.050352535587055,
+     "intervalo": 16
+    },
+    {
+     "dia": 8,
+     "nota": 4,
+     "r_antes": 0.9425369957673478,
+     "estabilidade": 75.43146117449717,
+     "dificuldade": 1.0,
+     "intervalo": 75
+    },
+    {
+     "dia": 60,
+     "nota": 4,
+     "r_antes": 0.9257816171627988,
+     "estabilidade": 421.265223429417,
+     "dificuldade": 1.0,
+     "intervalo": 421
+    },
+    {
+     "dia": 900,
+     "nota": 1,
+     "r_antes": 0.8362146842796768,
+     "estabilidade": 12.75488371657603,
+     "dificuldade": 5.366503525355871,
+     "intervalo": 13
+    },
+    {
+     "dia": 901,
+     "nota": 3,
+     "r_antes": 0.9899823296594581,
+     "estabilidade": 14.80767194600154,
+     "dificuldade": 5.333342015458182,
+     "intervalo": 15
+    },
+    {
+     "dia": 905,
+     "nota": 3,
+     "r_antes": 0.9674362921369699,
+     "estabilidade": 22.54444721769698,
+     "dificuldade": 5.300512120659471,
+     "intervalo": 23
+    }
+   ]
+  },
+  {
+   "cenario": "no mesmo dia, até o piso",
+   "parametros": "ajustados",
+   "w": [
+    0.4,
+    1.8,
+    3.1,
+    15.7,
+    7.1,
+    0.6,
+    2.2,
+    0.01,
+    1.4,
+    0.12,
+    0.95,
+    1.9,
+    0.08,
+    0.31,
+    1.2,
+    0.4,
+    2.6,
+    0.6,
+    0.2,
+    0.09,
+    0.25
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.4,
+     "dificuldade": 7.1,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.14751512501195016,
+     "dificuldade": 8.45310352535587,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.05951181854986144,
+     "dificuldade": 9.13777390918594,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.026052589177561897,
+     "dificuldade": 9.484217123403957,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.012285314266354952,
+     "dificuldade": 9.659517389798273,
+     "intervalo": 1
+    },
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": 1.0,
+     "estabilidade": 0.006198740642462412,
+     "dificuldade": 9.748219324593796,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 0.32880155523720045,
+     "estabilidade": 0.05785657009180757,
+     "dificuldade": 9.671240656703729,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 3,
+     "r_antes": 1.0,
+     "estabilidade": 0.08430557214465277,
+     "dificuldade": 9.595031775492561,
+     "intervalo": 1
+    },
+    {
+     "dia": 3,
+     "nota": 3,
+     "r_antes": 0.5223274877548235,
+     "estabilidade": 0.4554518551255209,
+     "dificuldade": 9.519584983093505,
+     "intervalo": 1
+    }
+   ]
+  },
+  {
+   "cenario": "anos sem revisar",
+   "parametros": "ajustados",
+   "w": [
+    0.4,
+    1.8,
+    3.1,
+    15.7,
+    7.1,
+    0.6,
+    2.2,
+    0.01,
+    1.4,
+    0.12,
+    0.95,
+    1.9,
+    0.08,
+    0.31,
+    1.2,
+    0.4,
+    2.6,
+    0.6,
+    0.2,
+    0.09,
+    0.25
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 3,
+     "r_antes": null,
+     "estabilidade": 3.1,
+     "dificuldade": 4.779883077263452,
+     "intervalo": 3
+    },
+    {
+     "dia": 2,
+     "nota": 3,
+     "r_antes": 0.9297634522603622,
+     "estabilidade": 7.810483934605938,
+     "dificuldade": 4.752587771846688,
+     "intervalo": 8
+    },
+    {
+     "dia": 3652,
+     "nota": 3,
+     "r_antes": 0.2525157022028882,
+     "estabilidade": 167.72207176187766,
+     "dificuldade": 4.7255654194840915,
+     "intervalo": 168
+    },
+    {
+     "dia": 7304,
+     "nota": 1,
+     "r_antes": 0.5327582100876231,
+     "estabilidade": 11.472339518078256,
+     "dificuldade": 7.2516396276148205,
+     "intervalo": 11
+    },
+    {
+     "dia": 7305,
+     "nota": 4,
+     "r_antes": 0.9888931795871878,
+     "estabilidade": 15.060958146025378,
+     "dificuldade": 6.534523546577329,
+     "intervalo": 15
+    }
+   ]
+  },
+  {
+   "cenario": "sempre fácil, até o limite",
+   "parametros": "ajustados",
+   "w": [
+    0.4,
+    1.8,
+    3.1,
+    15.7,
+    7.1,
+    0.6,
+    2.2,
+    0.01,
+    1.4,
+    0.12,
+    0.95,
+    1.9,
+    0.08,
+    0.31,
+    1.2,
+    0.4,
+    2.6,
+    0.6,
+    0.2,
+    0.09,
+    0.25
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 4,
+     "r_antes": null,
+     "estabilidade": 15.7,
+     "dificuldade": 2.050352535587055,
+     "intervalo": 16
+    },
+    {
+     "dia": 16,
+     "nota": 4,
+     "r_antes": 0.8985274918108911,
+     "estabilidade": 123.43483280068635,
+     "dificuldade": 1.0,
+     "intervalo": 123
+    },
+    {
+     "dia": 139,
+     "nota": 4,
+     "r_antes": 0.9002727898891172,
+     "estabilidade": 849.0781964256398,
+     "dificuldade": 1.0,
+     "intervalo": 849
+    },
+    {
+     "dia": 988,
+     "nota": 4,
+     "r_antes": 0.9000071262737928,
+     "estabilidade": 4820.472778285479,
+     "dificuldade": 1.0,
+     "intervalo": 4820
+    },
+    {
+     "dia": 5808,
+     "nota": 4,
+     "r_antes": 0.9000075891255196,
+     "estabilidade": 23126.151847312372,
+     "dificuldade": 1.0,
+     "intervalo": 23126
+    },
+    {
+     "dia": 28934,
+     "nota": 4,
+     "r_antes": 0.9000005080647258,
+     "estabilidade": 95889.08063078369,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 65434,
+     "nota": 4,
+     "r_antes": 0.9555384142028446,
+     "estabilidade": 206006.31398969848,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 101934,
+     "nota": 4,
+     "r_antes": 0.9780428772056871,
+     "estabilidade": 311453.97042316,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 138434,
+     "nota": 4,
+     "r_antes": 0.9852068911337726,
+     "estabilidade": 413315.5791499052,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    },
+    {
+     "dia": 174934,
+     "nota": 4,
+     "r_antes": 0.9887514552415367,
+     "estabilidade": 512502.876873819,
+     "dificuldade": 1.0,
+     "intervalo": 36500
+    }
+   ]
+  },
+  {
+   "cenario": "sempre difícil",
+   "parametros": "ajustados",
+   "w": [
+    0.4,
+    1.8,
+    3.1,
+    15.7,
+    7.1,
+    0.6,
+    2.2,
+    0.01,
+    1.4,
+    0.12,
+    0.95,
+    1.9,
+    0.08,
+    0.31,
+    1.2,
+    0.4,
+    2.6,
+    0.6,
+    0.2,
+    0.09,
+    0.25
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 2,
+     "r_antes": null,
+     "estabilidade": 1.8,
+     "dificuldade": 6.2778811996094905,
+     "intervalo": 2
+    },
+    {
+     "dia": 1,
+     "nota": 2,
+     "r_antes": 0.9381055787174213,
+     "estabilidade": 2.5781348136989357,
+     "dificuldade": 7.13635866266377,
+     "intervalo": 3
+    },
+    {
+     "dia": 3,
+     "nota": 2,
+     "r_antes": 0.9182394849753256,
+     "estabilidade": 3.7429600592191696,
+     "dificuldade": 7.77849980502837,
+     "intervalo": 4
+    },
+    {
+     "dia": 7,
+     "nota": 2,
+     "r_antes": 0.8947633319855078,
+     "estabilidade": 5.498216605457891,
+     "dificuldade": 8.25882137951709,
+     "intervalo": 5
+    },
+    {
+     "dia": 15,
+     "nota": 2,
+     "r_antes": 0.8678765167250208,
+     "estabilidade": 8.162922205266646,
+     "dificuldade": 8.618101917234654,
+     "intervalo": 8
+    },
+    {
+     "dia": 31,
+     "nota": 2,
+     "r_antes": 0.8380415124531484,
+     "estabilidade": 12.240343888283435,
+     "dificuldade": 8.886843759447391,
+     "intervalo": 12
+    },
+    {
+     "dia": 63,
+     "nota": 2,
+     "r_antes": 0.8059326689498922,
+     "estabilidade": 18.529426812462553,
+     "dificuldade": 9.08786265742252,
+     "intervalo": 19
+    }
+   ]
+  },
+  {
+   "cenario": "esquecido em todas",
+   "parametros": "ajustados",
+   "w": [
+    0.4,
+    1.8,
+    3.1,
+    15.7,
+    7.1,
+    0.6,
+    2.2,
+    0.01,
+    1.4,
+    0.12,
+    0.95,
+    1.9,
+    0.08,
+    0.31,
+    1.2,
+    0.4,
+    2.6,
+    0.6,
+    0.2,
+    0.09,
+    0.25
+   ],
+   "retencao": 0.9,
+   "revisoes": [
+    {
+     "dia": 0,
+     "nota": 1,
+     "r_antes": null,
+     "estabilidade": 0.4,
+     "dificuldade": 7.1,
+     "intervalo": 1
+    },
+    {
+     "dia": 1,
+     "nota": 1,
+     "r_antes": 0.8111075658256749,
+     "estabilidade": 0.22400230990534356,
+     "dificuldade": 8.45310352535587,
+     "intervalo": 1
+    },
+    {
+     "dia": 2,
+     "nota": 1,
+     "r_antes": 0.739715079370832,
+     "estabilidade": 0.14154743076073217,
+     "dificuldade": 9.13777390918594,
+     "intervalo": 1
+    },
+    {
+     "dia": 4,
+     "nota": 1,
+     "r_antes": 0.5872881475907176,
+     "estabilidade": 0.10942440581289997,
+     "dificuldade": 9.484217123403957,
+     "intervalo": 1
+    },
+    {
+     "dia": 8,
+     "nota": 1,
+     "r_antes": 0.4719265547411898,
+     "estabilidade": 0.0970507417910927,
+     "dificuldade": 9.659517389798273,
+     "intervalo": 1
+    },
+    {
+     "dia": 16,
+     "nota": 1,
+     "r_antes": 0.38781753897908067,
+     "estabilidade": 0.08607628629308002,
+     "dificuldade": 9.748219324593796,
+     "intervalo": 1
+    }
+   ]
+  }
+ ]
+}

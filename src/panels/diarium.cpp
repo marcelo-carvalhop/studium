@@ -69,6 +69,7 @@ public:
                 {"M", "referências e notas de todos os projetos, para a entrada da linha"},
                 {"A", "agenda pessoal: as entradas e as notas do diário, sem os projetos"},
                 {"t", "vai para a entrada de hoje"},
+                {"R", "prepara a revisão da semana (ou do mês, do ano): o que o período teve, e a síntese é sua"},
                 {"Leitura rápida", "em janelas altas, o começo da entrada da linha, abaixo da lista"},
                 {"d", "retira para Diarium/Retiradas; Enter confirma"},
                 {"Diarium",
@@ -81,7 +82,7 @@ public:
 
     std::string help() const override {
         if (filtering_)
-            return "Palavras do texto, e campos: etiqueta=, formato=, ano=, de=, ate=. Enter aplica; Esc limpa.";
+            return "Palavras do texto, e campos: etiqueta=, formato=, ano=, de=, ate=, colecao=. Enter aplica; Esc limpa.";
         if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
         if (!problem_.empty()) return problem_;
         if (entries_.empty())
@@ -241,6 +242,10 @@ public:
         }
         if (k.is(U'A')) {
             app.open(diarium_agenda(app));
+            return true;
+        }
+        if (k.is(U'R')) {  // the person chooses the period on the command line: semana, mes or ano
+            app.ask("diario revisao semana --editar");
             return true;
         }
         if (k.is(U'M')) {
@@ -557,6 +562,18 @@ public:
             });
             taken_.push_back(std::move(t));
         }
+        // The collections that hold it and its relations to other entries (DIA-002, DIA-003), read here, not in draw().
+        collections_.clear();
+        relations_.clear();
+        app.attempt([&] {
+            collections_ = diarium::collections_of(app.workspace(), entry_.path);
+            for (const diarium::Relation& r : diarium::relations(app.workspace(), entry_.path)) {
+                const auto other = diarium::find(app.workspace(), r.entry);
+                relations_.push_back((r.way == "para" ? r.how + ": " : "de ") +
+                                     (other ? other->title + " (" + other->date.br() + ")" : r.entry) +
+                                     (r.way == "de" ? ", " + r.how : ""));
+            }
+        });
         pager_.lines = document_lines(raw, ".org", width, [&cite](std::string_view g) { return cite(g); });
         unnamed_ = cite.borrowed();
         if (pager_.lines.empty()) pager_.lines.push_back({{"Página em branco. Tecle e para escrever.", {Ink::Muted}}});
@@ -579,14 +596,16 @@ public:
         ui::field(a, 0, 3, 16, a.w(), "Etiquetas",
                   entry_.tags.empty() ? std::string(glyphs().dash) : text::join(entry_.tags, ", "),
                   entry_.tags.empty() ? Ink::Muted : Ink::Text);
-        int top = 5;
+        int row = 4;
         if (!taken_.empty()) {
             std::vector<std::string> where;
             for (const Taken& t : taken_)
                 where.push_back(t.project + ": " + (t.title.empty() ? t.note + " (não encontrada)" : t.title));
-            ui::field(a, 0, 4, 16, a.w(), "Levada para", text::join(where, "; "));
-            top = 6;
+            ui::field(a, 0, row++, 16, a.w(), "Levada para", text::join(where, "; "));
         }
+        if (!collections_.empty()) ui::field(a, 0, row++, 16, a.w(), "Coleções", text::join(collections_, ", "));
+        if (!relations_.empty()) ui::field(a, 0, row++, 16, a.w(), "Relações", text::join(relations_, "; "));
+        const int top = row + 1;
         ui::section(a, 0, top, a.w(), "TEXTO", entry_.words ? text::count(entry_.words, "palavra", "palavras") : "",
                     true);
         pager_.draw(a.sub(0, top + 1, std::min(a.w(), ui::kReadingWidth), a.h() - top - 1));
@@ -650,6 +669,7 @@ private:
     Entry entry_;
     genres::Measure measure_;
     std::vector<Taken> taken_;
+    std::vector<std::string> collections_, relations_;
     ui::Pager pager_;
 };
 
@@ -703,6 +723,9 @@ public:
         add("title", "Título", 54, "Em branco, o título da entrada ou da seção.", false);
         add("type", "Tipo da nota", 24, "O tipo da nota no Notae do projeto.", true);
         form_.fields.back().options = {{"nota", "Nota"}, {"ensaio", "Ensaio"}, {"tecnica", "Nota técnica"}};
+        // DIA-004: the way back between the entry and the note only when the person says so.
+        add("link", "Vínculo", 24, "Sim: a nota guarda a entrada de onde veio, e a entrada, a nota que fez.", true);
+        form_.fields.back().options = {{"", "não"}, {"sim", "sim"}};
     }
 
     int code() const override { return 33; }
@@ -710,10 +733,10 @@ public:
     bool typing() const override { return true; }
     std::vector<KeyHint> hints() const override { return form_hints("Levar"); }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return form_guide("cria a nota no projeto e guarda o vínculo nos dois sentidos",
+        return form_guide("cria a nota no projeto: o trecho passa a ter as versões e as cópias dele",
                           {{"Trecho", "a entrada inteira ou uma seção; no editor, as linhas selecionadas"},
-                           {"Vínculo", "a nota guarda a entrada de onde veio; a entrada, a nota que fez"},
-                           {"Diário", "a entrada continua no diário, como estava, com uma linha a mais no cabeçalho"}});
+                           {"Vínculo", "sim: a nota guarda a entrada de onde veio; a entrada, a nota que fez"},
+                           {"Diário", "a entrada continua no diário, como estava; com vínculo, com uma linha a mais"}});
     }
     std::string status() const override { return "LEVAR AO PROJETO"; }
     std::string help() const override { return form_.error().empty() ? form_.help() : form_.error(); }
@@ -723,8 +746,10 @@ public:
         ui::field(a, 0, 1, kFormLabel, a.w(), "Já levada para",
                   taken_.empty() ? std::string(glyphs().dash) : text::join(taken_, ", "),
                   taken_.empty() ? Ink::Muted : Ink::Text);
-        ui::section(a, 0, 3, a.w(), "PARA O PROJETO", {}, true);
-        form_.draw(a.sub(0, 4, a.w(), a.h() - 4));
+        ui::field(a, 0, 2, kFormLabel, a.w(), "No projeto", "nota privada, nas versões e cópias do projeto",
+                  Ink::Label);
+        ui::section(a, 0, 4, a.w(), "PARA O PROJETO", {}, true);
+        form_.draw(a.sub(0, 5, a.w(), a.h() - 5));
     }
 
     bool key(const Key& k) override {
@@ -738,7 +763,9 @@ public:
                 form_.fail("project", "Crie um projeto primeiro.");
                 return true;
             }
-            std::map<std::string, std::string, std::less<>> options{{"tipo", form_.value("type")}};
+            // The form is the confirmation: it says what happens, and Ctrl+S is the person's yes.
+            std::map<std::string, std::string, std::less<>> options{{"tipo", form_.value("type")}, {"confirmar", ""}};
+            if (!form_.value("link").empty()) options["vinculo"] = "";
             if (!form_.value("part").empty()) options["secao"] = form_.value("part");
             if (!form_.value("title").empty()) options["titulo"] = form_.value("title");
             if (run_command(app, "diario leva", {entry_, form_.value("project")}, options)) app.back();

@@ -106,9 +106,12 @@ struct Filter {
     std::string typed;
     std::vector<std::string> words;  // folded
     std::string tag, genre;
+    std::string collection;  // colecao=poemas: the entries of a collection (0.18.0)
     int year = 0;
     std::optional<Date> from, to;
-    bool empty() const { return words.empty() && tag.empty() && genre.empty() && !year && !from && !to; }
+    bool empty() const {
+        return words.empty() && tag.empty() && genre.empty() && collection.empty() && !year && !from && !to;
+    }
 };
 Filter parse_filter(std::string_view typed, Date today);  // throws Error on a field it does not know
 struct Hit {
@@ -127,6 +130,19 @@ std::vector<Part> parts(const std::string& content, const std::string& title);
 // The notes made from an entry ("tcc/relogio-logico"), as #+STUDIUM_LEVADO lines of its header say.
 std::vector<std::string> taken(const std::string& content);
 
+// The titles of the collections that hold an entry (DIA-003), in Diarium/Colecoes.
+std::vector<std::string> collections_of(const Workspace& w, std::string_view entry);
+// The entries of a collection, by its identifier; throws Error when there is none.
+std::vector<std::string> collection_members(const Workspace& w, std::string_view id);
+// The relations of an entry (DIA-002), both ways: "para"/"de", the other entry, and what the relation is.
+struct Relation {
+    std::string way, entry, how;
+};
+std::vector<Relation> relations(const Workspace& w, std::string_view entry);
+// The first and the last day of the week, the month or the year of a day (DIA-001); throws on another word.
+std::pair<Date, Date> period(std::string_view kind, Date day);
+
 std::vector<Command> commands();
+std::vector<Command> personal_commands();  // reviews, index, relations, collections, export, backup (0.18.0)
 
 }  // namespace studium::diarium

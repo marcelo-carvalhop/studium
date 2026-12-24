@@ -17,6 +17,7 @@
 #include "core/catalog.hpp"
 #include "core/markup.hpp"
 #include "core/notae.hpp"
+#include "core/resultados.hpp"
 
 namespace studium::memoria {
 
@@ -28,9 +29,29 @@ struct KindName {
     Kind kind;
     std::string_view tag, label;
 };
-constexpr KindName kKinds[] = {{Kind::Card, "cartao", "cartão"},
-                               {Kind::Question, "questao", "questão"},
-                               {Kind::Exercise, "exercicio", "exercício"}};
+constexpr KindName kKinds[] = {{Kind::Card, "cartao", "cartão"},           {Kind::Question, "questao", "questão"},
+                               {Kind::Exercise, "exercicio", "exercício"}, {Kind::Definition, "definicao", "definição"},
+                               {Kind::Formula, "formula", "fórmula"},      {Kind::Cloze, "lacunas", "lacunas"}};
+
+// "{{c" not after a backslash: where a gap may start.
+size_t gap_start(std::string_view t, size_t from) {
+    for (size_t at = t.find("{{c", from); at != std::string_view::npos; at = t.find("{{c", at + 1))
+        if (at == 0 || t[at - 1] != '\\') return at;
+    return std::string_view::npos;
+}
+bool has_gaps(std::string_view t) { return gap_start(t, 0) != std::string_view::npos; }
+
+// The file's subjects: "#+FILETAGS: :can:rede:" in its header.
+std::vector<std::string> file_tags(std::string_view content) {
+    std::vector<std::string> out;
+    for (const std::string& line : text::lines(content.substr(0, std::min<size_t>(content.size(), 4096)))) {
+        const std::string t = text::trim(line);
+        if (!text::starts_with(text::fold(t), "#+filetags:")) continue;
+        for (const std::string& tag : text::split(t.substr(11), ':'))
+            if (!text::trim(tag).empty()) out.push_back(text::trim(tag));
+    }
+    return out;
+}
 
 // ------------------------------------------------------------------ Org
 
@@ -87,19 +108,27 @@ std::string trim_block(const std::vector<std::string>& lines, size_t from, size_
 void read_card_file(const std::string& path, const std::string& content, std::vector<Card>& out,
                     std::vector<std::string>& problems) {
     const std::vector<std::string> lines = text::lines(content);
+    const std::vector<std::string> filetags = file_tags(content);
     for (size_t i = 0; i < lines.size(); ++i) {
         const int level = heading_level(lines[i]);
         if (!level) continue;
         const std::string_view title = std::string_view(lines[i]).substr(static_cast<size_t>(level) + 1);
         std::optional<Kind> kind;
-        for (const std::string& tag : heading_tags(title))
-            if (!kind) kind = parse_kind(tag);
+        std::vector<std::string> subjects = filetags;
+        for (const std::string& tag : heading_tags(title)) {
+            if (const std::optional<Kind> k = parse_kind(tag)) {
+                if (!kind) kind = k;
+            } else if (std::find(subjects.begin(), subjects.end(), tag) == subjects.end()) {
+                subjects.push_back(tag);
+            }
+        }
         if (!kind) continue;
 
         Card card;
         card.kind = *kind;
         card.path = path;
         card.line = static_cast<int>(i);
+        card.tags = std::move(subjects);
         const std::string heading = text::trim(markup::strip_tags(title));
         // The block: until a heading of the same level or above.
         size_t end = i + 1;
@@ -135,7 +164,12 @@ void read_card_file(const std::string& path, const std::string& content, std::ve
                 }
             }
         }
-        if (answer < end) {
+        if (card.kind == Kind::Cloze) {
+            // The text with the gaps is the body, or the heading when the body is empty; load() makes one card of
+            // each gap. Until then the text stands in the question, as the identifier plan reads it.
+            const std::string block = trim_block(lines, body, end);
+            card.question = block.empty() ? heading : block;
+        } else if (answer < end) {
             const std::string statement = trim_block(lines, body, answer);
             card.question = statement.empty() ? heading : heading + "\n" + statement;
             card.answer = trim_block(lines, answer + 1, end);
@@ -162,6 +196,7 @@ void read_inline(const std::string& path, const std::string& content, std::vecto
     if (content.find("#+MEMORIA") == std::string::npos && content.find("#+memoria") == std::string::npos) return;
     const std::string reference = reference_of(path, content, known);  // a fichamento names its reference once
     const std::vector<std::string> lines = text::lines(content);
+    const std::vector<std::string> filetags = file_tags(content);
     for (size_t i = 0; i < lines.size(); ++i) {
         const std::string t = text::trim(lines[i]);
         const std::string start = text::fold(t.substr(0, 10));
@@ -171,6 +206,7 @@ void read_inline(const std::string& path, const std::string& content, std::vecto
         card.path = path;
         card.origin = path;
         card.reference = reference;
+        card.tags = filetags;
         card.line = static_cast<int>(i);
         size_t text_at = 10;
         if (start.back() == '[') {
@@ -187,7 +223,18 @@ void read_inline(const std::string& path, const std::string& content, std::vecto
             }
         }
         const std::string rest = text::trim(t.substr(text_at));
-        if (const size_t sep = rest.find(" :: "); sep != std::string::npos) {
+        if (has_gaps(rest)) {
+            // A cloze text written in a note: the line, and the paragraph below it when there is one.
+            card.kind = Kind::Cloze;
+            size_t end = i + 1;
+            while (end < lines.size()) {
+                const std::string next = text::trim(lines[end]);
+                if (next.empty() || text::starts_with(next, "#+") || heading_level(lines[end])) break;
+                ++end;
+            }
+            const std::string more = trim_block(lines, i + 1, end);
+            card.question = more.empty() ? rest : rest + "\n" + more;
+        } else if (const size_t sep = rest.find(" :: "); sep != std::string::npos) {
             card.question = text::trim(rest.substr(0, sep));
             card.answer = text::trim(rest.substr(sep + 4));
         } else {
@@ -263,6 +310,10 @@ std::optional<Date> day(const Json& j, std::string_view key) {
     return Date::from(y, m, d);
 }
 
+// A number as the state keeps it: the shortest text that reads back as the same double, so that a review
+// computed from the file is the one computed in memory (MEM-001). Until 0.17 the file kept four decimals.
+Json exact(double v) { return Json::number_literal(resultados::exact(v)); }
+
 State read_state(const Json& j) {
     State s;
     s.stability = real(j, "estabilidade");
@@ -271,24 +322,57 @@ State read_state(const Json& j) {
     s.last = day(j, "ultima");
     s.reviews = static_cast<int>(j.num("revisoes"));
     s.lapses = static_cast<int>(j.num("lapsos"));
+    s.suspended = day(j, "suspenso");
+    s.suspend_reason = j.str("motivo_suspensao");
+    s.replaced_by = j.str("substituido_por");
+    s.removed = day(j, "removido");
     if (const Json* h = j.find("historico"); h && h->kind() == Json::Kind::Array)
         for (const Json& r : h->items()) {
             const auto d = day(r, "data");
-            if (d) s.history.push_back({*d, static_cast<int>(r.num("nota")), static_cast<int>(r.num("intervalo"))});
+            if (!d) continue;
+            Review review;
+            review.date = *d;
+            review.grade = static_cast<int>(r.num("nota"));
+            review.interval = static_cast<int>(r.num("intervalo"));
+            review.parameters = r.str("parametros");
+            review.retention = real(r, "retencao");
+            review.stability = real(r, "estabilidade");
+            review.difficulty = real(r, "dificuldade");
+            if (const Json* p = r.find("recordacao"); p && p->kind() == Json::Kind::Number)
+                review.recall = real(r, "recordacao");
+            s.history.push_back(std::move(review));
         }
     return s;
 }
 
-Json write_state(const State& s) {
-    Json j = Json::object();
-    j.set("estabilidade", number(s.stability)).set("dificuldade", number(s.difficulty));
+// The state of a card over what the file had for it: what this version does not know stays as it was.
+Json write_state(const State& s, const Json* before = nullptr) {
+    Json j = before && before->is_object() ? *before : Json::object();
+    j.set("estabilidade", exact(s.stability)).set("dificuldade", exact(s.difficulty));
     if (s.due) j.set("proxima", s.due->iso());
     if (s.last) j.set("ultima", s.last->iso());
     j.set("revisoes", s.reviews).set("lapsos", s.lapses);
+    if (s.suspended) {
+        j.set("suspenso", s.suspended->iso());
+        if (!s.suspend_reason.empty()) j.set("motivo_suspensao", s.suspend_reason);
+    } else {
+        j.erase("suspenso");
+        j.erase("motivo_suspensao");
+    }
+    if (!s.replaced_by.empty()) j.set("substituido_por", s.replaced_by);
+    const Json* old = before ? before->find("historico") : nullptr;
     Json history = Json::array();
-    for (const Review& r : s.history) {
-        Json item = Json::object();
+    for (size_t i = 0; i < s.history.size(); ++i) {
+        const Review& r = s.history[i];
+        Json item = old && old->kind() == Json::Kind::Array && i < old->items().size() && old->items()[i].is_object()
+                        ? old->items()[i]
+                        : Json::object();
         item.set("data", r.date.iso()).set("nota", r.grade).set("intervalo", r.interval);
+        if (!r.parameters.empty()) {
+            item.set("parametros", r.parameters).set("retencao", exact(r.retention));
+            item.set("estabilidade", exact(r.stability)).set("dificuldade", exact(r.difficulty));
+            if (r.recall) item.set("recordacao", exact(*r.recall));
+        }
         history.push(std::move(item));
     }
     j.set("historico", std::move(history));
@@ -353,9 +437,64 @@ std::string_view kind_tag(Kind kind) {
 std::optional<Kind> parse_kind(std::string_view s) {
     const std::string p = text::plain(text::trim(s));
     if (p == "flashcard") return Kind::Card;
+    if (p == "cloze" || p == "lacuna") return Kind::Cloze;
     for (const KindName& k : kKinds)
         if (p == k.tag) return k.kind;
     return std::nullopt;
+}
+
+std::vector<Gap> gaps(std::string_view t) {
+    std::vector<Gap> out;
+    for (size_t at = gap_start(t, 0); at != std::string_view::npos; at = gap_start(t, at)) {
+        size_t n = at + 3;
+        int number = 0;
+        while (n < t.size() && markup::is_digit(t[n]) && number < 1000) number = number * 10 + (t[n++] - '0');
+        if (n == at + 3 || number < 1 || number > 99 || t.substr(n, 2) != "::")
+            throw Error("lacuna sem número de 1 a 99: escreva {{c1::resposta}}");
+        const size_t close = t.find("}}", n + 2);
+        const size_t nested = t.find("{{", n + 2);
+        if (close == std::string_view::npos || (nested != std::string_view::npos && nested < close))
+            throw Error("lacuna c" + std::to_string(number) + " sem fechamento }}");
+        const std::string_view inside = t.substr(n + 2, close - n - 2);
+        Gap g;
+        g.number = number;
+        const size_t hint = inside.find("::");
+        g.answer = text::trim(inside.substr(0, hint));
+        if (hint != std::string_view::npos) g.hint = text::trim(inside.substr(hint + 2));
+        if (g.answer.empty()) throw Error("lacuna c" + std::to_string(number) + " vazia");
+        out.push_back(std::move(g));
+        at = close + 2;
+    }
+    return out;
+}
+
+namespace {
+
+// The text with each gap replaced by what `show` says, and "\{{" written as "{{".
+std::string fill(std::string_view t, const std::function<std::string(const Gap&)>& show) {
+    std::string out;
+    size_t from = 0;
+    for (size_t at = gap_start(t, 0); at != std::string_view::npos; at = gap_start(t, from)) {
+        out.append(t.substr(from, at - from));
+        const size_t close = t.find("}}", at);
+        const std::vector<Gap> one = gaps(t.substr(at, close + 2 - at));
+        out += show(one.front());
+        from = close + 2;
+    }
+    out.append(t.substr(from));
+    for (size_t at = out.find("\\{{"); at != std::string::npos; at = out.find("\\{{", at)) out.erase(at, 1);
+    return out;
+}
+
+}  // namespace
+
+std::string cloze_question(std::string_view t, int number) {
+    return fill(t, [&](const Gap& g) {
+        return g.number != number ? g.answer : g.hint.empty() ? std::string("[…]") : "[" + g.hint + "]";
+    });
+}
+std::string cloze_answer(std::string_view t, int number) {
+    return fill(t, [&](const Gap& g) { return g.number == number ? "[" + g.answer + "]" : g.answer; });
 }
 
 const Card* Deck::find(std::string_view id) const {
@@ -416,6 +555,41 @@ Deck load(const std::string& root) {
         c.derived = true;
         owner.emplace(id, c.path);
     }
+    // A cloze text becomes one card for each gap number, each with its own reviews (MEM-004). Marks that cannot be
+    // read are said, and the text gives no card until they are fixed: a session never stops on them.
+    std::vector<Card> expanded;
+    expanded.reserve(deck.cards.size());
+    for (Card& c : deck.cards) {
+        if (c.kind != Kind::Cloze) {
+            expanded.push_back(std::move(c));
+            continue;
+        }
+        const std::string where = c.path + ", linha " + std::to_string(c.line + 1);
+        std::vector<Gap> found;
+        try {
+            found = gaps(c.question);
+        } catch (const Error& e) {
+            deck.problems.push_back(where + ": " + e.what() + ".");
+            continue;
+        }
+        if (found.empty()) {
+            deck.problems.push_back(where + ": cartão de lacunas sem lacuna; escreva {{c1::resposta}}.");
+            continue;
+        }
+        std::set<int> numbers;
+        for (const Gap& g : found) numbers.insert(g.number);
+        for (const int n : numbers) {
+            Card gap = c;
+            gap.base = c.id;
+            gap.text = c.question;
+            gap.gap = n;
+            gap.id = c.id + "-c" + std::to_string(n);
+            gap.question = cloze_question(c.question, n);
+            gap.answer = cloze_answer(c.question, n);
+            expanded.push_back(std::move(gap));
+        }
+    }
+    deck.cards = std::move(expanded);
 
     const std::string state_path = files::join(root, std::string(kStateFile));
     if (files::is_file(state_path)) {
@@ -461,16 +635,35 @@ State schedule(const State& before, int grade, Date today, const Parameters& p) 
         s.difficulty = fsrs::next_difficulty(p.w, s.difficulty, grade);
         if (grade == 1) ++s.lapses;
     }
-    s.stability = std::max(s.stability, 0.01);
+    s.stability = std::max(s.stability, fsrs::kStabilityMin);
     const int days = grade == 1 ? 0 : fsrs::interval(p.w, s.stability, p.retention);  // forgotten: again today
+    Review review;
+    review.date = today;
+    review.grade = grade;
+    review.interval = days;
+    review.parameters = p.id();
+    review.retention = p.retention;
+    review.stability = s.stability;
+    review.difficulty = s.difficulty;
+    if (!before.fresh()) review.recall = retrievability(before, today, p);
     s.due = today + days;
     s.last = today;
     ++s.reviews;
-    s.history.push_back({today, grade, days});
+    s.history.push_back(std::move(review));
     return s;
 }
 
 bool difficult(const State& s) { return !s.fresh() && (s.lapses >= 2 || s.difficulty >= 7); }
+bool forgotten(const State& s, int threshold) { return !s.fresh() && s.lapses >= std::max(1, threshold); }
+int forgotten_threshold(const std::string& workspace_root) {
+    try {
+        const std::string chosen =
+            Json::parse(files::read(files::join(workspace_root, ".studium/config.json"))).str("memoria_lapsos");
+        for (const int n : {3, 4, 6, 8})
+            if (chosen == std::to_string(n)) return n;
+    } catch (const std::exception&) {}
+    return kForgotten;
+}
 bool consolidated(const State& s) { return !s.fresh() && s.stability >= kConsolidated; }
 
 std::vector<const Card*> by_due(const Deck& deck) {
@@ -478,7 +671,9 @@ std::vector<const Card*> by_due(const Deck& deck) {
     for (const Card& card : deck.cards) order.push_back(&card);
     const auto rank = [&](const Card* c) {
         const State& s = deck.state(c->id);
-        return s.fresh() ? std::pair(1, 0) : std::pair(0, s.due ? s.due->days : INT_MIN);
+        return s.suspended ? std::pair(2, 0)
+               : s.fresh() ? std::pair(1, 0)
+                           : std::pair(0, s.due ? s.due->days : INT_MIN);
     };
     std::stable_sort(order.begin(), order.end(), [&](const Card* x, const Card* y) { return rank(x) < rank(y); });
     return order;
@@ -489,6 +684,7 @@ std::vector<std::string> queue(const Deck& deck, Date today, int new_per_day) {
     int introduced = 0;  // new cards already seen today
     for (const Card& c : deck.cards) {
         const State& s = deck.state(c.id);
+        if (s.suspended) continue;  // out of the sessions until resumed (MEM-003)
         if (s.fresh()) {
             fresh.push_back(&c);
         } else {
@@ -506,6 +702,7 @@ std::vector<std::string> queue(const Deck& deck, Date today, int new_per_day) {
 }
 
 std::string situation(const State& s, Date today) {
+    if (s.suspended) return "suspenso";
     if (s.fresh()) return "novo";
     if (!s.due || *s.due == today) return "hoje";
     if (*s.due < today) return "atrasado " + text::count(today - *s.due, "dia", "dias");
@@ -518,6 +715,10 @@ Summary summarize(const Deck& deck, Date today) {
     std::map<Date, int> ahead;
     for (const Card& c : deck.cards) {
         const State& s = deck.state(c.id);
+        if (s.suspended) {
+            ++out.suspended;
+            continue;
+        }
         if (difficult(s)) ++out.difficult;
         if (consolidated(s)) ++out.consolidated;
         if (s.fresh() || !s.due) continue;
@@ -542,9 +743,27 @@ Summary summarize(const Deck& deck, Date today) {
 namespace {
 
 std::string card_block(Kind kind, const std::string& q, const std::string& answer, const std::string& origin,
-                       const std::string& reference, const std::string& id) {
+                       const std::string& reference, const std::string& id, const std::vector<std::string>& tags = {}) {
     const std::vector<std::string> question_lines = text::lines(q);
-    std::string block = "* " + text::trim(question_lines.front()) + " :" + std::string(kind_tag(kind)) + ":\n";
+    std::string tag_text = ":" + std::string(kind_tag(kind)) + ":";
+    for (const std::string& t : tags)
+        if (const std::string clean = org_tag(t); !clean.empty() && clean != kind_tag(kind)) tag_text += clean + ":";
+    if (kind == Kind::Cloze) {
+        // The heading names the text by its beginning, the gaps shown; the text itself, marks and all, is the body.
+        std::string title = text::trim(text::lines(cloze_answer(q, 0)).front());
+        title = text::clip(title, 60);
+        std::string block = "* " + title + " " + tag_text + "\n:PROPERTIES:\n:ID:       " + id + "\n";
+        if (!text::trim(origin).empty()) block += ":ORIGEM:   " + text::trim(origin) + "\n";
+        if (!text::trim(reference).empty()) {
+            const std::string key = text::trim(reference);
+            block += ":REF:      " + (key[0] == '@' ? key.substr(1) : key) + "\n";
+        }
+        block += ":END:\n";
+        for (const std::string& line : text::lines(text::trim(q)))
+            block += (heading_level(line) ? " " : "") + line + "\n";
+        return block;
+    }
+    std::string block = "* " + text::trim(question_lines.front()) + " " + tag_text + "\n";
     block += ":PROPERTIES:\n:ID:       " + id + "\n";
     if (!text::trim(origin).empty()) block += ":ORIGEM:   " + text::trim(origin) + "\n";
     if (!text::trim(reference).empty()) {
@@ -569,9 +788,26 @@ std::string card_block(Kind kind, const std::string& q, const std::string& answe
 
 }  // namespace
 
-std::vector<std::string> add_many(const std::string& root, const std::vector<Draft>& drafts) {
+std::string org_tag(std::string_view t) {
+    std::string out;
+    for (size_t i = 0; i < t.size();) {
+        const size_t at = i;
+        const char32_t ch = text::decode(t, i);
+        const bool ok = ch == '_' || ch == '@' || ch == '#' || ch == '%' || (ch >= '0' && ch <= '9') ||
+                        (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch >= 0xC0;
+        out += ok ? std::string(t.substr(at, i - at)) : std::string("_");
+    }
+    while (!out.empty() && out.front() == '_') out.erase(out.begin());
+    while (!out.empty() && out.back() == '_') out.pop_back();
+    return out;
+}
+
+std::vector<std::string> add_many(const std::string& root, const std::vector<Draft>& drafts, const std::string& file) {
     for (const Draft& d : drafts) {
         if (text::trim(d.question).empty()) throw Error("Pergunta: preenchimento obrigatório.");
+        if (d.kind == Kind::Cloze) {
+            if (gaps(d.question).empty()) throw Error("Cartão de lacunas sem lacuna: escreva {{c1::resposta}}.");
+        }
         for (const std::string& line : text::lines(d.question + "\n" + d.answer))
             if (text::has_control(line)) throw Error("Pergunta e resposta: caracteres de controle.");
         if (text::has_control(d.origin) || text::has_control(d.reference))
@@ -585,14 +821,20 @@ std::vector<std::string> add_many(const std::string& root, const std::vector<Dra
     std::string blocks;
     for (const Draft& d : drafts) {
         const std::string q = text::trim(d.question);
-        std::string id = hash8(normal(q) + iso_now());
-        for (int salt = 1; taken.count(id); ++salt) id = hash8(normal(q) + iso_now() + std::to_string(salt));
+        std::string id = text::fold(text::trim(d.id));
+        if (id.empty() || !valid_id(id) || taken.count(id)) {
+            id = hash8(normal(q) + iso_now());
+            for (int salt = 1; taken.count(id); ++salt) id = hash8(normal(q) + iso_now() + std::to_string(salt));
+        }
         taken.insert(id);
         ids.push_back(id);
-        blocks += "\n" + card_block(d.kind, q, d.answer, d.origin, d.reference, id);
+        blocks += "\n" + card_block(d.kind, q, d.answer, d.origin, d.reference, id, d.tags);
     }
     if (drafts.empty()) return ids;
-    const std::string path = files::safe(root, std::string(kCardsFile));
+    const std::string target = file.empty() ? std::string(kCardsFile) : file;
+    if (!text::starts_with(target, "Memoria/") || files::extension(target) != ".org")
+        throw Error("Os cartões ficam num arquivo .org de Memoria/.");
+    const std::string path = files::safe(root, target);
     const files::Loaded before = files::load_for_change(path);
     std::string content =
         before.missing() ? "#+TITLE: Cartões de revisão\n#+STUDIUM_VISIBILITY: private\n" : before.bytes;
@@ -605,7 +847,7 @@ std::vector<std::string> add_many(const std::string& root, const std::vector<Dra
 
 std::string add(const std::string& root, Kind kind, const std::string& question, const std::string& answer,
                 const std::string& origin, const std::string& reference) {
-    return add_many(root, {{kind, question, answer, origin, reference}}).front();
+    return add_many(root, {{kind, question, answer, origin, reference, {}, {}}}).front();
 }
 
 std::string reference_of(const std::string& path, std::string_view content, const std::set<std::string>& known) {
@@ -702,8 +944,12 @@ std::vector<Draft> drafts(const std::string& path, std::string_view content, con
                 size_t first = 0;
                 text::decode(term, first);  // the term opens the question: its first letter in capitals
                 out.push_back({Kind::Card,
-                               text::upper(term.substr(0, first)) + term.substr(first) + ", segundo " + name, meaning,
-                               path, reference});
+                               text::upper(term.substr(0, first)) + term.substr(first) + ", segundo " + name,
+                               meaning,
+                               path,
+                               reference,
+                               {},
+                               {}});
             }
             continue;
         }
@@ -734,7 +980,8 @@ std::vector<Draft> drafts(const std::string& path, std::string_view content, con
         }
         answer = text::trim(answer);
         const std::string question = question_for(heading, name);
-        if (!question.empty() && !answer.empty()) out.push_back({Kind::Question, question, answer, path, reference});
+        if (!question.empty() && !answer.empty())
+            out.push_back({Kind::Question, question, answer, path, reference, {}, {}});
     }
     return out;
 }
@@ -770,6 +1017,14 @@ Parameters parameters(const std::string& workspace_root) {
         p.loss_after = real(j, "perda_ajustada");
         p.rmse_before = real(j, "rmse_padrao");
         p.rmse_after = real(j, "rmse_ajustado");
+        if (const Json* v = j.find("validacao"); v && v->is_object()) {
+            p.cutoff = v->str("data_de_corte");
+            p.train = static_cast<int>(v->num("revisoes_de_treino"));
+            p.validation = static_cast<int>(v->num("revisoes_de_validacao"));
+            p.baseline = v->str("comparado_com");
+            p.brier_before = real(*v, "brier_antes");
+            p.brier_after = real(*v, "brier_depois");
+        }
     } catch (const std::exception&) {
         Parameters plain;  // a file that cannot be read never changes how cards are scheduled
         plain.retention = p.retention;
@@ -794,6 +1049,15 @@ void save_parameters(const std::string& workspace_root, const Parameters& p) {
     j.set("revisoes", p.reviews).set("cartoes", p.cards);
     j.set("perda_padrao", number(p.loss_before)).set("perda_ajustada", number(p.loss_after));
     j.set("rmse_padrao", number(p.rmse_before)).set("rmse_ajustado", number(p.rmse_after));
+    if (p.validation) {  // MEM-007: what was judged, and how
+        Json v = Json::object();
+        v.set("metodo", "corte temporal: treino antes da data, validação a partir dela (o último quinto)");
+        v.set("data_de_corte", p.cutoff).set("revisoes_de_treino", p.train).set("revisoes_de_validacao", p.validation);
+        v.set("comparado_com", p.baseline);
+        v.set("perda_antes", number(p.loss_before)).set("perda_depois", number(p.loss_after));
+        v.set("brier_antes", number(p.brier_before)).set("brier_depois", number(p.brier_after));
+        j.set("validacao", std::move(v));
+    }
     j.set("parametros", std::move(list));
     const std::string path = files::join(workspace_root, std::string(kParametersFile));
     const files::Loaded before = files::load_for_change(path);
@@ -816,9 +1080,48 @@ void grade(const std::string& root, const Card& card, int value, Date today) {
     Json cards = *j.find("cartoes");
     const Json* current = cards.find(card.id);
     const State before = current ? read_state(*current) : State{};
-    cards.set(card.id, write_state(schedule(before, value, today, parameters_of(root))));
+    if (before.suspended)
+        throw Error("Cartão suspenso desde " + before.suspended->br() + ": memoria retoma " + card.id + ".");
+    cards.set(card.id, write_state(schedule(before, value, today, parameters_of(root)), current));
     j.set("cartoes", std::move(cards));
     store_state(root, opened, j);
+}
+
+void suspend(const std::string& root, const Card& card, const std::string& reason, Date today) {
+    if (text::has_control(reason)) throw Error("Motivo: uma linha só.");
+    const Opened opened = open_state(root);
+    Json j = opened.data;
+    Json cards = *j.find("cartoes");
+    const Json* current = cards.find(card.id);
+    State s = current ? read_state(*current) : State{};
+    if (s.suspended) throw Error("O cartão já está suspenso desde " + s.suspended->br() + ".");
+    s.suspended = today;
+    s.suspend_reason = text::trim(reason);
+    cards.set(card.id, write_state(s, current));
+    j.set("cartoes", std::move(cards));
+    store_state(root, opened, j);
+}
+
+Resumed resume(const std::string& root, const Card& card, Date today) {
+    const Opened opened = open_state(root);
+    Json j = opened.data;
+    Json cards = *j.find("cartoes");
+    const Json* current = cards.find(card.id);
+    State s = current ? read_state(*current) : State{};
+    if (!s.suspended) throw Error("O cartão não está suspenso.");
+    Resumed out;
+    out.state = s;
+    const Parameters p = parameters_of(root);
+    if (!s.fresh() && s.due) {
+        out.recall_then = retrievability(s, *s.due, p);
+        out.recall_now = retrievability(s, today, p);
+    }
+    s.suspended.reset();
+    s.suspend_reason.clear();
+    cards.set(card.id, write_state(s, current));
+    j.set("cartoes", std::move(cards));
+    store_state(root, opened, j);
+    return out;
 }
 
 void remove(const std::string& root, const Card& card) {
@@ -830,13 +1133,21 @@ void remove(const std::string& root, const Card& card) {
     std::vector<std::string> lines = text::lines(before.bytes);
     const size_t at = static_cast<size_t>(card.line);
     const int level = at < lines.size() ? heading_level(lines[at]) : 0;
-    if (!level || text::trim(markup::strip_tags(std::string_view(lines[at]).substr(size_t(level) + 1))) !=
-                      text::trim(text::lines(card.question).front()))
-        throw Error(card.path + " mudou fora do Studium. Atualize com r e repita a operação.");
+    // The heading is where the deck read it: its title, or for a cloze text the tag of its kind.
+    const std::string title =
+        level ? text::trim(markup::strip_tags(std::string_view(lines[at]).substr(size_t(level) + 1))) : "";
+    bool same = level && title == text::trim(text::lines(card.question).front());
+    if (level && card.gap) {
+        same = false;
+        for (const std::string& tag : heading_tags(std::string_view(lines[at]).substr(size_t(level) + 1)))
+            same = same || parse_kind(tag) == Kind::Cloze;
+    }
+    if (!same) throw Error(card.path + " mudou fora do Studium. Atualize com r e repita a operação.");
     size_t end = at + 1;
     while (end < lines.size() && (heading_level(lines[end]) == 0 || heading_level(lines[end]) > level)) ++end;
     lines.erase(lines.begin() + static_cast<long>(at), lines.begin() + static_cast<long>(end));
-    // The card and its review state go together, or neither (a transaction, with a journal).
+    // The card and the mark on its reviews go together, or neither (a transaction, with a journal). The reviews stay
+    // in the state, marked as removed: a removed card is not a card never studied (MEM-002).
     Transaction tx("Memoria: cartão " + card.id + " removido", files::name(root));
     tx.write(path, text::join(lines, "\n") + "\n", before);
     const std::string state_path = files::join(root, std::string(kStateFile));
@@ -844,12 +1155,96 @@ void remove(const std::string& root, const Card& card) {
         const Opened opened = open_state(root);
         Json j = opened.data;
         Json cards = *j.find("cartoes");
-        cards.erase(card.id);
-        j.set("cartoes", std::move(cards));
+        const std::string prefix = card.gap ? card.base + "-c" : "";
+        Json marked = Json::object();
+        for (const auto& [id, value] : cards.members()) {
+            Json v = value;
+            if ((id == card.id || (!prefix.empty() && text::starts_with(id, prefix))) && v.is_object())
+                v.set("removido", Moment::now().date.iso());
+            marked.set(id, std::move(v));
+        }
+        j.set("cartoes", std::move(marked));
         files::make_directories(files::parent(state_path));
         tx.write(files::safe(root, std::string(kStateFile)), j.dump(2) + "\n", opened.before);
     }
     tx.commit();
+}
+
+namespace {
+
+// Writes `id` as the identifier of the card at `line`: in place of the one written, or where memoria ids would
+// write it. False when the line is not the card any more.
+bool rewrite_id(std::vector<std::string>& lines, const Card& card, const std::string& id) {
+    const size_t at = static_cast<size_t>(card.line);
+    if (at >= lines.size()) return false;
+    const std::string cr = !lines[at].empty() && lines[at].back() == '\r' ? "\r" : "";
+    if (card.inline_card) {
+        const size_t start = lines[at].find_first_not_of(" \t");
+        if (start == std::string::npos) return false;
+        const std::string head = text::fold(lines[at].substr(start, 10));
+        if (head == "#+memoria:") {
+            lines[at].insert(start + 9, "[" + id + "]");
+            return true;
+        }
+        const size_t close = lines[at].find("]:", start + 10);
+        if (head != "#+memoria[" || close == std::string::npos) return false;
+        lines[at].replace(start + 10, close - start - 10, id);
+        return true;
+    }
+    if (!heading_level(lines[at])) return false;
+    size_t body = at + 1;
+    if (body < lines.size() && (text::starts_with(text::trim(lines[body]), "SCHEDULED:") ||
+                                text::starts_with(text::trim(lines[body]), "DEADLINE:")))
+        ++body;
+    const std::string field = ":ID:       " + id + cr;
+    if (body < lines.size() && text::fold(text::trim(lines[body])) == ":properties:") {
+        for (size_t k = body + 1; k < lines.size() && text::fold(text::trim(lines[k])) != ":end:"; ++k)
+            if (text::fold(text::trim(lines[k])).starts_with(":id:")) {
+                lines[k] = field;
+                return true;
+            }
+        lines.insert(lines.begin() + static_cast<long>(body) + 1, field);
+    } else {
+        lines.insert(lines.begin() + static_cast<long>(body), {":PROPERTIES:" + cr, field, ":END:" + cr});
+    }
+    return true;
+}
+
+}  // namespace
+
+std::string restart(const std::string& root, const Card& card) {
+    const Deck deck = load(root);
+    std::set<std::string> taken;
+    for (const Card& c : deck.cards) taken.insert(c.gap ? c.base : c.id);
+    for (const auto& [id, state] : deck.states) taken.insert(id);
+    const std::string written = card.gap ? card.text : card.question;
+    std::string fresh = hash8(normal(written) + iso_now());
+    for (int salt = 1; taken.count(fresh) || !valid_id(fresh); ++salt)
+        fresh = hash8(normal(written) + iso_now() + std::to_string(salt));
+    const std::string old = card.gap ? card.base : card.id;
+    const std::string path = files::safe(root, card.path);
+    const files::Loaded before = files::load_for_change(path);
+    if (!before.ok()) throw Error(card.path + " não pôde ser lido (" + before.reason() + "). Nada foi alterado.");
+    std::vector<std::string> lines = text::split(before.bytes, '\n');
+    if (!rewrite_id(lines, card, fresh))
+        throw Error(card.path + " mudou fora do Studium. Atualize com r e repita a operação.");
+    Transaction tx("Memoria: cartão " + old + " recomeçado como " + fresh, files::name(root));
+    tx.write(path, text::join(lines, "\n"), before);
+    const Opened opened = open_state(root);
+    Json j = opened.data;
+    Json cards = *j.find("cartoes");
+    Json marked = Json::object();
+    for (const auto& [id, value] : cards.members()) {
+        Json v = value;
+        if (v.is_object() && (id == old || text::starts_with(id, old + "-c")))
+            v.set("substituido_por", fresh + id.substr(old.size()));
+        marked.set(id, std::move(v));
+    }
+    j.set("cartoes", std::move(marked));
+    files::make_directories(files::parent(files::safe(root, std::string(kStateFile))));
+    tx.write(files::safe(root, std::string(kStateFile)), j.dump(2) + "\n", opened.before);
+    tx.commit();
+    return fresh;
 }
 
 // ------------------------------------------------------------------ identifiers written in place
@@ -862,26 +1257,36 @@ IdPlan id_plan(const Deck& deck) {
     IdPlan plan;
     // The cards without an identifier written, by question: a question asked twice cannot say whose reviews are
     // whose once any of the two has them.
+    // A cloze text is one card in its file, whatever its gaps: its identifier is the base, and the question is the
+    // text as written.
+    const auto written = [](const Card& c) -> const std::string& { return c.gap ? c.text : c.question; };
+    const auto own = [](const Card& c) -> const std::string& { return c.gap ? c.base : c.id; };
     std::map<std::string, std::vector<const Card*>> same;
+    std::set<std::pair<std::string, int>> seen;
     for (const Card& c : deck.cards)
-        if (c.derived) same[normal(c.question)].push_back(&c);
+        if (c.derived && seen.insert({c.path, c.line}).second) same[normal(written(c))].push_back(&c);
     std::set<std::string> held;
     for (const Card& c : deck.cards) held.insert(c.id);
     for (const auto& [id, state] : deck.states)
-        if (!held.count(id)) ++plan.orphans;
+        if (!held.count(id) && state.replaced_by.empty() && !state.removed) ++plan.orphans;
+    std::map<std::pair<std::string, int>, int> totals;  // the reviews of all the gaps of a text, once
+    for (const Card& other : deck.cards)
+        totals[{other.path, other.line}] += static_cast<int>(deck.state(other.id).history.size());
+    const auto reviews_of = [&](const Card& c) { return totals[{c.path, c.line}]; };
+    seen.clear();
     for (const Card& c : deck.cards) {
-        if (!c.derived) continue;
+        if (!c.derived || !seen.insert({c.path, c.line}).second) continue;
         IdPlan::Item item;
-        item.id = c.id;
+        item.id = own(c);
         item.path = c.path;
-        item.question = c.question;
+        item.question = written(c);
         item.line = c.line;
         item.inline_card = c.inline_card;
-        item.reviews = static_cast<int>(deck.state(c.id).history.size());
-        const auto& group = same[normal(c.question)];
-        const bool reviewed = std::any_of(group.begin(), group.end(),
-                                          [&](const Card* other) { return deck.states.count(other->id) > 0; }) ||
-                              deck.states.count(hash8(normal(c.question))) > 0;
+        item.reviews = reviews_of(c);
+        const auto& group = same[normal(written(c))];
+        const bool reviewed =
+            std::any_of(group.begin(), group.end(), [&](const Card* other) { return reviews_of(*other) > 0; }) ||
+            deck.states.count(hash8(normal(written(c)))) > 0;
         if (c.refused == "repetido")
             item.problem = "identificador repetido no arquivo: escolha outro à mão";
         else if (c.refused == "inválido")
@@ -968,6 +1373,14 @@ std::vector<std::string> write_ids(const std::string& root, const IdPlan& plan) 
 
 namespace {
 
+std::string decimal(double x, int places) {
+    char b[32];
+    std::snprintf(b, sizeof b, "%.*f", places, x);
+    std::string s = b;
+    std::replace(s.begin(), s.end(), '.', ',');
+    return s;
+}
+
 Result changed(std::string message, std::string open = {}) {
     Result r;
     r.changed = true;
@@ -1022,17 +1435,56 @@ Result grade_command(Context& c, const Arguments& a) {
     return r;
 }
 
+// The filters of memoria lista (MEM-003): situation, subject, origin and reference, all of them at once.
+bool chosen(const Card& card, const State& s, Date today, const Arguments& a, int threshold) {
+    if (a.has("dificeis") && !difficult(s)) return false;
+    if (a.has("esquecidos") && !forgotten(s, threshold)) return false;
+    if (a.has("hoje") && (s.suspended || (!s.fresh() && s.due && *s.due > today))) return false;
+    if (a.has("situacao")) {
+        const std::string want = text::plain(a.get("situacao"));
+        const std::string now = text::plain(situation(s, today));
+        const bool ok = want == "consolidado" ? consolidated(s)
+                        : want == "dificil"   ? difficult(s)
+                        : want == "esquecido" ? forgotten(s, threshold)
+                        : want == "atrasado"  ? text::starts_with(now, "atrasado")
+                        : want == "devido"    ? (!s.suspended && !s.fresh() && s.due && *s.due <= today)
+                        : want == "agendado"  ? text::starts_with(now, "em ")
+                                              : now == want;
+        if (!ok) return false;
+    }
+    if (a.has("assunto")) {
+        const std::string want = text::plain(a.get("assunto"));
+        if (std::none_of(card.tags.begin(), card.tags.end(),
+                         [&](const std::string& t) { return text::plain(t) == want; }))
+            return false;
+    }
+    if (a.has("origem") &&
+        text::plain(card.origin + " " + card.path).find(text::plain(a.get("origem"))) == std::string::npos)
+        return false;
+    if (a.has("ref") && text::fold(card.reference) != text::fold(a.get("ref"))) return false;
+    return true;
+}
+
 Result list_command(Context& c, const Arguments& a) {
     const std::string project = c.need_project();
     const Deck deck = load(c.workspace.project_path(project));
     const Date today = Moment::now().date;
+    const int threshold = forgotten_threshold(c.workspace.root());
+    if (a.has("situacao")) {
+        static const std::set<std::string> known = {"novo",     "hoje",        "atrasado", "devido",   "agendado",
+                                                    "suspenso", "consolidado", "dificil",  "esquecido"};
+        if (!known.count(text::plain(a.get("situacao"))))
+            throw UsageError(
+                "Situação: novo, hoje, atrasado, devido, agendado, suspenso, consolidado, difícil ou esquecido.");
+    }
     Result r;
     r.heads = {"cartão", "tipo", "pergunta", "próxima", "situação", "lapsos", "estabilidade", "dificuldade", "origem"};
     r.json = Json::array();
+    int forgotten_cards = 0;
     for (const Card* card : by_due(deck)) {
         const State& s = deck.state(card->id);
-        if (a.has("dificeis") && !difficult(s)) continue;
-        if (a.has("hoje") && !s.fresh() && s.due && *s.due > today) continue;
+        if (!chosen(*card, s, today, a, threshold)) continue;
+        forgotten_cards += forgotten(s, threshold);
         char stability[16], difficulty[16];
         std::snprintf(stability, sizeof stability, "%.1f", s.stability);
         std::snprintf(difficulty, sizeof difficulty, "%.1f", s.difficulty);
@@ -1044,10 +1496,23 @@ Result list_command(Context& c, const Arguments& a) {
         item.set("id", card->id).set("tipo", kind_tag(card->kind)).set("pergunta", card->question);
         item.set("resposta", card->answer).set("arquivo", card->path).set("linha", card->line + 1);
         item.set("origem", card->origin).set("referencia", card->reference).set("situacao", situation(s, today));
-        if (!s.fresh()) item.set("estado", write_state(s));
+        Json subjects = Json::array();
+        for (const std::string& t : card->tags) subjects.push(t);
+        item.set("assuntos", std::move(subjects));
+        if (card->gap) item.set("texto", card->text).set("lacuna", card->gap);
+        if (!s.fresh() || s.suspended) item.set("estado", write_state(s));
         r.json.push(std::move(item));
     }
-    if (r.rows.empty()) r.message = a.has("dificeis") ? "Nenhum cartão difícil." : "Nenhum cartão. Use memoria novo.";
+    const bool filtered = a.has("dificeis") || a.has("esquecidos") || a.has("situacao") || a.has("assunto") ||
+                          a.has("origem") || a.has("ref") || a.has("hoje");
+    if (r.rows.empty())
+        r.message = a.has("dificeis") ? "Nenhum cartão difícil."
+                    : filtered        ? "Nenhum cartão com esses filtros."
+                                      : "Nenhum cartão. Use memoria novo.";
+    else if (forgotten_cards)
+        r.message = text::count(forgotten_cards, "cartão esquecido", "cartões esquecidos") + " " +
+                    std::to_string(threshold) + " vezes ou mais: reveja a formulação de " +
+                    (forgotten_cards == 1 ? "dele" : "deles") + " (memoria lista --esquecidos).";
     for (const std::string& p : deck.problems) r.text += "Aviso: " + p + "\n";
     return r;
 }
@@ -1063,9 +1528,14 @@ Result show_command(Context& c, const Arguments& a) {
     }
     const State& s = deck.state(card.id);
     r.text = card.question + "\n\n" + card.answer + "\n";
+    if (s.suspended)
+        r.text +=
+            "\nSuspenso desde " + s.suspended->iso() + (s.suspend_reason.empty() ? "" : ": " + s.suspend_reason) + "\n";
     for (const Review& h : s.history)
-        r.text += "\n" + h.date.iso() + "  " + std::string(grade_label(h.grade)) + "  " +
-                  text::count(h.interval, "dia", "dias");
+        r.text +=
+            "\n" + h.date.iso() + "  " + std::string(grade_label(h.grade)) + "  " +
+            text::count(h.interval, "dia", "dias") +
+            (h.parameters.empty() ? "" : "  " + h.parameters + ", retenção " + decimal(h.retention * 100, 0) + " %");
     if (!s.history.empty()) r.text += "\n";
     return r;
 }
@@ -1126,6 +1596,51 @@ Result generate_command(Context& c, const Arguments& a) {
                    c.interactive ? project + "/memoria" : "");
 }
 
+Result suspend_command(Context& c, const Arguments& a) {
+    const std::string project = c.need_project(), root = c.workspace.project_path(project);
+    const Deck deck = load(root);
+    const Card card = need(deck, a.word(0));
+    suspend(root, card, a.get("motivo"), Moment::now().date);
+    record_change(c, "Memoria: cartão " + card.id + " suspenso", {std::string(kStateFile)});
+    return changed(card.id + " suspenso: fica fora das sessões, com o histórico, até memoria retoma " + card.id + ".");
+}
+
+Result resume_command(Context& c, const Arguments& a) {
+    const std::string project = c.need_project(), root = c.workspace.project_path(project);
+    const Deck deck = load(root);
+    const Card card = need(deck, a.word(0));
+    const Date today = Moment::now().date;
+    const Resumed back = resume(root, card, today);
+    record_change(c, "Memoria: cartão " + card.id + " retomado", {std::string(kStateFile)});
+    std::string said = card.id + " retomado; suspenso em " + back.state.suspended->br() + ".";
+    if (back.state.fresh()) return changed(said + " Ainda não revisado: entra como novo.");
+    const int interval = back.state.history.empty() ? 0 : back.state.history.back().interval;
+    said += " O intervalo anterior era de " + text::count(interval, "dia", "dias") + ", até " + back.state.due->br();
+    if (back.recall_then && back.recall_now && *back.state.due < today)
+        said += "; a retenção estimada, " + decimal(*back.recall_then * 100, 0) + " % naquela data, é hoje " +
+                decimal(*back.recall_now * 100, 0) + " %, e a revisão está atrasada " +
+                text::count(today - *back.state.due, "dia", "dias") + ".";
+    else
+        said += ".";
+    return changed(said);
+}
+
+Result restart_command(Context& c, const Arguments& a) {
+    const std::string project = c.need_project(), root = c.workspace.project_path(project);
+    const Deck deck = load(root);
+    const Card card = need(deck, a.word(0));
+    const State& s = deck.state(card.id);
+    if (!a.has("confirmar"))
+        throw Error("Recomeçar dá a " + card.id + " um identificador novo, escrito em " + card.path + ", linha " +
+                    std::to_string(card.line + 1) + ": o cartão volta a ser novo, e as " +
+                    text::count(static_cast<long>(s.history.size()), "revisão", "revisões") +
+                    " ficam com o identificador antigo. Repita com --confirmar.");
+    const std::string fresh = restart(root, card);
+    record_change(c, "Memoria: cartão " + card.id + " recomeçado", {card.path, std::string(kStateFile)});
+    return changed(card.id + " recomeçado como " + fresh + (card.gap ? "-c" + std::to_string(card.gap) : "") +
+                   "; o histórico fica com " + card.id + ".");
+}
+
 Result remove_command(Context& c, const Arguments& a) {
     const std::string project = c.need_project(), root = c.workspace.project_path(project);
     const Deck deck = load(root);
@@ -1134,7 +1649,7 @@ Result remove_command(Context& c, const Arguments& a) {
         throw Error("Remover apaga o cartão de " + card.path + ". Repita com --confirmar.");
     remove(root, card);
     record_change(c, "Memoria: cartão removido " + card.id, {card.path, std::string(kStateFile)});
-    return changed("Cartão removido: " + card.id + ". A versão anterior continua no histórico.");
+    return changed("Cartão removido: " + card.id + ". As revisões ficam no estado, e a versão anterior no histórico.");
 }
 
 // memoria ids: the identifiers made from the questions, written in the cards, so that editing a question or moving
@@ -1211,14 +1726,6 @@ std::vector<fsrs::History> histories(const Workspace& w) {
     return out;
 }
 
-std::string decimal(double x, int places) {
-    char b[32];
-    std::snprintf(b, sizeof b, "%.*f", places, x);
-    std::string s = b;
-    std::replace(s.begin(), s.end(), '.', ',');
-    return s;
-}
-
 Result fit_command(Context& c, const Arguments& a) {
     const std::string root = c.workspace.root();
     const std::string path = files::join(root, std::string(kParametersFile));
@@ -1228,19 +1735,28 @@ Result fit_command(Context& c, const Arguments& a) {
         return changed("De volta aos parâmetros padrão do FSRS-6. O próximo memoria ajusta os recalcula.");
     }
     const std::vector<fsrs::History> all = histories(c.workspace);
-    const fsrs::Report fit = fsrs::fit(all);
+    // The baseline is what schedules now: the published parameters, or the fit in use.
+    const Parameters current = parameters(root);
+    const fsrs::Report fit = fsrs::fit(all, current.w, Moment::now().date.days, [&] { return c.stopped(); });
+    const std::string kept = current.fitted ? "Seguem os parâmetros do ajuste de " + current.date + "."
+                                            : "Seguem os parâmetros publicados do FSRS-6.";
+    const std::string future =
+        fit.future
+            ? " " + text::count(fit.future, "revisão com data futura ficou", "revisões com data futura ficaram") +
+                  " de fora."
+            : "";
     if (fit.mode == "insuficiente")
         return changed("Ainda não: " + text::count(fit.reviews, "revisão conta", "revisões contam") +
-                       " para o ajuste, que começa com " + std::to_string(fsrs::kPretrain) +
-                       ". Seguem os parâmetros padrão do FSRS-6.");
-    // The current parameters stay when the new ones do not predict the same reviews better.
-    const Parameters current = parameters(root);
-    const double current_loss = current.fitted ? fsrs::evaluate(all, current.w).loss : fit.before.loss;
-    if (!fit.improved || fit.after.loss >= current_loss - 1e-9)
-        return changed("Os parâmetros ajustados não preveem melhor estas " +
-                       text::count(fit.reviews, "revisão", "revisões") + " (perda " + decimal(fit.after.loss, 3) +
-                       " contra " + decimal(current_loss, 3) + "): seguem os " +
-                       (current.fitted ? "atuais." : "padrão."));
+                       " para o ajuste, que precisa de " + std::to_string(fsrs::kValidate) +
+                       " para treinar e validar (" + fit.decision + "). " + kept + future);
+    const std::string split = text::count(fit.train, "revisão", "revisões") + " de treino, " +
+                              text::count(fit.validation, "revisão", "revisões") + " de validação a partir de " +
+                              Date{fit.cutoff}.br();
+    const std::string scores = "perda na validação " + decimal(fit.before.loss, 3) + " com os atuais, " +
+                               decimal(fit.after.loss, 3) + " com os ajustados; Brier " + decimal(fit.before.brier, 3) +
+                               " e " + decimal(fit.after.brier, 3);
+    if (!fit.improved)
+        return changed("Nada mudou: " + fit.decision + " (" + split + "; " + scores + "). " + kept + future);
     Parameters p;
     p.w = fit.weights;
     p.fitted = true;
@@ -1252,12 +1768,16 @@ Result fit_command(Context& c, const Arguments& a) {
     p.loss_after = fit.after.loss;
     p.rmse_before = fit.before.rmse;
     p.rmse_after = fit.after.rmse;
+    p.brier_before = fit.before.brier;
+    p.brier_after = fit.after.brier;
+    p.train = fit.train;
+    p.validation = fit.validation;
+    p.cutoff = Date{fit.cutoff}.iso();
+    p.baseline = current.id();
     save_parameters(root, p);
-    return changed("Parâmetros ajustados a " + text::count(fit.reviews, "revisão", "revisões") + " de " +
-                   text::count(fit.cards, "cartão", "cartões") +
-                   (fit.mode == "completo" ? ", os 21" : ", as estabilidades iniciais") + ". Perda " +
-                   decimal(fit.before.loss, 3) + " para " + decimal(fit.after.loss, 3) + "; calibração " +
-                   decimal(fit.before.rmse * 100, 1) + " % para " + decimal(fit.after.rmse * 100, 1) + " %.");
+    return changed("Parâmetros ajustados a " + text::count(fit.cards, "cartão", "cartões") +
+                   (fit.mode == "completo" ? ", os 21" : ", as estabilidades iniciais") + ": " + split + "; " + scores +
+                   ". memoria ajusta --padrao volta aos publicados." + future);
 }
 
 Result parameters_command(Context& c, const Arguments&) {
@@ -1303,7 +1823,20 @@ Result parameters_command(Context& c, const Arguments&) {
 
 }  // namespace
 
+namespace {
+std::vector<Command> base_commands();
+}  // namespace
+
 std::vector<Command> commands() {
+    std::vector<Command> all = base_commands();
+    for (std::vector<Command> more : {statistics_commands(), anki_commands()})
+        all.insert(all.end(), std::make_move_iterator(more.begin()), std::make_move_iterator(more.end()));
+    return all;
+}
+
+namespace {
+
+std::vector<Command> base_commands() {
     return {
         {"memoria ajusta",
          "memoria ajustar",
@@ -1348,10 +1881,37 @@ std::vector<Command> commands() {
          "",
          "Lista os cartões, os de hoje primeiro",
          {{"dificeis", "", "", "só os de dois lapsos ou mais, ou dificuldade 7 ou mais"},
+          {"esquecidos", "", "", "só os esquecidos tantas vezes quanto a configuração Lapsos"},
           {"hoje", "", "", "só os de hoje"},
+          {"situacao", "", "<situação>",
+           "novo, hoje, atrasado, devido, agendado, suspenso, consolidado, difícil, esquecido"},
+          {"assunto", "", "<etiqueta>", "uma etiqueta do título ou do #+FILETAGS do arquivo"},
+          {"origem", "", "<texto>", "parte do arquivo ou da origem"},
+          {"ref", "", "<chave>", "a referência"},
           {"json", "", "", "saída em JSON"}},
          Scope::Everywhere,
          list_command},
+        {"memoria suspende",
+         "",
+         "<cartão>",
+         "Tira o cartão das sessões, com o histórico, até memoria retoma",
+         {{"motivo", "", "<texto>", "por que, em uma linha"}},
+         Scope::Everywhere,
+         suspend_command},
+        {"memoria retoma",
+         "",
+         "<cartão>",
+         "Devolve o cartão às sessões e diz o que o tempo fez",
+         {},
+         Scope::Everywhere,
+         resume_command},
+        {"memoria recomeca",
+         "",
+         "<cartão>",
+         "Dá ao cartão um identificador novo, quando ele virou outro; as revisões ficam com o antigo",
+         {{"confirmar", "", "", "recomeça de fato"}},
+         Scope::Everywhere,
+         restart_command},
         {"memoria avalia",
          "",
          "<cartão> <1|2|3|4>",
@@ -1382,5 +1942,7 @@ std::vector<Command> commands() {
          ids_command},
     };
 }
+
+}  // namespace
 
 }  // namespace studium::memoria

@@ -26,6 +26,9 @@ struct Choice {
     bool diarium = false;   // the personal diary: only when the person says so
     bool trash = false;     // the Lixeira
     bool received = false;  // the copies of projects received (Copias)
+    // The diary alone (DIA-004, diario backup): nothing of the projects, the templates nor the configuration. The
+    // file is a backup like the others: backup verifica checks it, backup restaura opens it in a new folder.
+    bool diarium_only = false;
 };
 
 struct Protection {
@@ -76,6 +79,8 @@ struct Made {
 };
 // Refuses a destination inside the workspace, one without room, and a workspace with an interrupted operation.
 Made create(const Workspace& w, const std::string& destination, const Choice& c, const Protection& p);
+// --para and --senha, as the backup commands read them.
+Protection protection_of(const Arguments& a);
 
 struct Checked {
     std::string file;

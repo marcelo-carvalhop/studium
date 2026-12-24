@@ -11,6 +11,8 @@ O Diarium é o diário de quem pesquisa: escrita livre e pessoal, fora dos proje
 │   │   ├── 2026-12-22.org                 a página do dia
 │   │   └── 2026-12-22-sobre-o-tempo.org   outra entrada do mesmo dia: um ensaio, um conto, um poema
 │   ├── Agenda/agenda.org                  notas para uma data: a agenda pessoal
+│   ├── Colecoes/poemas.org                uma coleção: a lista ordenada das entradas (0.18.0)
+│   ├── Indice/indice.org                  o índice pessoal: pessoas, lugares e temas (0.18.0)
 │   └── Retiradas/2026/…                   entradas retiradas, que voltam com diario restaura
 └── Proiecta/…                             os projetos, que o Diarium lê e nunca altera
 ```
@@ -37,11 +39,11 @@ As etiquetas são as do Org (`#+FILETAGS`): palavras separadas por vírgulas ou 
 
 | Código | Painel | O que faz |
 |---|---|---|
-| STU030 | Diarium | O que se escreveu hoje e no ano, a pasta e as entradas, das mais novas às mais antigas; a página de um dia aparece como "página do dia", e não repete a data. Em janelas de 30 linhas ou mais, a leitura rápida mostra abaixo da lista o começo da entrada da linha, com as citações por extenso. `E` escreve a página de hoje (cria na primeira vez e abre no editor); `n` cria outra entrada; Enter lê; `e` edita; `M` abre os materiais dos projetos para a entrada da linha; `A` abre a agenda pessoal; `t` vai à entrada de hoje; `d` retira (Enter confirma); `b` ou `/` filtra (abaixo). |
-| STU033 | Levar ao projeto | Projeto (o aberto por trás do diário, ou o primeiro que a entrada cita), trecho (a entrada inteira ou uma das suas seções), título e tipo da nota. Ctrl+S cria a nota e guarda o vínculo nos dois sentidos. |
+| STU030 | Diarium | O que se escreveu hoje e no ano, a pasta e as entradas, das mais novas às mais antigas; a página de um dia aparece como "página do dia", e não repete a data. Em janelas de 30 linhas ou mais, a leitura rápida mostra abaixo da lista o começo da entrada da linha, com as citações por extenso. `E` escreve a página de hoje (cria na primeira vez e abre no editor); `n` cria outra entrada; Enter lê; `e` edita; `M` abre os materiais dos projetos para a entrada da linha; `A` abre a agenda pessoal; `t` vai à entrada de hoje; `R` prepara a revisão da semana na linha de comando (troque por `mes` ou `ano`); `d` retira (Enter confirma); `b` ou `/` filtra (abaixo). |
+| STU033 | Levar ao projeto | Projeto (o aberto por trás do diário, ou o primeiro que a entrada cita), trecho (a entrada inteira ou uma das suas seções), título, tipo da nota e vínculo (não, por padrão). A tela diz que o trecho vira uma nota privada, com as versões e as cópias do projeto; Ctrl+S cria a nota e, só com o vínculo, o guarda nos dois sentidos. |
 | STU031 | Nova entrada | Data (21/03 é o último 21 de março: o diário olha para trás), título (em branco, a página do dia), formato e etiquetas. Ctrl+S cria e abre no editor. |
 | STU032 | Materiais dos projetos | Referências, citações e notas de todos os projetos, por categoria (Tab). Enter insere ao fim da entrada; a referência traz a linha `#+BIBLIOGRAPHY` do seu projeto quando o cabeçalho ainda não a tem. |
-| STU035 | Entrada | Título, data, formato (o poema diz os seus versos e estrofes; o conto, as cenas) e etiquetas; abaixo, o texto, com as citações escritas por extenso: `(LAMPORT, 1978, p. 559)`. O poema guarda os seus versos, a citação longa entra quatro colunas, as cenas são separadas por `·   ·   ·`. `[` e `]` passam à entrada anterior e à seguinte; `e` edita; `M` insere um material; `C` completa o cabeçalho com as bibliografias das citações escritas à mão; `L` leva a entrada, ou uma seção, a um projeto (STU033); `N` abre a nota que veio dela, e o campo "Levada para" diz quais são. |
+| STU035 | Entrada | Título, data, formato (o poema diz os seus versos e estrofes; o conto, as cenas) e etiquetas; abaixo, o texto, com as citações escritas por extenso: `(LAMPORT, 1978, p. 559)`. O poema guarda os seus versos, a citação longa entra quatro colunas, as cenas são separadas por `·   ·   ·`. `[` e `]` passam à entrada anterior e à seguinte; `e` edita; `M` insere um material; `C` completa o cabeçalho com as bibliografias das citações escritas à mão; `L` leva a entrada, ou uma seção, a um projeto (STU033); `N` abre a nota que veio dela, e o campo "Levada para" diz quais são. "Coleções" e "Relações" aparecem quando a entrada tem. |
 | STU036 | Agenda pessoal | Calendário e lista do mês só com o diário: as entradas (à direita do dia, a barra do que se escreveu) e as notas para uma data (à esquerda, `○`). `n` anota algo para um dia; `E` escreve a página do dia selecionado; `a` adia uma nota; `d` remove uma nota ou retira uma entrada. |
 
 `=030` abre o Diarium de qualquer lugar; na tela inicial, `D` abre o diário e `A`, a agenda pessoal. Sobre um projeto aberto, os painéis do Diarium não mostram o projeto no alto nem na linha de estado, e as teclas do projeto (F5, F6, F9, `0` a `7`) não agem; F3 volta ao painel em que se estava.
@@ -67,11 +69,11 @@ etiqueta=leitura; ano=2027           sem palavras, só os campos
 lamport; de=01/03; ate=21/03         num intervalo de datas
 ```
 
-Os campos são `etiqueta`, `formato`, `ano`, `de`, `ate` e `busca` (ou `texto`, as palavras). Um campo desconhecido é recusado e dito pelo nome. A mesma busca existe no shell, com a linha de cada entrada em que a palavra aparece: `studium diario busca lamport --etiqueta leitura`.
+Os campos são `etiqueta`, `formato`, `ano`, `de`, `ate`, `colecao` e `busca` (ou `texto`, as palavras). Um campo desconhecido é recusado e dito pelo nome. A mesma busca existe no shell, com a linha de cada entrada em que a palavra aparece: `studium diario busca lamport --etiqueta leitura`.
 
 ## Levar ao projeto
 
-Uma ideia do diário às vezes vira trabalho. `diario leva` (ou `L` na leitura) faz dela uma nota do projeto, sem copiar o diário inteiro e sem perder a origem:
+Uma ideia do diário às vezes vira trabalho. `diario leva` (ou `L` na leitura) faz dela uma nota do projeto, sem copiar o diário inteiro. Desde a 0.18.0, o comando diz antes o que acontece (o trecho vira uma nota privada do projeto e passa a ter as versões e as cópias dele) e só leva com `--confirmar`; e a origem fica guardada nos dois sentidos só com `--vinculo` (em STU033, o campo Vínculo). Com o vínculo:
 
 ```org
 #+TITLE: Sobre o tempo de Lamport
@@ -89,6 +91,39 @@ O tempo de Lamport não é o tempo do relógio: é a ordem do que pôde causar o
 
 A nota é do projeto a partir daí: entra nas versões e na cópia do projeto, como qualquer nota. O diário não: o vínculo da nota diz de onde veio, mas a entrada continua só no Diarium.
 
+## Revisões de um período (0.18.0)
+
+`diario revisao semana`, `diario revisao mes` e `diario revisao ano` (com `--data` para outro período) abrem uma entrada com o que o período teve: as datas, a contagem, as palavras, a última entrada, e um link para cada uma; abaixo, o título `* Síntese`, para você escrever. A entrada leva `#+STUDIUM_REVISAO: mes 2027-03` e a etiqueta `revisao`, e é feita uma vez: pedida de novo, abre a que existe, com o que você escreveu. A semana é a da ISO 8601 (de segunda a domingo; a semana da virada do ano tem o número do ano da quinta-feira). Nada é resumido pelo programa.
+
+`diario lista --periodo semana|mes|ano [--data d]`, ou `--de` e `--ate`, lista as entradas do período com a contagem, as palavras e a data da última; um período sem entradas diz isso, com as datas.
+
+## Índice pessoal e relações (0.18.0)
+
+Pessoas, lugares e temas ficam em `Diarium/Indice/indice.org`, um título para cada um, com o identificador na gaveta:
+
+```org
+* Maria Duarte :pessoa:
+:PROPERTIES:
+:ID:       maria-duarte
+:END:
+```
+
+Uma entrada os cita por links de identificador do Org, `[[id:maria-duarte][Maria]]`, que o Emacs também segue. Basta o nome escolhido: nenhum outro dado é pedido. `diario indice novo pessoa "Maria Duarte"` (ou `lugar`, `tema`) acrescenta; `diario indice lista` mostra quantas entradas citam cada um; `diario indice mostra <id>` as lista, com a linha; `diario indice renomeia <id> "Novo nome"` muda só o título, e os links continuam valendo pelo identificador; `diario indice confere` aponta os links para identificadores que não estão no índice e os títulos sem `:ID:`.
+
+`diario relaciona <entrada> <outra> --como continua` relaciona duas entradas, num sentido, com o que a relação é; a linha `#+STUDIUM_RELACAO:` fica no cabeçalho da primeira. `diario relacoes <entrada>` mostra os dois sentidos, e a leitura (STU035) também; `--remove` desfaz. Tudo fica no Diarium, com a permissão só do dono: o índice e as relações não entram na busca dos projetos, em cópias nem em publicações, e nada é reconhecido por um serviço de fora.
+
+## Coleções (0.18.0)
+
+Uma coleção reúne escritos (poemas, ensaios, estudos de idioma) sem copiar o texto: é um arquivo Org em `Diarium/Colecoes/<id>.org`, com o título, uma descrição opcional e a lista ordenada das entradas, uma por linha, como links. `diario colecao nova "Poemas"`, `inclui <coleção> <entrada> [--posicao n]`, `tira`, `move <entrada> <de> <para>` (as duas mudanças juntas, ou nenhuma), `ordena <coleção> <entrada> <posição>`, `renomeia <coleção> "Título"` (o identificador fica), `lista` e `mostra`. Uma entrada pode estar em mais de uma coleção. A lista e o filtro aceitam `colecao=poemas`. Não é preciso projeto nenhum.
+
+## Exportação e backup do diário (0.18.0)
+
+`diario exporta <pasta> --entradas 2027-03-21.org` (ou `--colecao`, `--de` e `--ate`, `--etiqueta`) grava um arquivo `diario-AAAA-MM-DD.org` (ou `--como md`, `txt`) só com as entradas escolhidas e os campos escolhidos (`--campos titulo,data,etiquetas,texto`). Sem `--confirmar`, mostra o que sairia. O destino fica fora do espaço de trabalho, que as cópias e as versões dos projetos alcançam. As linhas do cabeçalho não saem, e um link para um arquivo sai como o texto dele: o caminho diria onde as coisas estão.
+
+`diario backup <pasta>` grava um backup só do Diarium, `studium-diario-AAAAMMDD-HHMMSS.tar.gz`, com o SHA-256 de cada arquivo, como os backups do espaço (`--para <chave>` ou `--senha` cifram com o `age`). `studium backup verifica` o confere, e `studium backup restaura <arquivo> <pasta nova>` o abre numa pasta que ainda não existe. A lista e a poda dos backups do espaço não o contam.
+
+A cópia de um projeto (`.studium`) e as publicações não levam nada do diário: uma nota levada a um projeto é do projeto; a entrada continua só no Diarium.
+
 ## Agenda pessoal
 
 A agenda pessoal lê só o Diarium. As notas para uma data ficam em `Diarium/Agenda/agenda.org`, com a mesma forma Org das agendas dos projetos (`** Ligar para a editora :nota:` e `<2027-03-29 seg 15:00>`); um título com data escrito numa entrada também aparece. Prazos, marcos e versões dos projetos não entram: a agenda de cada projeto continua em STU160, e a tela inicial reúne os compromissos de todos.
@@ -105,7 +140,15 @@ studium diario materiais [--projeto tcc] [--tipo referência]
 studium diario insere <entrada> <material> [--linha n]    tcc/@lamport1978time, tcc/nota/<id>
 studium diario completa <entrada>                         as bibliografias que faltam no cabeçalho
 studium diario busca [palavras] [--etiqueta e] [--formato f] [--ano 2027]
-studium diario leva <entrada> <projeto> [--secao s] [--linhas a-b] [--titulo t] [--tipo nota|ensaio|tecnica]
+studium diario leva <entrada> <projeto> [--secao s] [--linhas a-b] [--titulo t] [--tipo nota|ensaio|tecnica] [--vinculo] --confirmar
+studium diario lista [--periodo semana|mes|ano] [--data d] [--de d] [--ate d] [--colecao c]
+studium diario revisao <semana|mes|ano> [--data d] [--editar]
+studium diario indice novo|lista|mostra|renomeia|confere
+studium diario relaciona <entrada> <outra> [--como texto] [--remove]
+studium diario relacoes <entrada>
+studium diario colecao nova|lista|mostra|inclui|tira|move|ordena|renomeia
+studium diario exporta <pasta> [--entradas a,b] [--colecao c] [--de d] [--ate d] [--campos ...] [--como org|md|txt] --confirmar
+studium diario backup <pasta> [--para chave | --senha] [--prever]
 studium diario retira <entrada> --confirmar               para Diarium/Retiradas
 studium diario restaura <entrada>
 studium diario nota nova "Ligar para a editora" 29/03 15h
@@ -114,11 +157,11 @@ studium diario nota adia <id> +7d
 studium diario nota remove <id>
 ```
 
-`diario hoje --json` e `diario nova --json` devolvem `arquivo` e `caminho`; `diario materiais --json` devolve, para cada material, `insercao` e `bibliografia`; `diario leva --json` devolve `projeto`, `nota` e `arquivo`. As integrações dos editores usam exatamente isso.
+`diario hoje --json` e `diario nova --json` devolvem `arquivo` e `caminho`; `diario materiais --json` devolve, para cada material, `insercao` e `bibliografia`; `diario leva --json` devolve `projeto`, `nota`, `arquivo` e `vinculo`. As integrações dos editores usam exatamente isso.
 
 ## Editores
 
-- **Vim e Neovim.** `:StudiumDiario` abre a página de hoje de qualquer arquivo; `:StudiumDiario Um título` cria outra entrada. Numa entrada, `:StudiumBiblioteca` (`<LocalLeader>sl`) insere no cursor uma referência ou nota de qualquer projeto e põe a bibliografia no cabeçalho, numa só mudança desfeita com `u`; `:StudiumLevar` (`<LocalLeader>sL`, também no modo visual, com as linhas marcadas) leva a entrada a um projeto. A linha de estado mostra `Diarium`.
-- **Emacs.** `M-x studium-diary` (`C-c s D`) abre a página de hoje; com `C-u`, pede um título. Numa entrada, `studium-insert-material` (`C-c s l`) insere um material de qualquer projeto e `studium-take-to-project` (`C-c s L`) leva a entrada, ou as linhas da região, a um projeto. O `studium-mode` liga nas entradas e mostra ` Diarium` na linha de modo.
+- **Vim e Neovim.** `:StudiumDiario` abre a página de hoje de qualquer arquivo; `:StudiumDiario Um título` cria outra entrada. Numa entrada, `:StudiumBiblioteca` (`<LocalLeader>sl`) insere no cursor uma referência ou nota de qualquer projeto e põe a bibliografia no cabeçalho, numa só mudança desfeita com `u`; `:StudiumLevar` (`<LocalLeader>sL`, também no modo visual, com as linhas marcadas) leva a entrada a um projeto, depois de dizer que o trecho passa a ter as versões do projeto e de perguntar pelo vínculo. A linha de estado mostra `Diarium`.
+- **Emacs.** `M-x studium-diary` (`C-c s D`) abre a página de hoje; com `C-u`, pede um título. Numa entrada, `studium-insert-material` (`C-c s l`) insere um material de qualquer projeto e `studium-take-to-project` (`C-c s L`) leva a entrada, ou as linhas da região, a um projeto, perguntando antes pelo vínculo. O `studium-mode` liga nas entradas e mostra ` Diarium` na linha de modo.
 
 O editor aberto para o diário não recebe `STUDIUM_PROJETO`: nenhuma integração trata a entrada como documento de projeto.

@@ -3,6 +3,7 @@
 #include "core/espaco.hpp"
 
 #include <algorithm>
+#include <tuple>
 #include <cctype>
 #include <cstdlib>
 #include <map>
@@ -563,7 +564,27 @@ Result entry_list(Context& c, const Arguments& a) {
     Result r;
     r.heads = {"Data", "Formato", "Título", "Palavras", "Etiquetas", "Arquivo"};
     r.json = Json::array();
+    // A period (DIA-001): --de and --ate, or the week, the month or the year of --data (today by default).
+    const Date today = Moment::now().date;
+    std::optional<Date> from, to;
+    if (a.has("periodo")) {
+        const std::optional<Date> d = a.has("data") ? day(a.get("data"), today) : today;
+        if (!d) throw UsageError("Data não reconhecida: " + a.get("data") + ".");
+        std::tie(from, to) = period(a.get("periodo"), *d);
+    }
+    if (a.has("de") && !(from = day(a.get("de"), today)))
+        throw UsageError("Data não reconhecida: " + a.get("de") + ".");
+    if (a.has("ate") && !(to = day(a.get("ate"), today)))
+        throw UsageError("Data não reconhecida: " + a.get("ate") + ".");
+    std::set<std::string> members;
+    if (a.has("colecao"))
+        for (const std::string& m : collection_members(c.workspace, a.get("colecao"))) members.insert(m);
+    long words = 0;
+    std::optional<Date> last;
     for (const Entry& e : entries(c.workspace)) {
+        if (from && e.date < *from) continue;
+        if (to && e.date > *to) continue;
+        if (a.has("colecao") && !members.count(e.path)) continue;
         if (a.has("ano") && std::to_string(e.date.year()) != a.get("ano")) continue;
         if (a.has("formato") && e.genre != need_genre(a.get("formato"), "diario").key) continue;
         if (a.has("etiqueta") && std::none_of(e.tags.begin(), e.tags.end(), [&](const std::string& t) {
@@ -573,6 +594,8 @@ Result entry_list(Context& c, const Arguments& a) {
         const genres::Genre* g = genres::find(e.genre);
         Json tags = Json::array();
         for (const std::string& t : e.tags) tags.push(t);
+        words += e.words;
+        if (!last || e.date > *last) last = e.date;
         r.rows.push_back({e.date.br(), std::string(g ? g->brief : "diário"), e.title, std::to_string(e.words),
                           text::join(e.tags, ", "), e.path});
         r.json.push(Json::object()
@@ -586,7 +609,14 @@ Result entry_list(Context& c, const Arguments& a) {
                         .set("arquivo", e.path)
                         .set("caminho", files::safe(c.workspace.root(), e.path)));
     }
-    if (r.rows.empty()) r.message = "Nenhuma entrada. Comece com: studium diario hoje --editar";
+    const bool bounded = from || to;
+    if (r.rows.empty())
+        r.message = bounded ? "Nenhuma entrada " + (from ? "de " + from->br() + " " : std::string()) +
+                                  (to ? "a " + to->br() : std::string()) + "."
+                            : "Nenhuma entrada. Comece com: studium diario hoje --editar";
+    else
+        r.message = text::count(static_cast<long>(r.rows.size()), "entrada", "entradas") + ", " +
+                    text::count(words, "palavra", "palavras") + "; a última em " + last->br() + ".";
     return r;
 }
 
@@ -668,8 +698,10 @@ Filter parse_filter(std::string_view typed, Date today) {
             (key == "de" ? f.from : f.to) = d;
         } else if (key == "busca" || key == "texto") {
             for (const std::string& w : text::words(value)) f.words.push_back(text::plain(w));
+        } else if (key == "colecao") {
+            f.collection = text::fold(value);
         } else {
-            throw Error("Campo do filtro desconhecido: " + key + ". Use etiqueta, formato, ano, de ou ate.");
+            throw Error("Campo do filtro desconhecido: " + key + ". Use etiqueta, formato, ano, de, ate ou colecao.");
         }
     }
     return f;
@@ -677,7 +709,11 @@ Filter parse_filter(std::string_view typed, Date today) {
 
 std::vector<Hit> search(const Workspace& w, const Filter& f) {
     std::vector<Hit> out;
+    std::set<std::string> members;
+    if (!f.collection.empty())
+        for (const std::string& m : collection_members(w, f.collection)) members.insert(m);
     for (const Entry& e : entries(w)) {
+        if (!f.collection.empty() && !members.count(e.path)) continue;
         if (!f.genre.empty() && e.genre != f.genre) continue;
         if (f.year && e.date.year() != f.year) continue;
         if (f.from && e.date < *f.from) continue;
@@ -745,7 +781,20 @@ std::vector<std::string> taken(const std::string& content) {
     return out;
 }
 
+namespace {
+std::vector<Command> base_commands();
+}  // namespace
+
 std::vector<Command> commands() {
+    std::vector<Command> all = base_commands();
+    std::vector<Command> more = personal_commands();
+    all.insert(all.end(), std::make_move_iterator(more.begin()), std::make_move_iterator(more.end()));
+    return all;
+}
+
+namespace {
+
+std::vector<Command> base_commands() {
     return {
         {"diario hoje",
          "",
@@ -805,11 +854,13 @@ std::vector<Command> commands() {
         {"diario leva",
          "diario levar",
          "<entrada> <projeto>",
-         "Leva uma entrada, ou um trecho dela, a uma nota do projeto, com o vínculo nos dois sentidos",
+         "Leva uma entrada, ou um trecho dela, a uma nota do projeto; sem --confirmar, diz antes o que acontece",
          {{"secao", "", "<título>", "só a seção com esse título"},
           {"linhas", "", "<a-b>", "só essas linhas do arquivo"},
           {"titulo", "", "<título>", "título da nota; o da entrada ou da seção por padrão"},
-          {"tipo", "", "<tipo>", "nota, ensaio ou tecnica"}},
+          {"tipo", "", "<tipo>", "nota, ensaio ou tecnica"},
+          {"vinculo", "", "", "a nota guarda a entrada de onde veio, e a entrada, a nota que fez"},
+          {"confirmar", "", "", "leva de fato"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              const auto e = find(c.workspace, a.word(0));
@@ -863,13 +914,24 @@ std::vector<Command> commands() {
                  body += "#+END_" + name + "\n";
              }
              if (text::trim(body).empty()) throw Error("O trecho escolhido está vazio.");
+             // DIA-004: the person is told first that the text becomes the project's, with its versions and its
+             // copies; the way back between the two exists only when asked for.
+             const bool link = a.has("vinculo");
+             const long count = static_cast<long>(text::lines(text::trim(body)).size());
+             if (!a.has("confirmar"))
+                 throw Error("O trecho, " + text::count(count, "linha", "linhas") + ", vira uma nota privada de " +
+                             project +
+                             " e passa a ter as versões e as cópias do projeto; o diário continua como está. " +
+                             (link ? "A nota e a entrada guardarão o vínculo. "
+                                   : "Sem --vinculo, nem a nota nem a entrada dizem de onde veio. ") +
+                             "Repita com --confirmar.");
              // Citations keep working in the project: a new note of the Acervo reads the project's bibliography.
              const std::string cites =
                  body.find("[cite:") != std::string::npos ? "#+BIBLIOGRAPHY: ../../Bibliotheca/referencias.bib\n" : "";
              const std::string title = single_line(a.get("titulo", chosen.title), "Título", 160);
              const std::string origin = e->path.substr(std::string(kFolder).size() + 1);  // "2027/2027-03-21-x.org"
-             const std::string text = "#+TITLE: " + title + "\n#+STUDIUM_DIARIO: " + origin + "\n" + cites +
-                                      "#+STUDIUM_VISIBILITY: private\n\n" + body;
+             const std::string text = "#+TITLE: " + title + "\n" + (link ? "#+STUDIUM_DIARIO: " + origin + "\n" : "") +
+                                      cites + "#+STUDIUM_VISIBILITY: private\n\n" + body;
              Context here{c.workspace, project, c.interactive};
              Result made;
              for (const Command& cmd : studium::commands())
@@ -879,27 +941,39 @@ std::vector<Command> commands() {
                  }
              const std::string id = made.json.str("id");
              if (id.empty()) throw Error("A nota não pôde ser criada.");
-             // The way back, in the entry: a line of its header, which no exporter publishes.
-             const genres::Header h = genres::read_header(raw);
-             size_t at = 0;
-             for (int n = 1; n < h.body_line && at < raw.size(); ++n) {
-                 const size_t next = raw.find('\n', at);
-                 at = next == std::string::npos ? raw.size() : next + 1;
+             if (link) {
+                 // The way back, in the entry: a line of its header, which no exporter publishes.
+                 const genres::Header h = genres::read_header(raw);
+                 size_t at = 0;
+                 for (int n = 1; n < h.body_line && at < raw.size(); ++n) {
+                     const size_t next = raw.find('\n', at);
+                     at = next == std::string::npos ? raw.size() : next + 1;
+                 }
+                 raw.insert(at, "#+STUDIUM_LEVADO: " + project + "/" + id + "\n");
+                 files::write_atomic(full, raw);
              }
-             raw.insert(at, "#+STUDIUM_LEVADO: " + project + "/" + id + "\n");
-             files::write_atomic(full, raw);
-             Result r =
-                 changed("Levado para " + project + ": " + made.json.str("path") + ". A entrada guarda o vínculo.");
-             r.json = Json::object().set("projeto", project).set("nota", id).set("arquivo", made.json.str("path"));
+             Result r = changed("Levado para " + project + ": " + made.json.str("path") +
+                                ". O trecho é do projeto agora, com as versões e as cópias dele" +
+                                (link ? "; a nota e a entrada guardam o vínculo." : "; sem vínculo com a entrada."));
+             r.json = Json::object()
+                          .set("projeto", project)
+                          .set("nota", id)
+                          .set("arquivo", made.json.str("path"))
+                          .set("vinculo", link);
              return r;
          }},
         {"diario lista",
          "diario entradas",
          "",
-         "Lista as entradas do diário, das mais novas às mais antigas",
+         "Lista as entradas do diário, das mais novas às mais antigas, com a contagem e a última",
          {{"ano", "", "<ano>", "só um ano"},
           {"formato", "", "<formato>", "só um formato"},
-          {"etiqueta", "", "<palavra>", "só uma etiqueta"}},
+          {"etiqueta", "", "<palavra>", "só uma etiqueta"},
+          {"de", "", "<data>", "a partir desta data"},
+          {"ate", "", "<data>", "até esta data"},
+          {"periodo", "", "<semana|mes|ano>", "a semana, o mês ou o ano de --data"},
+          {"data", "", "<data>", "um dia do período; hoje se omitido"},
+          {"colecao", "", "<coleção>", "só as entradas de uma coleção"}},
          Scope::Everywhere,
          entry_list},
         {"diario mostra",
@@ -1060,5 +1134,7 @@ std::vector<Command> commands() {
          }},
     };
 }
+
+}  // namespace
 
 }  // namespace studium::diarium
