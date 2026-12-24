@@ -35,7 +35,7 @@ jobs:
         # Bubblewrap (execução isolada), age (backup cifrado) e Pandoc (exportação do Scriptorium), dos pacotes do
         # Ubuntu: os testes que dependem deles também passam sem eles, mas assim os caminhos isolado, cifrado e
         # convertido rodam aqui. Onde o sistema impede o isolamento, os testes dizem e seguem pelo perfil local.
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap age pandoc latexmk texlive-latex-extra texlive-fonts-recommended poppler-utils
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap age pandoc latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils
       - name: Versões das ferramentas
         run: |
           ${{ matrix.cxx }} --version | head -1
@@ -65,7 +65,7 @@ jobs:
       - name: Dependências de construção
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends debhelper cmake g++ python3 lintian appstream desktop-file-utils git pandoc
+          sudo apt-get install -y --no-install-recommends build-essential debhelper cmake g++ python3 lintian appstream desktop-file-utils git pandoc
       - name: Metadados
         run: |
           desktop-file-validate data/io.github.marcelo_carvalhop.Studium.desktop
