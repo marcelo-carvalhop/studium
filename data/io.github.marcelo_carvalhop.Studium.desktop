@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Studium
+Comment=Local academic research workspace
+Comment[pt_BR]=Ambiente local de pesquisa acadêmica
+Exec=studium
+Icon=io.github.marcelo_carvalhop.Studium
+Terminal=true
+Categories=Education;
+Keywords=research;bibliography;notes;manuscripts;
+Keywords[pt_BR]=pesquisa;bibliografia;notas;manuscritos;
+StartupNotify=false

@@ -1,0 +1,52 @@
+.TH STUDIUM 1 "2026-12-24" "Studium" "User Commands"
+.SH NAME
+studium \- local terminal workspace for academic research
+.SH SYNOPSIS
+.B studium
+.RI [ --root " directory" ]
+.RI [ command " [arguments]" ]
+.SH DESCRIPTION
+Studium manages research projects with Org, BibTeX and other open local files.
+Without a command it opens the keyboard-operated interface. The default
+workspace is ~/Studium. Emacs, Vim and Neovim can edit original documents.
+Git records project versions. The application does not require an account.
+Remote bibliographic queries or explicit web capture use the network.
+.SH COMMANDS
+.TP
+.B studium ajuda
+List available commands and options.
+.TP
+.B studium tutorial iniciar
+Create a private synthetic workspace and print a step-by-step tutorial.
+.TP
+.B studium projeto novo "Title"
+Create a research project.
+.TP
+.B studium integridade verifica
+Audit the workspace without altering it.
+.TP
+.B studium integridade repara
+Preview repairs. Use --confirmar only after reviewing the proposed changes.
+.TP
+.B studium diagnostico
+Show availability of optional tools.
+.SH KEYS
+F1 (or ?) opens contextual help; F3 (or q) leaves the current screen;
+colon opens the command line. A destructive operation must be confirmed.
+A terminal of at least 72 columns and 20 rows is recommended.
+.SH ENVIRONMENT
+.TP
+.B STUDIUM_HOME
+Override the default workspace directory.
+.TP
+.B NO_COLOR
+Disable color in terminal output.
+.SH FILES
+.TP
+.I ~/Studium
+Default local workspace; installation and package removal do not delete it.
+.SH SEE ALSO
+.BR git (1),
+.BR pandoc (1)
+.SH BUGS
+https://github.com/marcelo-carvalhop/studium/issues

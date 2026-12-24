@@ -16,6 +16,7 @@ std::string state(const espaco::Leftover& l) {
         case espaco::Kind::AutoSave:
         case espaco::Kind::Swap: return "a recuperar";
         case espaco::Kind::Link: return "não seguido";
+        case espaco::Kind::Conflict: return "a comparar";
         default: return "em uso";
     }
 }

@@ -903,6 +903,25 @@ TEST(terminal_real) {
     visit("tcc/agenda", "EM ABERTO", "qqq");
 }
 
+// A small terminal must never confirm or cancel a hidden destructive operation.
+TEST(ux_010_operacao_oculta_nao_executa) {
+    Space space;
+    space.simple();
+    Screen s(space.ws, 100, 30, "=000");
+    s.press({"d"});
+    CHECK(s.shows("1 operação pendente. Enter executa, Esc desfaz."));
+    s.app.resize(40, 12);
+    CHECK(s.shows("Amplie a janela"));
+    s.press({"Enter"});
+    s.app.resize(200, 50);
+    EQUAL(s.code(), 0);
+    CHECK(s.shows("1 operação pendente. Enter executa, Esc desfaz."));
+    CHECK(space.ws.has_project("tcc"));
+    s.press({"esc"});
+    CHECK(!s.shows("1 operação pendente"));
+    CHECK(space.ws.has_project("tcc"));
+}
+
 // UX-010: the terminal comes back as it was whatever ends the interface: a key, SIGTERM, an editor that fails;
 // Ctrl+C only says how to leave; a new size is drawn at once; a closed pipe ends a command without a crash.
 TEST(ux_010_ciclo_de_vida_do_terminal) {
@@ -928,13 +947,23 @@ TEST(ux_010_ciclo_de_vida_do_terminal) {
         int end() {
             int status = 0;
             const auto start = std::chrono::steady_clock::now();
-            while (::waitpid(pid, &status, WNOHANG) == 0 &&
+            pid_t waited = 0;
+            while ((waited = ::waitpid(pid, &status, WNOHANG)) == 0 &&
                    std::chrono::steady_clock::now() - start < std::chrono::seconds(5)) {
-                until("\x01", 0);  // keeps the pipe drained
-                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                pollfd p{fd, POLLIN, 0};
+                if (::poll(&p, 1, 20) > 0) {
+                    char buffer[4096];
+                    (void)!::read(fd, buffer, sizeof buffer);
+                }
+            }
+            if (waited == 0) {
+                ::kill(pid, SIGKILL);
+                ::waitpid(pid, &status, 0);
+                ::close(fd);
+                return 124;
             }
             ::close(fd);
-            return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+            return waited < 0 ? 125 : WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
         }
         void type(std::string_view keys) const { (void)!::write(fd, keys.data(), keys.size()); }
     };
@@ -970,6 +999,34 @@ TEST(ux_010_ciclo_de_vida_do_terminal) {
         s.out.clear();
         CHECK(s.until("MÓDULOS"));  // drawn again, at the new size
         s.type("qq");
+        CHECK(s.until("\x1b[?1049l"));
+        EQUAL(s.end(), 0);
+    }
+    {  // Hidden operations cannot execute during a resize, even with a pending removal.
+        Session s = open("=000");
+        CHECK(s.until("PROJETOS"));
+        s.out.clear();
+        // A differential frame may omit unchanged characters inside this phrase.
+        // Ctrl+L forces a complete repaint, so the assertion can read the raw PTY.
+        s.type("d\x0c");
+        CHECK(s.until("1 operação pendente. Enter executa, Esc desfaz."));
+        winsize small{12, 40, 0, 0};
+        ::ioctl(s.fd, TIOCSWINSZ, &small);
+        ::kill(s.pid, SIGWINCH);
+        s.out.clear();
+        CHECK(s.until("Amplie a janela"));
+        s.type("\r");  // try to confirm the pending removal, not toggle it off
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        winsize big{50, 200, 0, 0};
+        ::ioctl(s.fd, TIOCSWINSZ, &big);
+        ::kill(s.pid, SIGWINCH);
+        s.out.clear();
+        CHECK(s.until("PROJETOS"));
+        CHECK(s.until("1 operação pendente. Enter executa, Esc desfaz."));
+        CHECK(space.ws.has_project("tcc"));
+        s.type("\x1b");
+        std::this_thread::sleep_for(std::chrono::milliseconds(75));
+        s.type("q");
         CHECK(s.until("\x1b[?1049l"));
         EQUAL(s.end(), 0);
     }

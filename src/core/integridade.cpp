@@ -61,17 +61,24 @@ void workspace_checks(const Workspace& w, Audit& a) {
         a.add("INT.CONFIG.ILEGIVEL", Severity::error, "", ".studium/config.json", e.what(), "valem os padrões",
               "studium config verifica");
     }
-    for (const transactions::Interrupted& t : transactions::interrupted(w.root()))
+    for (const transactions::Interrupted& t : transactions::interrupted(w.root())) {
+        if (t.active) continue;
         a.add("INT.TRANSACAO.PENDENTE", t.problem.empty() ? Severity::warn : Severity::error, t.scope,
               ".studium/transacoes/" + t.id + ".json",
               t.what.empty() ? "operação interrompida" : "operação interrompida: " + t.what,
               "os arquivos dela podem estar pela metade", "studium recuperacao verifica " + t.id);
+    }
     for (const Project& p : w.unreadable_projects())
         a.add("INT.PROJETO.ILEGIVEL", Severity::error, p.id, "project.json", p.problem, "o projeto não abre",
               "corrija o arquivo, ou restaure-o de uma versão");
     std::size_t leftovers = 0;
-    for (const espaco::Leftover& l : espaco::survey(w).leftovers)
+    for (const espaco::Leftover& l : espaco::survey(w).leftovers) {
         leftovers += l.removable && l.kind == espaco::Kind::Temporary;
+        if (l.kind == espaco::Kind::Conflict)
+            a.add("INT.ARQUIVO.CONFLITO", Severity::warn, "", l.path, "versão concorrente preservada",
+                  "as duas versões podem conter alterações distintas",
+                  "compare os arquivos no editor; só retire a cópia depois de conferir o resultado");
+    }
     if (leftovers)
         a.add("INT.ESPACO.TEMPORARIO", Severity::info, "", "",
               text::count(static_cast<long>(leftovers), "temporário deixado", "temporários deixados") +
@@ -109,7 +116,7 @@ void project_checks(const Workspace& w, const Project& p, Audit& a) {
         if (r.legacy || r.retired()) continue;
         const std::string source = r.get("file");
         if (source.empty()) continue;
-        const std::string full = files::join(root, source);
+        const std::string full = files::safe(root, source);
         if (!files::is_file(full)) {
             a.add("INT.BIB.FONTE.AUSENTE", Severity::warn, p.id, source, "a fonte de " + r.key + " não está na pasta",
                   "a referência fica sem o arquivo lido", "restaure-a de um backup, ou cadastre a fonte de novo");
@@ -167,8 +174,8 @@ void project_checks(const Workspace& w, const Project& p, Audit& a) {
             a.add("INT.PRAESENTATIO.MANIFESTO", Severity::error, p.id, "Praesentatio/" + k.slug + ".json", k.problem,
                   "o pacote não pode ser alterado", "corrija o arquivo, ou restaure-o de uma versão");
         for (const praesentatio::Publication& pub : k.publications) {
-            const std::string folder = files::join(root, pub.folder);
-            const files::Loaded m = files::load(files::join(folder, "manifesto.json"), 16u << 20);
+            const std::string folder = files::safe(root, pub.folder);
+            const files::Loaded m = files::load(files::safe(folder, "manifesto.json"), 16u << 20);
             if (!m.ok()) {
                 a.add("INT.PRAESENTATIO.PUBLICACAO", Severity::warn, p.id, pub.folder,
                       "a publicação não tem o manifesto (" + m.reason() + ")", "não se pode conferir o que saiu",
@@ -179,7 +186,7 @@ void project_checks(const Workspace& w, const Project& p, Audit& a) {
                 const Json j = Json::parse_strict(m.bytes);
                 if (const Json* list = j.find("arquivos"))
                     for (const Json& f : list->items()) {
-                        const std::string file = files::join(folder, f.str("arquivo"));
+                        const std::string file = files::safe(folder, f.str("arquivo"));
                         if (digest(file) != f.str("sha256"))
                             a.add("INT.PRAESENTATIO.PUBLICACAO", Severity::error, p.id,
                                   pub.folder + "/" + f.str("arquivo"),
@@ -220,10 +227,10 @@ std::vector<Finding> verify(const Workspace& w, const std::string& project) {
     return a.out;
 }
 
-Repair repair(Context& c, const std::string& project, bool confirm) {
+Repair repair(Context& c, const std::string& project, bool confirm, const std::string& code) {
     Repair r;
     for (const Finding& f : verify(c.workspace, project)) {
-        if (!f.repairable) continue;
+        if (!f.repairable || (!code.empty() && f.code != code)) continue;
         if (f.code == "INT.BIB.BIBTEX.DIVERGENTE") {
             r.steps.push_back(f.project + ": refazer Bibliotheca/referencias.bib a partir dos registros (as linhas "
                                           "escritas por você ficam)");
@@ -285,11 +292,13 @@ std::vector<Command> commands() {
          "",
          "",
          "Faz os reparos que não pedem decisão; sem --confirmar, só diz quais",
-         {{"confirmar", "", "", "repara de fato"}, {"prever", "", "", "só diz o que faria (o padrão)"}},
+         {{"confirmar", "", "", "repara de fato"},
+          {"prever", "", "", "só diz o que faria (o padrão)"},
+          {"codigo", "", "<código>", "limita o reparo a um tipo de achado"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              const bool confirm = a.has("confirmar") && !a.has("prever");
-             const Repair rep = repair(c, a.has("projeto") ? c.project : std::string(), confirm);
+             const Repair rep = repair(c, a.has("projeto") ? c.project : std::string(), confirm, a.get("codigo"));
              Result r;
              if (rep.steps.empty()) {
                  r.message = "Nada a reparar sem uma decisão sua. O resto está em: studium integridade verifica";
@@ -300,7 +309,7 @@ std::vector<Command> commands() {
              r.text = text;
              r.changed = rep.done;
              r.message = confirm ? text::count(static_cast<long>(rep.steps.size()), "reparo feito", "reparos feitos") +
-                                       "; cada um ficou numa versão do projeto."
+                                       "; execute integridade verifica para conferir o estado restante."
                                  : "Nada foi alterado. Com --confirmar: " +
                                        text::count(static_cast<long>(rep.steps.size()), "reparo", "reparos") + ".";
              return r;

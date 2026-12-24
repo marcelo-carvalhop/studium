@@ -65,14 +65,14 @@ TEST(protecao_e_restos_do_espaco) {
     CHECK(r.exposed());
     CHECK(r.open >= 1);  // ideia.org; what Studium made is private already
     EQUAL(r.leftovers.size(), size_t{6});
-    EQUAL(r.removable(), size_t{3});
+    EQUAL(r.removable(), size_t{2});
     const auto kind_of = [&](const std::string& tail) {
         for (const espaco::Leftover& l : r.leftovers)
             if (l.path.size() >= tail.size() && l.path.substr(l.path.size() - tail.size()) == tail) return l;
         return espaco::Leftover{espaco::Kind::Link, "ausente"};
     };
     CHECK(kind_of("ideia.org~").kind == espaco::Kind::Backup && kind_of("ideia.org~").removable);
-    CHECK(kind_of("#perdida.org#").kind == espaco::Kind::AutoSave && kind_of("#perdida.org#").removable);
+    CHECK(kind_of("#perdida.org#").kind == espaco::Kind::AutoSave && !kind_of("#perdida.org#").removable);
     CHECK(kind_of(".ideia.org.swp").kind == espaco::Kind::Swap && !kind_of(".ideia.org.swp").removable);
     CHECK(kind_of("-abcdef").kind == espaco::Kind::Temporary && kind_of("-abcdef").removable);
     CHECK(kind_of("-vivo").kind == espaco::Kind::Temporary && !kind_of("-vivo").removable);
@@ -86,13 +86,13 @@ TEST(protecao_e_restos_do_espaco) {
     Result listed;
     for (const Command& cmd : commands())
         if (cmd.name == "espaco limpa") listed = cmd.run(c, Arguments{{}, {}});
-    EQUAL(listed.rows.size(), size_t{3});
+    EQUAL(listed.rows.size(), size_t{2});
     CHECK(files::is_file(notes + "/ideia.org~"));
 
     const auto gone = espaco::clean(s.ws);
-    EQUAL(gone.size(), size_t{3});
+    EQUAL(gone.size(), size_t{2});
     CHECK(!files::exists(notes + "/ideia.org~"));
-    CHECK(!files::exists(notes + "/#perdida.org#"));
+    CHECK(files::exists(notes + "/#perdida.org#"));
     CHECK(!files::exists(notes + "/.studium-tmp-999999-abcdef"));
     CHECK(files::is_file(notes + "/.ideia.org.swp"));
     CHECK(files::is_directory(notes + "/.studium-tmp-" + std::to_string(::getpid()) + "-vivo"));
@@ -515,3 +515,23 @@ TEST(versao_parcial_e_arquivo_grande) {
 }
 
 int main(int argc, char** argv) { return check::run(argc, argv); }
+
+TEST(tutorial_espaco_isolado) {
+    fixture::Temporary tmp;
+    Workspace real(tmp.path + "/real");
+    Context ctx{real, "", false};
+    Result r;
+    for (const Command& cmd : commands())
+        if (cmd.name == "tutorial iniciar") r = cmd.run(ctx, Arguments{});
+    CHECK(!files::exists(real.root()));
+    const auto start = r.message.find("/tmp/studium-tutorial-");
+    CHECK(start != std::string::npos);
+    const auto stop = r.message.find("/Studium", start);
+    CHECK(stop != std::string::npos);
+    const std::string parent = r.message.substr(start, stop - start);
+    Workspace example(parent + "/Studium");
+    CHECK(example.initialized() && example.has_project("exemplo"));
+    CHECK(files::is_file(parent + "/GUIA.txt") && files::is_file(parent + "/fonte.txt"));
+    CHECK(r.text.find("referencia nova") != std::string::npos);
+    files::remove_tree(parent);
+}

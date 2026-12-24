@@ -33,7 +33,7 @@ struct Repair {
     std::vector<std::string> steps;  // one sentence each
     bool done = false;
 };
-Repair repair(Context& c, const std::string& project, bool confirm);
+Repair repair(Context& c, const std::string& project, bool confirm, const std::string& code = {});
 
 std::vector<Command> commands();
 

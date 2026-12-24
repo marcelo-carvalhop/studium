@@ -1,6 +1,8 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.19.0, Editio: a obra composta com figuras, tabelas, equações e códigos numerados, glossário, siglas, índice remissivo paginado pelo LaTeX e a capa, a folha de rosto, o sumário e as referências no lugar que a norma lhes dá; a auditoria diz, linha a linha, o que impede a exportação e o que é um aviso que você aceita com um motivo, e o rigor para submeter; transclusões fixadas numa versão; uma exportação conferida e isolada que nunca troca uma boa por uma vazia; comentários de revisão fora do texto, submissões com rodadas congeladas e perfis de formatação com a fonte de cada regra. Na Praesentatio, publica-se a prévia que você aprovou, byte a byte, com as figuras limpas de metadados, uma edição anônima para avaliação cega, edições comparadas, perfis de destinatário, reuniões de orientação e relatórios de mudanças. Da 0.18 (Eruditio) vêm os vínculos das notas nos dois sentidos, o FSRS-6 conferido, a agenda que planeja e acompanha e o diário com revisões. Da 0.17 (Scientia) vêm os manifestos de execução e os resultados conferidos do Investigatio, e as fontes conferidas, a proveniência dos campos e as matrizes de literatura da Bibliotheca. Da 0.16 (Ordinatio) vêm a busca com índice e filtros, os identificadores escritos dos cartões, a volta à tela em que se parou e as teclas próprias. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. A versão **1.0.0-rc.1 (Probatio)** é uma candidata à consolidação, não uma versão estável certificada. Consulte [migração](docs/MIGRACAO_1.0.md) e [relatório](docs/CONSOLIDACAO_1.0.md). Licença GPL-3.0-or-later (veja [LICENSE](LICENSE)).
+
+Da versão 0.19.0, Editio: a obra composta com figuras, tabelas, equações e códigos numerados, glossário, siglas, índice remissivo paginado pelo LaTeX e a capa, a folha de rosto, o sumário e as referências no lugar que a norma lhes dá; a auditoria diz, linha a linha, o que impede a exportação e o que é um aviso que você aceita com um motivo, e o rigor para submeter; transclusões fixadas numa versão; uma exportação conferida e isolada que nunca troca uma boa por uma vazia; comentários de revisão fora do texto, submissões com rodadas congeladas e perfis de formatação com a fonte de cada regra. Na Praesentatio, publica-se a prévia que você aprovou, byte a byte, com as figuras limpas de metadados, uma edição anônima para avaliação cega, edições comparadas, perfis de destinatário, reuniões de orientação e relatórios de mudanças. Da 0.18 (Eruditio) vêm os vínculos das notas nos dois sentidos, o FSRS-6 conferido, a agenda que planeja e acompanha e o diário com revisões. Da 0.17 (Scientia) vêm os manifestos de execução e os resultados conferidos do Investigatio, e as fontes conferidas, a proveniência dos campos e as matrizes de literatura da Bibliotheca. Da 0.16 (Ordinatio) vêm a busca com índice e filtros, os identificadores escritos dos cartões, a volta à tela em que se parou e as teclas próprias. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -10,10 +12,10 @@ O Studium reúne referências, notas, experimentos, textos, revisão espaçada, 
 
 ## Instalação
 
-Requisitos: Linux e um compilador de C++20: GCC 10 ou mais novo, ou Clang 18. O Git é necessário para o registro de versões, e o `ssh-keygen` do OpenSSH 8.0 ou mais novo (pacote `openssh-client`) para assinar e conferir cópias; sem ele, as cópias saem e abrem sem assinatura. O Bubblewrap isola os experimentos e o código das notas; sem ele, eles só rodam no perfil local, pedido a cada vez. O `age` cifra os backups, quando você quiser.
+Requisitos de compilação: Linux, Python 3 (apenas para embutir recursos) e um compilador de C++20: GCC 10 ou mais novo, ou Clang 18. O Git é necessário para o registro de versões, e o `ssh-keygen` do OpenSSH 8.0 ou mais novo (pacote `openssh-client`) para assinar e conferir cópias; sem ele, as cópias saem e abrem sem assinatura. O Bubblewrap isola os experimentos e o código das notas; sem ele, eles só rodam no perfil local, pedido a cada vez. O `age` cifra os backups, quando você quiser.
 
 ```bash
-sudo apt install g++ git curl pandoc poppler-utils xdg-utils coreutils bubblewrap age  # Mint, Ubuntu, Debian
+sudo apt install g++ python3 git curl pandoc poppler-utils xdg-utils coreutils bubblewrap age  # Mint, Ubuntu, Debian
 bash install.sh
 export PATH="$HOME/.local/bin:$PATH"
 studium
@@ -22,6 +24,9 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+Para experimentar sem criar ou modificar o espaço habitual: `studium tutorial iniciar`.
+Em uma instalação por pacote, use `man studium`.
 
 ### Quem vem da versão 0.18.0
 
