@@ -211,3 +211,16 @@ Não criar retroativamente etiquetas de versões históricas sem conferir seus
 commits e sem aprovação do mantenedor. As notas de release devem refletir
 somente testes e funcionalidades comprovados; aprovação do mantenedor é
 condição obrigatória antes de atribuir a versão estável 1.0.0.
+
+## Segunda etapa — instrumentos de homologação em campo
+
+Após a aprovação dos cinco jobs de CI informada pelo mantenedor, foram
+adicionados `tools/homologacao.py`, `studium_campo` e dois testes novos
+(`campo_roteiro`, `campo_recuperacao`). O roteiro detalhado está em
+[HOMOLOGACAO_CAMPO.md](HOMOLOGACAO_CAMPO.md). Ele usa dados sintéticos e
+mede p95/RSS no CLI, preserva evidências, compara a pesquisa e o backup,
+e separa o teste FAT/exFAT real de ENOSPC injetado e real.
+
+As marcações de campo, instalação e atualização na VM do Mint, leitor
+de tela e decisões finais continuam pendentes até a execução, registro
+e revisão efetivos. A versão permanece 1.0.0-rc.1.
