@@ -98,7 +98,8 @@ void App::start(std::string_view address) {
 
 int App::run(std::string_view address) {
     live_ = true;
-    const std::string_view term = std::getenv("TERM") ? std::getenv("TERM") : "";
+    const char* const term_variable = std::getenv("TERM");  // read once: the analyzer cannot know two reads agree
+    const std::string_view term = term_variable ? term_variable : "";
     use_ascii_glyphs(!terminal_speaks_utf8() || term == "linux" || workspace_.setting("simbolos", "auto") == "ascii");
     // A project kept in the Lixeira past its time goes now, and the first screen says so.
     std::string expired;
