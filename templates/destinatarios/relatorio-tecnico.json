@@ -1,0 +1,17 @@
+{
+  "id": "relatorio-tecnico",
+  "nome": "Relatório técnico",
+  "destino": "relatorio",
+  "formato": "html-estatico",
+  "pauta": "",
+  "tipos": [
+    "objetivo",
+    "figura",
+    "tabela",
+    "trecho",
+    "referencia"
+  ],
+  "detalhe": "resumido",
+  "anonimo": false,
+  "nota": "Resultados e o essencial do texto: de cada trecho, o título e o primeiro parágrafo."
+}

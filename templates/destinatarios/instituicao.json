@@ -1,0 +1,17 @@
+{
+  "id": "instituicao",
+  "nome": "Instituição",
+  "destino": "portfolio",
+  "formato": "html-estatico",
+  "pauta": "",
+  "tipos": [
+    "objetivo",
+    "hipotese",
+    "figura",
+    "trecho",
+    "referencia"
+  ],
+  "detalhe": "resumido",
+  "anonimo": false,
+  "nota": "Para a instituição: objetivos, resultados e o essencial do texto."
+}

@@ -1,0 +1,19 @@
+{
+  "id": "coautoria",
+  "nome": "Coautoria",
+  "destino": "reuniao",
+  "formato": "markdown",
+  "pauta": "",
+  "tipos": [
+    "hipotese",
+    "objetivo",
+    "figura",
+    "tabela",
+    "trecho",
+    "referencia",
+    "nota"
+  ],
+  "detalhe": "completo",
+  "anonimo": false,
+  "nota": "Para quem escreve junto: o material escolhido, notas públicas incluídas."
+}

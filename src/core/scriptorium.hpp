@@ -23,6 +23,62 @@ struct Block {
     int words = 0, rows = 0, cols = 0, heading_level = 0;
     std::string key;
     bool unnumbered = false;  // editorial heading from the work composition
+    // A scientific object (SCR-001): a figure, or a table, an equation or a code with #+LABEL or #+CAPTION. The
+    // number follows the order of the work: "3", or "2.1" in a book, chapter by chapter.
+    std::string label, caption, number;
+    std::vector<std::string> index_marks;  // the #+INDEX written just above it
+};
+// The objects of a compiled work, in order, and every call to them: "[[fig:x]]", "[[tab:x]]", "[[eq:x]]", "[[cod:x]]".
+struct Object {
+    std::string kind;    // Figura, Tabela, Equação, Código
+    std::string label;   // fig:curva
+    std::string number;  // as the text says it: "3", "2.1"
+    std::string caption;
+    Source origin;
+    int calls = 0;
+};
+// A transclusion as the compile met it (SCR-005): live, or pinned to a version of a note or to a copy of a file.
+struct Transclusion {
+    std::string from;       // the text that calls
+    int line = 0;           // of the call
+    std::string target;     // the project file included: Notae/x.org, Investigatio/…/tabela.csv, Scriptorium/y.org
+    std::string fragment;   // #name, when part of the file
+    std::string note;       // the id, when the target is a note
+    std::string version;    // pinned: "v0002" for a note, the first 12 hex digits of the SHA-256 for a file
+    std::string newer;      // pinned: the version that is current now, or "atual" when only the text moved on
+    std::string epistemic;  // of the note
+    std::string problem;    // why it could not be included
+};
+// The calls of a transclusion, as written in a text: "{{notae:id}}", "{{notae:id@v0002}}", "#+TRANSCLUIR: x.csv" and
+// "#+TRANSCLUIR: x.csv :fixada 3f2a9c0d1b2e". `pin` is empty for a live one.
+struct Call {
+    bool note = false;
+    std::string target;  // the note id, or the path as written (with #fragment)
+    std::string pin;
+};
+Call parse_call(std::string_view line);  // throws when the line is not a call
+std::string call_line(const Call& call);
+inline constexpr std::string_view kPinned = "Scriptorium/Fixadas";  // the copies of pinned files, by fingerprint
+// A term of the glossary (SCR-002), written by the person in Scriptorium/Glossario/glossario.org: a heading, its
+// properties (:ID:, :SIGLA:, :IDIOMA:, :SINONIMOS:, :FONTE:, :INCLUIR:) and the definition below. Called in a text
+// as [[gls:id]]: the first call says "Controller Area Network (CAN)", the others "CAN".
+struct Term {
+    std::string id, term, abbreviation, language, synonyms, source, definition;
+    bool include = false;  // in the lists even without a call
+    int line = 0;          // of its heading in the glossary
+    int uses = 0;          // calls in the compiled text
+};
+inline constexpr std::string_view kGlossary = "Scriptorium/Glossario/glossario.org";
+// A mark of the index, "#+INDEX: termo", where it is: the section it falls in and the line (SCR-002).
+struct IndexEntry {
+    std::string term, section;
+    Source origin;
+};
+// A claim the person marked as still without its evidence: "#+PENDENTE: fonte da taxa de erro" (SCR-004).
+struct Pending {
+    std::string path;
+    int line = 0;
+    std::string text;
 };
 struct Manuscript {
     std::string path, title;
@@ -36,7 +92,17 @@ struct Manuscript {
     bool inline_footnotes = false;         // inline Org syntax is preserved, not numbered by this resolver
     std::vector<Block> blocks;
     std::vector<Reference> citations;
+    std::vector<Transclusion> transclusions;
+    std::vector<Pending> pending;
+    std::vector<Term> glossary;                 // in the order of the glossary file
+    std::string glossary_order = "alfabetica";  // or "uso": #+ORDEM of the glossary
+    std::vector<IndexEntry> index;
 };
+// How a call to a term is written: the first one with the abbreviation in parentheses.
+std::string term_call(const Term& term, bool first);
+std::vector<Object> objects(const Manuscript& compiled);
+// "Figura 3", "Tabela 2.1", "Equação (4)", "Código 1": how a call to the object is written; "" when there is none.
+std::string object_call(const Manuscript& compiled, std::string_view label);
 struct Piece {
     size_t block = 0;
     int part = 0;
@@ -53,7 +119,13 @@ struct Progress {
     std::string format = "A4", anchor;
     int index = 0;
     std::set<std::string> done;
+    // Where the anchor came from (SCR-006): when its text changes, the session goes back to the same place by
+    // the start of the text, then by the line in the same file, and only then by the position.
+    std::string origin, excerpt;
+    int line = 0;
 };
+// The start of a piece, as the anchor remembers it: the first words, without what moves when it is edited.
+std::string excerpt_of(std::string_view text);
 struct Section {
     std::string path, title;
     bool included = false, missing = false;
@@ -66,6 +138,9 @@ struct Section {
 // works made of the same texts (a book and an article): Scriptorium/Estrutura/<slug>.org, the main one being
 // manuscrito.org.
 inline constexpr std::string_view kMainWork = "manuscrito";
+// A generated element placed in a work, among its texts (SCR-003): "elemento:sumario".
+inline constexpr std::string_view kElement = "elemento:";
+bool element_path(std::string_view path);
 struct Work {
     std::string slug = std::string(kMainWork);  // the name of its file
     std::string title;                          // of the work; the project's while the file has none
@@ -89,7 +164,18 @@ struct Finding {
     bool critical = false;
     std::string path;  // the text concerned, or the composition file
     std::string detail;
+    int line = 0;           // one based; 0 when it is about the whole file
+    std::string category;   // "chave ausente", "pendência de fundamentação", "transclusão fixada", ...
+    std::string id;         // stable while the finding is the same: what an acceptance names
+    bool accepted = false;  // a warning the person accepted, with the reason (SCR-004)
+    std::string reason;
 };
+// SCR-004: under rigor, a pending mark, a note not classified, an old key, a reference without its source, an
+// editorial notice, a result not current and a pinned transclusion with a newer version stop the export too.
+std::vector<Finding> audit(const Workspace&, const std::string&, const Work&, bool rigor);
+// Accepts a warning of the audit, with the reason: kept in Scriptorium/Estrutura/<obra>.aceites.json.
+void accept(const Workspace&, const std::string& project, const Work&, const Finding&, const std::string& reason,
+            const std::string& author);
 struct Material {
     std::string id, type, title, path, insertion;
 };

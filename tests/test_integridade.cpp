@@ -998,7 +998,8 @@ TEST(int_008_publicacao_inteira_ou_nenhuma) {
         files::faults::arm(files::faults::Call::write, EIO, after);
         bool done = true;
         try {
-            command(s, "praesentatio publica", {"relatorio"}, {{"formato", "md"}});
+            command(s, "praesentatio prepara", {"relatorio"}, {{"formato", "md"}});
+            command(s, "praesentatio publica", {"relatorio"}, {{"formato", "md"}, {"confirmar", ""}});
         } catch (const Error&) {
             done = false;
         }
@@ -1016,7 +1017,8 @@ TEST(int_008_publicacao_inteira_ou_nenhuma) {
         files::faults::arm(files::faults::Call::rename, EIO, after);
         bool done = true;
         try {
-            command(s, "praesentatio publica", {"relatorio"}, {{"formato", "html"}});
+            command(s, "praesentatio prepara", {"relatorio"}, {{"formato", "html"}});
+            command(s, "praesentatio publica", {"relatorio"}, {{"formato", "html"}, {"confirmar", ""}});
         } catch (const Error&) {
             done = false;
         }

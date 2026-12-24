@@ -905,7 +905,8 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             (command.name == "referencia exporta" && arguments.word(0) == "csl") ||
             command.name == "scriptorium exportar-manuscrito" ||
             (command.name == "investigatio experimento roda" && arguments.has("aguardar")) ||
-            ((command.name == "praesentatio publica" || command.name == "praesentatio promove") &&
+            ((command.name == "praesentatio publica" || command.name == "praesentatio promove" ||
+              command.name == "praesentatio prepara") &&
              arguments.get("formato") != "md" && arguments.get("formato") != "html") ||
             // A backup reads the whole workspace; a passphrase, though, is asked in the terminal, here.
             (command.name == "backup cria" && !arguments.has("senha") && !arguments.has("prever")) ||

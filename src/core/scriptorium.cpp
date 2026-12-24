@@ -2,8 +2,10 @@
 
 #include "core/espaco.hpp"
 #include "core/markup.hpp"
+#include "base/diff.hpp"
 #include "base/files.hpp"
 #include "base/csv.hpp"
+#include "base/sha256.hpp"
 #include "base/text.hpp"
 #include "core/notae.hpp"
 #include "core/bibliotheca.hpp"
@@ -15,6 +17,7 @@
 #include <limits>
 #include <climits>
 #include <map>
+#include <sys/stat.h>
 
 namespace studium::scriptorium {
 namespace {
@@ -242,6 +245,8 @@ struct Compiler {
     std::vector<std::string> stack;
     std::map<std::string, int> occurrences;
     size_t bytes = 0;
+    std::string section_title;               // of the heading above, for the index
+    std::vector<std::string> pending_index;  // marks waiting for the block below them
     void add(Kind kind, const std::string& path, int line, std::string content, Figure f = {}) {
         if (m.blocks.size() >= 10000) throw Error("Limite de blocos do manuscrito excedido.");
         Block b;
@@ -286,15 +291,26 @@ struct Compiler {
             b.figure.number = ++m.figures;
             if (b.figure.missing) m.error = true;
         }
+        b.index_marks = std::move(pending_index);
+        pending_index.clear();
         m.blocks.push_back(std::move(b));
     }
     void fail(const std::string& path, int line, const std::string& message) { add(Kind::Error, path, line, message); }
+    // The #+LABEL and #+CAPTION written above a table, a formula or a code become the object's (SCR-001).
+    void take_object(Figure& pending) {
+        if (pending.id.empty() && pending.caption.empty()) return;
+        m.blocks.back().label = pending.id;
+        m.blocks.back().caption = pending.caption;
+        pending = {};
+    }
     // Managed Notae retains its existing reuse policy, including epistemic and archive checks.
-    std::string checked_note(const std::string& path, const std::string& id) {
+    // A version pinned in a text is judged by the state its text had when it was preserved (`state`).
+    std::string checked_note(const std::string& path, const std::string& id, const std::string* state = nullptr) {
         for (const auto& n : notae::list(w, project))
             if (!n.legacy && (n.path == path || (!id.empty() && n.id == id))) {
+                const std::string& epistemic = state && !state->empty() ? *state : n.epistemic;
                 if (n.archived || n.missing || n.format != "org" ||
-                    (n.epistemic != "confirmado" && n.epistemic != "nao-classificada") || n.type == "indice" ||
+                    (epistemic != "confirmado" && epistemic != "nao-classificada") || n.type == "indice" ||
                     n.type == "decisao" || n.type == "post-it" || n.type == "tarefa" || n.type == "diario")
                     throw Error("Nota indisponível para reutilização: " + n.id + ".");
                 return n.path;
@@ -302,12 +318,57 @@ struct Compiler {
         if (!id.empty()) throw Error("Nota não encontrada: " + id + ".");
         return path;
     }
-    void include(const std::string& path, const std::string& fragment = {}, int depth = 0) {
+    // A note pinned to one of its versions (SCR-005): the copy in Notae/Versoes, as it was preserved, and what is
+    // newer now. Never the current text in its place.
+    std::string pinned_note(const std::string& id, const std::string& version, Transclusion& x) {
+        for (const auto& n : notae::list(w, project))
+            if (!n.legacy && n.id == id) {
+                x.epistemic = n.epistemic;
+                const Json* list = n.data.find("snapshots");
+                const Json* chosen = nullptr;
+                std::string last;
+                if (list && list->kind() == Json::Kind::Array)
+                    for (const Json& v : list->items()) {
+                        if (v.str("id") == version) chosen = &v;
+                        last = v.str("id");
+                    }
+                const std::string copy = "Notae/Versoes/" + id + "/" + version + files::extension(n.path);
+                if (chosen && !chosen->str("epistemic").empty()) x.epistemic = chosen->str("epistemic");
+                if (!chosen || chosen->str("path") != copy)
+                    throw Error("Versão " + version + " de " + id + " não existe: scriptorium transclusao atualiza.");
+                const files::Loaded bytes = files::load(files::safe(root, copy), files::kMaxText);
+                if (!bytes.ok() || sha256(bytes.bytes) != chosen->str("sha256"))
+                    throw Error("A versão " + version + " de " + id + " foi alterada fora do Studium.");
+                if (last != version)
+                    x.newer = last;
+                else if (const files::Loaded now = files::load(files::safe(root, n.path), files::kMaxText);
+                         !now.ok() || sha256(now.bytes) != chosen->str("sha256"))
+                    x.newer = "atual";
+                return copy;
+            }
+        throw Error("Nota não encontrada: " + id + ".");
+    }
+    // A file pinned to a copy (SCR-005): Scriptorium/Fixadas/<12 dígitos do SHA-256>, and whether it changed since.
+    std::string pinned_file(const std::string& path, const std::string& pin, Transclusion& x) {
+        bool hex = pin.size() == 12;
+        for (char ch : pin) hex = hex && ((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f'));
+        if (!hex) throw Error("Fixação inválida: " + pin + ". Use scriptorium transclusao fixa.");
+        const std::string copy = std::string(kPinned) + "/" + pin + files::extension(path);
+        const files::Loaded bytes = files::load(files::safe(root, copy), files::kMaxText);
+        if (!bytes.ok() || sha256(bytes.bytes).substr(0, 12) != pin)
+            throw Error("A cópia fixada " + copy + " falta ou foi alterada.");
+        const files::Loaded now = files::load(files::safe(root, path), files::kMaxText);
+        if (!now.ok() || sha256(now.bytes).substr(0, 12) != pin)
+            x.newer = now.ok() ? sha256(now.bytes).substr(0, 12) : "ausente";
+        return copy;
+    }
+    void include(const std::string& path, const std::string& fragment = {}, int depth = 0,
+                 const std::string& read_from = {}) {
         if (depth > 16) throw Error("Profundidade máxima de transclusão excedida.");
         auto identity = path + "#" + fragment;
         if (std::find(stack.begin(), stack.end(), identity) != stack.end())
             throw Error("Transclusão circular: " + identity);
-        auto full = files::safe(root, path);
+        auto full = files::safe(root, read_from.empty() ? path : read_from);
         auto st = files::stat(full);
         if (st && st->regular && st->size <= files::kMaxText && files::extension(path) == ".csv" &&
             begins(path, "Investigatio/") && fragment.empty()) {
@@ -320,7 +381,7 @@ struct Compiler {
             throw Error("Documento Org ausente ou acima do limite: " + path);
         std::optional<notae::Note> note;
         if (depth && (begins(path, "Notae/") || begins(path, "Bibliotheca/"))) {
-            checked_note(path, {});
+            if (read_from.empty()) checked_note(path, {});  // a pinned version was judged by its own state
             for (const auto& n : notae::list(w, project))
                 if (!n.legacy && n.path == path) {
                     note = n;
@@ -509,21 +570,56 @@ struct Compiler {
                 }
                 continue;
             }
+            if (begins(low, "#+index:")) {  // a mark of the index (SCR-002): where it is, never text
+                if (m.index.size() < 20000 && !value(t).empty()) {
+                    m.index.push_back({value(t), section_title, {path, lineno}});
+                    pending_index.push_back(value(t));
+                }
+                continue;
+            }
+            if (begins(low, "#+pendente:")) {  // never part of the text; the audit lists it (SCR-004)
+                if (m.pending.size() < 10000) m.pending.push_back({path, lineno, value(t)});
+                continue;
+            }
             if (begins(low, "#+transcluir:") || (begins(t, "{{notae:") && t.ends_with("}}"))) {
                 flush();
+                const size_t index = m.transclusions.size();
+                if (index < 10000) m.transclusions.push_back({path, lineno, {}, {}, {}, {}, {}, {}, {}});
+                Transclusion x{path, lineno, {}, {}, {}, {}, {}, {}, {}};
                 try {
                     if (begins(t, "{{notae:")) {
-                        auto id = t.substr(8, t.size() - 10);
-                        include(checked_note({}, id), {}, depth + 1);
+                        const Call call = parse_call(t);
+                        x.note = call.target;
+                        x.version = call.pin;
+                        if (!call.pin.empty()) {
+                            const std::string copy = pinned_note(call.target, call.pin, x);
+                            x.target = checked_note({}, call.target, &x.epistemic);
+                            include(x.target, {}, depth + 1, copy);
+                        } else {
+                            x.target = checked_note({}, call.target);
+                            for (const auto& n : notae::list(w, project))
+                                if (!n.legacy && n.id == call.target) x.epistemic = n.epistemic;
+                            include(x.target, {}, depth + 1);
+                        }
                     } else {
-                        auto target = value(t);
-                        auto hash = target.find('#');
-                        auto file = resolve(root, path, target.substr(0, hash));
-                        include(file, hash == target.npos ? "" : target.substr(hash + 1), depth + 1);
+                        const Call call = parse_call(t);
+                        auto hash = call.target.find('#');
+                        x.target = resolve(root, path, call.target.substr(0, hash));
+                        x.fragment = hash == std::string::npos ? "" : call.target.substr(hash + 1);
+                        x.version = call.pin;
+                        if (!call.pin.empty())
+                            include(x.target, x.fragment, depth + 1, pinned_file(x.target, call.pin, x));
+                        else
+                            include(x.target, x.fragment, depth + 1);
+                        if (begins(x.target, "Notae/"))
+                            for (const auto& n : notae::list(w, project))
+                                if (!n.legacy && n.path == x.target) x.note = n.id, x.epistemic = n.epistemic;
                     }
                 } catch (const std::exception& e) {
+                    x.problem = e.what();
                     fail(path, lineno, e.what());
                 }
+                if (index < m.transclusions.size()) m.transclusions[index] = std::move(x);
                 continue;
             }
             if (begins(t, "[[file:") && t.ends_with("]]")) {
@@ -569,10 +665,12 @@ struct Compiler {
                         break;
                     }
                 }
-                if (!closed)
+                if (!closed) {
                     fail(path, lineno, "Bloco sem fechamento.");
-                else
+                } else {
                     add(kind, path, lineno, std::move(data));
+                    if (kind == Kind::Formula || kind == Kind::Code) take_object(pending);
+                }
                 continue;
             }
             if (begins(t, "|")) {
@@ -580,22 +678,27 @@ struct Compiler {
                 std::string table = line;
                 while (i + 1 < end && begins(text::trim(ls[i + 1]), "|")) table += "\n" + ls[++i];
                 add(Kind::Table, path, lineno, std::move(table));
+                take_object(pending);
                 continue;
             }
             if (begins(low, "#+") || begins(t, "# ") || t == "#" || begins(low, ":studium_")) continue;
             if (h) {
                 flush();
                 auto title = markup::strip_tags(text::trim(line.substr(h)));
+                section_title = title;
                 add(Kind::Heading, path, lineno, title);
                 m.blocks.back().heading_level = h;
                 continue;
             }
             // A named definition starts a new Org paragraph even without an empty separator.
             if (foot_definition(line)) flush();
-            if (para.empty())
+            if (para.empty()) {
                 first = lineno;
-            else
+                // A #+LABEL or #+CAPTION above a paragraph is the paragraph's, as in Org: no later object takes it.
+                pending = {};
+            } else {
                 para += '\n';
+            }
             para += markup::strip_note_links(line, "org");
         }
         flush();
@@ -625,6 +728,7 @@ void save(const Workspace& w, const std::string& p, const std::string& path, con
     Json item = Json::object(), done = Json::array();
     for (const auto& d : pr.done) done.push(d);
     item.set("formato", pr.format).set("ancora", pr.anchor).set("indice", pr.index).set("concluidos", done);
+    item.set("origem", pr.origin).set("linha", pr.line).set("trecho", pr.excerpt);
     j.set(path, item);
     files::make_directories(files::parent(file));
     files::replace(file, j.dump() + "\n", before);
@@ -641,6 +745,11 @@ std::string path_arg(const Arguments& a, bool principal = false) {
         throw Error("Informe uma seção Org em Scriptorium.");
     return p;
 }
+Result said_result(std::string message) {
+    Result r;
+    r.message = std::move(message);
+    return r;
+}
 Result changed(std::string message) {
     Result r;
     r.changed = true;
@@ -648,13 +757,44 @@ Result changed(std::string message) {
     return r;
 }
 }  // namespace
+Call parse_call(std::string_view raw) {
+    const std::string t = text::trim(raw);
+    Call c;
+    if (begins(t, "{{notae:") && t.size() > 10 && t.ends_with("}}")) {
+        c.note = true;
+        const std::string inner = t.substr(8, t.size() - 10);
+        const size_t at = inner.find('@');
+        c.target = inner.substr(0, at);
+        if (at != std::string::npos) {
+            c.pin = inner.substr(at + 1);
+            bool ok = c.pin.size() == 5 && c.pin[0] == 'v';
+            for (size_t i = 1; ok && i < c.pin.size(); ++i) ok = c.pin[i] >= '0' && c.pin[i] <= '9';
+            if (!ok) throw Error("Versão inválida em " + t + ": use {{notae:id@v0002}}.");
+        }
+        check_id(c.target);
+        return c;
+    }
+    if (!begins(text::fold(t), "#+transcluir:")) throw Error("A linha não é uma transclusão.");
+    std::string target = value(t);
+    if (const size_t k = target.find(" :fixada "); k != std::string::npos) {
+        c.pin = text::trim(target.substr(k + 9));
+        target = text::trim(target.substr(0, k));
+    }
+    if (target.empty()) throw Error("Transclusão sem arquivo.");
+    c.target = target;
+    return c;
+}
+std::string call_line(const Call& c) {
+    if (c.note) return "{{notae:" + c.target + (c.pin.empty() ? "" : "@" + c.pin) + "}}";
+    return "#+TRANSCLUIR: " + c.target + (c.pin.empty() ? "" : " :fixada " + c.pin);
+}
 bool manuscript_path(std::string_view p) {
     return begins(p, "Scriptorium/") && p.find('/', 12) == p.npos && files::extension(p) == ".org";
 }
 Manuscript compile(const Workspace& w, const std::string& p, const std::string& path) {
     const bool whole = !path.empty() && path.front() == '@';  // a work: "@principal", "@artigo"
     if (!whole && !manuscript_path(path)) throw Error("Seção inválida.");
-    Compiler c{w, p, root(w, p), {}, {}, {}, 0};
+    Compiler c{w, p, root(w, p), {}, {}, {}, 0, {}, {}};
     c.m.path = path;
     c.m.title = files::stem(path);
     c.m.citations = w.references(p);
@@ -666,7 +806,15 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
                     c.fail(s.path, 1, "Seção ausente: " + s.path);
                     continue;
                 }
+                if (element_path(s.path)) {  // made at the export (SCR-003): here only its place and its title
+                    c.add(Kind::Heading, s.path, 1, s.title);
+                    c.m.blocks.back().heading_level = 1;
+                    c.m.blocks.back().unnumbered = true;
+                    c.m.blocks.back().key = s.path;
+                    continue;
+                }
                 c.add(Kind::Heading, s.path, 1, s.title);
+                c.section_title = s.title;
                 c.m.blocks.back().heading_level = 1;
                 const auto* genre = genres::find(s.genre);
                 c.m.blocks.back().unnumbered =
@@ -690,16 +838,124 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
         } catch (const std::exception& e) {
             c.fail(path, 1, e.what());
         }
-    std::set<std::string> ids;
-    for (auto& b : c.m.blocks)
-        if (b.kind == Kind::Figure && !b.figure.id.empty() && !ids.insert(b.figure.id).second) {
-            c.m.error = true;
-            b.figure.duplicate = true;
+    // The objects, numbered in the order of the work (SCR-001): chapter by chapter in a book. A label is one
+    // object; a second one with it, and a call to none, are errors at their line.
+    const bool book =
+        whole && work(w, p, path == "@principal" ? kMainWork : std::string_view(path).substr(1)).kind == "livro";
+    std::map<std::string, Source> ids;
+    std::map<std::string, int> counters;
+    int chapter = 0;
+    std::vector<std::pair<Source, std::string>> problems;
+    for (auto& b : c.m.blocks) {
+        if (b.kind == Kind::Heading && b.heading_level == 1 && !b.unnumbered) {
+            ++chapter;
+            counters.clear();
         }
-    for (auto& b : c.m.blocks)
-        if (b.kind == Kind::Text || b.kind == Kind::Heading)
-            for (const std::string& id : markup::figure_references(b.content))
-                if (!ids.count(id)) c.m.error = true;
+        if (b.kind == Kind::Figure) b.label = b.figure.id, b.caption = b.figure.caption;
+        const bool object = b.kind == Kind::Figure ||
+                            (b.kind == Kind::Table && !(b.label.empty() && b.caption.empty())) ||
+                            (b.kind == Kind::Formula && !b.label.empty()) ||
+                            (b.kind == Kind::Code && !(b.label.empty() && b.caption.empty()));
+        if (!object) continue;
+        const int n = ++counters[std::to_string(int(b.kind))];
+        b.number = book && chapter ? std::to_string(chapter) + "." + std::to_string(n) : std::to_string(n);
+        if (b.label.empty()) continue;
+        if (const auto [it, fresh] = ids.emplace(b.label, b.origin); !fresh) {
+            c.m.error = true;
+            if (b.kind == Kind::Figure) b.figure.duplicate = true;
+            problems.push_back({b.origin, "Rótulo repetido: " + b.label + ", já usado em " + it->second.path + ":" +
+                                              std::to_string(it->second.line) + "."});
+        }
+    }
+    for (auto& b : c.m.blocks) {
+        if (b.kind != Kind::Text && b.kind != Kind::Heading && b.kind != Kind::Verse && b.kind != Kind::Quote &&
+            b.kind != Kind::Table)
+            continue;
+        for (const markup::Token& t : markup::manuscript_tokens(b.content)) {
+            if (t.kind != markup::Token::Figure && t.kind != markup::Token::Object) continue;
+            const std::string label = (t.kind == markup::Token::Figure ? "fig:" : "") + std::string(t.key);
+            if (ids.count(label)) continue;
+            c.m.error = true;
+            problems.push_back({{b.origin.path, b.origin.line + int(std::count(b.content.begin(),
+                                                                               b.content.begin() + long(t.at), '\n'))},
+                                "Chamada a um objeto que não existe: [[" + label + "]]."});
+        }
+    }
+    // The glossary (SCR-002): every term once; a call to a term that is not there is an error at its line.
+    if (const files::Loaded g = files::load(files::safe(c.root, kGlossary), files::kMaxText); g.ok()) {
+        const std::vector<std::string> ls = text::lines(g.bytes);
+        Term* current = nullptr;
+        bool drawer = false;
+        for (size_t i = 0; i < ls.size(); ++i) {
+            const std::string t = text::trim(ls[i]), low = text::fold(t);
+            if (begins(low, "#+ordem:")) {
+                c.m.glossary_order = text::plain(value(t)) == "uso" ? "uso" : "alfabetica";
+                continue;
+            }
+            if (heading(ls[i]) == 1) {
+                c.m.glossary.push_back({});
+                current = &c.m.glossary.back();
+                current->term = markup::strip_tags(text::trim(ls[i].substr(2)));
+                current->line = int(i + 1);
+                drawer = false;
+                continue;
+            }
+            if (!current) continue;
+            if (low == ":properties:") {
+                drawer = true;
+                continue;
+            }
+            if (drawer) {
+                if (low == ":end:") {
+                    drawer = false;
+                    continue;
+                }
+                const size_t colon = t.find(':', 1);
+                if (t.empty() || t[0] != ':' || colon == std::string::npos) continue;
+                const std::string key = text::plain(t.substr(1, colon - 1)), val = text::trim(t.substr(colon + 1));
+                if (key == "id") current->id = val;
+                if (key == "sigla") current->abbreviation = val;
+                if (key == "idioma") current->language = val;
+                if (key == "sinonimos") current->synonyms = val;
+                if (key == "fonte") current->source = val;
+                if (key == "incluir") current->include = text::plain(val) == "t" || text::plain(val) == "sim";
+                continue;
+            }
+            if (!t.empty() && !begins(low, "#+")) current->definition += (current->definition.empty() ? "" : " ") + t;
+        }
+        std::map<std::string, const Term*> seen_id, seen_term;
+        for (Term& term : c.m.glossary) {
+            if (term.id.empty()) term.id = text::slug(term.term);
+            const auto [a, fresh_id] = seen_id.emplace(term.id, &term);
+            const auto [b, fresh_term] = seen_term.emplace(text::plain(term.term), &term);
+            if (!fresh_id || !fresh_term) {
+                const Term* first = !fresh_id ? a->second : b->second;
+                problems.push_back({{std::string(kGlossary), term.line},
+                                    "Termo repetido no glossário: " + term.term + ", já na linha " +
+                                        std::to_string(first->line) + "."});
+            }
+        }
+    }
+    for (auto& b : c.m.blocks) {
+        if (b.kind != Kind::Text && b.kind != Kind::Heading && b.kind != Kind::Verse && b.kind != Kind::Quote &&
+            b.kind != Kind::Table)
+            continue;
+        for (const markup::Token& t : markup::manuscript_tokens(b.content)) {
+            if (t.kind != markup::Token::Term) continue;
+            Term* found = nullptr;
+            for (Term& term : c.m.glossary)
+                if (term.id == t.key) found = &term;
+            if (found) {
+                ++found->uses;
+                continue;
+            }
+            c.m.error = true;
+            problems.push_back({{b.origin.path, b.origin.line + int(std::count(b.content.begin(),
+                                                                               b.content.begin() + long(t.at), '\n'))},
+                                "Termo fora do glossário: [[gls:" + std::string(t.key) + "]]."});
+        }
+    }
+    for (const auto& [where, message] : problems) c.fail(where.path, where.line, message);
     // Scoped labels avoid collisions when different sections use the same local name. No source is rewritten.
     struct Location {
         std::string path;
@@ -747,7 +1003,7 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
     return std::move(c.m);
 }
 bool public_note_excerpt(const Workspace& w, const std::string& p, const std::string& path, std::string_view snippet) {
-    Compiler c{w, p, root(w, p), {}, {}, {}, 0};
+    Compiler c{w, p, root(w, p), {}, {}, {}, 0, {}, {}};
     c.include(path, {}, 1);
     if (c.m.error) return false;
     for (const auto& block : c.m.blocks)
@@ -906,16 +1162,83 @@ Progress progress(const Workspace& w, const std::string& p, const std::string& p
         pr.format = i->str("formato", pr.format);
         pr.anchor = i->str("ancora");
         pr.index = int(std::clamp(i->num("indice"), 0LL, 100000LL));
+        pr.origin = i->str("origem");
+        pr.excerpt = i->str("trecho");
+        pr.line = int(std::clamp(i->num("linha"), 0LL, 10000000LL));
         if (auto* d = i->find("concluidos"))
             for (auto& item : d->items()) pr.done.insert(item.text());
     }
     return pr;
 }
+std::string excerpt_of(std::string_view text) {
+    std::string words;
+    int n = 0;
+    for (const std::string& w : text::words(text::plain(text.substr(0, 400)))) {
+        if (n++ == 4) break;  // the start alone: an edit at the end of a short block keeps it
+        words += (words.empty() ? "" : " ") + w;
+    }
+    return words;
+}
 int locate(const std::vector<Page>& pages, const Progress& pr) {
     auto v = flat(pages);
     for (size_t i = 0; i < v.size(); ++i)
         if (v[i]->key == pr.anchor) return int(i);
+    // The text of the anchor changed: the piece of the same file that starts the same way, then the one at or just
+    // above the same line, and only without either the old position (SCR-006).
+    if (!pr.origin.empty()) {
+        if (!pr.excerpt.empty())
+            for (size_t i = 0; i < v.size(); ++i)
+                if (v[i]->origin.path == pr.origin && excerpt_of(v[i]->content) == pr.excerpt) return int(i);
+        int best = -1;
+        for (size_t i = 0; i < v.size(); ++i)
+            if (v[i]->origin.path == pr.origin && v[i]->origin.line <= pr.line &&
+                (best < 0 || v[i]->origin.line >= v[size_t(best)]->origin.line))
+                best = int(i);
+        if (best >= 0) return best;
+    }
     return std::clamp(pr.index, 0, std::max(0, int(v.size()) - 1));
+}
+namespace {
+std::string_view object_kind(const Block& b) {
+    switch (b.kind) {
+        case Kind::Figure: return "Figura";
+        case Kind::Table: return "Tabela";
+        case Kind::Formula: return "Equação";
+        case Kind::Code: return "Código";
+        default: return {};
+    }
+}
+}  // namespace
+std::vector<Object> objects(const Manuscript& m) {
+    std::vector<Object> out;
+    std::map<std::string, size_t> at;
+    for (const Block& b : m.blocks)
+        if (!b.number.empty()) {
+            if (!b.label.empty()) at.emplace(b.label, out.size());
+            out.push_back({std::string(object_kind(b)), b.label, b.number, b.caption, b.origin, 0});
+        }
+    for (const Block& b : m.blocks)
+        for (const markup::Token& t : markup::manuscript_tokens(b.content))
+            if (t.kind == markup::Token::Figure || t.kind == markup::Token::Object)
+                if (const auto it = at.find((t.kind == markup::Token::Figure ? "fig:" : "") + std::string(t.key));
+                    it != at.end())
+                    ++out[it->second].calls;
+    return out;
+}
+std::string object_call(const Manuscript& m, std::string_view label) {
+    for (const Block& b : m.blocks)
+        if (!b.number.empty() && b.label == label) {
+            // A figure keeps the two digits the reader has always shown: "Figura 03".
+            const std::string number = b.kind == Kind::Figure && b.number.find('.') == std::string::npos
+                                           ? figure_number(b.figure.number)
+                                           : b.number;
+            return std::string(object_kind(b)) + " " + (b.kind == Kind::Formula ? "(" + number + ")" : number);
+        }
+    return {};
+}
+std::string term_call(const Term& t, bool first) {
+    if (t.abbreviation.empty()) return t.term;
+    return first ? t.term + " (" + t.abbreviation + ")" : t.abbreviation;
 }
 std::string figure_number(int n) {
     std::string s = std::to_string(n);
@@ -946,6 +1269,66 @@ std::string section_path(std::string_view title, std::string_view id) {
     auto slug = text::slug(id.empty() ? title : id);
     return "Scriptorium/" + slug + ".org";
 }
+namespace {
+// The text and the line of a transclusion call (SCR-005): what the commands below change, and only that line.
+struct CallAt {
+    std::string path, file, indent;
+    std::vector<std::string> lines;
+    size_t index = 0;
+    Call call;
+    files::Loaded before;
+};
+CallAt call_at(const Workspace& w, const std::string& p, const Arguments& a) {
+    CallAt at;
+    at.path = path_arg(a);
+    at.file = files::safe(root(w, p), at.path);
+    at.before = files::load_for_change(at.file);
+    if (!at.before.ok()) throw Error("Texto não encontrado: " + at.path + ".");
+    at.lines = text::split(at.before.bytes, '\n');
+    const int n = integer(a.word(1));
+    if (n < 1 || size_t(n) > at.lines.size()) throw Error("Linha fora do texto: " + a.word(1) + ".");
+    at.index = size_t(n - 1);
+    const std::string& line = at.lines[at.index];
+    at.indent = line.substr(0, line.find_first_not_of(" \t") == std::string::npos ? 0 : line.find_first_not_of(" \t"));
+    at.call = parse_call(line);
+    return at;
+}
+// Pins the call to what its target is now: a version of the note, or a copy of the file in Scriptorium/Fixadas.
+std::vector<std::string> pin_now(Context& c, const std::string& p, CallAt& at) {
+    if (at.call.note) {
+        auto [version, written] = notae::version_for_pin(c.workspace, p, at.call.target,
+                                                         "Fixada em " + at.path + ":" + std::to_string(at.index + 1));
+        at.call.pin = version;
+        return written;
+    }
+    const std::string base = root(c.workspace, p);
+    const std::string target = resolve(base, at.path, at.call.target.substr(0, at.call.target.find('#')));
+    const files::Loaded bytes = files::load(files::safe(base, target), files::kMaxText);
+    if (!bytes.ok()) throw Error("Arquivo da transclusão ausente: " + target + ".");
+    at.call.pin = sha256(bytes.bytes).substr(0, 12);
+    const std::string copy = std::string(kPinned) + "/" + at.call.pin + files::extension(target);
+    const std::string full = files::safe(base, copy);
+    if (const files::Loaded kept = files::load(full, files::kMaxText); kept.ok()) {
+        if (sha256(kept.bytes) != sha256(bytes.bytes)) throw Error("A cópia fixada " + copy + " foi alterada.");
+        return {};
+    }
+    files::make_directories(files::parent(full));
+    files::write_new(full, bytes.bytes);
+    ::chmod(full.c_str(), 0400);
+    return {copy};
+}
+Result rewrite_call(Context& c, const std::string& p, CallAt& at, std::vector<std::string> paths,
+                    const std::string& said) {
+    const bool crlf = !at.lines[at.index].empty() && at.lines[at.index].back() == '\r';
+    at.lines[at.index] = at.indent + call_line(at.call) + (crlf ? "\r" : "");
+    files::replace(at.file, text::join(at.lines, "\n"), at.before);
+    paths.insert(paths.begin(), at.path);
+    record_change(c, "Scriptorium: " + said + " em " + files::name(at.path), paths);
+    (void)p;
+    return changed(said + ": " + at.path + ":" + std::to_string(at.index + 1) + ", " + call_line(at.call) +
+                   ". Só essa linha mudou; o original incluído continua como está.");
+}
+}  // namespace
 std::vector<Command> commands() {
     const std::vector<Option> config = {
         {"caderno", "", "<A4|B5>", "formato de caderno"},
@@ -954,6 +1337,292 @@ std::vector<Command> commands() {
         {"bloco", "", "<n>", "bloco compilado"},
         {"acao", "", "<ação>", "avancar, recuar, concluir, anterior, seguinte ou alternar"}};
     return {
+        {"scriptorium compara",
+         "",
+         "<texto|@obra> [versão] [outra]",
+         "Compara duas versões de um texto, ou dos textos de uma obra; a última versão gravada e o atual por padrão",
+         {{"conteudo", "", "", "separa o que mudou no conteúdo do que é só formatação"}},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             const std::string base = root(c.workspace, p);
+             History h(base);
+             if (!h.active()) throw Error("O projeto não tem versões para comparar.");
+             h.load(200);
+             std::vector<std::string> paths;
+             const std::string what = a.word(0);
+             if (!what.empty() && what.front() == '@') {
+                 for (const Section& sec :
+                      work(c.workspace, p, what == "@principal" ? kMainWork : what.substr(1)).sections)
+                     if (sec.included && !element_path(sec.path)) paths.push_back(sec.path);
+             } else {
+                 paths.push_back(path_arg(a));
+             }
+             // A version by its id, as `versoes` lists it; "atual" is the file as it is now.
+             const auto label = [&](const std::string& id) {
+                 if (id == "atual") return std::string("atual");
+                 for (const Version& v : h.versions())
+                     if (text::starts_with(v.id, id) || text::starts_with(id, v.id))
+                         return v.id + " (" + v.when.date.br() + ", " + v.summary + ")";
+                 return id;
+             };
+             const std::string first =
+                 a.word(1).empty() ? (h.versions().empty() ? "" : h.versions().front().id) : a.word(1);
+             const std::string second = a.word(2).empty() ? "atual" : a.word(2);
+             if (first.empty()) throw Error("Nenhuma versão gravada ainda.");
+             const auto at = [&](const std::string& id, const std::string& path) -> std::string {
+                 if (id == "atual") {
+                     const files::Loaded l = files::load(files::safe(base, path), files::kMaxText);
+                     return l.ok() ? l.bytes : std::string();
+                 }
+                 if (id.find_first_not_of("0123456789abcdef") != std::string::npos)
+                     throw Error("Versão inválida: " + id + ".");
+                 bool ok = false;
+                 const std::string out = h.ask({"show", id + ":" + path}, &ok);
+                 return ok ? out : std::string();  // the text did not exist in that version
+             };
+             // The content alone: Org's marks of emphasis out, one sentence per line, the spaces of no account.
+             const auto content = [](const std::string& raw) {
+                 std::string flat;
+                 for (const std::string& line : text::lines(raw)) {
+                     const std::string t = text::trim(line);
+                     if (t.empty() || text::starts_with(t, "#+")) {
+                         flat += "\n";
+                         continue;
+                     }
+                     for (char ch : t)
+                         if (ch != '*' && ch != '/' && ch != '=' && ch != '~' && ch != '_') flat += ch;
+                     flat += ' ';
+                 }
+                 std::string out, sentence;
+                 for (size_t i = 0; i < flat.size(); ++i) {
+                     const char ch = flat[i];
+                     if (ch == '\n') {
+                         if (!text::trim(sentence).empty()) out += text::trim(sentence) + "\n";
+                         sentence.clear();
+                         continue;
+                     }
+                     if (ch == ' ' && !sentence.empty() && sentence.back() == ' ') continue;
+                     sentence += ch;
+                     if ((ch == '.' || ch == '?' || ch == '!') && i + 1 < flat.size() && flat[i + 1] == ' ') {
+                         out += text::trim(sentence) + "\n";
+                         sentence.clear();
+                     }
+                 }
+                 if (!text::trim(sentence).empty()) out += text::trim(sentence) + "\n";
+                 return out;
+             };
+             Result r;
+             r.heads = {"Texto", "Acrescentado", "Removido", "Mudou"};
+             r.json = Json::array();
+             int changed_texts = 0;
+             for (const std::string& path : paths) {
+                 const std::string before = at(first, path), after = at(second, path);
+                 const bool only_content = a.has("conteudo");
+                 const auto lines =
+                     only_content ? diff::lines(content(before), content(after)) : diff::lines(before, after);
+                 int plus = 0, minus = 0;
+                 for (const diff::Line& l : lines) (l.op == '+' ? plus : l.op == '-' ? minus : plus) += l.op != ' ';
+                 const bool format_only = before != after && content(before) == content(after);
+                 const std::string kind = before == after ? "nada"
+                                          : format_only   ? "só a formatação"
+                                          : only_content  ? "o conteúdo"
+                                                          : "o texto";
+                 changed_texts += before != after;
+                 r.rows.push_back({path, std::to_string(plus), std::to_string(minus), kind});
+                 r.json.push(Json::object()
+                                 .set("arquivo", path)
+                                 .set("acrescentado", plus)
+                                 .set("removido", minus)
+                                 .set("mudou", kind));
+                 if (before != after && !(only_content && format_only))
+                     r.text += "--- " + path + " em " + label(first) + "\n+++ " + path + " em " + label(second) + "\n" +
+                               diff::unified(lines, 2) + "\n";
+             }
+             r.message = changed_texts ? text::count(changed_texts, "texto mudou", "textos mudaram") + " entre " +
+                                             label(first) + " e " + label(second) + "."
+                                       : "Nada mudou entre " + label(first) + " e " + label(second) + ".";
+             return r;
+         }},
+        {"scriptorium objetos",
+         "",
+         "[texto]",
+         "Lista figuras, tabelas, equações e códigos da obra, com número, rótulo, legenda e chamadas",
+         {{"obra", "", "<obra>", "os de outra obra do projeto"}},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             const std::string address =
+                 !a.word(0).empty() ? path_arg(a) : work_address(a.get("obra", std::string(kMainWork)));
+             const Manuscript m = compile(c.workspace, p, address);
+             Result r;
+             r.heads = {"Objeto", "Rótulo", "Legenda", "Origem", "Chamadas"};
+             r.json = Json::array();
+             for (const Object& o : objects(m)) {
+                 const std::string call = o.label.empty() ? o.kind + " " + o.number : object_call(m, o.label);
+                 r.rows.push_back({call, o.label, o.caption, o.origin.path + ":" + std::to_string(o.origin.line),
+                                   std::to_string(o.calls)});
+                 r.json.push(Json::object()
+                                 .set("tipo", o.kind)
+                                 .set("numero", o.number)
+                                 .set("rotulo", o.label)
+                                 .set("legenda", o.caption)
+                                 .set("arquivo", o.origin.path)
+                                 .set("linha", o.origin.line)
+                                 .set("chamadas", o.calls));
+             }
+             if (r.rows.empty()) {
+                 r.heads.clear();
+                 r.message = "Nenhum objeto numerado.";
+             }
+             return r;
+         }},
+        {"scriptorium glossario",
+         "",
+         "",
+         "Lista os termos do glossário, com sigla e chamadas na obra; o glossário é Scriptorium/Glossario/glossario.org",
+         {{"obra", "", "<obra>", "as chamadas de outra obra do projeto"}},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             const Manuscript m = compile(c.workspace, p, work_address(a.get("obra", std::string(kMainWork))));
+             Result r;
+             r.heads = {"Id", "Termo", "Sigla", "Chamadas", "Linha"};
+             r.json = Json::array();
+             for (const Term& t : m.glossary) {
+                 r.rows.push_back({t.id, t.term, t.abbreviation,
+                                   std::to_string(t.uses) + (t.include ? ", incluído" : ""),
+                                   std::string(kGlossary) + ":" + std::to_string(t.line)});
+                 r.json.push(Json::object()
+                                 .set("id", t.id)
+                                 .set("termo", t.term)
+                                 .set("sigla", t.abbreviation)
+                                 .set("idioma", t.language)
+                                 .set("sinonimos", t.synonyms)
+                                 .set("fonte", t.source)
+                                 .set("definicao", t.definition)
+                                 .set("chamadas", t.uses)
+                                 .set("incluir", t.include));
+             }
+             if (r.rows.empty()) {
+                 r.heads.clear();
+                 r.message = "Nenhum termo. O glossário é " + std::string(kGlossary) +
+                             ": um título por termo, com :ID: e :SIGLA: nas propriedades e a definição abaixo.";
+             }
+             return r;
+         }},
+        {"scriptorium indice",
+         "",
+         "",
+         "Lista as marcas do índice remissivo (#+INDEX) da obra, com as seções onde caem",
+         {{"obra", "", "<obra>", "as de outra obra do projeto"}},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             const Manuscript m = compile(c.workspace, p, work_address(a.get("obra", std::string(kMainWork))));
+             std::map<std::string, std::vector<const IndexEntry*>> by;
+             for (const IndexEntry& e : m.index) by[text::plain(e.term)].push_back(&e);
+             Result r;
+             r.heads = {"Termo", "Seções", "Locais"};
+             for (const auto& [key, list] : by) {
+                 std::vector<std::string> sections, places;
+                 for (const IndexEntry* e : list) {
+                     if (std::find(sections.begin(), sections.end(), e->section) == sections.end())
+                         sections.push_back(e->section);
+                     places.push_back(e->origin.path + ":" + std::to_string(e->origin.line));
+                 }
+                 r.rows.push_back({list.front()->term, text::join(sections, "; "), text::join(places, ", ")});
+             }
+             if (r.rows.empty()) {
+                 r.heads.clear();
+                 r.message = "Nenhuma marca de índice. Escreva #+INDEX: termo acima do parágrafo.";
+             } else {
+                 r.message = "As páginas só existem no LaTeX e no PDF; nos outros formatos o índice diz as seções.";
+             }
+             return r;
+         }},
+        {"scriptorium transclusoes",
+         "",
+         "[texto]",
+         "Lista as transclusões de um texto, ou da obra principal: vivas, fixadas e o que há de mais novo",
+         {{"obra", "", "<obra>", "as de outra obra do projeto"}},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             const std::string address =
+                 !a.word(0).empty() ? path_arg(a) : work_address(a.get("obra", std::string(kMainWork)));
+             const Manuscript m = compile(c.workspace, p, address);
+             Result r;
+             r.heads = {"Chamada", "Inclui", "Estado", "Situação"};
+             r.json = Json::array();
+             for (const Transclusion& x : m.transclusions) {
+                 const std::string what =
+                     x.note.empty() ? x.target + (x.fragment.empty() ? "" : "#" + x.fragment) : "nota " + x.note;
+                 const std::string state = x.version.empty() ? "viva" : "fixada " + x.version;
+                 const std::string situation = !x.problem.empty()     ? x.problem
+                                               : x.newer.empty()      ? "atual"
+                                               : x.newer == "atual"   ? "o texto mudou depois"
+                                               : x.newer == "ausente" ? "o original não existe mais"
+                                                                      : "há " + x.newer;
+                 r.rows.push_back({x.from + ":" + std::to_string(x.line), what, state, situation});
+                 r.json.push(Json::object()
+                                 .set("arquivo", x.from)
+                                 .set("linha", x.line)
+                                 .set("alvo", x.target)
+                                 .set("nota", x.note)
+                                 .set("fixada", x.version)
+                                 .set("mais_nova", x.newer)
+                                 .set("problema", x.problem));
+             }
+             if (r.rows.empty()) {
+                 r.heads.clear();
+                 r.message = "Nenhuma transclusão.";
+             }
+             return r;
+         }},
+        {"scriptorium transclusao fixa",
+         "",
+         "<texto> <linha>",
+         "Fixa a transclusão da linha no que ela é agora: uma versão da nota, ou uma cópia do arquivo",
+         {},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             CallAt at = call_at(c.workspace, p, a);
+             if (!at.call.pin.empty())
+                 throw Error("Já está fixada em " + at.call.pin +
+                             ". Para trazer o atual: scriptorium transclusao atualiza.");
+             auto written = pin_now(c, p, at);
+             return rewrite_call(c, p, at, written, "Transclusão fixada");
+         }},
+        {"scriptorium transclusao atualiza",
+         "",
+         "<texto> <linha>",
+         "Leva a transclusão fixada da linha à versão atual do que ela inclui",
+         {},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             CallAt at = call_at(c.workspace, p, a);
+             if (at.call.pin.empty()) throw Error("A transclusão é viva: já mostra o atual.");
+             const std::string old = at.call.pin;
+             auto written = pin_now(c, p, at);
+             if (at.call.pin == old) return said_result("Já está na versão atual: " + old + ".");
+             return rewrite_call(c, p, at, written, "Transclusão atualizada de " + old);
+         }},
+        {"scriptorium transclusao viva",
+         "",
+         "<texto> <linha>",
+         "Solta a transclusão fixada da linha: volta a mostrar sempre o atual",
+         {},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             CallAt at = call_at(c.workspace, p, a);
+             if (at.call.pin.empty()) return said_result("A transclusão já é viva.");
+             at.call.pin.clear();
+             return rewrite_call(c, p, at, {}, "Transclusão viva");
+         }},
         {"scriptorium listar",
          "",
          "",
@@ -1208,6 +1877,9 @@ std::vector<Command> commands() {
                      throw Error("Ação de transcrição inválida.");
                  pr.anchor = v[idx]->key;
                  pr.index = idx;
+                 pr.origin = v[idx]->origin.path;
+                 pr.line = v[idx]->origin.line;
+                 pr.excerpt = excerpt_of(v[idx]->content);
              }
              if (!action.empty() || a.has("caderno") || a.has("bloco") || a.has("linha")) {
                  save(c.workspace, p, path, pr);

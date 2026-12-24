@@ -1032,11 +1032,37 @@ std::string add_snapshot(const std::string& root, Note& n, std::string label) {
         if (i == 9999) throw Error("Limite de versões.");
     }
     files::write_new(safe(root, path), body);
-    list.push(
-        Json::object().set("id", id).set("label", label).set("date", iso_now()).set("path", path).set("sha256", hash));
+    list.push(Json::object()
+                  .set("id", id)
+                  .set("label", label)
+                  .set("date", iso_now())
+                  .set("path", path)
+                  .set("sha256", hash)
+                  .set("epistemic", n.epistemic));  // the state of this text: a pinned version is judged by it
     n.data.set("snapshots", list);
     return path;
 }
+}  // namespace
+std::pair<std::string, std::vector<std::string>> version_for_pin(const Workspace& w, const std::string& project,
+                                                                 const std::string& id, const std::string& label) {
+    const std::string root = w.project_path(project);
+    Note n = get_managed(root, id);
+    const std::string now = digest(read_body(root, n));
+    const Json list = versions(n);
+    // The last version serves when it is this text in this state; a state that changed is a version of its own.
+    if (!list.items().empty() && list.items().back().str("sha256") == now &&
+        list.items().back().str("epistemic", n.epistemic) == n.epistemic)
+        return {list.items().back().str("id"), {}};
+    const std::string path = add_snapshot(root, n, label);
+    try {
+        save(root, n, "Versão salva: " + files::stem(path) + " — " + label);
+    } catch (...) {
+        files::remove_file(safe(root, path));
+        throw;
+    }
+    return {files::stem(path), {path, metadata(n.id)}};
+}
+namespace {
 Result snapshot(Context& c, const Arguments& a) {
     auto root = project(c);
     auto n = get_managed(root, a.word(0));

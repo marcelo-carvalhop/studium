@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.18.0, Eruditio: as notas se ligam por identificadores que não se quebram, com relações que você escreve e justifica, uma conferência do que ficou órfão ou quebrado, versões comparadas linha a linha e modelos seus; a Memoria tem o FSRS-6 conferido contra a referência, cartões que guardam o histórico, lacunas, ida e volta com o Anki e o ajuste validado no tempo; a agenda planeja e acompanha, em Org: séries com exceções, dependências, cronograma, semana, tempo dedicado, linha de base, iCalendar e caminho crítico; e o diário tem revisões, índice pessoal, coleções e exportação. Da 0.17 (Scientia) vêm os manifestos de execução e os resultados conferidos do Investigatio, e as fontes conferidas, a proveniência dos campos e as matrizes de literatura da Bibliotheca. Da 0.16 (Ordinatio) vêm a busca com índice e filtros, os identificadores escritos dos cartões, a volta à tela em que se parou e as teclas próprias. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.19.0, Editio: a obra composta com figuras, tabelas, equações e códigos numerados, glossário, siglas, índice remissivo paginado pelo LaTeX e a capa, a folha de rosto, o sumário e as referências no lugar que a norma lhes dá; a auditoria diz, linha a linha, o que impede a exportação e o que é um aviso que você aceita com um motivo, e o rigor para submeter; transclusões fixadas numa versão; uma exportação conferida e isolada que nunca troca uma boa por uma vazia; comentários de revisão fora do texto, submissões com rodadas congeladas e perfis de formatação com a fonte de cada regra. Na Praesentatio, publica-se a prévia que você aprovou, byte a byte, com as figuras limpas de metadados, uma edição anônima para avaliação cega, edições comparadas, perfis de destinatário, reuniões de orientação e relatórios de mudanças. Da 0.18 (Eruditio) vêm os vínculos das notas nos dois sentidos, o FSRS-6 conferido, a agenda que planeja e acompanha e o diário com revisões. Da 0.17 (Scientia) vêm os manifestos de execução e os resultados conferidos do Investigatio, e as fontes conferidas, a proveniência dos campos e as matrizes de literatura da Bibliotheca. Da 0.16 (Ordinatio) vêm a busca com índice e filtros, os identificadores escritos dos cartões, a volta à tela em que se parou e as teclas próprias. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -22,6 +22,18 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+### Quem vem da versão 0.18.0
+
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. Os projetos não mudam. O que muda no uso:
+
+- Publicar tem dois passos: `praesentatio publica` (ou `praesentatio prepara`) prepara a prévia em `Praesentatio/previas/`, e `praesentatio publica --confirmar` publica exatamente ela, depois de conferir que nada mudou. Na interface, `c` em revisão prepara a prévia; com ela pronta, `c` põe a publicação na linha de comando, e Enter a confirma.
+- As figuras de um pacote saem sem metadados (EXIF, GPS, texto do PNG, comentários, o nome do arquivo do Inkscape); o original não muda. Um caminho que só estava nos metadados deixa de bloquear. Uma figura em PDF pede `--aceitar-sem-limpeza`, porque o Studium não a confere; um SVG que buscaria algo fora ao abrir bloqueia.
+- Um e-mail num texto deixou de ser lido como citação.
+- A exportação do Scriptorium pára nos críticos da auditoria, como chave ausente, e diz a linha. O Pandoc roda isolado quando o Bubblewrap pode; a exportação anterior só é trocada por uma conferida.
+- Na composição (STU143), G põe um elemento gerado (capa, folha de rosto, listas, sumário, referências, glossário, índice), e `e` numa linha da auditoria abre o editor ali.
+
+Detalhes em [docs/EDITIO.md](docs/EDITIO.md).
 
 ### Quem vem da versão 0.17.0
 
@@ -415,16 +427,19 @@ Detalhes em [docs/MEMORIA.md](docs/MEMORIA.md).
 
 Comunicação científica: o relatório de progresso para a orientação, a pauta de uma reunião, um relatório técnico, um portfólio. Tecle `7` no projeto. Um pacote é uma pauta Org, escrita por você, e os itens que você escolhe um a um: objetivos e hipóteses, gráficos e tabelas de experimentos executados, seções do Scriptorium, referências. Nunca uma pasta inteira.
 
-Antes de sair do projeto, tudo passa por uma auditoria que bloqueia caminhos da sua máquina (inclusive nos metadados das figuras), notas privadas, especulação, anomalias não tratadas, comentários internos e fontes ausentes. Publicar congela uma versão em `Praesentatio/publicados/<data>-<pacote>/`, somente leitura, com o SHA-256 de cada arquivo, em Markdown, LaTeX (relatório ou Beamer), PDF ou HTML.
+Antes de sair do projeto, tudo passa por uma auditoria que bloqueia caminhos da sua máquina, notas privadas, especulação, anomalias não tratadas, comentários internos, fontes ausentes e figuras que executariam ou buscariam algo ao abrir. Publicar tem dois passos: a prévia, em `Praesentatio/previas/`, mostra tudo o que sairia, com as figuras já limpas de metadados; a confirmação publica exatamente essa prévia, congelada em `Praesentatio/publicados/<data>-<pacote>/`, somente leitura, com o SHA-256 de cada arquivo, em Markdown, LaTeX (relatório ou Beamer), PDF ou HTML. Uma fonte que mudou entre os dois passos pede uma prévia nova.
 
 ```bash
 studium praesentatio novo "Relatório parcial de progresso" --destino orientador --data 05/04/2027 -p tcc
 studium praesentatio inclui relatorio H01 -p tcc
 studium praesentatio inclui relatorio exp01/desvio.svg --legenda "Desvio por intervalo" -p tcc
 studium praesentatio audita relatorio -p tcc
-studium praesentatio promove relatorio -p tcc       # privado → revisão → publicado
-studium praesentatio publica relatorio --formato pdf -p tcc
+studium praesentatio promove relatorio -p tcc       # privado → revisão
+studium praesentatio prepara relatorio --formato pdf -p tcc
+studium praesentatio publica relatorio --formato pdf --confirmar -p tcc
 ```
+
+Para avaliação cega, `--anonimo` faz a edição sem autoria, em `envio/`, e lista o que ainda pode identificar. `praesentatio verifica` e `praesentatio compara` conferem e comparam edições; `praesentatio novo --perfil banca` (ou orientação, coautoria, relatório técnico, avaliação anônima, instituição) dá ao pacote só os tipos de item daquele destinatário; `praesentatio reuniao nova` registra uma reunião de orientação, cujos compromissos entram na agenda sem cópia, e publica a ata sem as notas privadas; `praesentatio parecer importa` traz o parecer de um revisor; `praesentatio mudancas` diz, com fatos, o que mudou desde a última publicação.
 
 Com o estilo CSL da norma do projeto instalado (STU116) e o Pandoc, citações e referências saem por esse estilo; sem eles, na forma interna ABNT ou numérica. Modelos de pauta dão a um pacote as seções que uma instituição pede: `praesentatio modelo novo "Defesa de mestrado" --instituicao UFSC`.
 
@@ -440,6 +455,8 @@ A composição final (STU143, `M` na estrutura) une os textos num arquivo único
 
 Um projeto pode ter várias obras sobre os mesmos textos: o capítulo da tese e o artigo que sai dele, cada um com a sua composição e a sua exportação. `O` na composição abre as obras do projeto (STU147); a auditoria confere cada obra pelo que ela é (num artigo, seções; num livro, capítulos).
 
+A auditoria diz cada achado no arquivo e na linha: chave que a Bibliotheca não tem, referência retirada, figura ausente, rótulo repetido, transclusão quebrada (críticos, que param a exportação); chave antiga, nota sem estado epistêmico, versão fixada com versão mais nova, `#+PENDENTE:` que você escreveu (avisos, que se aceitam com um motivo, menos a pendência). `--rigor`, para submeter, faz os avisos não aceitos pararem também. Figuras, tabelas, equações e códigos com rótulo são numerados pela obra (`[[fig:curva]]`, `[[tab:medidas]]`), o glossário dá a primeira chamada por extenso e as seguintes pela sigla, `#+INDEX:` faz o índice remissivo, e `G` põe na obra a capa, a folha de rosto, as listas, o sumário e as referências. Uma transclusão se fixa numa versão (`{{notae:id@v0002}}`); `scriptorium compara` compara versões; comentários de revisão ficam fora do texto; `scriptorium submissao` guarda as rodadas congeladas de uma submissão; `scriptorium perfil confere abnt` (ou APA, IEEE, Vancouver, Chicago, SBC, ACM, Abakós, ou um seu) é a ficha de pré-verificação, que nunca certifica.
+
 Cada obra tem a sua lista ordenada de autores, escolhida entre a autoria do projeto: `C` na composição abre a autoria editorial (STU148). A ordem e a retirada valem só para a obra; a origem do projeto não muda. Rodapés são os nomeados do Org (`[fn:rotulo]` e a definição em parágrafo próprio), numerados pela primeira chamada na obra; `scriptorium rodape insere` põe a chamada e a definição num arquivo salvo.
 
 ```bash
@@ -450,6 +467,9 @@ studium scriptorium composicao audita -p tcc
 studium scriptorium composicao nova "Ressincronização em CAN FD" --tipo artigo --de manuscrito -p tcc
 studium scriptorium autoria define "Joana Lima" "Marina Duarte" --obra ressincronizacao-em-can-fd -p tcc
 studium scriptorium exportar-manuscrito --formato pdf --obra ressincronizacao-em-can-fd -p tcc
+studium scriptorium composicao audita --rigor -p tcc
+studium scriptorium perfil confere abakos -p tcc
+studium scriptorium exportar-manuscrito --formato pdf --perfil abnt --rigor -p tcc
 ```
 
 Detalhes em [docs/SCRIPTORIUM.md](docs/SCRIPTORIUM.md).
@@ -563,10 +583,10 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 | Bibliotheca | Catálogo versionado, fontes locais e web (fora do histórico, com o SHA-256 na ficha), importação de um arquivo de Downloads que é movido para o projeto, histórico, retirada reversível, duplicatas, etiquetas, notas e ensaios vinculados; BibTeX, BibLaTeX, RIS e CSL |
 | Notae | Catálogo, notas tipadas, etiquetas, vínculos, diário, tarefas e chamadas no manuscrito; notas vindas do Diarium, com o vínculo de volta |
 | Investigatio | Objetivos, hipóteses, protocolos por tipo de investigação, execuções com manifesto, parâmetros e lotes, pré-registro, resultados conferidos, pacote reproduzível e diário científico |
-| Scriptorium | Redação por formatos, composição final de chamadas, várias obras por projeto, biblioteca, transcrição e exportação |
+| Scriptorium | Redação por formatos, composição final de chamadas, várias obras por projeto, biblioteca, transcrição e exportação conferida e isolada; objetos numerados, glossário e índice, elementos gerados, auditoria por linha com rigor e aceites, transclusões fixadas, comparação, comentários de revisão, submissões e perfis de formatação |
 | Memoria | Revisão espaçada FSRS-6, ajustada às revisões da pessoa; cartões de fichamentos |
 | Agenda | Calendário, régua, marcos propostos, tarefas, reuniões e notas em Org |
-| Praesentatio | Curadoria, auditoria e publicação seletiva em Markdown, LaTeX, PDF e HTML, com CSL e modelos de pauta |
+| Praesentatio | Curadoria, auditoria e publicação seletiva em Markdown, LaTeX, PDF e HTML, com CSL e modelos de pauta; prévia aprovada e publicada byte a byte, figuras limpas de metadados, edição anônima, edições conferidas e comparadas, perfis de destinatário, reuniões, pareceres e relatórios de mudanças. Sem Beamer novo (para depois da 1.0) |
 | Diarium | Diário e agenda pessoais fora dos projetos, busca, materiais dos projetos, trecho levado a um projeto |
 | Cópia e origem | O projeto inteiro numa cópia `.studium`, conferida por inteiro ao importar e assinada pela chave SSH de quem exporta; autoria original e criação imutáveis; chaves conhecidas |
 | Contribuições | Os papéis CRediT de cada pessoa, opcionais, registrados na origem, e a declaração de contribuição em português e em inglês |
@@ -578,6 +598,7 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 | Tutela | Experimentos e código das notas isolados pelo Bubblewrap, com limites e cancelamento; cópias de segurança do espaço inteiro, verificadas e cifráveis pelo `age`; confiança nas chaves confirmada ou revogada; diagnóstico (STU027); operações em andamento (STU010); registro local sem conteúdo |
 | Ordinatio | Busca com índice, filtros, páginas e escopos; identificadores escritos nos cartões e nos compromissos; sessão retomada; teclas próprias e teste do teclado; ajuda por tela e por palavra; histórico de comandos filtrado; desfazer a última versão; CSV para planilha; contraste alto |
 | Scientia | Manifesto de cada execução, execução ativa, resultados conferidos e estatística de referência, parâmetros, lotes, comparação, pré-registro, ambiente, pacote reproduzível e vínculos no Investigatio; fontes conferidas, cache bibliográfico, proveniência por campo, fusão de duplicatas, situação editorial, curadoria, exportação seletiva, matriz de literatura e capturas com recursos na Bibliotheca. Sem OCR (para depois da 1.0) |
+| Editio | O que sai do projeto: a composição e a auditoria da obra, a exportação conferida, a revisão e a submissão; a prévia aprovada, a limpeza e a anonimização da Praesentatio |
 | Eruditio | Vínculos das notas nos dois sentidos, relações com motivo, conferência, mover sem perder link, versões comparadas, modelos da pessoa, fila de revisão epistêmica, decisões com prazo; FSRS-6 conferido, lacunas, Anki, estatística e ajuste validado; séries, dependências, cronograma, semana, tempo dedicado, linha de base, iCalendar e caminho crítico; revisões, índice, coleções e exportação do diário |
 
 Fontes não textuais na Bibliotheca são abertas pelo aplicativo associado no sistema (xdg-open); não há leitor PDF interno.
@@ -597,7 +618,7 @@ bash tools/fuzz.sh                                                        # fuzz
 
 - [Guia de design](docs/DESIGN.md): leitura obrigatória antes de alterar ou criar telas.
 - [Arquitetura e roteiro](docs/ARCHITECTURE.md).
-- [Segurança, memória e privacidade](docs/SEGURANCA.md), [cópia do projeto e origem](docs/COPIA.md), [integridade dos dados](docs/INTEGRIDADE.md), [execução isolada, backups e diagnóstico](docs/TUTELA.md), [identidades, índice, busca, sessão e teclas](docs/ORDINATIO.md) e [execuções registradas e acervo conferido](docs/SCIENTIA.md).
+- [Segurança, memória e privacidade](docs/SEGURANCA.md), [cópia do projeto e origem](docs/COPIA.md), [integridade dos dados](docs/INTEGRIDADE.md), [execução isolada, backups e diagnóstico](docs/TUTELA.md), [identidades, índice, busca, sessão e teclas](docs/ORDINATIO.md), [execuções registradas e acervo conferido](docs/SCIENTIA.md), [notas, memória, agenda e diário](docs/ERUDITIO.md) e [composição, publicação e revisão](docs/EDITIO.md).
 - `bash tools/desempenho.sh` mede a busca em 1.000 e 10.000 documentos sintéticos.
 
 ### Notae 0.4.1: rastreabilidade e rigor

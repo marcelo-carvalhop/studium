@@ -54,6 +54,10 @@ std::vector<Event> history(const Workspace&, const std::string&, std::string_vie
 bool matches(const Note&, const Arguments&);
 Arguments parse_filter(std::string_view);
 std::string marker(std::string_view id);
+// A version of the note as it is now, for a pin of the Scriptorium (SCR-005): the last one preserved when its text
+// is the same, or a new one. Its id ("v0003"), and the files written, for the history (none when it existed).
+std::pair<std::string, std::vector<std::string>> version_for_pin(const Workspace&, const std::string& project,
+                                                                 const std::string& id, const std::string& label);
 std::vector<std::string> agenda_event(const std::string& root, const Entry& e, std::string action);
 std::vector<std::string> note_edited(const std::string& root, const std::string& path);
 // Register the already-created legacy-compatible file from Bibliotheca.

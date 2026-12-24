@@ -456,8 +456,10 @@ TEST(tut_020_publicacao_nao_executa_conteudo) {
     const std::string slug = praesentatio::list(s.ws.project_path("tcc")).front().slug;
     command(s, "praesentatio inclui", {slug, "H01"});
     command(s, "praesentatio promove", {slug});
-    command(s, "praesentatio publica", {slug}, {{"formato", "html"}});
-    command(s, "praesentatio publica", {slug}, {{"formato", "tex"}});
+    command(s, "praesentatio prepara", {slug}, {{"formato", "html"}});
+    command(s, "praesentatio publica", {slug}, {{"formato", "html"}, {"confirmar", ""}});
+    command(s, "praesentatio prepara", {slug}, {{"formato", "tex"}});
+    command(s, "praesentatio publica", {slug}, {{"formato", "tex"}, {"confirmar", ""}});
     const std::string published = s.ws.project_path("tcc") + "/Praesentatio/publicados";
     std::string html, tex;
     for (const files::Entry& e : files::list(published))
@@ -792,7 +794,8 @@ TEST(ux_009_execucao_real_cancelada) {
     EQUAL(Json::parse(bytes_of(folder + "/execucoes/run01/estado.json")).str("estado"), std::string("cancelado"));
     const auto all = operacoes::all(s.ws);
     CHECK(!all.empty() && all.front().state == "cancelado" && !all.front().pending);
-    // Nothing of it still runs.
+    // Nothing of it still runs: the sandbox is in a session of its own, and is ended even when the cancellation
+    // comes while Bubblewrap prepares it (reg_tut_001_sessao_propria_encerrada).
     if (!process::which("pgrep").empty()) {
         bool gone = false;
         for (int i = 0; i < 60 && !gone; ++i) {

@@ -1,0 +1,16 @@
+{
+  "id": "avaliacao-anonima",
+  "nome": "Avaliação anônima",
+  "destino": "relatorio",
+  "formato": "latex-relatorio",
+  "pauta": "",
+  "tipos": [
+    "figura",
+    "tabela",
+    "trecho",
+    "referencia"
+  ],
+  "detalhe": "completo",
+  "anonimo": true,
+  "nota": "Para avaliação cega: sem autoria, com a lista do que ainda pode identificar."
+}

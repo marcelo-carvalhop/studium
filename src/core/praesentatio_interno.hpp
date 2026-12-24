@@ -36,5 +36,6 @@ void place(const std::string& root, const Package& p, const Item& item);        
 void unplace(const std::string& root, const Package& p, const std::string& target);  // out of it
 Item resolve(const std::string& root, std::string_view typed);  // "H01", "exp01/grafico.svg", "@silva2024"
 std::string latex_figure(const std::string& asset);             // the PDF a LaTeX publication uses for an SVG
+std::vector<Command> meeting_commands();                        // the meetings of orientation (PRE-006)
 
 }  // namespace studium::praesentatio

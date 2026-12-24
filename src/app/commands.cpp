@@ -16,7 +16,10 @@
 #include "core/planejamento.hpp"
 #include "core/notae.hpp"
 #include "core/origem.hpp"
+#include "core/perfis.hpp"
+#include "core/revisao.hpp"
 #include "core/scriptorium.hpp"
+#include "core/submissoes.hpp"
 #include "core/investigatio.hpp"
 #include "core/memoria.hpp"
 #include "core/praesentatio.hpp"
@@ -586,6 +589,24 @@ Result cmd_help(Context& c, const Arguments& a) {
             }
         }
     }
+    // The other names of a command that the filter names, beside it ("praesentatio parecer novo" is the same as
+    // "scriptorium comentario novo"), when the command itself was not listed.
+    if (!filter.empty())
+        for (const Command& k : commands()) {
+            if (k.scope == Scope::Interface || k.name.front() == '_' || k.aliases.empty() ||
+                text::starts_with(text::plain(k.name), filter))
+                continue;
+            for (const std::string& alias : text::split(k.aliases, ';')) {
+                if (!text::starts_with(text::plain(alias), filter)) continue;
+                any = true;
+                out += "  " + text::pad(alias + " " + std::string(k.arguments), static_cast<int>(width)) + "  " +
+                       std::string(k.help) + "; o mesmo que " + std::string(k.name) + "\n";
+                for (const Option& o : k.options)
+                    out += "      --" + text::pad(std::string(o.name) + " " + std::string(o.value), 26) +
+                           std::string(o.help) + "\n";
+                break;
+            }
+        }
     // No command by that name: the commands whose description or options say the term.
     if (!any && !filter.empty()) {
         for (const Command& k : commands()) {
@@ -1641,6 +1662,12 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), manuscript.begin(), manuscript.end());
         auto scr = scriptorium::commands();
         registered.insert(registered.end(), scr.begin(), scr.end());
+        auto review = revisao::commands();
+        registered.insert(registered.end(), review.begin(), review.end());
+        auto submissions = submissoes::commands();
+        registered.insert(registered.end(), submissions.begin(), submissions.end());
+        auto formatting = perfis::commands();
+        registered.insert(registered.end(), formatting.begin(), formatting.end());
         auto memory = memoria::commands();
         registered.insert(registered.end(), memory.begin(), memory.end());
         auto communication = praesentatio::commands();

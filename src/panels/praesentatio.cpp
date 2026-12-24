@@ -14,6 +14,18 @@ namespace studium::panels {
 
 namespace {
 
+// c promotes (PRE-004): private to review; in review, the first time it prepares the preview, and with a
+// preview ready it puts the publication on the command line, for the person to confirm with Enter.
+void promote(App& app, const praesentatio::Package& p) {
+    const std::string format = praesentatio::preview_format(app.session().root, p.slug);
+    if (p.stage == praesentatio::Stage::Review && !format.empty()) {
+        app.ask("praesentatio publica " + p.slug + " --formato " + format + " --confirmar");
+        app.say(Tone::Info, "A prévia está em Praesentatio/previas/" + p.slug + ". Enter publica exatamente ela.");
+        return;
+    }
+    run_command(app, "praesentatio promove", {p.slug});
+}
+
 using praesentatio::Candidate;
 using praesentatio::Compiled;
 using praesentatio::Finding;
@@ -166,7 +178,7 @@ public:
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"Enter  s", "abre a composição e a auditoria do pacote (STU172)"},
                 {"p", "mostra o texto final, como sairá publicado (STU175)"},
-                {"c", "promove: de privado a revisão, de revisão a publicado; exige auditoria limpa"},
+                {"c", "promove a revisão; em revisão, prepara a prévia; pronta, põe a publicação na linha de comando"},
                 {"e  F4", "edita a pauta do pacote"},
                 {"d", "remove a pauta e o manifesto; as publicações ficam; Enter confirma"},
                 {"n  F2", "cria um pacote (STU171)"}};
@@ -257,7 +269,7 @@ public:
                 app.edit(p.path);
                 break;
             }
-            if (operation == 'c') run_command(app, "praesentatio promove", {p.slug});
+            if (operation == 'c') promote(app, p);
             if (operation == 'd') run_command(app, "praesentatio remove", {p.slug});
         }
         return r.handled;
@@ -422,7 +434,7 @@ public:
                 {"d", "nos itens, retira; Enter confirma"},
                 {"s", "abre a origem do item ou o local do alerta"},
                 {"p", "mostra o texto final (STU175)"},
-                {"c", "promove: de privado a revisão, de revisão a publicado"},
+                {"c", "promove a revisão; em revisão, prepara a prévia; pronta, põe a publicação na linha de comando"},
                 {"F4", "edita a pauta: a ordem e o texto são dela"}};
     }
 
@@ -457,6 +469,9 @@ public:
             return;
         }
         compiled_ = praesentatio::compile(app.workspace(), app.session().id(), package_);
+        if (package_.anonymous)  // what may identify the authorship, in the edition for blind review (PRE-002)
+            for (Finding& f : praesentatio::identifiers(app.workspace(), app.session().id(), package_, compiled_))
+                compiled_.findings.push_back(std::move(f));
         std::vector<Candidate> all = praesentatio::candidates(app.workspace(), app.session().id());
         titles_.clear();
         for (const Document& d : app.session().documents) titles_[d.path] = d.title;  // notes and other texts
@@ -474,8 +489,15 @@ public:
                    Ink::Link}}});
         }
         candidates_.clear();
+        // A recipient profile offers only its kinds (PRE-001); what was already included stays, and the audit says it.
+        std::vector<std::string> kinds;
+        if (!package_.recipient.empty())
+            app.attempt([&] { kinds = praesentatio::recipient(app.workspace(), package_.recipient).kinds; });
         for (Candidate& c : all)
-            if (!included.count(c.target)) candidates_.push_back(std::move(c));
+            if (!included.count(c.target) &&
+                (kinds.empty() ||
+                 std::find(kinds.begin(), kinds.end(), std::string(praesentatio::item_key(c.kind))) != kinds.end()))
+                candidates_.push_back(std::move(c));
         available_.rows.clear();
         for (const Candidate& c : candidates_)
             available_.rows.push_back({{{std::string(praesentatio::item_label(c.kind)), Ink::Label},
@@ -483,7 +505,10 @@ public:
                                         {files::name(c.source), Ink::Link}}});
         audit_.rows.clear();
         for (const Finding& f : compiled_.findings)
-            audit_.rows.push_back({{{f.critical ? "crítico" : "aviso", f.critical ? Ink::Alert : Ink::Warn},
+            audit_.rows.push_back({{{f.critical   ? "crítico"
+                                     : f.decision ? "decisão"
+                                                  : "aviso",
+                                     f.critical ? Ink::Alert : Ink::Warn},
                                     {f.category, Ink::Label},
                                     {f.detail, Ink::Text},
                                     {files::name(f.path) + (f.line ? ":" + std::to_string(f.line) : ""), Ink::Link}}});
@@ -547,7 +572,7 @@ public:
             return true;
         }
         if (k.is(U'c')) {
-            run_command(app, "praesentatio promove", {package_.slug});
+            promote(app, package_);
             return true;
         }
         if (zone_ == Items) {
@@ -654,9 +679,11 @@ public:
                 {"F4", "e", "Editar pauta"}, {"F7", "", "Acima"},   {"F8", "", "Abaixo"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"F7  F8", "rolam o texto"},
-                {"c", "promove: de privado a revisão, de revisão a publicado em Praesentatio/publicados/"},
-                {"e  F4", "edita a pauta"}};
+        return {
+            {"F7  F8", "rolam o texto"},
+            {"c",
+             "promove a revisão; em revisão, prepara a prévia (Praesentatio/previas/); pronta, põe a publicação no comando"},
+            {"e  F4", "edita a pauta"}};
     }
     std::string status() const override { return "PRÉVIA " + pager_.position(); }
     std::string help() const override {
@@ -719,7 +746,7 @@ public:
             return true;
         }
         if (k.is(U'c')) {
-            run_command(app, "praesentatio promove", {package_.slug});
+            promote(app, package_);
             return true;
         }
         return pager_.handle(k);

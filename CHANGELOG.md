@@ -1,5 +1,39 @@
 # Mudanças
 
+## 0.19.0 — Editio
+
+O que sai do projeto, e como sai. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.18.0 abrem sem conversão. Detalhes e rastreabilidade em [docs/EDITIO.md](docs/EDITIO.md).
+
+Scriptorium:
+
+- Figuras, tabelas, equações e códigos com rótulo numerados pela ordem da obra, por capítulo num livro; chamadas `[[tab:]]`, `[[eq:]]`, `[[cod:]]` ao lado de `[[fig:]]`, resolvidas mesmo antes do objeto; rótulo repetido e chamada a nada são críticos na linha; `scriptorium objetos`; a biblioteca "Objetos" leva a chamada ao cursor do editor (SCR-001).
+- Glossário da pessoa em `Scriptorium/Glossario/glossario.org`, `[[gls:id]]` com a primeira chamada por extenso, lista de siglas e glossário gerados, índice remissivo por `#+INDEX:` paginado pelo LaTeX, e por seções nos formatos sem páginas (SCR-002).
+- Capa, folha de rosto, listas, sumário, referências, glossário e índice como elementos gerados que a obra põe na ordem da NBR 14724 (`G` na STU143, `scriptorium composicao elemento`); novos formatos de texto: capa, folha de rosto, introdução, contribuições (SCR-003).
+- Auditoria por linha e categoria: chave ausente, retirada ou antiga, fonte ausente, figura ausente, nota não confirmada, transclusão quebrada, `#+PENDENTE:`; avisos aceitos com motivo; `--rigor`; a exportação pára nos críticos (SCR-004).
+- Transclusões fixadas numa versão de nota ou numa cópia de arquivo, com o aviso do que é mais novo; `scriptorium transclusoes`, `scriptorium transclusao fixa|atualiza|viva` (SCR-005).
+- A sessão de transcrição volta ao mesmo bloco depois que o texto muda (SCR-006).
+- `scriptorium compara`, com `--conteudo`; comentários de revisão ancorados, fora do texto (SCR-007).
+- Submissões com rodadas congeladas, envio declarado pela pessoa, pareceres e respostas (SCR-008).
+- Perfis de formatação versionados, com a norma e a fonte lida (ABNT, APA, IEEE, Vancouver, Chicago, SBC, ACM, Abakós e os da pessoa) e `--perfil` na exportação (SCR-009); `scriptorium perfil confere`, a ficha de pré-verificação, que acha cada parte pelo formato ou pelo título (SCR-011).
+- Exportação conferida por formato, isolada pelo Bubblewrap quando possível, que só troca a anterior por uma boa e guarda o que o conversor recebeu numa falha; perdas de representação ditas (SCR-010).
+
+Praesentatio:
+
+- A publicação é a prévia aprovada, byte a byte: `praesentatio prepara`, e `praesentatio publica --confirmar` depois de conferir prévia, fontes e o que o pacote daria agora (PRE-004).
+- Figuras limpas de metadados numa cópia (PNG, JPEG, GIF, SVG); conteúdo ativo e buscas externas críticos; formatos sem leitor à espera de decisão (PRE-003).
+- Edição anônima para avaliação cega, com a lista de possíveis identificadores (PRE-002).
+- `praesentatio verifica` e `praesentatio compara` (PRE-005); perfis de destinatário (PRE-001); reuniões de orientação com compromissos na Agenda e atas sem o privado (PRE-006); pareceres de terceiros (PRE-007); relatório de mudanças (PRE-009).
+
+Correções:
+
+- O `@` de um e-mail num texto era lido como citação e bloqueava um pacote.
+- Uma citação solta seguida de ponto (`@silva2024.`) levava o ponto na chave.
+- Uma `#+LABEL:` acima de um parágrafo ficava esperando e ia para a figura seguinte.
+- Um experimento cancelado, ou que passou do tempo, enquanto o Bubblewrap ainda preparava o isolamento podia continuar rodando sem que o Studium o visse: o isolamento ignora o `SIGTERM` de fora, sai do grupo que se encerrava (`--new-session`), e o Bubblewrap ainda não tinha armado o próprio fim. Agora o grupo é parado, o que saiu dele e o primeiro processo de um espaço de PIDs próprio são encontrados pelos pais e recebem `SIGKILL`, e só então o grupo termina. Vinha da 0.15.0; achado na verificação desta versão, numa em cinco rodadas com a máquina ocupada.
+- Os comandos de pareceres da Praesentatio (`praesentatio parecer …`) não apareciam em `studium ajuda praesentatio`.
+
+O Beamer novo (PRE-008) fica para depois da 1.0, como decidido.
+
 ## 0.18.0 — Eruditio
 
 O conhecimento que se forma e se conserva. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.17.0 abrem sem conversão. Detalhes e rastreabilidade em [docs/ERUDITIO.md](docs/ERUDITIO.md).

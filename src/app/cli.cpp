@@ -366,7 +366,9 @@ int dispatch(Words words) {
          name == "notae vinculos corrige" || name == "notae vinculos confere" || name == "diario exporta" ||
          name == "agenda importa ics" || name == "agenda base" || name == "agenda replaneja" ||
          name == "agenda caminho" || name == "agenda semana" || name == "agenda tempo relatorio" ||
-         name == "agenda desvios" || name == "agenda serie" || name == "agenda impacto"))
+         name == "agenda desvios" || name == "agenda serie" || name == "agenda impacto" ||
+         name == "praesentatio prepara" || name == "praesentatio publica" || name == "praesentatio promove" ||
+         name == "praesentatio verifica" || name == "praesentatio compara" || name == "scriptorium composicao audita"))
         print("\n" + r.message);
     if (!r.view.empty()) {
         if (r.view_background) {

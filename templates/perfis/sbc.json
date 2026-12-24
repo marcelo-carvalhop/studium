@@ -1,0 +1,49 @@
+{
+  "id": "sbc",
+  "nome": "SBC, Sociedade Brasileira de Computação",
+  "versao": "1",
+  "norma": "Modelo de artigos da SBC",
+  "fonte": "Valores da prática corrente, não conferidos pelo Studium na norma: confira a versão vigente antes de submeter.",
+  "consultada_em": "",
+  "csl": "",
+  "papel": "a4",
+  "margens": {},
+  "tamanho": "12pt",
+  "entrelinha": "",
+  "idioma": "pt-BR",
+  "recuo": "",
+  "regras": [
+    {
+      "id": "modelo",
+      "texto": "Modelo da SBC",
+      "tipo": "manual",
+      "como": "aplique o modelo LaTeX ou DOCX da SBC indicado pelo evento"
+    },
+    {
+      "id": "resumo-estrangeiro",
+      "texto": "Abstract",
+      "tipo": "secao",
+      "formato": "resumo-estrangeiro",
+      "obrigatoria": true
+    },
+    {
+      "id": "resumo",
+      "texto": "Resumo",
+      "tipo": "secao",
+      "formato": "resumo",
+      "obrigatoria": true
+    },
+    {
+      "id": "referencias",
+      "texto": "Referências das obras citadas",
+      "tipo": "referencias",
+      "min": 1
+    },
+    {
+      "id": "paginas",
+      "texto": "Número de páginas do evento",
+      "tipo": "manual",
+      "como": "confira o limite na chamada do evento"
+    }
+  ]
+}

@@ -413,7 +413,7 @@ O buffer não é gravado: a inserção se desfaz como qualquer outra."
    (studium-diary (studium--insert-diary-material))
    ((not studium-project) (user-error "Arquivo fora de um projeto do Studium"))
    (t
-    (let* ((type (completing-read "Biblioteca: " '("Citações" "Figuras" "Tabelas" "Fórmulas" "Código" "Textos")
+    (let* ((type (completing-read "Biblioteca: " '("Citações" "Figuras" "Tabelas" "Fórmulas" "Código" "Textos" "Objetos")
                                   nil t))
            (items (studium--json "scriptorium" "biblioteca" "--tipo" type))
            (choices (mapcar (lambda (item)

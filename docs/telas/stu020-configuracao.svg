@@ -74,7 +74,7 @@
 <text x="212.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="248.60" textLength="9.00" fill="#928374">:</text>
 <text x="248.00" y="248.60" textLength="162.00" fill="#ebdbb2">id_ed25519_studium</text>
-<text x="554.00" y="248.60" textLength="252.00" fill="#928374">SHA256:bwm7T1Ya… · sem senha</text>
+<text x="554.00" y="248.60" textLength="252.00" fill="#928374">SHA256:fnixcwP7… · sem senha</text>
 <text x="32.00" y="268.60" textLength="144.00" fill="#a89984">Chave do Studium</text>
 <text x="194.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
@@ -175,7 +175,7 @@
 <text x="284.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="293.00" y="708.60" textLength="72.00" fill="#a89984">Cancelar</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.18.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.19.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="986.00" y="728.60" textLength="90.00" fill="#a89984">CAMPO 1/30</text>
 </svg>

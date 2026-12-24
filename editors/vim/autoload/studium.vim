@@ -501,7 +501,7 @@ endfunction
 function! studium#biblioteca() abort
   if exists('b:studium_diario') | call s:biblioteca_diario() | return | endif
   if !s:exige_projeto() | return | endif
-  let l:categorias = ['Citações', 'Figuras', 'Tabelas', 'Fórmulas', 'Código', 'Textos']
+  let l:categorias = ['Citações', 'Figuras', 'Tabelas', 'Fórmulas', 'Código', 'Textos', 'Objetos']
   let l:n = inputlist(['Biblioteca:'] + map(copy(l:categorias), {i, v -> printf('%d  %s', i + 1, v)}))
   if l:n < 1 || l:n > len(l:categorias) | return | endif
   let l:itens = s:json('scriptorium', 'biblioteca', '--tipo', l:categorias[l:n-1])

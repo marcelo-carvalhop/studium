@@ -1,0 +1,34 @@
+{
+  "id": "acm",
+  "nome": "ACM",
+  "versao": "1",
+  "norma": "ACM Primary Article Template (acmart)",
+  "fonte": "Valores da prática corrente, não conferidos pelo Studium na norma: confira a versão vigente antes de submeter.",
+  "consultada_em": "",
+  "csl": "association-for-computing-machinery",
+  "papel": "letter",
+  "margens": {},
+  "tamanho": "",
+  "entrelinha": "",
+  "idioma": "en-US",
+  "recuo": "",
+  "regras": [
+    {
+      "id": "modelo",
+      "texto": "Modelo acmart",
+      "tipo": "manual",
+      "como": "exporte em LaTeX e aplique o acmart do destino"
+    },
+    {
+      "id": "referencias",
+      "texto": "Referências das obras citadas",
+      "tipo": "referencias",
+      "min": 1
+    },
+    {
+      "id": "titulo",
+      "texto": "Título e autoria",
+      "tipo": "metadado"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "ieee",
+  "nome": "IEEE",
+  "versao": "1",
+  "norma": "IEEE Editorial Style Manual e modelos de conferência",
+  "fonte": "Valores da prática corrente, não conferidos pelo Studium na norma: confira a versão vigente antes de submeter.",
+  "consultada_em": "",
+  "csl": "ieee",
+  "papel": "letter",
+  "margens": {},
+  "tamanho": "10pt",
+  "entrelinha": "1",
+  "idioma": "en-US",
+  "recuo": "",
+  "regras": [
+    {
+      "id": "modelo",
+      "texto": "Duas colunas, pelo modelo do IEEE",
+      "tipo": "manual",
+      "como": "exporte em LaTeX e aplique o IEEEtran do destino, ou use o modelo DOCX dele"
+    },
+    {
+      "id": "referencias",
+      "texto": "Referências numeradas na ordem de citação",
+      "tipo": "referencias",
+      "min": 1
+    },
+    {
+      "id": "titulo",
+      "texto": "Título e autoria",
+      "tipo": "metadado"
+    }
+  ]
+}

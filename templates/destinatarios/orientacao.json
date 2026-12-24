@@ -1,0 +1,19 @@
+{
+  "id": "orientacao",
+  "nome": "Orientação",
+  "destino": "orientador",
+  "formato": "markdown",
+  "pauta": "",
+  "tipos": [
+    "hipotese",
+    "objetivo",
+    "figura",
+    "tabela",
+    "trecho",
+    "referencia",
+    "nota"
+  ],
+  "detalhe": "completo",
+  "anonimo": false,
+  "nota": "O andamento para a orientação: tudo o que for escolhido item a item, notas públicas incluídas."
+}

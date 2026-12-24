@@ -8,3 +8,5 @@ caminho pessoal|tests/test_praesentatio.cpp
 chave privada|tests/test_tutela.cpp
 # O teste da própria inspeção planta um caminho pessoal fictício para conferir que ele é achado e mascarado.
 caminho pessoal|tests/test_tutela.cpp
+# A limpeza das figuras retira o caminho que um editor grava no SVG; o teste a confere com um caminho fictício.
+caminho pessoal|tests/test_editio.cpp

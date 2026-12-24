@@ -530,7 +530,7 @@ A coluna `Op` vem do ISPF e substitui os menus e as janelas de confirmação.
 | `i` | incluir, em STU172 | não |
 | `p` | prévia, em STU170 | não |
 
-Reaproveite estas letras antes de inventar outras. Na Praesentatio, `c` promove o pacote (privado, revisão, publicado): é o "concluir" daquele painel. Em STU172, `d` retira um item do pacote; o item continua no seu módulo.
+Reaproveite estas letras antes de inventar outras. Na Praesentatio, `c` promove o pacote (privado, revisão, prévia, publicado): é o "concluir" daquele painel, e a publicação espera o Enter na linha de comando. Em STU172, `d` retira um item do pacote; o item continua no seu módulo.
 
 ### 8.3 Códigos dos painéis
 
@@ -613,7 +613,7 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU127 | Enter abre o outro lado (ficha, texto, referência, dia); `x` prepara a correção de um vínculo quebrado; `o` mostra também as relações de outros projetos |
 | STU130, STU132 | `x` executa; `D` diário; `P` arquivos; `E` código; `l` leitura do protocolo. STU132 mostra a situação da última execução e, numa linha à parte, de qual execução são os resultados e se estão desatualizados; o p-valor só aparece com o teste que o produziu, dito na linha de mensagem |
 | STU140 | `S` estado do texto; `F` formato; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos. `v` e F6 são as versões do projeto, como em toda tela; a versão de uma só seção é `scriptorium versao` |
-| STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` formato; `T` título da obra; `C` autoria editorial (STU148); `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147) |
+| STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` formato; `T` título da obra; `G` elemento gerado (capa, folha de rosto, listas, sumário, referências, glossário, índice), na linha de comando; `C` autoria editorial (STU148); `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147). Na auditoria, cada achado diz arquivo e linha; Enter e `s` leem o texto, `e` e F4 abrem o editor na linha; um aviso aceito aparece como "aceito", com o motivo. Um elemento gerado aparece nas chamadas como "gerado", sem arquivo |
 | STU148 | `i` inclui autor da obra; `u` e `b` ordenam; `r` retira da obra (Enter confirma), sem alterar a origem; `n` cadastra coautoria histórica; `H` propõe restabelecer a autoria herdada. |
 | STU147 | `n` (F2) nova obra; Enter abre a composição da obra; `s` composição; `e` exportação; `d` retira a obra (a principal não sai) |
 | STU144 | Espaço e `j` avançam; `k` recua; `v` conclui a folha; `[` `]` folhas; `m` A4 ou B5 |
@@ -621,10 +621,10 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU150 | `r` revisa os cartões de hoje; Enter revisa a partir do cartão da linha; `p` suspende ou retoma; `A` ajusta o FSRS às revisões, em segundo plano. A linha de mensagem diz quando o cartão não tem identificador escrito (`memoria ids`), quando está suspenso e quando foi esquecido tantas vezes quanto a configuração Lapsos |
 | STU154 | Espaço mostra a resposta; `1` a `4` avaliam; `o` abre a origem |
 | STU155 | `r` revisa o cartão agora; `o` abre a origem |
-| STU172 | Tab alterna itens, auditoria e disponíveis; `p` prévia; `c` promove; F4 edita a pauta |
+| STU172 | Tab alterna itens, auditoria e disponíveis; `p` prévia; `c` promove: de privado a revisão; em revisão, prepara a prévia em `Praesentatio/previas/`; com a prévia pronta, põe na linha de comando a publicação dela (`praesentatio publica … --confirmar`), que Enter confirma; F4 edita a pauta |
 | STU180 | F6, `v` e `n` registram uma versão (a linha de comando mostra `versao registra`); Enter mostra a versão; `R` recentes (STU186); `i` inicia o histórico |
 | STU186 | `s` e Enter leem o documento; `e` e F4 editam |
-| STU175 | `c` promove |
+| STU175 | `c` promove, como em STU172 |
 
 ### 8.5 Linguagem de comandos
 
@@ -642,7 +642,7 @@ Comando ===> agenda nova Reunião de orientação 23/12 14h
 - O código de saída diz como o comando terminou: 0, feito; 1, a operação falhou, ou o que se conferiu tem problemas; 2, a linha não segue a gramática (comando ou opção desconhecidos, opção sem valor, argumento que falta), e nada foi feito. Um valor que o próprio comando recusa (uma data inexistente, uma tecla reservada, um filtro vazio) é falha da operação: 1. O erro vai para a saída de erro, com `studium:` na frente; a saída padrão fica só com os dados. Um erro de uso é `UsageError`, em `base/error.hpp`.
 - `busca` aceita filtros na própria expressão (`tipo:`, `etiqueta:`, `autor:`, `desde:`, `ate:`, `estado:`, `id:`, `em:`), os mesmos no shell, na linha de comando e em STU190 ([ORDINATIO.md](ORDINATIO.md)).
 - `ajuda` acha um comando pelo nome, uma tela pelo código (`ajuda =112`) e, sem nome que case, os comandos que falam de uma palavra (`ajuda planilha`).
-- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. Os módulos registram os seus (`bib::commands()`, `notae::commands()`, `investigatio::commands()`, `scriptorium::commands()`, `memoria::commands()`, `praesentatio::commands()`, `diarium::commands()`, `copia::commands()`, `espaco::commands()`, `assinatura::commands()`, `credito::commands()`, `lixeira::commands()`, `recuperacao::commands()`, `backup::commands()`, `integridade::commands()`, `diagnostico::commands()`, `operacoes::commands()`, `indice::commands()`, `teclas::commands()`) no mesmo registro; não há segundo interpretador. Um módulo dividido em arquivos junta as partes no seu `commands()`: a Bibliotheca, as fontes, o cache, a curadoria e as matrizes (`matriz`); o Investigatio, o protocolo e as execuções.
+- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. Os módulos registram os seus (`bib::commands()`, `notae::commands()`, `investigatio::commands()`, `scriptorium::commands()`, `revisao::commands()`, `submissoes::commands()`, `perfis::commands()`, `memoria::commands()`, `praesentatio::commands()`, `diarium::commands()`, `copia::commands()`, `espaco::commands()`, `assinatura::commands()`, `credito::commands()`, `lixeira::commands()`, `recuperacao::commands()`, `backup::commands()`, `integridade::commands()`, `diagnostico::commands()`, `operacoes::commands()`, `indice::commands()`, `teclas::commands()`) no mesmo registro; não há segundo interpretador. Um módulo dividido em arquivos junta as partes no seu `commands()`: a Bibliotheca, as fontes, o cache, a curadoria e as matrizes (`matriz`); o Investigatio, o protocolo e as execuções; a Praesentatio, os pacotes e as reuniões (`meeting_commands()`). Um comando que existe com dois nomes (`praesentatio parecer novo` e `scriptorium comentario novo`, `praesentatio prepara` e `praesentatio previa`) é um só, com sinônimos; `studium ajuda praesentatio` mostra também os sinônimos que começam por "praesentatio", com "o mesmo que" e o nome de origem.
 - A saída `--json` de uma listagem nova é um objeto com `formato` (`"studium-tarefas"`) e `versao_formato`, e os nomes dos campos não mudam entre versões; um campo novo se acrescenta, um antigo não sai. A partir daí ele aparece sozinho no lançador, na ajuda e no completar do bash, zsh e fish.
 - Os nomes em inglês da versão 0.1.1 (`project new`, `note list`, `search`) são sinônimos permanentes. Não os remova.
 
@@ -697,13 +697,13 @@ studium tela 100 -p tcc --teclas "tab,j,d"          # depois de algumas teclas
 
 O C++ está aqui pela eficiência do código, não por um número de bytes. O que se testa é o que a pessoa sente: desenhar uma tela e responder a uma tecla (`orcamento_de_desempenho`). Abrir um projeto tem só um limite de sanidade, contra um custo que cresça por engano; o tamanho do executável é medido e informado, sem limite. Desde a 0.9.0 nenhum dos dois é requisito.
 
-| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 | Medido em 0.15.0 | Medido em 0.16.0 | Medido em 0.17.0 | Medido em 0.18.0 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms | 0,09 ms |
-| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms | 0,09 ms |
-| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms | 0,04 a 0,05 ms | 0,04 a 0,07 ms | 0,04 a 0,05 ms |
-| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms | 0,27 ms | 0,27 a 0,31 ms | 0,27 a 0,29 ms |
-| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB | 5,6 MB | 6,5 MB | 7,6 MB |
+| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 | Medido em 0.15.0 | Medido em 0.16.0 | Medido em 0.17.0 | Medido em 0.18.0 | Medido em 0.19.0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms | 0,09 ms | 0,09 ms |
+| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms | 0,09 ms | 0,09 ms |
+| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms | 0,04 a 0,05 ms | 0,04 a 0,07 ms | 0,04 a 0,05 ms | 0,04 a 0,05 ms |
+| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms | 0,27 ms | 0,27 a 0,31 ms | 0,27 a 0,29 ms | 0,28 a 0,29 ms |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB | 5,6 MB | 6,5 MB | 7,6 MB | 8,3 MB |
 
 Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio. A busca em 1.000 e 10.000 documentos sintéticos (`tools/desempenho.sh`) está em [ORDINATIO.md](ORDINATIO.md); o catálogo com 5.000 referências, em [SCIENTIA.md](SCIENTIA.md).
 
@@ -864,6 +864,18 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | O cronograma não edita datas (STU164) | Arrastar uma barra mudaria o compromisso da pessoa sem prévia; a mudança é um comando (`agenda adia`, `agenda replaneja`), que mostra antes e registra o motivo. |
 | A semana mostra contagens, não notas (STU165) | "N de M atividades previstas concluídas" é um fato; uma nota de produtividade seria um juízo que o programa não tem como fazer. |
 | Planejado e realizado se distinguem pela forma, não só pela cor | Traço fino e traço grosso, e a situação escrita ao lado: sem cor (`NO_COLOR`), o cronograma continua completo. |
+| Publica-se a prévia aprovada, byte a byte | O que a pessoa viu é o que sai. A confirmação confere a prévia, as fontes e o que o pacote daria agora; se algo mudou, pede uma prévia nova, em vez de publicar o que ninguém viu |
+| A limpeza de uma figura é numa cópia | O original da pessoa não muda; o pacote leva a cópia limpa, e o manifesto diz o que saiu de cada uma, com as duas impressões digitais. Um formato que o Studium não sabe ler (PDF, TIFF) não passa por "limpo": espera uma decisão escrita (`--aceitar-sem-limpeza`), que fica no manifesto |
+| A edição anônima lista, não apaga | O nome num agradecimento ou numa autocitação é um juízo da pessoa: o Studium tira a autoria e os metadados que são dele e diz o que no texto ainda pode identificar, na linha. Nenhuma anonimização automática é garantida, e a mensagem diz isso |
+| Um aviso se aceita com motivo; um crítico, nunca | Uma chave antiga pode estar certa; uma chave que a Bibliotheca não tem não está. O aceite fica num arquivo ao lado da obra, com quem e quando, e o texto não muda |
+| A pendência de fundamentação é escrita pela pessoa | Decidir que uma frase sem citação precisa de uma seria julgar o conteúdo. `#+PENDENTE:` é a marca que ela põe e tira; nunca sai na exportação |
+| Elementos gerados ficam na composição, não nos textos | A capa, o sumário e as listas se fazem na exportação, da ficha e da obra; escrevê-los num texto da pessoa os deixaria velhos na primeira mudança |
+| Transclusão fixada pela versão guardada da nota | A versão fixada é a que as versões da nota já guardam, julgada pelo estado epistêmico que tinha; só um arquivo sem versões ganha uma cópia, em `Scriptorium/Fixadas/`, com a impressão digital que a chamada carrega |
+| Comentários de revisão fora do texto | Um comentário dentro do Org iria para a exportação, ou exigiria uma limpeza que poderia errar. Fora, ancorado pelo trecho e pela linha, ele diz quando o texto se moveu |
+| O Studium não envia nada | Uma submissão é registrada, congelada e conferida, mas a pessoa é que envia: nenhuma rede, nenhuma conta, nenhum "enviado" sem ela dizer |
+| A ficha de pré-verificação não certifica | Cada regra diz se o Studium a confere, se a exportação a aplica ou se fica à mão, e de onde veio; quem aceita ou recusa é o periódico, a banca ou a instituição |
+| O conversor roda isolado quando pode | Um texto Org pode pedir ao Pandoc que leia outros arquivos; isolado, ele só lê o projeto e os modelos do TeX, sem a pasta pessoal nem a rede. As diretivas que leem fora são recusadas antes, isolado ou não |
+| Revisão, submissões, perfis e reuniões sem tela nova na 0.19 | São registros que se fazem uma vez por rodada ou por reunião, e os comandos já mostram o que há; uma tela própria espera o uso dizer o que ela deve responder. Tudo está no lançador e na ajuda |
 
 ### Notae
 

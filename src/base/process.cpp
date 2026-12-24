@@ -1,5 +1,6 @@
 #include "base/process.hpp"
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <pthread.h>
@@ -16,7 +17,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
 #include <thread>
+#include <vector>
 
 #include "base/error.hpp"
 #include "base/files.hpp"
@@ -229,6 +232,77 @@ struct Pipes {
     }
 };
 
+// What /proc says of a process: its state, parent and group; nothing when it is gone or cannot be read.
+struct Seen {
+    char state = 0;
+    pid_t parent = 0, group = 0;
+};
+std::optional<Seen> seen(pid_t pid) {
+    char path[32];
+    std::snprintf(path, sizeof path, "/proc/%d/stat", static_cast<int>(pid));
+    const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return std::nullopt;
+    char buffer[512];
+    const ssize_t n = ::read(fd, buffer, sizeof buffer - 1);
+    ::close(fd);
+    if (n <= 0) return std::nullopt;
+    buffer[n] = 0;
+    // "pid (name) state parent group ...": the name may hold spaces and parentheses, so it ends at the last ')'.
+    const char* after = std::strrchr(buffer, ')');
+    Seen out;
+    int parent = 0, group = 0;
+    if (!after || std::sscanf(after + 1, " %c %d %d", &out.state, &parent, &group) != 3) return std::nullopt;
+    out.parent = parent;
+    out.group = group;
+    return out;
+}
+
+// Whether the process is the first of a PID namespace of its own (Bubblewrap's sandbox): /proc says its number
+// there is 1. Such a process ignores every signal from outside but SIGKILL and SIGSTOP.
+bool namespace_init(pid_t pid) {
+    char path[32];
+    std::snprintf(path, sizeof path, "/proc/%d/status", static_cast<int>(pid));
+    const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return false;
+    char buffer[4096];
+    const ssize_t n = ::read(fd, buffer, sizeof buffer - 1);
+    ::close(fd);
+    if (n <= 0) return false;
+    buffer[n] = 0;
+    const char* line = std::strstr(buffer, "\nNSpid:");
+    if (!line) return false;
+    const char* end = std::strchr(line + 1, '\n');
+    std::string_view numbers(line + 7, end ? static_cast<size_t>(end - line - 7) : std::strlen(line + 7));
+    const auto words = text::split(text::trim(numbers), '\t');
+    return words.size() > 1 && text::trim(words.back()) == "1";
+}
+
+// The processes below `leader` that a signal to its group would not end: those that left the group with a session
+// of its own (a daemon, the program Bubblewrap starts) and the first process of a PID namespace (Bubblewrap's
+// sandbox, which ignores SIGTERM from outside, even while still in the group). Found by the parent each one
+// names, so only while the processes between them and the leader live.
+std::vector<pid_t> outside_group(pid_t leader) {
+    std::vector<std::array<pid_t, 3>> all;  // pid, parent, group
+    if (DIR* proc = ::opendir("/proc")) {
+        while (const dirent* e = ::readdir(proc)) {
+            char* end = nullptr;
+            const long number = std::strtol(e->d_name, &end, 10);
+            if (number <= 0 || !end || *end) continue;
+            if (const auto s = seen(static_cast<pid_t>(number)))
+                all.push_back({static_cast<pid_t>(number), s->parent, s->group});
+        }
+        ::closedir(proc);
+    }
+    std::vector<pid_t> below = {leader}, out;
+    for (size_t k = 0; k < below.size(); ++k)
+        for (const auto& [child, parent, group] : all)
+            if (parent == below[k]) {
+                below.push_back(child);
+                if (group != leader || namespace_init(child)) out.push_back(child);
+            }
+    return out;
+}
+
 // The program, its process group, and the end of both. The leader is waited for without being reaped
 // (WNOWAIT): while it is a zombie its number cannot be given to another process, so signalling the group never
 // reaches anyone else. It is reaped last, after the group was emptied.
@@ -253,6 +327,22 @@ struct Group {
     void signal_all(int sig) const {
         if (pid > 0 && !reaped) ::kill(-pid, sig);
     }
+    // Ends a program still running: what a signal to its group would not end (outside_group) at once, with SIGKILL,
+    // then `sig` to the group. The group is stopped while the processes below the leader are looked for, so none is
+    // born there, nor left orphaned by the leader's end, in between: Bubblewrap ended while it prepares the sandbox
+    // would leave the sandbox running, unseen, with the program (TUT-001, UX-009).
+    void end(int sig) {
+        if (pid <= 0 || reaped || exited) return signal_all(sig);
+        ::kill(-pid, SIGSTOP);
+        for (int i = 0; i < 400; ++i) {  // up to 200 ms: a call in course ends before the stop
+            const auto s = seen(pid);
+            if (!s || s->state == 'T' || s->state == 't' || s->state == 'Z' || s->state == 'X') break;
+            ::usleep(500);
+        }
+        for (const pid_t escaped : outside_group(pid)) ::kill(escaped, SIGKILL);
+        ::kill(-pid, sig);
+        ::kill(-pid, SIGCONT);
+    }
     void reap() {
         if (reaped || pid < 0) return;
         while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
@@ -260,7 +350,7 @@ struct Group {
     }
     ~Group() {
         if (pid > 0 && !reaped) {
-            signal_all(SIGKILL);
+            end(SIGKILL);
             reap();
         }
     }
@@ -335,11 +425,11 @@ Output run(const std::vector<std::string>& argv, const Options& options) {
             else if (limited && now >= deadline)
                 result.ending = Ending::timed_out;
             if (result.ending != Ending::not_started) {
-                group.signal_all(SIGTERM);
+                group.end(SIGTERM);
                 ending_at = now;
             }
         } else if (ending_at != Clock::time_point{} && now - ending_at >= std::chrono::seconds(2)) {
-            group.signal_all(SIGKILL);
+            group.end(SIGKILL);
         }
         if (group.done() && linger_until == Clock::time_point{}) linger_until = now + std::chrono::seconds(1);
         if (group.stopped && result.ending == Ending::not_started) {
@@ -348,7 +438,7 @@ Output run(const std::vector<std::string>& argv, const Options& options) {
             result.signal = SIGTTIN;
             result.err += result.err.empty() ? "" : "\n";
             result.err += "o programa pediu o terminal";
-            group.signal_all(SIGKILL);
+            group.end(SIGKILL);
             ending_at = now;
         }
         if (linger_until != Clock::time_point{} && now >= linger_until) {
@@ -396,7 +486,7 @@ Output run(const std::vector<std::string>& argv, const Options& options) {
             result.ending = Ending::signaled;
             result.signal = SIGTTIN;
             result.err += result.err.empty() ? "o programa pediu o terminal" : "\no programa pediu o terminal";
-            group.signal_all(SIGKILL);
+            group.end(SIGKILL);
             ending_at = now;
         }
         if (result.ending == Ending::not_started) {
@@ -405,11 +495,11 @@ Output run(const std::vector<std::string>& argv, const Options& options) {
             else if (limited && now >= deadline)
                 result.ending = Ending::timed_out;
             if (result.ending != Ending::not_started) {
-                group.signal_all(SIGTERM);
+                group.end(SIGTERM);
                 ending_at = now;
             }
         } else if (now - ending_at >= std::chrono::seconds(2)) {
-            group.signal_all(SIGKILL);
+            group.end(SIGKILL);
         }
         ::usleep(pause);
     }

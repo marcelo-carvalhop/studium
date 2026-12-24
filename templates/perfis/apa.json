@@ -1,0 +1,51 @@
+{
+  "id": "apa",
+  "nome": "APA, 7.ª edição",
+  "versao": "1",
+  "norma": "Publication Manual of the American Psychological Association, 7th ed.",
+  "fonte": "Valores da prática corrente, não conferidos pelo Studium na norma: confira a versão vigente antes de submeter.",
+  "consultada_em": "",
+  "csl": "apa",
+  "papel": "letter",
+  "margens": {
+    "superior": "1in",
+    "inferior": "1in",
+    "esquerda": "1in",
+    "direita": "1in"
+  },
+  "tamanho": "12pt",
+  "entrelinha": "2",
+  "idioma": "en-US",
+  "recuo": "0.5in",
+  "regras": [
+    {
+      "id": "layout",
+      "texto": "Margens de 1 polegada, corpo 12, espaço duplo",
+      "tipo": "layout"
+    },
+    {
+      "id": "resumo",
+      "texto": "Abstract de até 250 palavras",
+      "tipo": "palavras-secao",
+      "formato": "resumo",
+      "max": 250
+    },
+    {
+      "id": "referencias",
+      "texto": "Referências das obras citadas",
+      "tipo": "referencias",
+      "min": 1
+    },
+    {
+      "id": "titulo",
+      "texto": "Título e autoria",
+      "tipo": "metadado"
+    },
+    {
+      "id": "pagina-de-titulo",
+      "texto": "Página de título da APA",
+      "tipo": "manual",
+      "como": "confira a página de título pedida pelo destino"
+    }
+  ]
+}

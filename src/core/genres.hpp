@@ -28,6 +28,11 @@ struct Genre {
 const std::vector<Genre>& all();           // in the order of the choice fields
 const Genre* find(std::string_view word);  // key, alias or label; case and accents ignored
 const Genre& plain_text();                 // "texto": a text without a declared form
+// The elements the Studium makes when a work is exported (SCR-003): the cover and the title page from the record
+// of the project, the lists, the contents, the references and the index. A work places them like its texts, as
+// "elemento:sumario"; the person never writes them.
+const std::vector<Genre>& elements();
+const Genre* element(std::string_view key);
 
 enum class State { Draft, Review, Ready };
 std::string_view state_key(State state);                  // rascunho, revisao, pronto

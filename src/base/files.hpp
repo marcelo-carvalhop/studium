@@ -37,6 +37,8 @@ std::string shorten(std::string_view path);  // $HOME -> ~
 std::string join(std::string_view base, std::string_view relative);
 std::string parent(std::string_view path);  // "" at the top
 std::string name(std::string_view path);
+// The path with every link resolved, to see where a program really is; "" when it cannot be (missing, a loop).
+std::string resolved(const std::string& path);
 std::string stem(std::string_view path);
 std::string extension(std::string_view path);                          // lower case, with the dot
 std::string relative(std::string_view base, std::string_view target);  // like os.path.relpath

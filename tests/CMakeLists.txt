@@ -1,4 +1,4 @@
-foreach(name base core panels design bibliotheca notae scriptorium investigatio memoria praesentatio diarium copia integridade compatibilidade tutela ordinatio scientia eruditio)
+foreach(name base core panels design bibliotheca notae scriptorium investigatio memoria praesentatio diarium copia integridade compatibilidade tutela ordinatio scientia eruditio editio)
   add_executable(test_${name} test_${name}.cpp)
   target_link_libraries(test_${name} PRIVATE studium_core)
   target_compile_definitions(test_${name} PRIVATE STUDIUM_SOURCE="${CMAKE_SOURCE_DIR}" STUDIUM_BINARY="$<TARGET_FILE:studium>")

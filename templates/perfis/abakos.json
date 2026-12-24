@@ -1,0 +1,79 @@
+{
+  "id": "abakos",
+  "nome": "Abakós (PUC Minas)",
+  "versao": "1",
+  "norma": "Modelo de manuscritos da revista Abakós, ISSN 2316-9451; citações e referências pela ABNT",
+  "fonte": "Modelo LaTeX da Abakós publicado no Overleaf (cabeçalho v. 8, n. 2, jul. 2021). As diretrizes do site do periódico não foram lidas daqui; um modelo mais antigo pedia Arial: confira as diretrizes vigentes antes de submeter.",
+  "consultada_em": "2026-12-24",
+  "csl": "abnt",
+  "papel": "a4",
+  "margens": {},
+  "tamanho": "12pt",
+  "entrelinha": "1.5",
+  "idioma": "pt-BR",
+  "recuo": "1.25cm",
+  "fonte_latex": "mathptmx",
+  "regras": [
+    {
+      "id": "layout",
+      "texto": "Times New Roman, corpo 12, entrelinha 1,5, texto justificado, recuo de 1,25 cm",
+      "tipo": "layout"
+    },
+    {
+      "id": "resumo",
+      "texto": "Resumo de 100 a 250 palavras, num parágrafo, sem nomes de autores nem referências",
+      "tipo": "palavras-secao",
+      "formato": "resumo",
+      "min": 100,
+      "max": 250
+    },
+    {
+      "id": "palavras-chave",
+      "texto": "De três a cinco palavras-chave, cada uma seguida de ponto",
+      "tipo": "palavras-chave",
+      "formato": "resumo",
+      "min": 3,
+      "max": 5
+    },
+    {
+      "id": "abstract",
+      "texto": "Abstract de 100 a 250 palavras",
+      "tipo": "palavras-secao",
+      "formato": "resumo-estrangeiro",
+      "min": 100,
+      "max": 250
+    },
+    {
+      "id": "keywords",
+      "texto": "De três a cinco keywords",
+      "tipo": "palavras-chave",
+      "formato": "resumo-estrangeiro",
+      "min": 3,
+      "max": 5
+    },
+    {
+      "id": "introducao",
+      "texto": "Introdução",
+      "tipo": "secao",
+      "formato": "introducao",
+      "obrigatoria": true
+    },
+    {
+      "id": "figuras",
+      "texto": "Figuras com título acima e fonte abaixo",
+      "tipo": "manual",
+      "como": "confira a fonte de cada figura no documento final"
+    },
+    {
+      "id": "referencias",
+      "texto": "Referências pela ABNT",
+      "tipo": "referencias",
+      "min": 1
+    },
+    {
+      "id": "titulo",
+      "texto": "Título em português e em inglês, e autoria",
+      "tipo": "metadado"
+    }
+  ]
+}

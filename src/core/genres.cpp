@@ -67,8 +67,38 @@ const std::vector<Genre>& all() {
         {"posfacio", "Posfácio", "posfácio", "", Place::Postscript, false, false, "texto posterior ao corpo da obra."},
         {"conclusao", "Conclusão", "conclusão", "conclusoes;consideracoes-finais;fecho", Place::Closing, false, false,
          "fecha a obra: retoma objetivos e resultados, sem material novo."},
+        {"capa", "Capa", "capa", "", Place::Opening, false, false,
+         "instituição, autoria, título, local e ano, como a norma pede."},
+        {"folha-de-rosto", "Folha de rosto", "rosto", "folha-rosto", Place::Opening, false, false,
+         "autoria, título, natureza do trabalho, orientação, local e ano."},
+        {"introducao", "Introdução", "introdução", "", Place::Body, false, false,
+         "abre o corpo: tema, problema, objetivos e o caminho do texto."},
+        {"contribuicoes", "Contribuições de autoria", "contribuições", "credit;contribuicao", Place::Postscript, false,
+         false, "o que cada pessoa fez, nos termos da taxonomia CRediT."},
     };
     return list;
+}
+
+const std::vector<Genre>& elements() {
+    static const std::vector<Genre> list = {
+        {"capa", "Capa", "capa", "", Place::Opening, false, false, "feita da ficha do projeto"},
+        {"folha-de-rosto", "Folha de rosto", "rosto", "", Place::Opening, false, false, "feita da ficha do projeto"},
+        {"lista-figuras", "Lista de figuras", "figuras", "", Place::Opening, false, false, "das figuras numeradas"},
+        {"lista-tabelas", "Lista de tabelas", "tabelas", "", Place::Opening, false, false, "das tabelas numeradas"},
+        {"lista-siglas", "Lista de abreviaturas e siglas", "siglas", "", Place::Opening, false, false,
+         "das siglas chamadas, do glossário"},
+        {"sumario", "Sumário", "sumário", "", Place::Opening, false, false, "das seções da obra"},
+        {"referencias", "Referências", "referências", "", Place::Postscript, false, false, "das obras citadas"},
+        {"glossario", "Glossário", "glossário", "", Place::Postscript, false, false, "dos termos chamados"},
+        {"indice", "Índice remissivo", "índice", "", Place::Postscript, false, false, "das marcas #+INDEX"},
+    };
+    return list;
+}
+
+const Genre* element(std::string_view key) {
+    for (const Genre& g : elements())
+        if (g.key == key) return &g;
+    return nullptr;
 }
 
 const Genre& plain_text() { return all().front(); }

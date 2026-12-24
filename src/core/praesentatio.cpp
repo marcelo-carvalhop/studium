@@ -1,4 +1,5 @@
 #include "core/praesentatio.hpp"
+
 #include "core/praesentatio_interno.hpp"
 
 #include <algorithm>
@@ -20,9 +21,11 @@
 #include "base/sha256.hpp"
 #include "base/text.hpp"
 #include "core/agenda.hpp"
+#include "core/anonimato.hpp"
 #include "core/bibliotheca.hpp"
 #include "core/catalog.hpp"
 #include "core/investigatio.hpp"
+#include "core/limpeza.hpp"
 #include "core/markup.hpp"
 #include "core/notae.hpp"
 #include "core/origem.hpp"
@@ -201,6 +204,8 @@ Json items_json(const std::vector<Item>& items) {
 void write_manifest(const std::string& root, const Package& p, Json base, std::string_view change) {
     if (!base.is_object()) base = Json::object();
     base.set("formato_manifesto", 1).set("destino", p.destination).set("formato", p.layout);
+    if (p.anonymous || base.find("anonimo")) base.set("anonimo", p.anonymous);
+    if (!p.recipient.empty() || base.find("perfil")) base.set("perfil", p.recipient);
     base.set("estado", stage_key(p.stage)).set("itens", items_json(p.items));
     Json publications = Json::array();
     for (const Publication& pub : p.publications) {
@@ -242,6 +247,8 @@ Package read_package(const std::string& root, const std::string& slug) {
     }
     p.destination = m.str("destino", "orientador");
     p.layout = m.str("formato", "markdown");
+    p.anonymous = m.flag("anonimo");
+    p.recipient = m.str("perfil");
     p.stage = stage_of(m.str("estado", "privado")).value_or(Stage::Private);
     if (const Json* items = m.find("itens"); items && items->kind() == Json::Kind::Array)
         for (const Json& j : items->items())
@@ -498,56 +505,74 @@ std::vector<std::string> local_paths(std::string_view s, const std::string& root
 
 // Paths left inside a figure. SVG is text and is read whole. In PNG, JPEG, GIF and PDF only the readable runs
 // are read, and only with the long prefixes: the short patterns (~/, C:\) would match compressed bytes by chance.
-std::string path_in_asset(const std::string& root, const std::string& relative) {
+std::string path_in_bytes(std::string_view bytes, const std::string& root, bool svg) {
+    if (svg) {
+        const auto paths = local_paths(bytes, root);
+        return paths.empty() ? std::string() : paths.front();
+    }
+    static const std::string_view prefixes[] = {"/home/",   "/Users/",    "/root/",
+                                                "/mnt/",    "/media/",    "/var/folders/",
+                                                "file:///", ":\\Users\\", ":\\Documents and Settings\\"};
+    std::string found;
+    size_t run = 0;
+    for (size_t i = 0; i <= bytes.size() && found.empty(); ++i) {
+        const bool readable = i < bytes.size() && static_cast<unsigned char>(bytes[i]) >= 0x20 &&
+                              static_cast<unsigned char>(bytes[i]) < 0x7F;
+        if (readable) {
+            ++run;
+            continue;
+        }
+        if (run >= 8) {
+            const std::string_view text(bytes.data() + i - run, run);
+            for (std::string_view p : prefixes)
+                if (const size_t at = text.find(p); at != std::string_view::npos) {
+                    found = std::string(text.substr(at > 0 && p[0] == ':' ? at - 1 : at, 60));
+                    break;
+                }
+            if (found.empty() && root.size() > 4 && text.find(root) != std::string_view::npos) found = root;
+        }
+        run = 0;
+    }
+    return found;
+}
+
+// A figure as it would go out (PRE-003): what the cleaning takes off, what it cannot read, what it would run or
+// fetch, and a path that stays even without the metadata. The same file, unchanged, is read once.
+struct AssetCheck {
+    limpeza::Cleaned cleaned;  // without the bytes
+    std::string path_left;     // in what goes out
+    std::string path_removed;  // in the metadata that the cleaning takes off
+};
+
+AssetCheck check_asset(const std::string& root, const std::string& relative) {
     const std::string full = files::safe(root, relative);
     const auto st = files::stat(full);
     if (!st || !st->regular) throw Error("Figura não encontrada: " + relative + ".");
     struct Seen {
         long long modified;
         uintmax_t size;
-        std::string found;
+        AssetCheck check;
     };
     static std::mutex lock;
-    static std::map<std::string, Seen> seen;  // the same figure, unchanged, is read once
+    static std::map<std::string, Seen> seen;
     {
         const std::lock_guard<std::mutex> guard(lock);
         const auto it = seen.find(full);
         if (it != seen.end() && it->second.modified == st->modified && it->second.size == st->size)
-            return it->second.found;
+            return it->second.check;
     }
     const std::string bytes = files::read(full, kMaxAsset);
-    std::string found;
-    if (files::extension(relative) == ".svg") {
-        const auto paths = local_paths(bytes, root);
-        if (!paths.empty()) found = paths.front();
-    } else {
-        static const std::string_view prefixes[] = {"/home/",   "/Users/",    "/root/",
-                                                    "/mnt/",    "/media/",    "/var/folders/",
-                                                    "file:///", ":\\Users\\", ":\\Documents and Settings\\"};
-        size_t run = 0;
-        for (size_t i = 0; i <= bytes.size() && found.empty(); ++i) {
-            const bool readable = i < bytes.size() && static_cast<unsigned char>(bytes[i]) >= 0x20 &&
-                                  static_cast<unsigned char>(bytes[i]) < 0x7F;
-            if (readable) {
-                ++run;
-                continue;
-            }
-            if (run >= 8) {
-                const std::string_view text(bytes.data() + i - run, run);
-                for (std::string_view p : prefixes)
-                    if (const size_t at = text.find(p); at != std::string_view::npos) {
-                        found = std::string(text.substr(at > 0 && p[0] == ':' ? at - 1 : at, 60));
-                        break;
-                    }
-                if (found.empty() && root.size() > 4 && text.find(root) != std::string_view::npos) found = root;
-            }
-            run = 0;
-        }
-    }
+    const bool svg = files::extension(relative) == ".svg";
+    AssetCheck check;
+    check.cleaned = limpeza::clean(relative, bytes);
+    check.path_left = path_in_bytes(check.cleaned.bytes, root, svg);
+    if (check.path_left.empty() && check.cleaned.bytes.size() != bytes.size())
+        check.path_removed = path_in_bytes(bytes, root, svg);
+    check.cleaned.bytes.clear();
     const std::lock_guard<std::mutex> guard(lock);
     if (seen.size() > 4096) seen.clear();  // a bound, like every cache of the program
-    seen[full] = {st->modified, st->size, found};
-    return found;
+    seen[full] = {st->modified, st->size, check};
+    return check;
 }
 
 std::vector<std::string> emails(std::string_view s) {
@@ -679,6 +704,21 @@ public:
         out_.title = package_.title;
         if (!package_.problem.empty()) critical("manifesto", package_.problem, manifest_path(package_.slug));
         for (const Item& item : package_.items) items_[item.target] = &item;
+        // A recipient profile takes only its kinds (PRE-001): another kind is said, never carried quietly.
+        std::optional<Recipient> profile;
+        if (!package_.recipient.empty()) try {
+                profile = recipient(w_, package_.recipient);
+            } catch (const std::exception& e) {
+                critical("perfil", e.what(), manifest_path(package_.slug));
+            }
+        if (profile)
+            for (const Item& item : package_.items)
+                if (std::find(profile->kinds.begin(), profile->kinds.end(), std::string(item_key(item.kind))) ==
+                    profile->kinds.end())
+                    critical("fora do perfil",
+                             item.target + ": o perfil " + profile->name + " não leva " +
+                                 std::string(item_label(item.kind)) + ". Retire o item, ou mude o perfil do pacote.",
+                             manifest_path(package_.slug));
         std::string outline;
         try {
             outline = read_project(root_, package_.path);
@@ -705,6 +745,7 @@ public:
         citations();
         audit_text();
         close_references();
+        if (profile && profile->detail == "resumido") summarize();
         empty_sections();
         std::stable_sort(out_.findings.begin(), out_.findings.end(),
                          [](const Finding& a, const Finding& b) { return a.critical && !b.critical; });
@@ -712,6 +753,23 @@ public:
     }
 
 private:
+    // The summary of a profile (PRE-001): of each text, its headings and the first paragraph under each.
+    void summarize() {
+        std::vector<Node> kept;
+        bool first = false;
+        for (Node& n : out_.nodes) {
+            const bool text = text::starts_with(n.origin, "Scriptorium/") || text::starts_with(n.origin, "Notae/");
+            if (n.kind == Node::Heading) {
+                first = true;
+            } else if (text && (n.kind == Node::Paragraph || n.kind == Node::Item || n.kind == Node::Code ||
+                                n.kind == Node::Quote)) {
+                if (!first || n.kind != Node::Paragraph) continue;
+                first = false;
+            }
+            kept.push_back(std::move(n));
+        }
+        out_.nodes = std::move(kept);
+    }
     // ---- findings
     void critical(std::string category, std::string detail, std::string path = {}, int line = 0) {
         add(true, std::move(category), std::move(detail), std::move(path), line);
@@ -719,10 +777,13 @@ private:
     void warning(std::string category, std::string detail, std::string path = {}, int line = 0) {
         add(false, std::move(category), std::move(detail), std::move(path), line);
     }
-    void add(bool critical, std::string category, std::string detail, std::string path, int line) {
+    void decision(std::string category, std::string detail, std::string path = {}) {
+        add(false, std::move(category), std::move(detail), std::move(path), 0, true);
+    }
+    void add(bool critical, std::string category, std::string detail, std::string path, int line, bool decide = false) {
         for (const Finding& f : out_.findings)
             if (f.category == category && f.detail == detail && f.path == path) return;
-        out_.findings.push_back({critical, std::move(category), std::move(detail), std::move(path), line});
+        out_.findings.push_back({critical, decide, std::move(category), std::move(detail), std::move(path), line});
     }
     // The line of a file where a piece of text is: findings point at it.
     int locate(const std::string& path, std::string_view needle) {
@@ -951,12 +1012,27 @@ private:
         for (int n = 2; names_.count(name); ++n) name = "figuras/" + stem + "-" + std::to_string(n) + ext;
         names_.insert(name);
         out_.assets.push_back({source, name});
-        // Metadata of the file itself, where plotting programs and editors leave the path of the script.
+        // What goes out is a copy without the metadata (PRE-003): what stays, or cannot be read, is said here.
         try {
-            if (const std::string p = path_in_asset(root_, source); !p.empty())
+            const AssetCheck check = check_asset(root_, source);
+            const limpeza::Cleaned& c = check.cleaned;
+            if (!check.path_left.empty())
                 critical("caminho local",
-                         "Metadados de " + source + " contêm " + text::clip(p, 50) +
-                             ". Exporte a figura de novo sem metadados.",
+                         source + " contém " + text::clip(check.path_left, 50) +
+                             (c.verifiable ? " no próprio desenho, não nos metadados. Retire-o do original."
+                                           : ". Exporte a figura de novo sem metadados."),
+                         source);
+            if (!c.active.empty())
+                critical("conteúdo ativo",
+                         source + ": " + text::join(c.active, "; ") +
+                             ". Uma figura publicada não executa nada nem busca fora; retire do original.",
+                         source);
+            for (const std::string& note : c.notes) warning("figura", source + ": " + note + ".", source);
+            if (!c.verifiable)
+                decision("não verificável",
+                         source + ": o Studium não lê os metadados de " + text::upper(c.format) +
+                             "; autoria, programa e caminhos que o arquivo leve saem com ele. Se conferiu, publique "
+                             "com --aceitar-sem-limpeza, e a decisão fica no manifesto.",
                          source);
         } catch (const std::exception& e) {
             critical("ausente", e.what(), source);
@@ -2157,10 +2233,16 @@ int Compiled::critical() const {
     return static_cast<int>(
         std::count_if(findings.begin(), findings.end(), [](const Finding& f) { return f.critical; }));
 }
-int Compiled::warnings() const { return static_cast<int>(findings.size()) - critical(); }
+int Compiled::decisions() const {
+    return static_cast<int>(
+        std::count_if(findings.begin(), findings.end(), [](const Finding& f) { return f.decision && !f.critical; }));
+}
+int Compiled::warnings() const { return static_cast<int>(findings.size()) - critical() - decisions(); }
 
 std::string findings_count(const Compiled& c) {
-    return text::tally({{c.critical(), "crítico", "críticos"}, {c.warnings(), "aviso", "avisos"}});
+    return text::tally({{c.critical(), "crítico", "críticos"},
+                        {c.decisions(), "decisão pendente", "decisões pendentes"},
+                        {c.warnings(), "aviso", "avisos"}});
 }
 
 // ================================================================== public: packages
@@ -2269,17 +2351,74 @@ std::vector<Compiled> compile(const Workspace& w, const std::string& project, co
     return out;
 }
 
+Compiled anonymized(Compiled c) {
+    std::map<std::string, std::string> names;
+    int n = 0;
+    for (Asset& a : c.assets) {
+        const std::string name = "figuras/figura-" + std::to_string(++n) + files::extension(a.name);
+        names[a.name] = name;
+        a.name = name;
+    }
+    for (Node& node : c.nodes)
+        if (const auto it = names.find(node.asset); !node.asset.empty() && it != names.end()) node.asset = it->second;
+    return c;
+}
+
+std::vector<Finding> identifiers(const Workspace& w, const std::string& project, const Compiled& compiled,
+                                 const std::vector<std::pair<std::string, std::string>>& written) {
+    const std::vector<anonimato::Term> terms = anonimato::terms_of(w, project);
+    std::vector<Finding> out;
+    for (const auto& [name, content] : written) {
+        const std::string ext = files::extension(name);
+        if (ext == ".md" || ext == ".html" || ext == ".tex" || ext == ".bib" || ext == ".svg") {
+            for (const anonimato::Hit& h : anonimato::scan_text(terms, name, content))
+                out.push_back({false, false, "identificador", h.kind + ": " + h.found, h.file, h.line});
+        } else if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".gif") {
+            // PNG, JPEG and GIF went through the cleaning; what is left there is the picture itself.
+            for (const anonimato::Hit& h : anonimato::scan_bytes(terms, name, content))
+                out.push_back({true, false, "identificador",
+                               h.kind + " (" + h.found + ") dentro de " + name +
+                                   ", que o Studium não limpa. Exporte o arquivo de novo sem autoria, ou troque-o.",
+                               h.file, 0});
+        }
+    }
+    std::vector<bib::Record> records;
+    try {
+        records = bib::list(w, project);
+    } catch (const std::exception&) {}
+    for (const bib::Record& r : records)
+        if (std::find(compiled.references.begin(), compiled.references.end(), r.key) != compiled.references.end() &&
+            anonimato::cites_authorship(terms, r.get("author")))
+            out.push_back(
+                {false, false, "identificador",
+                 "autocitação: " + r.key + "; em avaliação cega, muitas normas pedem a referência anonimizada", "", 0});
+    return out;
+}
+
+std::vector<Finding> identifiers(const Workspace& w, const std::string& project, const Package& package,
+                                 const Compiled& compiled) {
+    const Compiled anonymous = anonymized(compiled);
+    const std::string root = w.project_path(project);
+    std::vector<std::pair<std::string, std::string>> written;
+    for (const Asset& a : anonymous.assets) try {
+            written.emplace_back(a.name, limpeza::clean(a.name, read_project(root, a.source, kMaxAsset)).bytes);
+        } catch (const std::exception&) {}
+    written.emplace_back(package.slug + ".md", render(w, project, package, anonymous, "md", true));
+    return identifiers(w, project, anonymous, written);
+}
+
 std::string render(const Workspace& w, const std::string& project, const Package& package, const Compiled& c,
-                   std::string_view format) {
+                   std::string_view format, bool anonymous) {
     const Sources s(w, project);
     const Bibliography b(s, c);
     const std::string date = Moment::now().date.br();
     const std::string subtitle = std::string(purpose(package.destination)) +
                                  (s.project_title.empty() ? "" : " · " + s.project_title) + " · " + date;
+    const std::string author = anonymous ? std::string() : s.author;
     if (format == "md") {
         Writer writer{c, b, Out::Markdown};
         std::string out = "# " + inline_text(c.title, Out::Markdown, b) + "\n\n";
-        if (!s.author.empty()) out += escape(s.author, Out::Markdown) + "  \n";
+        if (!author.empty()) out += escape(author, Out::Markdown) + "  \n";
         out += "*" + escape(subtitle, Out::Markdown) + "*\n\n";
         std::string body = writer.body(0, c.nodes.size());
         while (body.size() > 1 && body.back() == '\n' && body[body.size() - 2] == '\n') body.pop_back();
@@ -2292,7 +2431,7 @@ std::string render(const Workspace& w, const std::string& project, const Package
                "<meta name=\"generator\" content=\"Studium " +
                std::string(kVersion) + "\">\n<title>" + escape(c.title, Out::Html) + "</title>\n<style>\n" + kStyle +
                "</style>\n</head>\n<body>\n<header>\n<h1>" + inline_text(c.title, Out::Html, b) +
-               "</h1>\n<p class=\"sub\">" + (s.author.empty() ? "" : escape(s.author, Out::Html) + "<br>") +
+               "</h1>\n<p class=\"sub\">" + (author.empty() ? "" : escape(author, Out::Html) + "<br>") +
                escape(subtitle, Out::Html) + "</p>\n</header>\n<main>\n" + writer.body(0, c.nodes.size()) +
                "</main>\n</body>\n</html>\n";
     }
@@ -2300,10 +2439,13 @@ std::string render(const Workspace& w, const std::string& project, const Package
     const bool beamer = package.layout == "slides-beamer";
     Writer writer{c, b, Out::Latex, beamer};
     std::string out = latex_preamble(beamer);
+    if (anonymous)  // the fields pdfTeX writes by itself: dates, the trailer id, the paths of the files it read
+        out += "\\ifdefined\\pdfinfoomitdate\\pdfinfoomitdate=1\\fi\n\\ifdefined\\pdftrailerid\\pdftrailerid{}\\fi\n"
+               "\\ifdefined\\pdfsuppressptexinfo\\pdfsuppressptexinfo=-1\\fi\n";
     out += "\\title{" + inline_text(c.title, Out::Latex, b) + "}\n";
     if (beamer) out += "\\subtitle{" + escape(purpose(package.destination), Out::Latex) + "}\n";
-    out += "\\author{" + escape(s.author, Out::Latex) + "}\n\\date{" + escape(beamer ? date : subtitle, Out::Latex) +
-           "}\n";
+    out +=
+        "\\author{" + escape(author, Out::Latex) + "}\n\\date{" + escape(beamer ? date : subtitle, Out::Latex) + "}\n";
     out += "\\begin{document}\n";
     if (!beamer) {
         out += "\\maketitle\n\n" + writer.body(0, c.nodes.size()) + "\\end{document}\n";
@@ -2362,6 +2504,58 @@ Model read_model(std::string slug, std::string file, std::string content) {
 }
 
 }  // namespace
+
+namespace {
+Recipient read_recipient(const Json& j, std::string file) {
+    Recipient r;
+    r.id = j.str("id");
+    r.name = j.str("nome", r.id);
+    r.destination = j.str("destino", "orientador");
+    r.layout = j.str("formato", "markdown");
+    r.model = j.str("pauta");
+    r.detail = j.str("detalhe", "completo") == "resumido" ? "resumido" : "completo";
+    r.anonymous = j.flag("anonimo");
+    r.note = j.str("nota");
+    if (const Json* k = j.find("tipos"); k && k->kind() == Json::Kind::Array)
+        for (const Json& x : k->items())
+            if (kind_of(x.text())) r.kinds.push_back(x.text());
+    r.file = std::move(file);
+    return r;
+}
+}  // namespace
+
+std::vector<Recipient> recipients(const Workspace& w) {
+    std::vector<Recipient> out;
+    for (unsigned i = 0; i < embedded::kCount; ++i) {
+        const auto& [path, content] = embedded::kFiles[i];
+        if (!text::starts_with(path, "templates/destinatarios/") || files::extension(path) != ".json") continue;
+        try {
+            out.push_back(read_recipient(Json::parse(content), ""));
+        } catch (const std::exception&) {}
+    }
+    const std::string folder = files::join(w.root(), "Templates/Destinatarios");
+    for (const files::Entry& e : files::list(folder)) {
+        if (!e.regular || e.link || files::extension(e.name) != ".json" || e.size > files::kMaxText) continue;
+        try {
+            Recipient r = read_recipient(Json::parse(files::read(files::join(folder, e.name))),
+                                         "Templates/Destinatarios/" + e.name);
+            if (r.id.empty()) r.id = files::stem(e.name);
+            const auto same = std::find_if(out.begin(), out.end(), [&](const Recipient& x) { return x.id == r.id; });
+            if (same != out.end())
+                *same = std::move(r);
+            else
+                out.push_back(std::move(r));
+        } catch (const std::exception&) {}
+    }
+    std::sort(out.begin(), out.end(), [](const Recipient& a, const Recipient& b) { return a.id < b.id; });
+    return out;
+}
+
+Recipient recipient(const Workspace& w, std::string_view id) {
+    for (Recipient& r : recipients(w))
+        if (r.id == text::slug(id)) return r;
+    throw Error("Perfil de destinatário não encontrado: " + std::string(id) + ". Consulte praesentatio destinatarios.");
+}
 
 std::vector<Model> models(const Workspace& w) {
     std::vector<Model> out;

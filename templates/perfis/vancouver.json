@@ -1,0 +1,29 @@
+{
+  "id": "vancouver",
+  "nome": "Vancouver",
+  "versao": "1",
+  "norma": "ICMJE Recommendations e o estilo de referências da NLM",
+  "fonte": "Valores da prática corrente, não conferidos pelo Studium na norma: confira a versão vigente antes de submeter.",
+  "consultada_em": "",
+  "csl": "vancouver",
+  "papel": "a4",
+  "margens": {},
+  "tamanho": "",
+  "entrelinha": "",
+  "idioma": "",
+  "recuo": "",
+  "regras": [
+    {
+      "id": "referencias",
+      "texto": "Referências numeradas na ordem de citação",
+      "tipo": "referencias",
+      "min": 1
+    },
+    {
+      "id": "formatacao",
+      "texto": "Formatação da página",
+      "tipo": "manual",
+      "como": "a do periódico de destino: Vancouver só fixa as referências"
+    }
+  ]
+}

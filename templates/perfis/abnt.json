@@ -1,0 +1,73 @@
+{
+  "id": "abnt",
+  "nome": "ABNT, trabalhos acadêmicos",
+  "versao": "1",
+  "norma": "ABNT NBR 14724 (trabalhos acadêmicos), NBR 6028 (resumo), NBR 6023 (referências), NBR 10520 (citações)",
+  "fonte": "Valores da prática corrente, não conferidos pelo Studium na norma: confira a versão vigente antes de submeter.",
+  "consultada_em": "",
+  "csl": "abnt",
+  "papel": "a4",
+  "margens": {
+    "superior": "3cm",
+    "inferior": "2cm",
+    "esquerda": "3cm",
+    "direita": "2cm"
+  },
+  "tamanho": "12pt",
+  "entrelinha": "1.5",
+  "idioma": "pt-BR",
+  "recuo": "1.25cm",
+  "regras": [
+    {
+      "id": "layout",
+      "texto": "A4, margens 3 cm (superior e esquerda) e 2 cm, corpo 12, entrelinha 1,5",
+      "tipo": "layout"
+    },
+    {
+      "id": "resumo",
+      "texto": "Resumo de 150 a 500 palavras",
+      "tipo": "palavras-secao",
+      "formato": "resumo",
+      "min": 150,
+      "max": 500
+    },
+    {
+      "id": "resumo-estrangeiro",
+      "texto": "Resumo em língua estrangeira",
+      "tipo": "secao",
+      "formato": "resumo-estrangeiro",
+      "obrigatoria": true
+    },
+    {
+      "id": "introducao",
+      "texto": "Introdução",
+      "tipo": "secao",
+      "formato": "introducao",
+      "obrigatoria": true
+    },
+    {
+      "id": "conclusao",
+      "texto": "Conclusão",
+      "tipo": "secao",
+      "formato": "conclusao",
+      "obrigatoria": true
+    },
+    {
+      "id": "referencias",
+      "texto": "Referências das obras citadas",
+      "tipo": "referencias",
+      "min": 1
+    },
+    {
+      "id": "titulo",
+      "texto": "Título e autoria",
+      "tipo": "metadado"
+    },
+    {
+      "id": "folha-de-rosto",
+      "texto": "Capa e folha de rosto",
+      "tipo": "manual",
+      "como": "inclua os elementos capa e folha-de-rosto, ou os seus textos, e confira os dados"
+    }
+  ]
+}

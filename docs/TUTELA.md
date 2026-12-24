@@ -11,7 +11,7 @@ Todo programa externo passa por `process::run` (`src/base/process.cpp`):
 | Sem shell | `posix_spawn` com a lista de argumentos; nada do projeto vira código de shell |
 | Tempo-limite | 10 minutos por padrão, de parede; cada chamada pode pedir outro |
 | Cancelamento | um sinalizador atômico, conferido enquanto o programa roda |
-| Grupo de processos | cada programa começa o seu; no fim, por bem ou por mal, o grupo inteiro recebe `SIGTERM` e, dois segundos depois, `SIGKILL` |
+| Grupo de processos | cada programa começa o seu; no fim, por bem ou por mal, o grupo inteiro recebe `SIGTERM` e, dois segundos depois, `SIGKILL`. O que o programa começou numa sessão própria (um daemon) e o primeiro processo de um espaço de PIDs próprio (o isolamento do Bubblewrap, que ignora o `SIGTERM` de fora e pode sair do grupo depois) recebem `SIGKILL` na hora: o grupo é parado, os processos abaixo dele são procurados pelos pais, em `/proc`, e só então o grupo segue para o fim (desde a 0.19.0, `reg_tut_001_sessao_propria_encerrada`) |
 | Fim sem ambiguidade | `Ending`: `exited` (com o código), `signaled` (com o sinal), `not_started`, `timed_out`, `cancelled`; e `truncated` quando a saída passou do teto |
 | Terminal | um programa que pede o terminal sem ter sido chamado para isso (`SIGTTIN`) é encerrado e dito: "o programa pediu o terminal" |
 | Entrada | escrita sem que um programa que fechou a entrada derrube o Studium (`SIGPIPE`) |

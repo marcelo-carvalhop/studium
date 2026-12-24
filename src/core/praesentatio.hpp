@@ -51,6 +51,8 @@ struct Package {
     std::string title;
     std::string destination = "orientador";
     std::string layout = "markdown";
+    bool anonymous = false;  // for blind review: every preview without authorship (PRE-002)
+    std::string recipient;   // a recipient profile (PRE-001): what kinds of item it takes, and how much of each
     Stage stage = Stage::Private;
     std::optional<Date> due;  // the outline's heading tagged :praesentatio:
     bool due_done = false;
@@ -77,7 +79,8 @@ std::vector<Candidate> candidates(const Workspace& workspace, const std::string&
 // ---- Compilation and audit
 struct Finding {
     bool critical = false;
-    std::string category;  // "caminho local", "nota privada", "especulação", "anomalia", ...
+    bool decision = false;  // not critical, but nothing goes out until the person decides (PRE-003)
+    std::string category;   // "caminho local", "nota privada", "especulação", "anomalia", ...
     std::string detail;
     std::string path;  // file of the project where it is, when there is one
     int line = 0;      // one based; 0 when unknown
@@ -107,6 +110,7 @@ struct Compiled {
     std::vector<Asset> assets;
     std::vector<Finding> findings;  // critical first
     int critical() const;
+    int decisions() const;  // findings that wait for a decision of the person
     int warnings() const;
 };
 
@@ -115,9 +119,33 @@ Compiled compile(const Workspace& workspace, const std::string& project, const P
 std::vector<Compiled> compile(const Workspace& workspace, const std::string& project,
                               const std::vector<Package>& packages);
 
-// "md", "tex" (report or slides, by the package layout) and "html". A PDF is the "tex" one compiled.
+// "md", "tex" (report or slides, by the package layout) and "html". A PDF is the "tex" one compiled. Anonymous
+// (PRE-002): no authorship in the header nor in the fields of the PDF.
 std::string render(const Workspace& workspace, const std::string& project, const Package& package,
-                   const Compiled& compiled, std::string_view format);
+                   const Compiled& compiled, std::string_view format, bool anonymous = false);
+
+// Recipient profiles (PRE-001): who a package is for, the kinds of item that person receives, the format and how much
+// of each text. A convenience: the items are still chosen one by one, and a profile never adds one by itself.
+// Built in (templates/destinatarios/) and the person's own, in Templates/Destinatarios/<id>.json.
+struct Recipient {
+    std::string id, name, destination, layout, model, detail = "completo", note;
+    std::vector<std::string> kinds;  // item keys: hipotese, objetivo, figura, tabela, trecho, referencia, nota
+    bool anonymous = false;
+    std::string file;  // the person's, or "" when built in
+};
+std::vector<Recipient> recipients(const Workspace& workspace);
+Recipient recipient(const Workspace& workspace, std::string_view id);
+
+// For blind review (PRE-002): the figures take neutral names, figuras/figura-1.png, and the text follows them.
+Compiled anonymized(Compiled compiled);
+
+// What may identify the authorship in the files of an anonymous edition (PRE-002), category "identificador": in
+// text, a warning to look at, with the line; inside a file the Studium cannot clean, critical.
+std::vector<Finding> identifiers(const Workspace& workspace, const std::string& project, const Compiled& anonymized,
+                                 const std::vector<std::pair<std::string, std::string>>& files);
+// The same, for the audit (STU175): the text in Markdown and the figures as cleaned, made in memory.
+std::vector<Finding> identifiers(const Workspace& workspace, const std::string& project, const Package& package,
+                                 const Compiled& compiled);
 
 // The nodes as reading text, for STU175: markup dropped, citations written out, one References node per entry.
 std::vector<Node> readable(const Workspace& workspace, const std::string& project, const Compiled& compiled);
@@ -138,6 +166,9 @@ std::string citation_style(const Workspace& workspace, const std::string& projec
 
 // "2 críticos, 1 aviso"; empty when the audit is clean.
 std::string findings_count(const Compiled& compiled);
+
+// The preview of a package, prepared and not yet published (PRE-004): "" when there is none, else its format.
+std::string preview_format(const std::string& project_root, std::string_view slug);
 
 std::vector<Command> commands();
 

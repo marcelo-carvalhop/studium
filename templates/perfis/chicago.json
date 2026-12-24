@@ -1,0 +1,29 @@
+{
+  "id": "chicago",
+  "nome": "Chicago",
+  "versao": "1",
+  "norma": "The Chicago Manual of Style, 17th ed.",
+  "fonte": "Valores da prática corrente, não conferidos pelo Studium na norma: confira a versão vigente antes de submeter.",
+  "consultada_em": "",
+  "csl": "chicago-author-date",
+  "papel": "letter",
+  "margens": {},
+  "tamanho": "12pt",
+  "entrelinha": "2",
+  "idioma": "en-US",
+  "recuo": "",
+  "regras": [
+    {
+      "id": "referencias",
+      "texto": "Referências das obras citadas",
+      "tipo": "referencias",
+      "min": 1
+    },
+    {
+      "id": "formatacao",
+      "texto": "Formatação da página",
+      "tipo": "manual",
+      "como": "a do destino: Chicago trata sobretudo das citações"
+    }
+  ]
+}

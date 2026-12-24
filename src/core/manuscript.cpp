@@ -2,10 +2,13 @@
 #include "core/markup.hpp"
 #include "core/scriptorium.hpp"
 #include "core/bibliotheca.hpp"
+#include "core/catalog.hpp"
 #include "core/notae.hpp"
 #include "core/investigatio.hpp"
+#include "core/isolamento.hpp"
 #include "core/genres.hpp"
 #include "core/origem.hpp"
+#include "core/perfis.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
 #include "core/espaco.hpp"
@@ -13,7 +16,9 @@
 #include "base/process.hpp"
 #include <algorithm>
 #include <charconv>
+#include <chrono>
 #include <map>
+#include <optional>
 #include <set>
 #include <unistd.h>
 namespace studium::scriptorium {
@@ -28,6 +33,37 @@ const WorkKind* find_work_kind(std::string_view word) {
         if (w == k.key || w == text::plain(k.label)) return &k;
     return nullptr;
 }
+bool element_path(std::string_view path) { return path.starts_with(kElement); }
+namespace {
+// The section of a generated element: always ready, with a title, never a file.
+Section element_section(const genres::Genre& g, bool included) {
+    Section s{std::string(kElement) + std::string(g.key), std::string(g.label), included, false};
+    s.genre = std::string(g.key);
+    s.state = "pronto";
+    s.title_line = 1;
+    return s;
+}
+// The form of a section: a generated element has its own, with its place in the work.
+const genres::Genre* form_of(const Section& s) {
+    if (element_path(s.path)) return genres::element(s.path.substr(kElement.size()));
+    return genres::find(s.genre);
+}
+// Where a section goes when it enters a work: its place, and inside the place the order of NBR 14724 for the
+// elements before and after the body. The body keeps the order the person gave it.
+int rank_of(const Section& s) {
+    static const std::map<std::string_view, int> order = {
+        {"capa", 10},          {"folha-de-rosto", 20}, {"dedicatoria", 30},        {"agradecimentos", 40},
+        {"epigrafe", 50},      {"resumo", 60},         {"resumo-estrangeiro", 70}, {"prefacio", 75},
+        {"lista-figuras", 80}, {"lista-tabelas", 90},  {"lista-siglas", 100},      {"sumario", 110},
+        {"referencias", 10},   {"glossario", 20},      {"apendice", 30},           {"anexo", 40},
+        {"indice", 50}};
+    const genres::Genre* g = form_of(s);
+    const int place = static_cast<int>(g ? g->place : genres::Place::Body);
+    const auto it = g ? order.find(g->key) : order.end();
+    const int inside = it != order.end() ? it->second : (g && g->place == genres::Place::Postscript ? 5 : 0);
+    return place * 1000 + inside;
+}
+}  // namespace
 std::string work_address(std::string_view slug) {
     return slug == kMainWork ? std::string("@principal") : "@" + std::string(slug);
 }
@@ -58,6 +94,17 @@ Result changed(std::string s) {
 // Pre-textual and post-textual elements carry no number (NBR 14724): Emacs and Pandoc read the property.
 constexpr std::string_view kUnnumbered = ":PROPERTIES:\n:UNNUMBERED: t\n:END:\n";
 std::string call(const Section& s) {
+    if (element_path(s.path)) {
+        // The mark the Studium reads, and what Emacs makes of it where Org has a word for it.
+        const std::string key = s.path.substr(kElement.size());
+        std::string out = "#+STUDIUM_ELEMENTO: " + key + "\n";
+        if (key == "sumario") out += "#+TOC: headlines 2\n";
+        if (key == "lista-tabelas") out += "#+TOC: tables\n";
+        if (key == "lista-figuras") out += "#+LATEX: \\listoffigures\n";
+        if (key == "indice") out += "#+LATEX: \\printindex\n";
+        if (key == "referencias") out += "* Referências\n" + std::string(kUnnumbered) + "#+PRINT_BIBLIOGRAPHY:\n";
+        return out;
+    }
     const genres::Genre* g = genres::find(s.genre);
     std::string out = "* " + (s.title.empty() ? files::stem(s.path) : s.title) + "\n";
     if (g && (g->place == genres::Place::Opening || g->place == genres::Place::Postscript)) out += kUnnumbered;
@@ -140,6 +187,12 @@ Read read_work(const Workspace& w, const std::string& p, std::string_view slug =
         if (low.starts_with("#+studium_obra:")) {
             if (const WorkKind* k = find_work_kind(text::trim(t.substr(15))); k && k->key != "texto")
                 out.kind = std::string(k->key);
+            continue;
+        }
+        if (low.starts_with("#+studium_elemento:")) {
+            const std::string key = text::trim(t.substr(19));
+            if (const genres::Genre* g = genres::element(key); g && used.insert(std::string(kElement) + key).second)
+                out.sections.push_back(element_section(*g, true));
             continue;
         }
         if (t.starts_with("- [[file:../") && t.ends_with("]]")) {
@@ -233,9 +286,13 @@ std::string work_text(const Work& work, std::string_view author, bool cites) {
     if (cites) out += "#+BIBLIOGRAPHY: ../../Bibliotheca/referencias.bib\n";
     out += "# Composição final: cada texto entra por uma chamada e continua no seu arquivo.\n"
            "# Gravada pelo Studium em STU143; a ordem muda ali, com u e b, ou com scriptorium compoe.\n";
+    bool placed = false;  // the references, when the work places them
     for (auto& s : work.sections)
-        if (s.included) out += "\n" + call(s);
-    if (cites) out += "\n* Referências\n" + std::string(kUnnumbered) + "#+PRINT_BIBLIOGRAPHY:\n";
+        if (s.included) {
+            out += "\n" + call(s);
+            placed = placed || s.path == std::string(kElement) + "referencias";
+        }
+    if (cites && !placed) out += "\n* Referências\n" + std::string(kUnnumbered) + "#+PRINT_BIBLIOGRAPHY:\n";
     return out;
 }
 Work work(const Workspace& w, const std::string& p, std::string_view slug) { return read_work(w, p, slug).work; }
@@ -269,22 +326,49 @@ std::string author_problem(const Workspace& w, const std::string& p, const Work&
     return {};
 }
 }  // namespace
+namespace {
+// What the person accepted of the audit of a work (SCR-004), beside its composition file:
+// {"formato": "studium-aceites", "versao_formato": 1, "aceites": [{id, categoria, arquivo, detalhe, motivo, por, em}]}.
+std::string acceptances_file(const Work& work) { return "Scriptorium/Estrutura/" + work.slug + ".aceites.json"; }
+constexpr std::string_view kAcceptances = "studium-aceites";
+std::string finding_id(const Finding& f) { return sha256(f.category + "\n" + f.path + "\n" + f.detail).substr(0, 8); }
+// What rigor turns into a stop, unless the person accepted it with a reason.
+bool rigorous(std::string_view category) {
+    return category == "pendência de fundamentação" || category == "estado epistêmico" || category == "chave antiga" ||
+           category == "fonte ausente" || category == "editorial" || category == "resultado";
+}
+}  // namespace
 std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work& work) {
+    return audit(w, p, work, false);
+}
+std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work& work, bool rigor) {
     std::vector<Finding> out;
-    if (const auto issue = author_problem(w, p, work); !issue.empty()) out.push_back({true, work.file, issue});
+    const auto add = [&](bool critical, const std::string& path, std::string detail, std::string category,
+                         int line = 0) {
+        if (out.size() >= 2000) return;
+        Finding f;
+        f.critical = critical;
+        f.path = path;
+        f.detail = std::move(detail);
+        f.category = std::move(category);
+        f.line = line;
+        out.push_back(std::move(f));
+    };
+    if (const auto issue = author_problem(w, p, work); !issue.empty()) add(true, work.file, issue, "autoria");
     std::vector<const Section*> in;
     for (auto& s : work.sections)
         if (s.included) in.push_back(&s);
     if (in.empty()) {
-        out.push_back({false, work.file, "Nenhum texto incluído: Tab leva aos disponíveis; i inclui."});
+        add(false, work.file, "Nenhum texto incluído: Tab leva aos disponíveis; i inclui.", "composição");
+        for (Finding& f : out) f.id = finding_id(f);
         return out;
     }
     if (!work.written)
-        out.push_back({false, work.file, "Arquivo único ainda não gravado: A grava as chamadas."});
+        add(false, work.file, "Arquivo único ainda não gravado: A grava as chamadas.", "composição");
     else if (work.legacy)
-        out.push_back({false, work.file, "Arquivo de versão anterior, com links: A o regrava como chamadas."});
+        add(false, work.file, "Arquivo de versão anterior, com links: A o regrava como chamadas.", "composição");
     else if (!work.current)
-        out.push_back({false, work.file, "Chamadas desatualizadas: um título ou cabeçalho mudou. A regrava."});
+        add(false, work.file, "Chamadas desatualizadas: um título ou cabeçalho mudou. A regrava.", "composição");
     // An article states the length of an abstract of a journal; any other work, the project's.
     const std::string nature = work.kind == "artigo" ? "artigo" : w.project(p).nature;
     const WorkKind* kind = work.kind.empty() ? nullptr : find_work_kind(work.kind);
@@ -292,77 +376,225 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
     bool body = false, closed = false, post = false, chapters = false, sections = false;
     for (const Section* s : in) {
         if (s->missing) {
-            out.push_back({true, s->path, "Arquivo ausente: retire a chamada ou restaure o texto."});
+            add(true, s->path, "Arquivo ausente: retire a chamada ou restaure o texto.", "texto ausente");
             continue;
         }
-        const genres::Genre* g = genres::find(s->genre);
+        const genres::Genre* g = form_of(*s);
         if (!g) g = &genres::plain_text();
         if (g->place == genres::Place::Opening && body)
-            out.push_back({false, s->path, std::string(g->label) + " depois do corpo da obra: ele abre a composição."});
+            add(false, s->path, std::string(g->label) + " depois do corpo da obra: ele abre a composição.", "ordem");
         if (g->place == genres::Place::Body && (closed || post))
-            out.push_back({false, s->path, std::string(g->label) + " depois da conclusão."});
+            add(false, s->path, std::string(g->label) + " depois da conclusão.", "ordem");
         if (g->place != genres::Place::Opening) body = true;
         if (g->place == genres::Place::Closing) {
-            if (post) out.push_back({false, s->path, "Conclusão depois de elementos pós-textuais."});
+            if (post) add(false, s->path, "Conclusão depois de elementos pós-textuais.", "ordem");
             closed = true;
         }
         if (g->place == genres::Place::Postscript) post = true;
         chapters = chapters || g->key == "capitulo";
         sections = sections || g->key == "secao";
         if (kind && !kind->part.empty() && (g->key == "capitulo" || g->key == "secao") && g->key != kind->part)
-            out.push_back({false, s->path,
-                           std::string(g->label) + " num " + text::fold(kind->label) + ": o formato esperado é " +
-                               text::fold(genres::find(kind->part)->label) + "."});
+            add(false, s->path,
+                std::string(g->label) + " num " + text::fold(kind->label) + ": o formato esperado é " +
+                    text::fold(genres::find(kind->part)->label) + ".",
+                "formato");
         if (s->state != "pronto") drafts.push_back(files::stem(s->path));
-        if (s->title_line == 0) out.push_back({false, s->path, "Texto sem #+TITLE: a chamada usa o nome do arquivo."});
+        if (s->title_line == 0) add(false, s->path, "Texto sem #+TITLE: a chamada usa o nome do arquivo.", "título");
         if (g->key == "resumo")
             for (const std::string& d : genres::abstract_findings(files::read(safe(w, p, s->path)), nature))
-                out.push_back({false, s->path, d});
+                add(false, s->path, d, "resumo");
     }
     const auto compiled = compile(w, p, work_address(work.slug));
-    if (compiled.error) {
-        bool detailed = false;
-        for (const auto& block : compiled.blocks)
-            if (block.kind == Kind::Error) {
-                out.push_back({true, block.origin.path, block.content});
-                detailed = true;
-            } else if (block.kind == Kind::Figure && (block.figure.missing || block.figure.duplicate)) {
-                out.push_back({true, block.origin.path,
-                               block.figure.missing ? "Figura ausente: " + block.figure.path
-                                                    : "Figura duplicada: " + block.figure.id});
-                detailed = true;
-            }
-        if (!detailed) out.push_back({true, work.file, "Erros na obra compilada: consulte o leitor."});
+    for (const auto& block : compiled.blocks)
+        if (block.kind == Kind::Error)
+            add(true, block.origin.path, block.content, "compilação", block.origin.line);
+        else if (block.kind == Kind::Figure && (block.figure.missing || block.figure.duplicate))
+            add(true, block.origin.path,
+                block.figure.missing ? "Figura ausente: " + block.figure.path : "Figura duplicada: " + block.figure.id,
+                block.figure.missing ? "figura ausente" : "figura duplicada", block.origin.line);
+    if (compiled.error && std::none_of(out.begin(), out.end(), [](const Finding& f) { return f.critical; }))
+        add(true, work.file, "Erros na obra compilada: consulte o leitor.", "compilação");
+    // Every citation, where it is (SCR-004): a key the Bibliotheca does not have, or retired, stops the export; an
+    // old key, a missing source and an editorial notice are said (BIB-008), never changed.
+    std::map<std::string, bib::Record> refs;
+    try {
+        for (bib::Record& r : bib::list(w, p)) refs[r.key] = std::move(r);
+    } catch (const Error&) {}
+    std::set<std::string> said;
+    const auto cite = [&](const std::string& key, const Source& where) {
+        const auto it = refs.find(key);
+        if (it == refs.end()) {
+            add(true, where.path, "@" + key + " não está na Bibliotheca.", "chave ausente", where.line);
+            return;
+        }
+        const bib::Record& r = it->second;
+        if (r.retired()) {
+            add(true, where.path, "@" + key + " foi retirada da Bibliotheca.", "referência retirada", where.line);
+            return;
+        }
+        if (const std::string into = r.get("fundida_em"); !into.empty())
+            add(false, where.path, "@" + key + " foi incorporada em @" + into + "; cite @" + into + ".", "chave antiga",
+                where.line);
+        if (!said.insert(key).second) return;  // once per reference: these are about the work, not the place
+        if (r.missing) add(false, work.file, "@" + key + ": o arquivo da fonte falta na Bibliotheca.", "fonte ausente");
+        const Json* e = r.data.find("editorial");
+        if (e && e->is_object() && !e->str("situacao").empty() && e->str("situacao") != "sem-informacao")
+            add(false, work.file,
+                "@" + key + ": " + bib::editorial_label(e->str("situacao")) + bib::editorial_when(*e, false) +
+                    ". Diga-o ao citar.",
+                "editorial");
+    };
+    const auto scan = [&](const std::string& content, const Source& origin) {
+        for (const markup::Token& t : markup::citation_groups(content)) {
+            const Source where{origin.path,
+                               origin.line + int(std::count(content.begin(), content.begin() + long(t.at), '\n'))};
+            if (t.kind == markup::Token::Citation)
+                cite(std::string(t.key), where);
+            else if (t.kind == markup::Token::CiteGroup)
+                for (const std::string& key : markup::cited_keys(content.substr(t.at, t.length), false))
+                    cite(key, where);
+        }
+    };
+    for (const auto& b : compiled.blocks) {
+        if (b.kind == Kind::Text || b.kind == Kind::Heading || b.kind == Kind::Verse || b.kind == Kind::Quote ||
+            b.kind == Kind::Table)
+            scan(b.content, b.origin);
+        if (b.kind == Kind::Figure) scan(b.figure.caption + " " + b.figure.source, b.origin);
     }
-    // What the work cites and the Bibliotheca says was corrected or retracted (BIB-008): said, never changed.
-    if (!compiled.citations.empty()) {
-        std::map<std::string, bib::Record> refs;
-        try {
-            for (bib::Record& r : bib::list(w, p)) refs[r.key] = std::move(r);
-        } catch (const Error&) {}
-        std::set<std::string> said;
-        for (const Reference& ref : compiled.citations) {
-            const auto it = refs.find(ref.key);
-            if (it == refs.end() || !said.insert(ref.key).second) continue;
-            const Json* e = it->second.data.find("editorial");
-            if (!e || !e->is_object() || e->str("situacao").empty() || e->str("situacao") == "sem-informacao") continue;
-            out.push_back({false, work.file,
-                           "@" + ref.key + ": " + bib::editorial_label(e->str("situacao")) +
-                               bib::editorial_when(*e, false) + ". Diga-o ao citar."});
+    // What the texts bring from elsewhere (SCR-005): a note not classified, a pinned version with a newer one, and a
+    // result whose experiment did not run or changed since.
+    std::vector<investigatio::Experiment> experiments;
+    try {
+        experiments = investigatio::experiments(w, p);
+    } catch (const Error&) {}
+    for (const Transclusion& x : compiled.transclusions) {
+        if (!x.problem.empty()) continue;  // already said by the compilation, at its line
+        const std::string call = x.note.empty() ? x.target : x.note;
+        if (!x.note.empty() && x.epistemic == "nao-classificada")
+            add(false, x.from,
+                "Nota " + x.note + " sem estado epistêmico: confirme-a (notae estado " + x.note +
+                    " confirmado) antes de submeter.",
+                "estado epistêmico", x.line);
+        if (!x.version.empty() && !x.newer.empty())
+            add(false, x.from,
+                call + " fixada em " + x.version +
+                    (x.newer == "atual"     ? "; o texto mudou depois"
+                     : x.newer == "ausente" ? "; o original não existe mais"
+                                            : "; há " + x.newer) +
+                    ". Para trazer o atual: scriptorium transclusao atualiza " + x.from + " " + std::to_string(x.line) +
+                    ".",
+                "transclusão fixada", x.line);
+        const std::string prefix = "Investigatio/experimentos/";
+        if (x.version.empty() && text::starts_with(x.target, prefix)) {
+            const std::string id =
+                text::upper(x.target.substr(prefix.size(), x.target.find('/', prefix.size()) - prefix.size()));
+            for (const investigatio::Experiment& e : experiments)
+                if (text::upper(e.id) == id) {
+                    if (e.active.empty() && e.status != "executado")
+                        add(false, x.from,
+                            x.target + ": " + e.id + " está " + e.status + "; o resultado não vem de uma execução.",
+                            "resultado", x.line);
+                    else if (investigatio::currency(w, p, e).stale())
+                        add(false, x.from, x.target + ": o resultado mudou desde a execução " + e.active + ".",
+                            "resultado", x.line);
+                }
         }
     }
+    // The glossary (SCR-002): a definition no call uses, a term without definition, an abbreviation of two terms.
+    std::map<std::string, std::vector<const Term*>> by_abbreviation;
+    for (const Term& t : compiled.glossary) {
+        if (t.uses == 0 && !t.include)
+            add(false, std::string(kGlossary),
+                "Definição não utilizada: " + t.term + ". Chame-a com [[gls:" + t.id + "]], ou marque :INCLUIR: t.",
+                "glossário", t.line);
+        if (t.definition.empty())
+            add(false, std::string(kGlossary), "Termo sem definição: " + t.term + ".", "glossário", t.line);
+        if (!t.abbreviation.empty()) by_abbreviation[text::plain(t.abbreviation)].push_back(&t);
+    }
+    for (const auto& [key, list] : by_abbreviation)
+        if (list.size() > 1) {
+            std::vector<std::string> names;
+            for (const Term* t : list) names.push_back(t->term);
+            add(false, std::string(kGlossary),
+                "Sigla ambígua: " + list.front()->abbreviation + " é de " + text::join(names, " e de ") + ".",
+                "sigla ambígua", list[1]->line);
+        }
+    // What the person marked as still without evidence: always said, never accepted; under rigor it stops.
+    for (const Pending& pending : compiled.pending)
+        add(false, pending.path, pending.text.empty() ? "Afirmação marcada como pendente." : pending.text,
+            "pendência de fundamentação", pending.line);
     if (compiled.repeated_footnotes)
-        out.push_back({false, work.file, "Rodapé com chamadas repetidas: exportação restrita a Org nesta versão."});
+        add(false, work.file, "Rodapé com chamadas repetidas: exportação restrita a Org nesta versão.", "rodapé");
     if (compiled.inline_footnotes)
-        out.push_back({false, work.file, "Rodapés inline preservados em Org, sem numeração no leitor."});
-    if (chapters && sections)
-        out.push_back({false, work.file, "A obra mistura capítulos de livro e seções de artigo."});
+        add(false, work.file, "Rodapés inline preservados em Org, sem numeração no leitor.", "rodapé");
+    if (chapters && sections) add(false, work.file, "A obra mistura capítulos de livro e seções de artigo.", "formato");
     if (!drafts.empty())
-        out.push_back(
-            {false, work.file,
-             text::count(long(drafts.size()), "texto ainda não está pronto", "textos ainda não estão prontos") + ": " +
-                 text::join(drafts, ", ") + "."});
+        add(false, work.file,
+            text::count(long(drafts.size()), "texto ainda não está pronto", "textos ainda não estão prontos") + ": " +
+                text::join(drafts, ", ") + ".",
+            "estado");
+    // The decisions of the person, then rigor.
+    std::map<std::string, std::string> accepted;
+    if (const files::Loaded l = files::load(safe(w, p, acceptances_file(work)), 1u << 20); !l.missing()) {
+        bool read = false;
+        if (l.ok()) try {
+                const Json j = Json::parse(l.bytes);
+                if (const Json* list = j.find("aceites");
+                    j.str("formato") == kAcceptances && list && list->kind() == Json::Kind::Array) {
+                    for (const Json& x : list->items()) accepted[x.str("id")] = x.str("motivo");
+                    read = true;
+                }
+            } catch (const std::exception&) {}
+        if (!read)
+            add(false, acceptances_file(work),
+                "Os aceites desta obra não puderam ser lidos: os avisos aparecem como se não tivessem sido aceitos.",
+                "aceites");
+    }
+    for (Finding& f : out) {
+        f.id = finding_id(f);
+        if (f.critical) continue;
+        if (const auto it = accepted.find(f.id); it != accepted.end() && f.category != "pendência de fundamentação") {
+            f.accepted = true;
+            f.reason = it->second;
+        } else if (rigor && rigorous(f.category)) {
+            f.critical = true;
+        }
+    }
+    // What stops first, then what is to be looked at, then what was accepted; in the order found within each.
+    const auto rank = [](const Finding& f) { return f.critical ? 0 : f.accepted ? 2 : 1; };
+    std::stable_sort(out.begin(), out.end(), [&](const Finding& x, const Finding& y) { return rank(x) < rank(y); });
     return out;
+}
+void accept(const Workspace& w, const std::string& p, const Work& work, const Finding& f, const std::string& reason,
+            const std::string& author) {
+    if (f.critical) throw Error("Um crítico não se aceita: resolva-o. " + f.detail);
+    if (f.category == "pendência de fundamentação")
+        throw Error(
+            "Uma pendência de fundamentação se resolve no texto: tire a linha #+PENDENTE quando houver a fonte.");
+    const std::string file = safe(w, p, acceptances_file(work));
+    const files::Loaded before = files::load_for_change(file);
+    Json top = before.missing() ? Json::object().set("formato", std::string(kAcceptances)).set("aceites", Json::array())
+                                : Json::parse(before.bytes);
+    const Json* list = top.find("aceites");
+    if (top.str("formato") != kAcceptances || !list || list->kind() != Json::Kind::Array)
+        throw Error("Aceites da auditoria ilegíveis: " + acceptances_file(work) + ".");
+    if (top.num("versao_formato", 0) > 1)
+        throw Error("Os aceites em " + acceptances_file(work) +
+                    " são de um Studium mais novo: este os lê, mas não os altera.");
+    Json kept = Json::array();
+    for (const Json& x : list->items())
+        if (x.str("id") != f.id) kept.push(x);
+    kept.push(Json::object()
+                  .set("id", f.id)
+                  .set("categoria", f.category)
+                  .set("arquivo", f.path)
+                  .set("detalhe", f.detail)
+                  .set("motivo", reason)
+                  .set("por", author)
+                  .set("em", iso_now()));
+    top.set("versao_formato", 1).set("aceites", std::move(kept));
+    files::make_directories(files::parent(file));
+    files::replace(file, top.dump(2) + "\n", before);
 }
 std::vector<Material> library(const Workspace& w, const std::string& p) {
     std::vector<Material> out;
@@ -416,9 +648,90 @@ std::vector<Material> library(const Workspace& w, const std::string& p) {
         if (!e.retired)
             for (auto& f : investigatio::artifacts(w, p, e)) add(f.path);
     std::sort(out.begin(), out.end(), [](auto& a, auto& b) { return std::tie(a.type, a.id) < std::tie(b.type, b.id); });
+    // The objects of the main work, for a call where the editor's cursor is (SCR-001): never inserted by Studium.
+    try {
+        const Manuscript main = compile(w, p, work_address(kMainWork));
+        for (const Object& o : objects(main))
+            if (!o.label.empty())
+                out.push_back({o.label, "Objetos",
+                               object_call(main, o.label) + (o.caption.empty() ? "" : " — " + o.caption), o.origin.path,
+                               "[[" + o.label + "]]"});
+    } catch (const std::exception&) {}
     return out;
 }
 namespace {
+// The version of Pandoc, as `pandoc --version` says it in its first line: "pandoc 3.1.3".
+struct Version {
+    int major = 0, minor = 0, patch = 0;
+    std::string text = "desconhecida";
+    bool at_least(int a, int b) const { return major > a || (major == a && minor >= b); }
+};
+Version pandoc_version(const std::string& pandoc) {
+    Version v;
+    const auto o = process::capture({pandoc, "--version"}, {}, {}, 10000);
+    const std::vector<std::string> first = text::words(text::lines(o.out).empty() ? "" : text::lines(o.out)[0]);
+    if (first.size() < 2) return v;
+    v.text = first[1];
+    const std::vector<std::string> parts = text::split(first[1], '.');
+    const auto number = [&](size_t i) { return i < parts.size() ? integer(parts[i]) : 0; };
+    v.major = number(0), v.minor = number(1), v.patch = number(2);
+    return v;
+}
+// What a format cannot carry of the work (SCR-010): said, never hidden.
+std::vector<std::string> representation_losses(const Manuscript& m, const std::string& fmt) {
+    bool figures = false, svg = false, formulas = false, tables = false;
+    for (const Block& b : m.blocks) {
+        figures = figures || b.kind == Kind::Figure;
+        svg = svg || (b.kind == Kind::Figure && files::extension(b.figure.path) == ".svg");
+        formulas = formulas || b.kind == Kind::Formula;
+        tables = tables || b.kind == Kind::Table;
+    }
+    std::vector<std::string> out;
+    if (fmt == "txt") {
+        if (figures) out.push_back("as figuras saem só com a legenda");
+        if (formulas) out.push_back("as fórmulas saem como texto LaTeX");
+        if (tables) out.push_back("as tabelas saem em texto, sem a grade");
+    }
+    if (fmt == "html" && formulas) out.push_back("as fórmulas saem em HTML simples, sem MathJax");
+    if ((fmt == "docx" || fmt == "odt") && svg) out.push_back("figuras SVG podem não abrir em editores mais antigos");
+    if ((fmt == "tex" || fmt == "html") && figures)
+        out.push_back("as figuras ficam como arquivos ao lado, por caminho");
+    if (!m.index.empty() && (fmt == "txt" || fmt == "html" || fmt == "odt" || fmt == "docx"))
+        out.push_back("o índice remissivo diz as seções, sem páginas: este formato não tem paginação final");
+    if (!m.index.empty() && fmt == "org")
+        out.push_back("o índice fica nas marcas #+INDEX, e o Emacs o pagina pelo LaTeX");
+    return out;
+}
+// A term as \\index reads it, as Org passes it: "deriva!relógio" is a subentry. Only what would break the LaTeX goes.
+std::string latex_index(std::string_view term) {
+    std::string out;
+    for (char ch : term)
+        if (ch != '{' && ch != '}' && ch != '\\' && ch != '\n') out += ch;
+    return out;
+}
+// "" when the file is what the format is; otherwise what is wrong. Never an empty or broken file as a success.
+std::string invalid_output(const std::string& path, const std::string& fmt) {
+    const files::Loaded l = files::load(path, 512u << 20);
+    if (!l.ok() || l.bytes.empty()) return "o arquivo saiu vazio";
+    const std::string& b = l.bytes;
+    if (fmt == "pdf" &&
+        (!b.starts_with("%PDF-") || b.rfind("%%EOF") == std::string::npos || b.rfind("%%EOF") + 1024 < b.size()))
+        return "o PDF não está completo";
+    if (fmt == "odt" && (!b.starts_with("PK\x03\x04") ||
+                         b.find("mimetypeapplication/vnd.oasis.opendocument.text") == std::string::npos ||
+                         b.find("content.xml") == std::string::npos))
+        return "o ODT não é um documento OpenDocument";
+    if (fmt == "docx" && (!b.starts_with("PK\x03\x04") || b.find("word/document.xml") == std::string::npos ||
+                          b.find("[Content_Types].xml") == std::string::npos))
+        return "o DOCX não é um documento do Word";
+    if (fmt == "html" && b.find("<html") == std::string::npos) return "o HTML não tem documento";
+    if (fmt == "tex" &&
+        (b.find("\\begin{document}") == std::string::npos || b.find("\\end{document}") == std::string::npos))
+        return "o LaTeX não tem documento completo";
+    if ((fmt == "txt" || fmt == "html" || fmt == "tex") && b.find('\0') != std::string::npos)
+        return "o texto tem bytes nulos";
+    return {};
+}
 Result export_main(Context& c, const Arguments& a) {
     auto p = c.need_project(), base = c.workspace.project_path(p);
     const std::string slug = chosen(c, a);
@@ -426,6 +739,17 @@ Result export_main(Context& c, const Arguments& a) {
     if (const auto issue = author_problem(c.workspace, p, publication); !issue.empty()) throw Error(issue);
     auto m = compile(c.workspace, p, work_address(slug));
     if (m.authors != publication.authors) throw Error("A autoria mudou durante a compilação. Repita a exportação.");
+    // The audit decides what stops (SCR-004): what is critical, and under rigor what was not accepted.
+    {
+        int stops = 0;
+        std::string first;
+        for (const Finding& f : audit(c.workspace, p, publication, a.has("rigor")))
+            if (f.critical && stops++ == 0)
+                first = f.path + (f.line ? ":" + std::to_string(f.line) : "") + ", " + f.detail;
+        if (stops)
+            throw Error("Exportação bloqueada: " + text::count(stops, "crítico", "críticos") + " (" + first +
+                        "). Consulte scriptorium composicao audita" + (a.has("rigor") ? " --rigor" : "") + ".");
+    }
     if (m.error || m.blocks.empty()) throw Error("Manuscrito vazio ou com erros de compilação.");
     auto fmt = text::fold(a.get("formato", "org"));
     if (fmt == "latex") fmt = "tex";
@@ -441,7 +765,48 @@ Result export_main(Context& c, const Arguments& a) {
     std::string out = "#+TITLE: " + m.title + "\n";
     if (fmt == "org")
         for (const auto& name : m.authors) out += "#+AUTHOR: " + name + "\n";
+    // The index (SCR-002): Emacs pages an Org export through LaTeX, as the LaTeX and the PDF do here.
+    if (fmt == "org" && !m.index.empty()) out += "#+LATEX_HEADER: \\usepackage{makeidx}\n#+LATEX_HEADER: \\makeindex\n";
     out += "\n";
+    // The terms, in the order of their first call: the first call says the whole term (SCR-002).
+    std::vector<const Term*> used;
+    for (const Block& b : m.blocks)
+        for (const markup::Token& t : markup::manuscript_tokens(b.content))
+            if (t.kind == markup::Token::Term)
+                for (const Term& term : m.glossary)
+                    if (term.id == t.key && std::find(used.begin(), used.end(), &term) == used.end())
+                        used.push_back(&term);
+    std::vector<const Term*> listed = used;
+    for (const Term& term : m.glossary)
+        if (term.include && std::find(listed.begin(), listed.end(), &term) == listed.end()) listed.push_back(&term);
+    const auto ordered = [&](std::vector<const Term*> list, bool by_abbreviation) {
+        if (m.glossary_order != "uso")
+            std::sort(list.begin(), list.end(), [&](const Term* a, const Term* b) {
+                return text::plain(by_abbreviation ? a->abbreviation : a->term) <
+                       text::plain(by_abbreviation ? b->abbreviation : b->term);
+            });
+        return list;
+    };
+    std::vector<const Term*> abbreviations;
+    for (const Term* t : ordered(listed, true))
+        if (!t->abbreviation.empty()) abbreviations.push_back(t);
+    // The elements the work placed (SCR-003); the lists of SCR-002 go to their usual place otherwise.
+    std::set<std::string> placed;
+    for (const Block& b : m.blocks)
+        if (b.kind == Kind::Heading && element_path(b.key)) placed.insert(b.key.substr(kElement.size()));
+    const bool latex = fmt == "tex" || fmt == "pdf";
+    const std::string page_break = latex ? "#+LATEX: \\newpage\n"
+                                   : fmt == "docx"
+                                       ? "#+BEGIN_EXPORT openxml\n<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>\n"
+                                         "#+END_EXPORT\n"
+                                       : "";
+    const auto abbreviation_list = [&] {
+        std::string list = "* Lista de abreviaturas e siglas\n" + std::string(kUnnumbered);
+        for (const Term* t : abbreviations) list += "- " + t->abbreviation + " :: " + t->term + "\n";
+        return list + "\n";
+    };
+    if (!abbreviations.empty() && !placed.count("lista-siglas")) out += abbreviation_list();
+    std::set<std::string> introduced;
     bool cite = false;
     auto normalize_citations = [&](const std::string& content) {
         std::string r;
@@ -473,7 +838,68 @@ Result export_main(Context& c, const Arguments& a) {
         r += content.substr(pos);
         return r;
     };
+    const Project project = c.workspace.project(p);
+    const std::string year = std::to_string(Moment::now().date.year());
+    // The text of a generated element, in its place (SCR-003).
+    const auto element_text = [&](const std::string& key) -> std::string {
+        if (key == "capa" || key == "folha-de-rosto") {
+            std::vector<std::string> lines;
+            if (key == "capa")
+                for (const std::string& x : {project.institution, project.department, project.programme})
+                    if (!x.empty()) lines.push_back(text::upper(x));
+            for (const std::string& name : m.authors) lines.push_back(name);
+            lines.push_back("*" + m.title + "*");
+            if (key == "folha-de-rosto") {
+                std::string nature;
+                for (const Nature& n : natures())
+                    if (n.key == project.nature) nature = std::string(n.label);
+                if (!nature.empty() && !project.programme.empty())
+                    lines.push_back(nature + " apresentado ao " + project.programme +
+                                    (project.institution.empty() ? "" : " da " + project.institution) +
+                                    ", como requisito parcial.");
+                if (!project.advisor.empty()) lines.push_back("Orientação: " + project.advisor);
+                if (!project.co_advisor.empty()) lines.push_back("Coorientação: " + project.co_advisor);
+            }
+            lines.push_back(year);
+            return (latex ? "#+LATEX: \\thispagestyle{empty}\n" : "") + std::string("#+BEGIN_CENTER\n") +
+                   text::join(lines, "\n\n") + "\n#+END_CENTER\n" + page_break + "\n";
+        }
+        const auto heading = [](const std::string& title) { return "* " + title + "\n" + std::string(kUnnumbered); };
+        if (key == "sumario") {
+            if (latex) return "#+LATEX: \\tableofcontents\n" + page_break + "\n";
+            if (fmt == "org") return "#+TOC: headlines 2\n\n";
+            std::string list = heading("Sumário");
+            for (const Block& h : m.blocks)
+                if (h.kind == Kind::Heading && h.heading_level <= 2 && !element_path(h.key))
+                    list += std::string(size_t(h.heading_level - 1) * 2, ' ') + "- " + h.content + "\n";
+            return list + "\n";
+        }
+        if (key == "lista-figuras" || key == "lista-tabelas") {
+            const bool figures = key == "lista-figuras";
+            if (latex) return std::string(figures ? "#+LATEX: \\listoffigures\n" : "#+LATEX: \\listoftables\n") + "\n";
+            std::string list = heading(figures ? "Lista de figuras" : "Lista de tabelas");
+            for (const Object& o : objects(m))
+                if (o.kind == (figures ? "Figura" : "Tabela"))
+                    list += "- " + (o.label.empty() ? o.kind + " " + o.number : object_call(m, o.label)) +
+                            (o.caption.empty() ? "" : " — " + o.caption) + "\n";
+            return list + "\n";
+        }
+        if (key == "lista-siglas") return abbreviations.empty() ? std::string() : abbreviation_list();
+        if (key == "referencias") {
+            if (fmt == "org") return heading("Referências") + "#+PRINT_BIBLIOGRAPHY:\n\n";
+            return heading("Referências") + "#+begin_refs\n#+end_refs\n\n";
+        }
+        return {};
+    };
     for (auto& b : m.blocks) {
+        if (b.kind == Kind::Heading && element_path(b.key)) {
+            const std::string key = b.key.substr(kElement.size());
+            if (key == "glossario" || key == "indice")
+                out += "#+STUDIUM_LUGAR: " + key + "\n";  // filled below, once every call is known
+            else
+                out += element_text(key);
+            continue;
+        }
         if (b.kind == Kind::Figure) {
             auto& f = b.figure;
             out += "#+CAPTION: " + normalize_citations(f.caption) +
@@ -482,31 +908,119 @@ Result export_main(Context& c, const Arguments& a) {
             continue;
         }
         auto content = b.content;
-        if (b.kind == Kind::Text || b.kind == Kind::Heading || b.kind == Kind::Verse || b.kind == Kind::Quote) {
-            content = normalize_citations(content);
-            for (auto& f : m.blocks)
-                if (f.kind == Kind::Figure) {
-                    auto marker = "[[" + f.figure.id + "]]";
-                    size_t i = 0;
-                    while ((i = content.find(marker, i)) != content.npos) {
-                        auto rep = "Figura " + figure_number(f.figure.number);
-                        content.replace(i, marker.size(), rep);
-                        i += rep.size();
-                    }
+        if (b.kind == Kind::Text || b.kind == Kind::Heading || b.kind == Kind::Verse || b.kind == Kind::Quote ||
+            b.kind == Kind::Table) {
+            if (b.kind != Kind::Table) content = normalize_citations(content);
+            // Every call to an object becomes its number (SCR-001): "Figura 03", "Tabela 2", "Equação (1)".
+            std::string called;
+            size_t last = 0;
+            for (const markup::Token& t : markup::manuscript_tokens(content)) {
+                std::string call;
+                if (t.kind == markup::Token::Term) {
+                    for (const Term& term : m.glossary)
+                        if (term.id == t.key) call = term_call(term, introduced.insert(term.id).second);
+                } else if (t.kind == markup::Token::Figure || t.kind == markup::Token::Object) {
+                    call = object_call(m, (t.kind == markup::Token::Figure ? "fig:" : "") + std::string(t.key));
                 }
+                if (call.empty()) continue;
+                called += content.substr(last, t.at - last) + call;
+                last = t.at + t.length;
+            }
+            content = called + content.substr(last);
         }
+        // The marks of the index stay where they were: as LaTeX for the pages, as Org for Emacs.
+        for (const std::string& mark : b.index_marks) {
+            if (fmt == "tex" || fmt == "pdf") out += "#+LATEX: \\index{" + latex_index(mark) + "}\n";
+            if (fmt == "org") out += "#+INDEX: " + mark + "\n";
+        }
+        // A table or a code with a caption carries it, and its label, to the converter.
+        if ((b.kind == Kind::Table || b.kind == Kind::Code) && !b.caption.empty())
+            out += "#+CAPTION: " + normalize_citations(b.caption) + "\n";
+        if ((b.kind == Kind::Table || b.kind == Kind::Code || b.kind == Kind::Formula) && !b.label.empty())
+            out += "#+LABEL: " + b.label + "\n";
         out += (b.kind == Kind::Heading ? text::repeat("*", std::max(1, b.heading_level)) + " " : "") + content + "\n";
         if (b.kind == Kind::Heading && b.unnumbered) out += kUnnumbered;
         out += "\n";
     }
+    // The glossary and the index close the work, or go where the work placed them.
+    std::string glossary_text, index_text;
+    if (!listed.empty()) {
+        glossary_text += "* Glossário\n" + std::string(kUnnumbered);
+        for (const Term* t : ordered(listed, false))
+            glossary_text += "- " + t->term + (t->abbreviation.empty() ? "" : " (" + t->abbreviation + ")") +
+                             " :: " + (t->definition.empty() ? "sem definição." : normalize_citations(t->definition)) +
+                             (t->source.empty() ? "" : " Fonte: " + normalize_citations(t->source) + ".") + "\n";
+        glossary_text += "\n";
+    }
+    if (!m.index.empty()) {
+        if (fmt == "tex" || fmt == "pdf" || fmt == "org") {
+            index_text += "#+BEGIN_EXPORT latex\n\\printindex\n#+END_EXPORT\n";
+        } else {
+            std::map<std::string, std::pair<std::string, std::vector<std::string>>> by;
+            for (const IndexEntry& e : m.index) {
+                auto& [term, sections] = by[text::plain(e.term)];
+                if (term.empty()) {
+                    term = e.term;  // a subentry, "deriva!relógio", reads "deriva, relógio"
+                    for (size_t at = term.find('!'); at != std::string::npos; at = term.find('!', at))
+                        term.replace(at, 1, ", ");
+                }
+                if (std::find(sections.begin(), sections.end(), e.section) == sections.end())
+                    sections.push_back(e.section);
+            }
+            index_text += "* Índice remissivo\n" + std::string(kUnnumbered);
+            for (const auto& [key, entry] : by)
+                index_text += "- " + entry.first + " :: " + text::join(entry.second, "; ") + "\n";
+        }
+    }
+    for (const auto& [key, body] : {std::pair<std::string, const std::string*>{"glossario", &glossary_text},
+                                    std::pair<std::string, const std::string*>{"indice", &index_text}}) {
+        const std::string mark = "#+STUDIUM_LUGAR: " + key + "\n";
+        if (const size_t at = out.find(mark); at != std::string::npos)
+            out.replace(at, mark.size(), *body);
+        else
+            out += *body;
+    }
+    // What this format cannot carry is said before anything is written (SCR-010).
+    std::vector<std::string> losses = representation_losses(m, fmt);
+    const std::string failures = "Scriptorium/Exportacoes/falhas/" + slug + "." + fmt;
+    const auto done = [&](const std::string& said) {
+        if (files::exists(safe(c.workspace, p, failures))) files::remove_tree(safe(c.workspace, p, failures));
+        record_change(c, "Scriptorium: exportar manuscrito", {dest});
+        return changed(said + (losses.empty() ? "" : " Neste formato: " + text::join(losses, "; ") + "."));
+    };
     if (fmt == "org") {
         files::write_atomic(target, out);
-        record_change(c, "Scriptorium: exportar manuscrito", {dest});
-        return changed("Exportação: " + dest);
+        return done("Exportação: " + dest + ".");
+    }
+    // The text that goes to Pandoc reads no other file: a directive that would include one stops here.
+    // Nor a file outside the project: a link to one would be read and carried into a DOCX or an ODT.
+    for (size_t at = out.find("[[file:"); at != std::string::npos; at = out.find("[[file:", at + 7)) {
+        const size_t end = out.find_first_of("]\n", at + 7);
+        const std::string link = out.substr(at + 7, (end == std::string::npos ? out.size() : end) - at - 7);
+        const std::string full = files::normalize(files::join(dir, link));
+        if (link.empty() || link[0] == '/' || link[0] == '~' || !text::starts_with(full, base + "/"))
+            throw Error("O texto aponta um arquivo fora do projeto: " + text::clip(link, 60) + ".");
+    }
+    std::string literal;  // inside a source or example block, a directive is only text
+    for (const std::string& line : text::lines(out)) {
+        const std::string t = text::fold(text::trim(line));
+        if (!literal.empty()) {
+            if (t.starts_with(literal)) literal.clear();
+            continue;
+        }
+        if (t.starts_with("#+begin_src") || t.starts_with("#+begin_example"))
+            literal = t.starts_with("#+begin_src") ? "#+end_src" : "#+end_example";
+        else if (t.starts_with("#+include:") || t.starts_with("#+setupfile:"))
+            throw Error("O texto compilado pede a inclusão de outro arquivo (" + text::clip(text::trim(line), 60) +
+                        "); o conversor não a segue. Use #+TRANSCLUIR no texto.");
     }
     auto pandoc = process::which("pandoc");
     if (pandoc.empty()) throw Error("Instale pandoc para exportar neste formato.");
-    auto norm = a.get("norma", c.workspace.project(p).citation);
+    const Version version = pandoc_version(pandoc);
+    // A formatting profile (SCR-009): its style, unless --norma names another, and its form of the page.
+    std::optional<perfis::Profile> profile;
+    if (a.has("perfil")) profile = perfis::profile(c.workspace, a.get("perfil"));
+    auto norm = a.get("norma", profile && !profile->csl.empty() ? profile->csl : c.workspace.project(p).citation);
     std::string csl;
     if (!norm.empty()) {
         std::string id = norm;
@@ -516,35 +1030,76 @@ Result export_main(Context& c, const Arguments& a) {
         if (files::is_file(candidate))
             csl = candidate;
         else if (cite)
-            throw Error("Instale o estilo CSL antes de exportar: " + norm);
+            throw Error("Instale o estilo CSL antes de exportar: " + norm +
+                        ". A exportação anterior continua como estava.");
     }
-    const files::Temporary area(dir);  // beside the destination: the result is renamed into place
+    std::string engine;
+    if (fmt == "pdf") {
+        for (const char* name : {"pdflatex", "xelatex", "lualatex"})
+            if (engine.empty()) engine = process::which(name);
+        if (engine.empty())
+            throw Error("PDF pede o LaTeX (pdflatex, xelatex ou lualatex). Exporte em tex ou odt, ou instale-o.");
+    }
+    // The work of the converter happens away from the texts, so that an isolated run sees them only read-only.
+    const std::string scratch = safe(c.workspace, p, ".studium/exportacao");
+    files::make_directories(scratch);
+    const files::Temporary area(scratch);
     const std::string& work = area.path();
     auto output = work + "/manuscrito." + fmt;
+    const std::string source = work + "/fonte.org";
+    files::write_new(source, out);
     // Org reads repeated AUTHOR keywords as a single inline value; pass structured author metadata to Pandoc.
     Json names = Json::array();
     for (const auto& name : m.authors) names.push(name);
     const auto metadata_file = work + "/autoria.json";
     files::write_new(metadata_file, Json::object().set("author", std::move(names)).dump());
+    // An index with pages (SCR-002): makeidx in the preamble; a PDF then goes through LaTeX by latexmk, which runs
+    // makeindex between the passes. Without latexmk the PDF has no index, and the message says so.
+    const bool paged_index = !m.index.empty() && (fmt == "tex" || fmt == "pdf");
+    const std::string latexmk = paged_index && fmt == "pdf" ? process::which("latexmk") : std::string();
+    if (paged_index && fmt == "pdf" && latexmk.empty())
+        losses.push_back("o índice remissivo não sai neste PDF: falta o latexmk, que o pagina");
+    const std::string tex_step = work + "/manuscrito.tex";
     std::vector<std::string> cmd{pandoc,
                                  "--from=org",
                                  "--standalone",
-                                 "--output=" + output,
+                                 "--output=" + (latexmk.empty() ? output : tex_step),
                                  "--resource-path=" + dir + ":" + base,
-                                 "--metadata-file=" + metadata_file};
-    if (fmt == "tex")
+                                 "--metadata-file=" + metadata_file,
+                                 source};
+    if (fmt == "tex" || !latexmk.empty())
         cmd.push_back("--to=latex");
     else if (fmt == "txt")
         cmd.push_back("--to=plain");
+    if (fmt == "pdf" && latexmk.empty()) cmd.push_back("--pdf-engine=" + engine);
+    if (paged_index) {
+        files::write_new(work + "/indice.tex", "\\usepackage{makeidx}\n\\makeindex\n");
+        cmd.push_back("--include-in-header=" + work + "/indice.tex");
+    }
     if (cite) {
         auto bibfile = safe(c.workspace, p, "Bibliotheca/referencias.bib");
         if (!files::is_file(bibfile)) throw Error("Bibliografia ausente.");
-        cmd.push_back("--citeproc");
+        if (placed.count("referencias") && fmt != "org") {  // the list goes where the work placed it
+            files::write_new(work + "/referencias.lua",
+                             "function Div(el)\n  if el.classes:includes('refs') then el.identifier = 'refs' end\n"
+                             "  return el\nend\n");
+            cmd.push_back("--lua-filter=" + work + "/referencias.lua");
+        }
+        if (version.at_least(2, 11)) {
+            cmd.push_back("--citeproc");
+        } else if (const std::string filter = process::which("pandoc-citeproc"); !filter.empty()) {
+            cmd.push_back("--filter=" + filter);
+        } else {
+            throw Error("As citações pedem o Pandoc 2.11 ou mais novo (este é " + version.text +
+                        "), ou o pandoc-citeproc. A exportação anterior continua como estava.");
+        }
         cmd.push_back("--fail-if-warnings");
         cmd.push_back("--bibliography=" + bibfile);
         if (!csl.empty()) cmd.push_back("--csl=" + csl);
     }
-    if (fmt == "pdf" || fmt == "tex") {
+    if ((fmt == "pdf" || fmt == "tex") && profile) {
+        for (const std::string& v : perfis::latex_variables(*profile)) cmd.push_back(v);
+    } else if (fmt == "pdf" || fmt == "tex") {
         cmd.push_back("-V");
         cmd.push_back("papersize:a4");
         auto n = text::plain(norm);
@@ -560,18 +1115,83 @@ Result export_main(Context& c, const Arguments& a) {
             }
         }
     }
+    if (profile && !a.has("modelo") && (fmt == "odt" || fmt == "docx")) {
+        // The form of a DOCX or an ODT is in a model document: the person's, beside the profile.
+        const std::string model = files::join(c.workspace.root(), "Templates/Perfis/" + profile->id + "." + fmt);
+        if (files::is_file(model))
+            cmd.push_back("--reference-doc=" + model);
+        else
+            losses.push_back("a forma da página do perfil " + profile->id +
+                             " só vale em DOCX e ODT com um modelo em "
+                             "Templates/Perfis/" +
+                             profile->id + "." + fmt);
+    }
     if (a.has("modelo")) {
         if (fmt != "odt" && fmt != "docx") throw Error("Modelo externo: use ODT ou DOCX.");
         auto model = safe(c.workspace, p, a.get("modelo"));
         if (!files::is_file(model)) throw Error("Modelo ausente.");
         cmd.push_back("--reference-doc=" + model);
     }
-    auto res = process::capture(cmd, {}, out, 120000, dir);
+    // Isolated where Bubblewrap can (SCR-010, TUT-002): the system and the folders of the texts read-only, no home,
+    // no network; only the folder of the work is written. Where it cannot, the converter runs as the person, and the
+    // message says so; the checks of the text above hold in both. The isolated run sees the system folders only: a
+    // converter installed in the home or in /opt runs as the person too, said, rather than failing as missing.
+    std::string why = isolamento::missing();
+    std::vector<std::string> tools = {pandoc, engine, latexmk};
+    for (const std::string& arg : cmd)
+        if (text::starts_with(arg, "--filter=")) tools.push_back(arg.substr(9));  // pandoc-citeproc, before 2.11
+    for (const std::string& tool : tools) {
+        if (!why.empty() || tool.empty()) continue;
+        const std::string real = files::resolved(tool);
+        if (!text::starts_with(real, "/usr/") && !text::starts_with(real, "/bin/") &&
+            !text::starts_with(real, "/sbin/"))
+            why = files::name(tool) + " está em " + files::parent(real.empty() ? tool : real) +
+                  ", fora das pastas do sistema que a execução isolada vê";
+    }
+    // The TeX programs that latexmk calls by name are beside it (a TeX Live in /usr/local/texlive included).
+    const std::string tex_bin = files::parent(files::resolved(latexmk.empty() ? engine : latexmk));
+    const auto run_tool = [&](const std::vector<std::string>& argv) {
+        if (!why.empty()) return process::capture(argv, {}, {}, 600000, work);
+        isolamento::Job job;
+        job.argv = argv;
+        job.work = work;
+        if (!tex_bin.empty()) job.env.emplace_back("PATH", tex_bin + ":/usr/local/bin:/usr/bin:/bin");
+        for (const char* folder : {"Scriptorium", "Bibliotheca", "Notae", "Investigatio"})
+            job.read_only.push_back(files::join(base, folder));
+        for (const char* tex : {"/var/lib/texmf", "/etc/texmf", "/usr/share/texmf"}) job.read_only.emplace_back(tex);
+        job.limits.wall = std::chrono::seconds(600);
+        job.limits.cpu_seconds = 600;
+        job.limits.memory = 4ull << 30;
+        job.limits.file = 512ull << 20;
+        job.limits.processes = 256;
+        job.limits.outputs = 1ull << 30;
+        job.max_output = 1u << 20;
+        return isolamento::run(job);
+    };
+    process::Output res = run_tool(cmd);
+    if (res.ok() && !latexmk.empty())
+        res = run_tool(
+            {latexmk, "-pdf", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", "manuscrito.tex"});
+    const std::string isolation = why.empty() ? "" : " Sem isolamento: " + why + ".";
+    // What the converter received and said stays for a look when it fails; the previous export is untouched.
+    const auto failed = [&](const std::string& why) {
+        const std::string folder = safe(c.workspace, p, failures);
+        try {
+            if (files::exists(folder)) files::remove_tree(folder);
+            files::make_directories(folder);
+            files::write_new(folder + "/fonte.org", out);
+            files::write_new(folder + "/diagnostico.txt", "Pandoc " + version.text + ", formato " + fmt + "\n\n" +
+                                                              text::clip(res.err + "\n" + res.out, 65536) + "\n");
+        } catch (const Error&) {}
+        return Error(why + " A exportação anterior continua como estava; o que o conversor recebeu e disse está em " +
+                     failures + ".");
+    };
     if (res.code != 0 || !files::is_file(output))
-        throw Error("Falha na exportação Pandoc: " + text::clip(res.err.empty() ? res.out : res.err, 300));
+        throw failed("Falha na exportação Pandoc: " + text::clip(res.err.empty() ? res.out : res.err, 300) + ".");
+    const std::string invalid = invalid_output(output, fmt);
+    if (!invalid.empty()) throw failed("O conversor terminou, mas " + invalid + ".");
     files::rename(output, target);
-    record_change(c, "Scriptorium: exportar manuscrito", {dest});
-    return changed("Exportação: " + dest);
+    return done("Exportação: " + dest + "." + isolation);
 }
 }  // namespace
 std::vector<Command> manuscript_commands() {
@@ -674,13 +1294,9 @@ std::vector<Command> manuscript_commands() {
                      auto s = *it;
                      s.included = true;
                      v.erase(it);
-                     const auto place = [](const auto& x) {
-                         const genres::Genre* g = genres::find(x.genre);
-                         return g ? g->place : genres::Place::Body;
-                     };
                      const auto end = std::find_if(v.begin(), v.end(), [](auto& x) { return !x.included; });
                      auto at = end;
-                     at = std::find_if(v.begin(), end, [&](auto& x) { return place(x) > place(s); });
+                     at = std::find_if(v.begin(), end, [&](auto& x) { return rank_of(x) > rank_of(s); });
                      v.insert(at, std::move(s));
                  }
              } else if (action == "excluir")
@@ -694,6 +1310,35 @@ std::vector<Command> manuscript_commands() {
                  throw Error("Ação inválida.");
              save_work(c, current);
              return changed("Composição atualizada.");
+         }},
+        {"scriptorium composicao elemento",
+         "",
+         "<elemento>",
+         "Põe na obra um elemento que o Studium gera na exportação: capa, folha-de-rosto, sumario, lista-figuras, "
+         "lista-tabelas, lista-siglas, referencias, glossario ou indice",
+         {kWorkOption},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const genres::Genre* g = genres::element(text::slug(a.word(0)));
+             if (!g) {
+                 std::vector<std::string> keys;
+                 for (const genres::Genre& e : genres::elements()) keys.emplace_back(e.key);
+                 throw Error("Elemento: " + text::join(keys, ", ") + ".");
+             }
+             auto current = work(c.workspace, c.need_project(), chosen(c, a));
+             auto& v = current.sections;
+             const std::string path = std::string(kElement) + std::string(g->key);
+             if (std::any_of(v.begin(), v.end(), [&](const Section& s) { return s.path == path && s.included; }))
+                 return changed(std::string(g->label) + " já está na obra; u e b a movem.");
+             // Where its kind belongs, as a text is included: before the first that comes after it.
+             const Section element = element_section(*g, true);
+             const auto end = std::find_if(v.begin(), v.end(), [](const Section& x) { return !x.included; });
+             const auto at =
+                 std::find_if(v.begin(), end, [&](const Section& x) { return rank_of(x) > rank_of(element); });
+             v.insert(at, element);
+             save_work(c, current, "Scriptorium: " + text::fold(g->label) + " na obra");
+             return changed(std::string(g->label) +
+                            " na obra; o Studium o faz na exportação. u e b o movem, r o retira.");
          }},
         {"scriptorium composicao grava",
          "",
@@ -722,23 +1367,61 @@ std::vector<Command> manuscript_commands() {
         {"scriptorium composicao audita",
          "",
          "",
-         "Confere formatos, estados e chamadas da composição final",
-         {kWorkOption},
+         "Confere citações, transclusões, pendências, formatos, estados e chamadas da obra, linha a linha",
+         {kWorkOption, {"rigor", "", "", "para submeter: pendências, notas não classificadas e chaves antigas param"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              auto p = c.need_project();
              Result r;
-             r.heads = {"Nível", "Arquivo", "Detalhe"};
+             r.heads = {"Nível", "Arquivo", "Detalhe", "Id"};
              r.json = Json::array();
-             for (auto& f : audit(c.workspace, p, work(c.workspace, p, chosen(c, a)))) {
-                 r.rows.push_back({f.critical ? "crítico" : "aviso", f.path, f.detail});
+             int critical = 0, warnings = 0, accepted = 0;
+             for (auto& f : audit(c.workspace, p, work(c.workspace, p, chosen(c, a)), a.has("rigor"))) {
+                 const std::string level = f.critical ? "crítico" : f.accepted ? "aceito" : "aviso";
+                 (f.critical ? critical : f.accepted ? accepted : warnings)++;
+                 r.rows.push_back({level, f.path + (f.line ? ":" + std::to_string(f.line) : ""),
+                                   f.category + ": " + f.detail + (f.accepted ? " (" + f.reason + ")" : ""), f.id});
                  r.json.push(Json::object()
-                                 .set("nivel", f.critical ? "critico" : "aviso")
+                                 .set("nivel", f.critical   ? "critico"
+                                               : f.accepted ? "aceito"
+                                                            : "aviso")
                                  .set("arquivo", f.path)
-                                 .set("detalhe", f.detail));
+                                 .set("linha", f.line)
+                                 .set("categoria", f.category)
+                                 .set("detalhe", f.detail)
+                                 .set("id", f.id)
+                                 .set("motivo", f.reason));
              }
-             if (r.rows.empty()) r.message = "Composição sem pendências.";
+             r.status = critical ? 1 : 0;
+             if (r.rows.empty()) {
+                 r.heads.clear();
+                 r.message = "Composição sem pendências.";
+             } else
+                 r.message = text::tally({{critical, "crítico", "críticos"},
+                                          {warnings, "aviso", "avisos"},
+                                          {accepted, "aceito", "aceitos"}}) +
+                             (critical ? ". Os críticos impedem a exportação." : ". Nada impede a exportação.") +
+                             (a.has("rigor") ? "" : " Para submeter, confira também com --rigor.");
              return r;
+         }},
+        {"scriptorium composicao aceita",
+         "",
+         "<id>",
+         "Aceita um aviso da auditoria da obra, com o motivo; um crítico ou uma pendência não se aceita",
+         {kWorkOption, {"motivo", "", "<texto>", "por que o aviso se justifica; obrigatório"}},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             auto p = c.need_project();
+             const Work wk = work(c.workspace, p, chosen(c, a));
+             const std::string reason = single_line(a.get("motivo"), "Motivo", 500);
+             for (const Finding& f : audit(c.workspace, p, wk, false))
+                 if (f.id == text::trim(a.word(0))) {
+                     accept(c.workspace, p, wk, f, reason, c.workspace.setting("author"));
+                     record_change(c, "Scriptorium: aviso aceito, " + f.category, {acceptances_file(wk)});
+                     return changed("Aceito: " + f.category + ", " + f.detail + " O motivo fica em " +
+                                    acceptances_file(wk) + ".");
+                 }
+             throw Error("Nenhum achado com esse id na auditoria: scriptorium composicao audita.");
          }},
         {"scriptorium composicao lista",
          "",
@@ -984,6 +1667,8 @@ std::vector<Command> manuscript_commands() {
           {"norma", "", "<estilo>", "estilo CSL instalado"},
           {"modelo", "", "<arquivo>", "modelo ODT/DOCX local"},
           {"confirmar", "", "", "confirma sobrescrita"},
+          {"rigor", "", "", "para submeter: pendências, notas não classificadas e chaves antigas param"},
+          {"perfil", "", "<perfil>", "forma de um perfil de formatação: scriptorium perfis"},
           kWorkOption},
          Scope::Everywhere,
          export_main}};

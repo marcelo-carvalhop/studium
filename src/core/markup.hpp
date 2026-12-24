@@ -27,13 +27,15 @@ std::vector<std::string> cited_keys(std::string_view body, bool latex);
 
 // One recognized piece of manuscript text.
 struct Token {
-    enum Kind { Figure, BracketCitation, Citation, CiteGroup };
+    enum Kind { Figure, BracketCitation, Citation, CiteGroup, Object, Term };
     Kind kind = Citation;
     size_t at = 0, length = 0;  // the whole token
-    std::string_view key;       // figure id without "fig:", or the citation key; empty for CiteGroup
+    std::string_view key;       // figure id without "fig:"; an Object's whole label, "tab:x"; or the citation key
     std::string_view suffix;    // BracketCitation: what follows the key, up to "]"
 };
-// Reader and exporter: [[fig:id]] (Figure), [cite:@key suffix] (BracketCitation) and bare @key
+// Reader and exporter: [[fig:id]] (Figure), [[tab:id]], [[eq:id]] and [[cod:id]] (Object), [[gls:id]] (Term, the
+// key without "gls:"), [cite:@key suffix]
+// (BracketCitation) and bare @key
 // (Citation), left to right. Key characters: [A-Za-z0-9_.:/-].
 std::vector<Token> manuscript_tokens(std::string_view text);
 // Exporter: every "[cite:…]" group as a whole (CiteGroup) and every bare @key (Citation).

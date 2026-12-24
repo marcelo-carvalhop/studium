@@ -159,6 +159,7 @@ public:
                 {"S", "estado do texto: rascunho, revisao ou pronto"},
                 {"F", "formato do texto: capítulo, seção, ensaio, conto, poema, resumo"},
                 {"T", "título da obra"},
+                {"G", "põe um elemento gerado: capa, folha de rosto, sumário, listas, referências, glossário, índice"},
                 {"C", "autoria editorial da obra (STU148)"},
                 {"scriptorium autoria lista", "consultar autoria da obra"},
                 {"scriptorium autoria herda", "voltar à autoria do projeto"},
@@ -204,10 +205,19 @@ public:
         for (const Section& s : out_) available_.rows.push_back(cells(s));
         audit_.rows.clear();
         for (const Finding& f : findings_)
-            audit_.rows.push_back({{{f.critical ? "crítico" : "aviso", f.critical ? Ink::Alert : Ink::Warn},
-                                    {files::name(f.path), Ink::Link},
-                                    {f.detail, Ink::Text}},
-                                   f.path + "\n" + f.detail});
+            audit_.rows.push_back(
+                {{{f.critical   ? "crítico"
+                   : f.accepted ? "aceito"
+                                : "aviso",
+                   f.critical   ? Ink::Alert
+                   : f.accepted ? Ink::Muted
+                                : Ink::Warn},
+                  {files::name(f.path) + (f.line ? ":" + std::to_string(f.line) : ""), Ink::Link},
+                  // A pending mark says only what the person wrote; the other details say what they are.
+                  {(f.category == "pendência de fundamentação" ? "Pendente: " : "") + f.detail +
+                       (f.accepted ? " (aceito: " + f.reason + ")" : ""),
+                   Ink::Text}},
+                 f.path + "\n" + f.detail});
         calls_.clamp();
         audit_.clamp();
         available_.clamp();
@@ -293,6 +303,11 @@ public:
             app.edit(work_.file, 1);
             return true;
         }
+        if (k.is(U'G')) {  // a generated element, placed where its kind belongs (SCR-003)
+            app.ask("scriptorium composicao elemento " +
+                    std::string(slug_ == kMainWork ? "" : "--obra " + slug_ + " "));
+            return true;
+        }
         if (k.is(U'S') || k.is(U'F')) {
             if (const Section* s = selected(); s && !s->missing)
                 app.ask(std::string(k.is(U'S') ? "scriptorium estado " : "scriptorium formato ") + s->path + " ");
@@ -301,12 +316,17 @@ public:
         const Key key = k.is(Key::F4) ? Key::of(U'e') : k;
         if (zone_ == Audit) {
             const auto r = audit_.handle(key);
-            std::vector<std::pair<std::string, char>> ops;
+            std::vector<std::pair<size_t, char>> ops;
             for (auto [i, o] : r.run)
-                if (i >= 0 && i < int(findings_.size())) ops.emplace_back(findings_[size_t(i)].path, o);
-            if (r.activated && !findings_.empty()) ops.emplace_back(findings_[size_t(audit_.cursor)].path, 's');
-            for (auto& [path, o] : ops) {
-                open_text(path, o == 'e');
+                if (i >= 0 && i < int(findings_.size())) ops.emplace_back(size_t(i), o);
+            if (r.activated && !findings_.empty()) ops.emplace_back(size_t(audit_.cursor), 's');
+            for (auto& [i, o] : ops) {
+                const Finding& f = findings_[i];
+                // The editor opens at the line of the finding (SCR-004); the reader, at the text.
+                if (o == 'e' && f.line > 0 && !element_path(f.path))
+                    app.edit(f.path, f.line);
+                else
+                    open_text(f.path, o == 'e');
                 break;
             }
             return r.handled;
@@ -342,6 +362,15 @@ private:
     size_t works_ = 1;
 
     ui::Row cells(const Section& s) const {
+        if (element_path(s.path)) {  // made at the export (SCR-003): no file, no words, always ready
+            const genres::Genre* e = genres::element(s.path.substr(kElement.size()));
+            return {{{"gerado", Ink::Muted},
+                     {std::string(e ? e->brief : "elemento"), Ink::Label},
+                     {s.title, Ink::Text},
+                     {std::string(glyphs().dash), Ink::Muted},
+                     {std::string(e ? e->help : ""), Ink::Muted}},
+                    s.path};
+        }
         const genres::Genre* g = genres::find(s.genre);
         const auto it = words_.find(s.path);
         const bool error = it != words_.end() && it->second.error;
@@ -371,11 +400,16 @@ private:
                ready;
     }
     std::string audit_count() const {
-        long critical = 0, warning = 0;
-        for (const Finding& f : findings_) (f.critical ? critical : warning)++;
-        return text::tally({{critical, "crítico", "críticos"}, {warning, "aviso", "avisos"}});
+        long critical = 0, warning = 0, accepted = 0;
+        for (const Finding& f : findings_) (f.critical ? critical : f.accepted ? accepted : warning)++;
+        return text::tally(
+            {{critical, "crítico", "críticos"}, {warning, "aviso", "avisos"}, {accepted, "aceito", "aceitos"}});
     }
     void open_text(const std::string& path, bool edit) {
+        if (element_path(path)) {
+            app.say(Tone::Info, "Elemento gerado na exportação, da ficha e da obra: não tem texto para abrir.");
+            return;
+        }
         if (edit || !manuscript_path(path)) {
             app.edit(path, 1);
             return;

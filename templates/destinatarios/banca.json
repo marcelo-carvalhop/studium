@@ -1,0 +1,18 @@
+{
+  "id": "banca",
+  "nome": "Banca",
+  "destino": "relatorio",
+  "formato": "latex-relatorio",
+  "pauta": "banca",
+  "tipos": [
+    "hipotese",
+    "objetivo",
+    "figura",
+    "tabela",
+    "trecho",
+    "referencia"
+  ],
+  "detalhe": "completo",
+  "anonimo": false,
+  "nota": "O que a banca lê: texto, resultados e referências; notas de trabalho não entram."
+}

@@ -1,5 +1,6 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include <atomic>
 #include <chrono>
@@ -285,6 +286,34 @@ TEST(subprocessos_terminam_e_dizem_como) {
     int status = 0;
     CHECK(::waitpid(-1, &status, WNOHANG) <= 0);  // nothing left to reap
     EQUAL(descriptors(), before);
+}
+
+// REG-TUT-001: what a program starts in a session of its own, as Bubblewrap does with the sandbox, ends with it when
+// the program passes its time or is cancelled. Until 0.19.0 only the group ended: a sandbox that Bubblewrap was
+// still preparing when the run was cancelled went on running, unseen (one round in five on a busy machine).
+TEST(reg_tut_001_sessao_propria_encerrada) {
+    using namespace std::chrono;
+    if (process::which("setsid").empty() || process::which("pgrep").empty()) return;
+    const std::string tag = "62." + std::to_string(::getpid());
+    const auto alive = [&] { return process::capture({"pgrep", "-f", "^sleep " + tag + "$"}).code == 0; };
+    process::Options limited;
+    limited.timeout = milliseconds(500);
+    const auto ends = [&](const std::vector<std::string>& argv) {
+        const process::Output r = process::run(argv, limited);
+        CHECK(r.ending == process::Ending::timed_out);
+        bool gone = !alive();
+        for (int i = 0; i < 100 && !gone; ++i) {
+            std::this_thread::sleep_for(milliseconds(50));
+            gone = !alive();
+        }
+        CHECK(gone);
+    };
+    ends({"sh", "-c", "setsid sleep " + tag + " & sleep 30"});
+    // The first process of a PID namespace of its own ignores the SIGTERM sent to the group and may leave the group
+    // after the leader ended, as Bubblewrap's sandbox does when the run is cancelled while it is still being
+    // prepared: it is ended at once too. Where the system lets one make such a namespace.
+    if (!process::which("unshare").empty() && process::capture({"unshare", "--user", "--pid", "--fork", "true"}).ok())
+        ends({"sh", "-c", "unshare --user --pid --fork sh -c 'sleep 1; exec setsid sleep " + tag + "' & wait"});
 }
 
 // TUT-001: arguments arrive as written: spaces, quotes, a newline, a leading hyphen, shell metacharacters.

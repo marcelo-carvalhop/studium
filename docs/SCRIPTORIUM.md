@@ -106,7 +106,7 @@ funcional. Não há sincronização viva automática de rodapés fixados.
 
 ## Transcrição
 
-Espaço/j avança e registra o bloco; k recua; v conclui a folha; [ e ] percorrem folhas; m alterna formato; e/F4 abre o arquivo de origem na linha correspondente; o abre a figura. F7/F8 rolam a folha sem alterar o progresso. O estado por seção é gravado em `.studium/transcricao.json` no projeto. Âncoras de conteúdo permitem retomar após pequenas alterações; se o trecho desaparece, a posição é limitada ao intervalo atual. Não se pressupõe que a nova paginação mantenha todas as folhas já copiadas.
+Espaço/j avança e registra o bloco; k recua; v conclui a folha; [ e ] percorrem folhas; m alterna formato; e/F4 abre o arquivo de origem na linha correspondente; o abre a figura. F7/F8 rolam a folha sem alterar o progresso. O estado por seção é gravado em `.studium/transcricao.json` no projeto. A sessão volta ao bloco em que parou mesmo depois que o texto mudou: primeiro pelo próprio bloco, depois pelo bloco do mesmo arquivo que começa com as mesmas palavras, depois pelo que está na mesma linha ou logo acima, e só então pela posição. Cada peça aparece uma vez, na ordem; um bloco só se divide quando é maior que a folha (um parágrafo longo, uma tabela, um código, uma figura que reserva mais linhas do que a folha tem); uma fórmula que cabe nunca se divide. Não se pressupõe que a nova paginação mantenha todas as folhas já copiadas.
 
 Padrões: A4 420 palavras e 35 linhas; B5 280 palavras e 24 linhas. Ajuste no arquivo de texto `.studium/config` do projeto:
 
@@ -164,10 +164,10 @@ Cada texto entra pelo seu título, como título de primeiro nível da obra; `:li
 STU143 (M em STU140) tem três zonas, como a composição de um pacote em STU172:
 
 - **Chamadas**: os textos da obra, na ordem, com formato, palavras e estado. `u` e `b` mudam a ordem; `r` e Enter retiram a chamada (o texto fica); `s` lê só o texto; Enter lê a obra inteira.
-- **Auditoria**: chamada para arquivo ausente e texto com erro de compilação (críticos); texto que ainda não está pronto, resumo depois do corpo da obra, texto depois da conclusão, mistura de capítulos de livro e seções de artigo, resumo fora da NBR 6028, texto sem `#+TITLE` e chamadas desatualizadas (avisos).
+- **Auditoria**: cada achado no arquivo e na linha (Enter lê, `e` abre o editor ali). Críticos, que impedem a exportação: chamada para arquivo ausente, erro de compilação, citação de chave que a Bibliotheca não tem ou retirada, figura ausente ou duplicada, rótulo repetido, chamada a objeto ou termo que não existe, transclusão quebrada, circular ou fora do projeto, nota cujo estado não permite reutilizar. Avisos: chave antiga de uma referência incorporada, fonte ausente, situação editorial, nota sem estado epistêmico, versão fixada com versão mais nova, resultado de experimento não executado ou desatualizado, pendência de fundamentação, definição de glossário não usada, sigla ambígua, texto que ainda não está pronto, ordem dos elementos, mistura de capítulos e seções, resumo fora da NBR 6028, texto sem `#+TITLE` e chamadas desatualizadas.
 - **Disponíveis**: os textos fora da obra. `i` (ou Enter) inclui no lugar do formato: o resumo depois do que abre a obra, a conclusão no fim, os demais antes da conclusão.
 
-`T` dá título à obra (o do projeto, até lá); `S` e `F` mudam estado e formato do texto da linha; `A` grava ou regrava o arquivo de chamadas quando um cabeçalho mudou; `E` abre o arquivo único no editor; `x` exporta. A composição de uma versão anterior (uma lista de links) continua sendo lida e é regravada como chamadas na primeira mudança. Enquanto o arquivo não existe, todos os textos fazem parte da obra, na ordem de `#+ORDEM:`.
+`T` dá título à obra (o do projeto, até lá); `G` põe um elemento gerado; `S` e `F` mudam estado e formato do texto da linha; `A` grava ou regrava o arquivo de chamadas quando um cabeçalho mudou; `E` abre o arquivo único no editor; `x` exporta. A composição de uma versão anterior (uma lista de links) continua sendo lida e é regravada como chamadas na primeira mudança. Enquanto o arquivo não existe, todos os textos fazem parte da obra, na ordem de `#+ORDEM:`.
 
 ```sh
 studium -p tcc scriptorium compoe Scriptorium/resumo.org --acao subir
@@ -204,6 +204,78 @@ studium -p tcc scriptorium composicao retira --obra ressincronizacao-em-can-fd -
 
 `--de manuscrito` começa a obra nova com as chamadas da principal; sem ele, ela nasce vazia, e os textos entram pela lista de disponíveis de STU143.
 
+### Auditoria, rigor e aceites
+
+A auditoria diz o que impede a exportação e o que é um aviso que se justifica. Um aviso se aceita com um motivo, que fica em `Scriptorium/Estrutura/<obra>.aceites.json` com quem aceitou e quando, e a auditoria passa a mostrá-lo como aceito. Um crítico não se aceita. `--rigor`, para submeter, faz parar também as pendências de fundamentação, as notas sem estado epistêmico, as chaves antigas, as fontes ausentes, as situações editoriais e os resultados não atuais que não foram aceitos; a exportação com `--rigor` pára no mesmo ponto.
+
+Uma afirmação que ainda não tem a sua evidência se marca no próprio texto, numa linha que nunca sai na exportação:
+
+```org
+#+PENDENTE: fonte da taxa de erro do barramento
+A taxa de erro é baixa.
+```
+
+A pendência não se aceita: resolve-se tirando a linha quando a fonte chega. O Studium não julga se uma frase sem citação está certa.
+
+```sh
+studium -p tcc scriptorium composicao audita --rigor
+studium -p tcc scriptorium composicao aceita 3f2a9c0d --motivo "Nota de método, revisada pela orientação"
+studium -p tcc scriptorium exportar-manuscrito --formato pdf --rigor
+```
+
+### Objetos numerados
+
+Figuras, tabelas, equações e códigos com `#+LABEL:` (e `#+CAPTION:`) são objetos da obra: numerados na ordem dela, capítulo por capítulo num livro (`Figura 2.1`), e chamados por `[[fig:curva]]`, `[[tab:medidas]]`, `[[eq:desvio]]` e `[[cod:laco]]` em qualquer texto, mesmo antes do objeto. A chamada vira o número no leitor e na exportação. Um rótulo usado duas vezes e uma chamada a nada são críticos, na linha. `scriptorium objetos` lista número, rótulo, legenda, origem e chamadas; a biblioteca "Objetos" leva cada chamada ao cursor do Emacs, do Vim ou do Neovim.
+
+### Glossário, siglas e índice
+
+O glossário é da pessoa, em `Scriptorium/Glossario/glossario.org`, um título por termo:
+
+```org
+* Controller Area Network
+:PROPERTIES:
+:ID: can
+:SIGLA: CAN
+:IDIOMA: en
+:SINONIMOS: barramento CAN
+:FONTE: [cite:@iso11898]
+:END:
+Barramento serial dos veículos.
+```
+
+`[[gls:can]]` chama o termo: a primeira vez sai "Controller Area Network (CAN)", as outras "CAN". A exportação acrescenta a lista de abreviaturas e siglas e o glossário, só com os termos chamados e os marcados `:INCLUIR: t`, em ordem alfabética ou de uso (`#+ORDEM: uso`). Termo repetido é crítico; sigla de dois termos e definição nunca usada são avisos. O índice remissivo vem das marcas `#+INDEX: termo` do Org (`termo!subtermo` para um subtermo): em LaTeX e PDF com as páginas que o LaTeX dá (`makeidx`, com `latexmk` para o PDF); nos outros formatos, com as seções, porque não têm paginação final, e a mensagem diz.
+
+### Elementos gerados
+
+Capa e folha de rosto (da ficha do projeto), listas de figuras, de tabelas e de siglas, sumário, referências, glossário e índice entram na obra como um texto: `scriptorium composicao elemento <elemento>`, ou `G` na STU143. Cada um vai para o lugar que a NBR 14724 lhe dá, e `u` e `b` o movem; `r` o retira. Em LaTeX e PDF o sumário e as listas são os do LaTeX; nos outros formatos, listas escritas pelo Studium, sem páginas. As referências saem no lugar do elemento, antes dos apêndices. Nenhum elemento é escrito num texto da pessoa.
+
+### Transclusões vivas e fixadas
+
+`{{notae:medida}}` e `#+TRANSCLUIR: ../Investigatio/tabelas/medidas.csv` são vivas: mostram o atual. Uma transclusão se fixa numa versão: `{{notae:medida@v0002}}`, a versão guardada da nota, julgada pelo estado epistêmico que tinha; `#+TRANSCLUIR: … :fixada 3f2a9c0d1b2e`, uma cópia em `Scriptorium/Fixadas/` com essa impressão digital. A fixada mostra o que foi fixado e diz quando há algo mais novo. Uma cópia fixada alterada é um erro, nunca mostrada como se fosse a fixada. Só a linha da chamada muda; o original incluído nunca.
+
+```sh
+studium -p tcc scriptorium transclusoes Scriptorium/resultados.org
+studium -p tcc scriptorium transclusao fixa Scriptorium/resultados.org 3
+studium -p tcc scriptorium transclusao atualiza Scriptorium/resultados.org 3
+studium -p tcc scriptorium transclusao viva Scriptorium/resultados.org 3
+```
+
+### Comparação e comentários
+
+`scriptorium compara <texto|@obra> [versão] [outra]` compara duas versões gravadas, ou uma versão e o atual, com acréscimos, remoções e o contexto; `--conteudo` separa o que mudou no conteúdo do que é só formatação (marcas de ênfase, espaços, quebras de linha).
+
+Comentários de revisão ficam em `Scriptorium/Revisao/comentarios.json`, nunca no texto: autor, data, trecho, linha, seção, categoria (redação, conteúdo, método, referência, formatação, outro), estado (aberto, respondido, resolvido), resposta, evidência e uma nota interna, que nunca sai. O trecho é conferido na linha quando o comentário nasce; depois, `scriptorium comentarios` diz se ele está no lugar, se mudou de linha ou se ficou deslocado, à espera de `scriptorium comentario reancora`. `scriptorium comentario exporta` escreve as respostas escolhidas.
+
+### Submissões
+
+`scriptorium submissao nova <destino>` congela a rodada 1 com as exportações da obra (`--arquivos pdf,docx`), cada arquivo com a sua impressão digital, em `Scriptorium/Submissoes/<id>/`. Nada é enviado: o Studium não envia nem escreve a ninguém, e a rodada só consta como enviada quando a pessoa diz (`scriptorium submissao enviada --identificador … --data …`). Pareceres e respostas ficam congelados ao lado; `scriptorium submissao rodada` congela a seguinte, e as anteriores ficam idênticas; `scriptorium submissao verifica` confere tudo.
+
+### Perfis de formatação e pré-verificação
+
+Um perfil separa o estilo bibliográfico (CSL) da forma do documento: papel, margens, corpo, entrelinha, idioma, recuo, partes obrigatórias e limites. Cada um diz a norma, a versão, onde foi lido e quando. Embutidos: ABNT, APA, IEEE, Vancouver, Chicago, SBC, ACM e Abakós; os da pessoa ficam em `~/Studium/Templates/Perfis/` (`scriptorium perfil copia`). `scriptorium exportar-manuscrito --perfil <id>` aplica o estilo e, em LaTeX e PDF, a forma da página; em DOCX e ODT, a forma vem de um modelo de documento em `Templates/Perfis/<id>.docx` ou `.odt`.
+
+`scriptorium perfil confere <perfil>` é a ficha de pré-verificação: cada regra com o que é (conferida pelo Studium, aplicada na exportação, ou à mão), o resultado (cumpre, viola, conferir à mão, não se aplica) e, numa violação, o lugar e o número exatos ("Scriptorium/resumo.org: 312 palavras; o máximo é 250"). Uma parte que o perfil pede é o texto do formato dela ou, se a obra não tem nenhum, um texto cujo título a nomeia (uma "Introdução" escrita como capítulo, um "Abstract" como seção), e a ficha diz "pelo título". A ficha não certifica conformidade nem substitui a avaliação editorial.
+
 ## Autoria editorial
 
 Em STU143, `C` abre STU148 (`=148` abre a obra principal). `i` inclui uma pessoa cadastrada,
@@ -215,7 +287,8 @@ A autoria antiga é herdada em obras sem lista própria. Uma obra pode registrar
 ordenados com `#+STUDIUM_AUTOR:`; a autoria visível em Org está em `#+AUTHOR:`. O exportador
 envia ao Pandoc a lista estruturada, sem metadados internos. O cadastro de origem ainda usa
 nomes, não IDs de pessoa, e não contém afiliações editoriais, ORCID ou identificação do
-autor correspondente; esses campos, a anonimização e as notas de autoria são etapas futuras.
+autor correspondente; esses campos e as notas de autoria são etapas futuras. A edição anônima
+para avaliação cega é da Praesentatio (`--anonimo`).
 
 ```sh
 studium -p tcc projeto coautoria "Joana Lima"
@@ -230,7 +303,7 @@ STU140 contém os arquivos de redação. N abre `scriptorium novas "Título A" "
 
 STU142 (B a partir da redação) alterna entre Citações, Figuras, Tabelas, Fórmulas, Código e Textos com Tab. Enter insere ao fim do arquivo selecionado no acervo, ou na linha do bloco em foco no leitor. A biblioteca inclui referências não retiradas, materiais Notae aptos à reutilização, figuras da redação e artefatos experimentais. Para selecionar no cursor **real**, use `:StudiumBiblioteca` (Vim/Neovim, também LocalLeader sl) ou `M-x studium-insert-material` (Emacs, também prefixo Studium + l). A inserção é no buffer e permanece editável/desfazível até a gravação.
 
-STU146 (x na redação/composição) exporta a obra: o arquivo único, com cada chamada resolvida, num arquivo só de `Scriptorium/Exportacoes/`. Poemas saem em blocos `VERSE`, citações longas em `QUOTE`. Org é nativo; LaTeX, PDF, TXT, ODT, DOCX e HTML utilizam Pandoc, com LaTeX para PDF. Instale previamente o CSL correspondente na Bibliotheca. Para ODT/DOCX, um documento de referência local pode definir formatos de página; o estilo CSL determina citações e bibliografia, não garante conformidade integral do projeto gráfico. Os perfis ABNT e APA em LaTeX/PDF estabelecem margens, corpo e entrelinhas aproximados e devem ser conferidos conforme o regulamento institucional.
+STU146 (x na redação/composição) exporta a obra: o arquivo único, com cada chamada resolvida, num arquivo só de `Scriptorium/Exportacoes/`. Poemas saem em blocos `VERSE`, citações longas em `QUOTE`. Org é nativo; LaTeX, PDF, TXT, ODT, DOCX e HTML utilizam Pandoc, com LaTeX para PDF. O Pandoc roda isolado pelo Bubblewrap quando o sistema permite (os textos só para leitura, sem pasta pessoal nem rede), numa pasta de trabalho à parte; sem o Bubblewrap, roda como a pessoa, e a mensagem diz. Um texto que peça a inclusão de outro arquivo (`#+INCLUDE`) ou aponte um arquivo fora do projeto é recusado antes do conversor. A saída é conferida (um PDF completo, um ODT e um DOCX com o que os define, um LaTeX com o documento inteiro, nada vazio) e só então substitui a anterior; numa falha, a anterior fica, e o que o conversor recebeu e disse fica em `Scriptorium/Exportacoes/falhas/`. O que o formato não carrega é dito: figuras só com a legenda em TXT, fórmulas em texto, o índice sem páginas. As citações pedem o Pandoc 2.11 ou o `pandoc-citeproc`. Instale previamente o CSL correspondente na Bibliotheca. Para ODT/DOCX, um documento de referência local pode definir formatos de página; o estilo CSL determina citações e bibliografia, não garante conformidade integral do projeto gráfico. Os perfis ABNT e APA em LaTeX/PDF estabelecem margens, corpo e entrelinhas aproximados e devem ser conferidos conforme o regulamento institucional.
 
 ```sh
 studium -p tcc scriptorium novas "Introdução" "Método" "Resultados"

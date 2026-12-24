@@ -263,13 +263,20 @@ ui::Line decorated(const Manuscript& m, const std::string& raw, Ink ink, bool ex
         if (token.at > last) out.push_back({line.substr(last, token.at - last), {ink}});
         std::string rendered = line.substr(token.at, token.length);
         Ink tint = Ink::Cite;
-        if (token.kind == markup::Token::Figure) {
-            tint = Ink::Alert;  // a reference to a figure that does not exist
-            for (auto& b : m.blocks)
-                if (b.kind == Kind::Figure && b.figure.id == "fig:" + std::string(token.key)) {
-                    rendered = "Figura " + figure_number(b.figure.number);
-                    tint = Ink::Link;
-                    break;
+        if (token.kind == markup::Token::Figure || token.kind == markup::Token::Object) {
+            // A call to an object that does not exist stays as written, in Alert.
+            const std::string label = (token.kind == markup::Token::Figure ? "fig:" : "") + std::string(token.key);
+            tint = Ink::Alert;
+            if (const std::string call = object_call(m, label); !call.empty()) {
+                rendered = call;
+                tint = Ink::Link;
+            }
+        } else if (token.kind == markup::Token::Term) {
+            tint = Ink::Alert;  // a term the glossary does not have stays as written
+            for (const Term& t : m.glossary)
+                if (t.id == token.key) {
+                    rendered = term_call(t, false);
+                    tint = Ink::Cite;
                 }
         } else if (expanded) {
             rendered = citation(m, std::string(token.key));
@@ -479,7 +486,8 @@ private:
             if (b.kind == Kind::Figure) {
                 auto& f = b.figure;
                 append(
-                    {{"FIGURA " + figure_number(f.number), {Ink::Strong}},
+                    {{"FIGURA " + (b.number.find('.') != std::string::npos ? b.number : figure_number(f.number)),
+                      {Ink::Strong}},
                      {" · " + f.id, {Ink::Link}},
                      {" " + text::repeat(glyphs().rule, std::max(0, width - 17 - text::width(f.id))), {Ink::Trace}}});
                 field("Legenda", f.caption, ink);

@@ -124,6 +124,25 @@ std::vector<Token> manuscript_tokens(std::string_view s) {
                 continue;
             }
         }
+        if (starts_at(s, i, "[[gls:")) {
+            const size_t end = s.find(']', i + 6);
+            if (end != npos && end > i + 6 && end + 1 < s.size() && s[end + 1] == ']' &&
+                s.substr(i + 6, end - i - 6).find_first_of(" \n[") == npos) {
+                out.push_back({Token::Term, i, end + 2 - i, s.substr(i + 6, end - i - 6), {}});
+                i = end + 2;
+                continue;
+            }
+        }
+        if (starts_at(s, i, "[[tab:") || starts_at(s, i, "[[eq:") || starts_at(s, i, "[[cod:")) {
+            const size_t end = s.find(']', i + 2);
+            const size_t colon = s.find(':', i + 2);
+            if (end != npos && end > colon + 1 && end + 1 < s.size() && s[end + 1] == ']' &&
+                s.substr(i + 2, end - i - 2).find_first_of(" \n[") == npos) {
+                out.push_back({Token::Object, i, end + 2 - i, s.substr(i + 2, end - i - 2), {}});
+                i = end + 2;
+                continue;
+            }
+        }
         if (starts_at(s, i, "[cite:@")) {
             const size_t key_end = run(s, i + 7, manuscript_key_char);
             const size_t close = key_end > i + 7 ? s.find(']', key_end) : npos;
@@ -134,8 +153,11 @@ std::vector<Token> manuscript_tokens(std::string_view s) {
                 continue;
             }
         }
-        if (s[i] == '@') {
-            const size_t key_end = run(s, i + 1, manuscript_key_char);
+        // A bare @key starts a word: the @ of an e-mail, marina@ufex.br, is not a citation.
+        const bool starts = i == 0 || !(is_word(s[i - 1]) || std::string_view("._%+-").find(s[i - 1]) != npos);
+        if (s[i] == '@' && starts) {
+            size_t key_end = run(s, i + 1, manuscript_key_char);
+            while (key_end > i + 1 && !is_word(s[key_end - 1])) --key_end;  // the period that ends the sentence
             if (key_end > i + 1) {
                 out.push_back({Token::Citation, i, key_end - i, s.substr(i + 1, key_end - i - 1), {}});
                 i = key_end;
@@ -158,8 +180,11 @@ std::vector<Token> citation_groups(std::string_view s) {
                 continue;
             }
         }
-        if (s[i] == '@') {
-            const size_t key_end = run(s, i + 1, manuscript_key_char);
+        // A bare @key starts a word: the @ of an e-mail, marina@ufex.br, is not a citation.
+        const bool starts = i == 0 || !(is_word(s[i - 1]) || std::string_view("._%+-").find(s[i - 1]) != npos);
+        if (s[i] == '@' && starts) {
+            size_t key_end = run(s, i + 1, manuscript_key_char);
+            while (key_end > i + 1 && !is_word(s[key_end - 1])) --key_end;  // the period that ends the sentence
             if (key_end > i + 1) {
                 out.push_back({Token::Citation, i, key_end - i, s.substr(i + 1, key_end - i - 1), {}});
                 i = key_end;

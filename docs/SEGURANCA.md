@@ -37,9 +37,10 @@ O Studium não tem senha própria e nunca lê uma senha. A assinatura das cópia
 ## Programas chamados
 
 - Nenhum programa passa por um shell: cada um recebe os argumentos como estão, e o que vem de um projeto nunca vira código de shell nem opção (`process::run`, teste `argumentos_chegam_literais`).
-- Todo programa tem tempo-limite e pode ser cancelado; ao terminar, por bem ou por mal, o grupo de processos dele vai junto, e nenhum filho fica (`subprocessos_terminam_e_dizem_como`). Um programa que pede o terminal sem ter sido chamado para isso é encerrado e dito.
+- Todo programa tem tempo-limite e pode ser cancelado; ao terminar, por bem ou por mal, o grupo de processos dele vai junto, e nenhum filho fica (`subprocessos_terminam_e_dizem_como`), nem o que ele começou numa sessão própria, como o isolamento do Bubblewrap (`reg_tut_001_sessao_propria_encerrada`). Um programa que pede o terminal sem ter sido chamado para isso é encerrado e dito.
 - O Git roda sem as variáveis `GIT_*` de quem chamou, sem ganchos, sem paginador e sem pedir senha (`git_sem_o_ambiente_de_quem_chama`).
 - O Pandoc roda com `--sandbox` quando a versão instalada o tem (2.15 ou mais nova): um BibTeX, um RIS ou um estilo CSL recebidos não leem outros arquivos nem a rede. Numa versão mais antiga, o Pandoc lê como sempre leu.
+- A exportação do Scriptorium (desde a 0.19.0) passa o Pandoc e o LaTeX pelo executor isolado: as pastas dos textos e da Bibliotheca e as árvores do TeX do sistema só para leitura, sem a pasta pessoal nem a rede, com a pasta de trabalho em `.studium/exportacao/` como único lugar gravável, e o LaTeX sem `--shell-escape`. Ali não se usa o `--sandbox`, que numa distribuição que guarda os modelos do Pandoc em arquivos o impede de ler os próprios modelos. Antes do conversor, um texto que peça a inclusão de outro arquivo (`#+INCLUDE`, `#+SETUPFILE`) fora de um bloco de exemplo, ou um vínculo para um arquivo fora do projeto, é recusado, isolado ou não. Sem o Bubblewrap, ou com um conversor instalado fora das pastas do sistema (na pasta pessoal, em `/opt`), o conversor roda como a pessoa, e a mensagem da exportação diz isso. Uma classe ou um pacote do LaTeX instalado só em `~/texmf` não é visto pela exportação isolada: instale-o no sistema (`/usr/local/share/texmf`).
 
 ## Execução isolada
 
@@ -99,6 +100,15 @@ Um resto do trabalho guarda o texto inteiro de onde veio, e continua lá quando 
 | Pacote reproduzível (`Investigatio/Pacotes/`) | Só o que a lista mostrou: nunca o registro da saída do programa, nem os arquivos de `#+DADOS_RESTRITOS`; `--sem-dados` deixa só o código |
 | Captura web | A página como veio e uma cópia que aponta só para os recursos trazidos, sob `Content-Security-Policy: default-src 'none'`: abrir a cópia não busca nada na rede. Scripts não são trazidos |
 
+## O que sai do projeto
+
+Desde a 0.19.0, o que a Praesentatio publica é a prévia que a pessoa viu, byte a byte: a publicação confere o SHA-256 de cada arquivo da prévia, das fontes e do que o pacote daria agora, e recusa se algo mudou. Detalhes em [PRAESENTATIO.md](PRAESENTATIO.md) e [EDITIO.md](EDITIO.md).
+
+- **Metadados das figuras.** PNG, JPEG, GIF e SVG passam por uma limpeza numa cópia (`core/limpeza`): saem EXIF (com o GPS), XMP, IPTC, comentários, os blocos de texto do PNG, a data, os atributos e os metadados de editores do SVG e o que vem depois do fim da imagem; ficam o perfil de cor, a orientação e o que desenha. O original não muda; o manifesto diz o que saiu de cada uma, com as duas impressões digitais. Um formato que a limpeza não lê (PDF, TIFF, WebP) não passa por limpo: espera `--aceitar-sem-limpeza`, que fica escrito no manifesto. Um SVG com script, `foreignObject`, entidades, `javascript:`, atributos de evento ou buscas externas (`href`, `src`, `url()`, `@import` para fora) bloqueia: abrir a figura executaria ou buscaria algo.
+- **Edição anônima.** Sem autoria no documento nem nos metadados do PDF (sem data, sem identificador do arquivo), as figuras renomeadas e a lista do que no texto ainda pode identificar quem escreveu (nomes, sobrenomes, instituição, orientação, e-mail, ORCID, agradecimentos, autocitações), também nos bytes de arquivos que a limpeza não lê. É uma lista para conferir, não uma garantia: o texto e o assunto ainda podem dizer quem escreveu.
+- **Comentários e notas internas** de uma revisão ficam fora do texto (`Scriptorium/Revisao/comentarios.json`) e nunca saem numa exportação; a nota interna de um comentário não sai nem nas respostas exportadas. A ata de uma reunião não leva as notas `:privado:`.
+- **Nada é enviado.** Uma submissão é registrada e congelada; quem envia é a pessoa, pelo meio que o periódico pede.
+
 ## Memória
 
 - Nenhum `new` nem `delete` à mão. Cada recurso do sistema tem um dono que o libera também numa exceção: a pasta temporária (`files::Temporary`), o processo filho, o grupo dele e os seus descritores (`process::run`, `process::pipeline`), a pasta lida por descritor.
@@ -112,7 +122,7 @@ Um resto do trabalho guarda o texto inteiro de onde veio, e continua lá quando 
 |---|---|
 | Os testes sob AddressSanitizer e UndefinedBehaviorSanitizer, com `_GLIBCXX_ASSERTIONS` | Leitura e escrita fora dos limites, uso depois de liberar, vazamentos (LeakSanitizer), estouro de inteiro com sinal, deslocamentos inválidos, índices fora dos contêineres |
 | Valgrind (memcheck) sobre os comandos do shell: criar, registrar versões, exportar, conferir e importar uma cópia, compor, buscar no diário | Vazamentos e leituras de memória não inicializada no executável de verdade, sem instrumentação |
-| Fuzzing com libFuzzer: `bash tools/fuzz.sh` | Os leitores do que vem de fora recebem bytes quaisquer: JSON, a cópia (tar), o manifesto e a origem, Org (cabeçalhos, formatos, agenda, citações, trechos do diário), BibTeX e CSV, datas e filtros, as funções de texto, as sequências do terminal. Além de não travar, cada alvo confere propriedades: o que se grava lê-se igual, o reader de tar entrega exatamente o tamanho declarado, um texto mostrado não leva escapes do terminal; desde a 0.18.0, o iCalendar, os arquivos de fuso (TZif) e a regra POSIX de fuso (`fuzz_agenda`, que achou e levou a corrigir quatro defeitos antes da versão sair) |
+| Fuzzing com libFuzzer: `bash tools/fuzz.sh` | Os leitores do que vem de fora recebem bytes quaisquer: JSON, a cópia (tar), o manifesto e a origem, Org (cabeçalhos, formatos, agenda, citações, trechos do diário), BibTeX e CSV, datas e filtros, as funções de texto, as sequências do terminal. Além de não travar, cada alvo confere propriedades: o que se grava lê-se igual, o reader de tar entrega exatamente o tamanho declarado, um texto mostrado não leva escapes do terminal; desde a 0.18.0, o iCalendar, os arquivos de fuso (TZif) e a regra POSIX de fuso (`fuzz_agenda`, que achou e levou a corrigir quatro defeitos antes da versão sair); desde a 0.19.0, a limpeza das figuras e a procura dos identificadores (`fuzz_limpeza`: PNG, JPEG, GIF e SVG quaisquer; a cópia limpa nunca cresce, um PNG, JPEG ou GIF limpo de novo não muda, e o que não se lê sai como veio, sem nada dito retirado) |
 | Teclas ao acaso em todos os painéis, sob os sanitizadores | Estados que só uma sequência rara de teclas alcança |
 
 ```text
@@ -186,3 +196,9 @@ Antes de uma versão ir para o repositório, `bash tools/segredos.sh` procura no
 | Um fuso é lido só pelo nome simples, dentro de `/usr/share/zoneinfo` | `base/fuso` | `age_007_icalendar_ida_e_volta` |
 | O replanejamento pelo caminho crítico só grava com motivo, numa transação | `core/planejamento` | `age_008_caminho_critico_e_replanejamento` |
 | O tempo dedicado só conta o que a pessoa registrou; nada é medido do sistema | `core/planejamento` | `age_004_sessoes_de_trabalho` |
+| Publica-se a prévia aprovada, byte a byte; uma fonte mudada pede prévia nova | `core/praesentatio_comandos` | `pre_004_previa_aprovada_e_publicacao_identica`, `reg_pre_004_nota_privada_transcluida`, `pre_005_edicoes_congeladas_e_comparadas` |
+| Figuras sem metadados, numa cópia; conteúdo ativo bloqueia; formato não lido espera decisão | `core/limpeza`, `core/praesentatio` | `pre_003_jpeg_sem_exif_gps`, `pre_003_png_e_gif`, `pre_003_svg_metadados_e_conteudo_ativo`, `pre_003_ativos_limpos_e_decisao` |
+| Edição anônima sem autoria, com a lista do que identifica | `core/anonimato`, `core/praesentatio` | `pre_002_possiveis_identificadores`, `pre_002_edicao_anonima` |
+| Exportação isolada, sem inclusões nem vínculos para fora; uma falha não troca a anterior | `core/manuscript`, `core/isolamento` | `scr_010_exportacao_robusta` |
+| Comentários e notas internas nunca saem | `core/revisao` | `scr_007_comparacao_e_comentarios`, `pre_007_pareceres_de_terceiros` |
+| A ata não leva o privado | `core/praesentatio_reunioes` | `pre_006_reunioes_de_orientacao` |

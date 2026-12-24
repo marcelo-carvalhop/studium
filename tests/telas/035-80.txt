@@ -21,4 +21,4 @@
   Diarium/2027/2027-03-22.org
   Comando ===> _______________________________________________________________
   F1=Ajuda  F3=Voltar  F4=Editar  L=Levar
-  Studium 0.18.0   /tmp/studium-teste-XXXXXX/Pesquisa             LEITURA tudo
+  Studium 0.19.0   /tmp/studium-teste-XXXXXX/Pesquisa             LEITURA tudo
