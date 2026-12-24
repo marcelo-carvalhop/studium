@@ -388,8 +388,10 @@ TEST(scr_010_exportacao_robusta) {
         CHECK(files::read(out + "tex").find("\\begin{document}") != std::string::npos);
         cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "odt"}});
         CHECK(files::read(out + "odt").find("mimetypeapplication/vnd.oasis.opendocument.text") != std::string::npos);
-        cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "docx"}});
+        const Result word = cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "docx"}});
         const std::string docx = files::read(out + "docx");
+        // Without rsvg-convert the figure goes as SVG, and the message says how to have the PNG beside it.
+        if (process::which("rsvg-convert").empty()) CHECK(word.message.find("rsvg-convert") != std::string::npos);
         CHECK(docx.find("word/document.xml") != std::string::npos && docx.find("word/media/") != std::string::npos);
         if (!process::which("pdflatex").empty() && !process::which("rsvg-convert").empty()) {
             cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "pdf"}});
@@ -422,15 +424,20 @@ TEST(scr_010_exportacao_robusta) {
     const std::string kept = root + "/Scriptorium/Exportacoes/falhas/manuscrito.html/";
     CHECK(files::read(kept + "fonte.org").find("Curva medida") != std::string::npos);
     // A converter outside the folders of the system that an isolated run sees: it runs as the person, said; a
-    // good export takes the place of the failure kept before.
+    // good export takes the place of the failure kept before. Its warnings are said, without losing the export
+    // (until 0.19.0 any warning failed it), and a figure left without rsvg-convert says how to have it.
     ::setenv("PATH", (bin + ":" + saved).c_str(), 1);
-    stand_in("for a in \"$@\"; do case \"$a\" in --output=*) echo '<html></html>' > \"${a#--output=}\";; esac; "
+    stand_in("echo '[WARNING] Could not convert image a.svg: check that rsvg-convert is in path.' >&2\n"
+             "echo '[WARNING] Duplicate identifier curva' >&2\n"
+             "for a in \"$@\"; do case \"$a\" in --output=*) echo '<html></html>' > \"${a#--output=}\";; esac; "
              "done\nexit 0\n");
     const Result outside = cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "html"}, {"confirmar", ""}});
     ::setenv("PATH", saved.c_str(), 1);
     CHECK(outside.message.find("Sem isolamento") != std::string::npos);
     if (isolamento::missing().empty()) CHECK(outside.message.find("Investigatio/bin") != std::string::npos);
     CHECK(files::read(out + "html").find("<html></html>") != std::string::npos && !files::exists(kept));
+    CHECK(outside.message.find("sudo apt install librsvg2-bin") != std::string::npos &&
+          outside.message.find("o Pandoc avisou: Duplicate identifier curva") != std::string::npos);
     // A style that is not installed: nothing runs, nothing changes.
     Project pr = s.ws.project("tcc");
     pr.citation = "abnt";

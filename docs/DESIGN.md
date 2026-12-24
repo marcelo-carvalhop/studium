@@ -703,7 +703,7 @@ O C++ está aqui pela eficiência do código, não por um número de bytes. O qu
 | Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms | 0,09 ms | 0,09 ms |
 | Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms | 0,04 a 0,05 ms | 0,04 a 0,07 ms | 0,04 a 0,05 ms | 0,04 a 0,05 ms |
 | Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms | 0,27 ms | 0,27 a 0,31 ms | 0,27 a 0,29 ms | 0,28 a 0,29 ms |
-| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB | 5,6 MB | 6,5 MB | 7,6 MB | 8,3 MB |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB | 5,6 MB | 6,5 MB | 7,6 MB | 8,2 MB |
 
 Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio. A busca em 1.000 e 10.000 documentos sintéticos (`tools/desempenho.sh`) está em [ORDINATIO.md](ORDINATIO.md); o catálogo com 5.000 referências, em [SCIENTIA.md](SCIENTIA.md).
 

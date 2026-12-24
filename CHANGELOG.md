@@ -31,6 +31,7 @@ Correções:
 - Uma `#+LABEL:` acima de um parágrafo ficava esperando e ia para a figura seguinte.
 - Um experimento cancelado, ou que passou do tempo, enquanto o Bubblewrap ainda preparava o isolamento podia continuar rodando sem que o Studium o visse: o isolamento ignora o `SIGTERM` de fora, sai do grupo que se encerrava (`--new-session`), e o Bubblewrap ainda não tinha armado o próprio fim. Agora o grupo é parado, o que saiu dele e o primeiro processo de um espaço de PIDs próprio são encontrados pelos pais e recebem `SIGKILL`, e só então o grupo termina. Vinha da 0.15.0; achado na verificação desta versão, numa em cinco rodadas com a máquina ocupada.
 - Os comandos de pareceres da Praesentatio (`praesentatio parecer …`) não apareciam em `studium ajuda praesentatio`.
+- Qualquer aviso do Pandoc fazia a exportação falhar (desde a 0.6.0): uma figura SVG num sistema sem o `rsvg-convert` perdia o DOCX inteiro. Agora o aviso sai na mensagem, com o remédio; as citações continuam conferidas antes, pela auditoria, que pára numa chave que a Bibliotheca não tem.
 
 O Beamer novo (PRE-008) fica para depois da 1.0, como decidido.
 

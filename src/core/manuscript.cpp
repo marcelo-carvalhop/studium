@@ -1093,7 +1093,6 @@ Result export_main(Context& c, const Arguments& a) {
             throw Error("As citações pedem o Pandoc 2.11 ou mais novo (este é " + version.text +
                         "), ou o pandoc-citeproc. A exportação anterior continua como estava.");
         }
-        cmd.push_back("--fail-if-warnings");
         cmd.push_back("--bibliography=" + bibfile);
         if (!csl.empty()) cmd.push_back("--csl=" + csl);
     }
@@ -1186,10 +1185,28 @@ Result export_main(Context& c, const Arguments& a) {
         return Error(why + " A exportação anterior continua como estava; o que o conversor recebeu e disse está em " +
                      failures + ".");
     };
+    // An SVG figure becomes a PNG or a PDF through rsvg-convert, which not every system has: said, with the remedy.
+    const bool svg_left = res.err.find("rsvg-convert") != std::string::npos;
+    const std::string svg_hint = " Instale o rsvg-convert (no Mint, Ubuntu ou Debian: sudo apt install librsvg2-bin).";
     if (res.code != 0 || !files::is_file(output))
-        throw failed("Falha na exportação Pandoc: " + text::clip(res.err.empty() ? res.out : res.err, 300) + ".");
+        throw failed("Falha na exportação Pandoc: " + text::clip(res.err.empty() ? res.out : res.err, 300) + "." +
+                     (svg_left ? svg_hint : ""));
     const std::string invalid = invalid_output(output, fmt);
     if (!invalid.empty()) throw failed("O conversor terminou, mas " + invalid + ".");
+    // A warning of the converter does not lose the export, now that the audit stops at a citation it would not
+    // find (before 0.19.0 every warning failed it): it is said, and the file is the one the converter made.
+    if (svg_left)
+        losses.push_back(
+            "figuras SVG sem a versão em PNG, porque falta o rsvg-convert (no Mint, Ubuntu ou Debian: sudo apt "
+            "install librsvg2-bin)");
+    std::vector<std::string> warnings;
+    for (const std::string& line : text::lines(res.err))
+        if (text::starts_with(line, "[WARNING]") && line.find("rsvg-convert") == std::string::npos &&
+            std::find(warnings.begin(), warnings.end(), line) == warnings.end())
+            warnings.push_back(line);
+    if (!warnings.empty())
+        losses.push_back("o Pandoc avisou: " + text::clip(text::trim(warnings.front().substr(9)), 160) +
+                         (warnings.size() > 1 ? " (e mais " + std::to_string(warnings.size() - 1) + ")" : ""));
     files::rename(output, target);
     return done("Exportação: " + dest + "." + isolation);
 }
