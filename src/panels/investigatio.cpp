@@ -10,6 +10,12 @@
 namespace studium::panels {
 namespace {
 using namespace investigatio;
+// "2027-03-22T13:42:07-03:00" as the screens say it: 22/03/2027 13:42.
+std::string format_moment(std::string_view iso) {
+    const std::optional<Date> d = iso.size() >= 10 ? Date::parse(iso.substr(0, 10), Moment::now().date) : std::nullopt;
+    if (!d) return std::string(iso);
+    return d->br() + (iso.size() >= 16 ? " " + std::string(iso.substr(11, 5)) : std::string());
+}
 Ink state(std::string_view s) {
     return s == "executado" || s == "corroborada"     ? Ink::Good
            : s == "falhou" || s == "refutada crítica" ? Ink::Alert
@@ -252,15 +258,17 @@ public:
 class Detail : public Panel {
     std::string id, msg;
     Experiment ex;
+    Currency current;
+    std::vector<Metric> found;
     std::vector<Artifact> art;
     ui::Table stats, files_table;
     bool artifacts_zone = false;
 
 public:
     Detail(App& a, std::string i) : Panel(a), id(std::move(i)) {
-        stats.columns = {{"Métrica", 0, false, 0, 8}, {"Média", 9, true},  {"Desvio", 9, true},
-                         {"Mediana", 8, true, 1},     {"IQR", 7, true, 2}, {"p-valor", 8, true, 1},
-                         {"Distrib.", 10, false, 0}};
+        stats.columns = {{"Métrica", 0, false, 0, 8}, {"n", 5, true, 2},         {"Média", 9, true},
+                         {"Desvio", 9, true},         {"Mediana", 8, true, 1},   {"IQR", 7, true, 2},
+                         {"p", 7, true, 1},           {"Distrib.", 10, false, 0}};
         files_table.columns = {{"Arquivo", 0}, {"Tipo", 12}, {"Tamanho", 12, true}};
         files_table.operations = {{'o', "abrir"}};
         stats.empty = "Sem resultados estatísticos.";
@@ -272,7 +280,18 @@ public:
     std::string status() const override {
         return artifacts_zone ? "ARTEFATOS " + files_table.position() : "RESULTADOS " + stats.position();
     }
-    std::string help() const override { return msg; }
+    std::string help() const override {
+        if (!msg.empty()) return msg;
+        // What the row does not fit: the observations left out and the test that gave the p-value.
+        if (!artifacts_zone && stats.cursor >= 0 && size_t(stats.cursor) < found.size()) {
+            const Metric& m = found[size_t(stats.cursor)];
+            if (m.unit.empty() && m.method.empty()) return {};
+            std::string about = m.name + (m.unit.empty() ? "" : ", em " + m.unit);
+            if (!m.method.empty()) about += "; p-valor de " + m.method;
+            return about + ".";
+        }
+        return {};
+    }
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"},        {"F3", "q", "Voltar"}, {"x", "", "Executar"}, {"F4", "e", "Protocolo"},
                 {"o", "", "Abrir artefato"}, {"D", "", "Diário"},   {"Tab", "", "Zona"}};
@@ -301,8 +320,16 @@ public:
             id = all.front().id;
         }
         ex = get(app.workspace(), p, id);
+        found.clear();
         try {
-            for (auto& m : metrics(app.workspace(), p, ex)) {
+            current = currency(app.workspace(), p, ex);
+        } catch (const Error& e) {
+            current = {};
+            msg = e.what();
+        }
+        try {
+            found = metrics(app.workspace(), p, ex);
+            for (auto& m : found) {
                 std::string d;
                 if (!m.distribution.empty()) {
                     auto [lo, hi] = std::minmax_element(m.distribution.begin(), m.distribution.end());
@@ -313,12 +340,14 @@ public:
                     }
                 }
                 stats.rows.push_back({{{m.name, Ink::Text},
+                                       {m.n, Ink::Label},
                                        {m.mean, Ink::Record},
                                        {m.deviation, Ink::Text},
                                        {m.median, Ink::Text},
                                        {m.iqr, Ink::Text},
                                        {m.pvalue, Ink::Text},
-                                       {d, Ink::Record}}});
+                                       {d, Ink::Record}},
+                                      m.name});
             }
         } catch (const std::exception& e) {
             msg = e.what();
@@ -337,16 +366,25 @@ public:
         ui::field(a, 0, 1, 16, a.w(), "Hipótese", ex.hypothesis, Ink::Link);
         ui::field(a, 0, 2, 16, a.w(), "Comparação", ex.baseline, Ink::Cite);
         ui::field(a, 0, 3, 16, a.w(), "Ambiente", environment);
-        ui::field(a, 0, 4, 16, a.w(), "Situação", ex.status, state(ex.status));
-        const int h = std::max(2, (a.h() - 9) / 2);
-        ui::section(a, 0, 6, a.w(), "RESULTADOS", {}, !artifacts_zone);
-        stats.draw(a.sub(0, 7, a.w(), h), !artifacts_zone, [this](int i) {
+        std::string last = ex.status;
+        if (!ex.last_run.empty() && ex.status != "planejado") last += ", em " + format_moment(ex.last_run);
+        ui::field(a, 0, 4, 16, a.w(), "Situação", last, state(ex.status));
+        // The results the experiment shows are those of one run, said apart from how the last run ended.
+        std::string results = !current.active.empty() ? "de " + current.active
+                              : found.empty()         ? std::string(glyphs().dash)
+                              : ex.last_run.empty()   ? std::string("fora de uma execução")
+                                                    : std::string("de uma execução sem manifesto (anterior à 0.17.0)");
+        if (current.stale()) results += ", desatualizados: " + text::join(current.changed, "; ");
+        ui::field(a, 0, 5, 16, a.w(), "Resultados", results, current.stale() ? Ink::Warn : Ink::Text);
+        const int h = std::max(2, (a.h() - 10) / 2);
+        ui::section(a, 0, 7, a.w(), "RESULTADOS", {}, !artifacts_zone);
+        stats.draw(a.sub(0, 8, a.w(), h), !artifacts_zone, [this](int i) {
             stats.cursor = i;
             artifacts_zone = false;
         });
-        ui::section(a, 0, 8 + h, a.w(), "ARTEFATOS", art.empty() ? "" : text::count(art.size(), "arquivo", "arquivos"),
+        ui::section(a, 0, 9 + h, a.w(), "ARTEFATOS", art.empty() ? "" : text::count(art.size(), "arquivo", "arquivos"),
                     artifacts_zone);
-        files_table.draw(a.sub(0, 9 + h, a.w(), std::max(1, a.h() - 9 - h)), artifacts_zone, [this](int i) {
+        files_table.draw(a.sub(0, 10 + h, a.w(), std::max(1, a.h() - 10 - h)), artifacts_zone, [this](int i) {
             files_table.cursor = i;
             artifacts_zone = true;
         });
@@ -397,7 +435,7 @@ public:
         return {{"F1", "?", "Ajuda"}, {"n", "", "Registrar"}, {"F4", "e", "Editar"}, {"F3", "q", "Voltar"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"n", "registrar observação com vínculo opcional e --anomalia"},
+        return {{"n", "registrar observação; --tipo anomalia, imprevisto, falha, negativo ou limitacao"},
                 {"e F4", "editar diário existente"},
                 {"F7 F8", "rolar leitura"},
                 {"F3", "voltar"}};
@@ -410,10 +448,12 @@ public:
         pager.lines.clear();
         if (ds.empty()) pager.lines.push_back({{"Nenhuma observação. Tecle n para registrar.", {Ink::Muted}}});
         for (auto& d : ds) {
-            pager.lines.push_back(
-                {{d.date, {Ink::Strong}},
-                 {d.experiment.empty() ? "" : " · " + d.experiment, {Ink::Link}},
-                 {d.anomaly ? " · desvio metodológico" : " · observação", {d.anomaly ? Ink::Warn : Ink::Label}}});
+            pager.lines.push_back({{d.date, {Ink::Strong}},
+                                   {d.experiment.empty() ? "" : " · " + d.experiment, {Ink::Link}},
+                                   {" · " + diary_label(d.kind),
+                                    {d.kind == "observação"           ? Ink::Label
+                                     : d.kind == "resultado-negativo" ? Ink::Text
+                                                                      : Ink::Warn}}});
             for (auto& l : text::lines(d.text)) {
                 auto ls =
                     ui::wrap_spans({{l, {Ink::Text}}}, std::min(ui::kReadingWidth, std::max(16, app.width() - 4)));

@@ -592,10 +592,10 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU107 | Enter e Ctrl+S gravam a cópia; `I` cópias recebidas |
 | STU036 | `E` escreve a página do dia selecionado; `n` nota para uma data |
 | STU110 | `b` filtro; `i` e `p` importam um arquivo de Downloads (STU118); `D` importa por DOI; `I` identificador exato; `L` leitura; `A` auditoria (STU117); `h` mostra retiradas |
-| STU112 | `u` nova fonte, de Downloads (STU118), ou de novo a página numa captura web; `D` completa campos; `p` extrai do PDF; `O`, `U` acesso aberto; `V` notas; `n` nota; `a` ensaio; `o` pasta da referência; `M` cartões dos fichamentos |
+| STU112 | `u` nova fonte, de Downloads (STU118), ou de novo a página numa captura web; `D` completa campos; `p` extrai do PDF; `O`, `U` acesso aberto; `V` notas; `n` nota; `a` ensaio; `o` pasta da referência; `M` cartões dos fichamentos. A ficha mostra cada versão das fontes com a sua situação (íntegra, alterada, ausente), a situação editorial e a origem dos campos; abrir uma fonte que mudou deixa o aviso na linha de mensagem |
 | STU118 | `i` e Enter trazem o arquivo da linha (numa pasta, entram nela); `u` e Backspace sobem; `~` pasta pessoal; `D` volta à de downloads |
 | STU120, STU122 | `S` estado; `B`, `E` âncora e evidência; `K`, `W` versão; `J` decisão; `X`, `O` execução e resultado; `I` índice vivo; `P` arquivos; `D` (STU122) a entrada do Diarium de onde a nota veio; Alt+n captura em qualquer painel |
-| STU130, STU132 | `x` executa; `D` diário; `P` arquivos; `E` código; `l` leitura do protocolo |
+| STU130, STU132 | `x` executa; `D` diário; `P` arquivos; `E` código; `l` leitura do protocolo. STU132 mostra a situação da última execução e, numa linha à parte, de qual execução são os resultados e se estão desatualizados; o p-valor só aparece com o teste que o produziu, dito na linha de mensagem |
 | STU140 | `S` estado do texto; `F` formato; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos. `v` e F6 são as versões do projeto, como em toda tela; a versão de uma só seção é `scriptorium versao` |
 | STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` formato; `T` título da obra; `C` autoria editorial (STU148); `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147) |
 | STU148 | `i` inclui autor da obra; `u` e `b` ordenam; `r` retira da obra (Enter confirma), sem alterar a origem; `n` cadastra coautoria histórica; `H` propõe restabelecer a autoria herdada. |
@@ -626,7 +626,7 @@ Comando ===> agenda nova Reunião de orientação 23/12 14h
 - O código de saída diz como o comando terminou: 0, feito; 1, a operação falhou, ou o que se conferiu tem problemas; 2, a linha não segue a gramática (comando ou opção desconhecidos, opção sem valor, argumento que falta), e nada foi feito. Um valor que o próprio comando recusa (uma data inexistente, uma tecla reservada, um filtro vazio) é falha da operação: 1. O erro vai para a saída de erro, com `studium:` na frente; a saída padrão fica só com os dados. Um erro de uso é `UsageError`, em `base/error.hpp`.
 - `busca` aceita filtros na própria expressão (`tipo:`, `etiqueta:`, `autor:`, `desde:`, `ate:`, `estado:`, `id:`, `em:`), os mesmos no shell, na linha de comando e em STU190 ([ORDINATIO.md](ORDINATIO.md)).
 - `ajuda` acha um comando pelo nome, uma tela pelo código (`ajuda =112`) e, sem nome que case, os comandos que falam de uma palavra (`ajuda planilha`).
-- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. Os módulos registram os seus (`bib::commands()`, `notae::commands()`, `investigatio::commands()`, `scriptorium::commands()`, `memoria::commands()`, `praesentatio::commands()`, `diarium::commands()`, `copia::commands()`, `espaco::commands()`, `assinatura::commands()`, `credito::commands()`, `lixeira::commands()`, `recuperacao::commands()`, `backup::commands()`, `integridade::commands()`, `diagnostico::commands()`, `operacoes::commands()`, `indice::commands()`, `teclas::commands()`) no mesmo registro; não há segundo interpretador.
+- Um comando novo entra em `commands()`, em `src/app/commands.cpp`. Os módulos registram os seus (`bib::commands()`, `notae::commands()`, `investigatio::commands()`, `scriptorium::commands()`, `memoria::commands()`, `praesentatio::commands()`, `diarium::commands()`, `copia::commands()`, `espaco::commands()`, `assinatura::commands()`, `credito::commands()`, `lixeira::commands()`, `recuperacao::commands()`, `backup::commands()`, `integridade::commands()`, `diagnostico::commands()`, `operacoes::commands()`, `indice::commands()`, `teclas::commands()`) no mesmo registro; não há segundo interpretador. Um módulo dividido em arquivos junta as partes no seu `commands()`: a Bibliotheca, as fontes, o cache, a curadoria e as matrizes (`matriz`); o Investigatio, o protocolo e as execuções.
 - A saída `--json` de uma listagem nova é um objeto com `formato` (`"studium-tarefas"`) e `versao_formato`, e os nomes dos campos não mudam entre versões; um campo novo se acrescenta, um antigo não sai. A partir daí ele aparece sozinho no lançador, na ajuda e no completar do bash, zsh e fish.
 - Os nomes em inglês da versão 0.1.1 (`project new`, `note list`, `search`) são sinônimos permanentes. Não os remova.
 
@@ -681,15 +681,15 @@ studium tela 100 -p tcc --teclas "tab,j,d"          # depois de algumas teclas
 
 O C++ está aqui pela eficiência do código, não por um número de bytes. O que se testa é o que a pessoa sente: desenhar uma tela e responder a uma tecla (`orcamento_de_desempenho`). Abrir um projeto tem só um limite de sanidade, contra um custo que cresça por engano; o tamanho do executável é medido e informado, sem limite. Desde a 0.9.0 nenhum dos dois é requisito.
 
-| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 | Medido em 0.15.0 | Medido em 0.16.0 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms |
-| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms |
-| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms | 0,04 a 0,05 ms |
-| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms | 0,27 ms |
-| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB | 5,6 MB |
+| Medida | Limite no teste | Medido em 0.7.0 | Medido em 0.8.0 | Medido em 0.9.0 | Medido em 0.10.0 | Medido em 0.11.0 | Medido em 0.12.0 | Medido em 0.13.0 | Medido em 0.14.0 | Medido em 0.15.0 | Medido em 0.16.0 | Medido em 0.17.0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Desenhar a visão geral, 120×36 | 4 ms | 0,14 ms | 0,15 a 0,3 ms | 0,13 a 0,14 ms | 0,14 a 0,15 ms | 0,13 a 0,16 ms | 0,11 a 0,12 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms |
+| Responder a uma tecla | 6 ms | 0,16 ms | 0,15 a 0,35 ms | 0,13 ms | 0,13 a 0,14 ms | 0,12 a 0,13 ms | 0,10 a 0,11 ms | 0,11 a 0,15 ms | 0,09 ms | 0,09 ms | 0,09 ms | 0,09 a 0,12 ms |
+| Desenhar os painéis dos módulos | 4 ms | 0,05 a 0,08 ms | 0,05 a 0,2 ms | 0,05 a 0,08 ms | 0,05 a 0,09 ms | 0,05 a 0,09 ms | 0,04 a 0,06 ms | 0,05 a 0,09 ms | 0,04 a 0,05 ms | 0,04 a 0,06 ms | 0,04 a 0,05 ms | 0,04 a 0,07 ms |
+| Abrir um projeto | 250 ms, sanidade | 0,4 ms | 0,4 a 1 ms | 0,4 a 0,5 ms | 0,4 a 0,65 ms | 0,37 a 0,45 ms | 0,31 a 0,36 ms | 0,35 a 0,36 ms | 0,26 a 0,27 ms | 0,27 a 0,42 ms | 0,27 ms | 0,27 a 0,31 ms |
+| Tamanho do executável | sem limite | 3,4 MB | 2,9 MB | 4,4 MB | 4,6 MB | 4,6 MB | 4,7 MB | 4,8 MB | 4,9 MB | 5,4 MB | 5,6 MB | 6,5 MB |
 
-Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio. A busca em 1.000 e 10.000 documentos sintéticos (`tools/desempenho.sh`) está em [ORDINATIO.md](ORDINATIO.md).
+Medido em uma máquina virtual de dois núcleos, que varia duas vezes entre uma rodada e outra. Parado, o Studium acorda uma vez por minuto, para o relógio. A busca em 1.000 e 10.000 documentos sintéticos (`tools/desempenho.sh`) está em [ORDINATIO.md](ORDINATIO.md); o catálogo com 5.000 referências, em [SCIENTIA.md](SCIENTIA.md).
 
 Regras:
 
@@ -837,6 +837,13 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | Uma tecla própria vira a tecla de função | Os painéis continuam conhecendo só F1 a F12 e as letras; a tradução fica antes deles, e o rodapé mostra a tecla que funciona naquele terminal |
 | Código 2 para o que não foi entendido | Um script distingue "não fiz porque a linha estava errada" de "tentei e falhou", como nos utilitários do sistema |
 | Registro local de falhas, sem conteúdo | Para entender uma falha é preciso saber o que falhou, não o que a pessoa escrevia. O registro guarda códigos, módulos, operações e o erro do sistema; nunca títulos, textos, caminhos de conteúdo, chaves ou senhas |
+| Os resultados são os de uma execução | Mostrar os arquivos da última execução que deu certo, misturados aos de outra, tirava a quem lê a pergunta "de onde veio este número". A execução ativa troca com o protocolo e o manifesto numa transação, e uma falha não a muda |
+| Um p-valor só com o teste que o produziu | Um número sem o método parece um resultado e não é; nos arquivos antigos ele fica guardado e não aparece |
+| Números dos resultados com vírgula decimal na tela | A tela fala português (seção 4); os arquivos de resultado ficam com ponto, como os programas os escrevem |
+| A consulta só preenche o vazio | O que a pessoa escreveu é dela. O que um serviço diz de diferente fica ao lado, com a fonte e a data, até ela decidir |
+| Consultas guardadas não se renovam sozinhas | Abrir uma tela não é pedir uma consulta. Um cache vencido serve, com a idade dita, quando a rede falha; só um pedido vai à rede |
+| Um lote roda uma execução de cada vez | A reserva por experimento é a garantia de que duas execuções não publicam ao mesmo tempo; o lote passa por ela, item a item, e não troca os resultados do experimento |
+| A matriz de literatura é escrita pela pessoa | Nenhuma célula é preenchida pelo programa. A matriz se mostra e se exporta por comandos; uma tela própria fica para uma versão seguinte |
 
 ### Notae
 

@@ -199,8 +199,12 @@ int complete(const Workspace& workspace, Words words) {
             for (const Target& t : index_targets(workspace, project)) offer(t.address, t.label);
     } else if (!project.empty() && first == "<caminho>") {
         for (const Document& d : workspace.documents(project)) offer(d.path, d.title);
-    } else if (!project.empty() && first == "<chave>" && text::starts_with(command->name, "referencia ")) {
+    } else if (!project.empty() && (first == "<chave>" || first == "<principal>") &&
+               text::starts_with(command->name, "referencia ")) {
         for (const auto& r : bib::list(workspace, project)) offer(r.key, r.get("title"));
+    } else if (!project.empty() && first == "<matriz>") {
+        for (const files::Entry& f : files::list(files::join(workspace.project_path(project), "Bibliotheca/Matrizes")))
+            if (f.regular && files::extension(f.name) == ".json") offer(files::stem(f.name), "matriz de literatura");
     } else if (!project.empty() && first == "<id>" && text::starts_with(command->name, "notae ")) {
         for (const notae::Note& n : notae::list(workspace, project)) offer(n.id, n.title);
     } else if (!project.empty() && first == "<id>" && text::starts_with(command->name, "investigatio hipotese")) {

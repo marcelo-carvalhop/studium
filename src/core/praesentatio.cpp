@@ -673,7 +673,7 @@ std::string markdown_to_org(const std::string& md) {
 class Composer {
 public:
     Composer(const Workspace& w, const std::string& project, const Package& p, const Sources& s)
-        : project_(project), root_(w.project_path(project)), package_(p), sources_(s) {}
+        : w_(w), project_(project), root_(w.project_path(project)), package_(p), sources_(s) {}
 
     Compiled run() {
         out_.title = package_.title;
@@ -996,16 +996,51 @@ private:
                                     [&](const investigatio::Experiment& x) { return text::upper(x.id) == id; });
         if (e == sources_.experiments.end()) {
             warning("resultado não registrado", target + ": experimento sem ficha no Investigatio.", target);
-        } else if (e->status != "executado") {
-            critical("resultado não validado",
-                     id + " está " + e->status + ": publique resultados de experimentos executados.", e->path);
+        } else {
+            // A result of a given run (…/execucoes/runNN/…) stands on that run; the others are the experiment's
+            // results, those of its active run, whatever the last run ended as.
+            const auto parts = text::split(target, '/');
+            if (parts.size() >= 6 && parts[3] == "execucoes") {
+                std::optional<investigatio::Manifest> m;
+                try {
+                    m = investigatio::manifest(w_, project_, *e, parts[4]);
+                } catch (const Error&) {}
+                if (!m || m->state != "executado")
+                    critical("resultado não validado",
+                             parts[4] + " de " + id + (m ? " terminou como " + m->state : " não tem manifesto") +
+                                 ": publique resultados de execuções bem-sucedidas.",
+                             e->path);
+            } else if (e->active.empty() && e->status != "executado") {
+                critical("resultado não validado",
+                         id + " está " + e->status + ": publique resultados de experimentos executados.", e->path);
+            } else {
+                if (!e->active.empty() && e->status != "executado" && e->status != "em execução")
+                    warning("última execução",
+                            id + ": a última execução terminou como " + e->status + "; os resultados são os de " +
+                                e->active + ".",
+                            e->path);
+                investigatio::Currency now;
+                try {
+                    now = investigatio::currency(w_, project_, *e);
+                } catch (const Error&) {}
+                if (now.stale())
+                    warning("resultado desatualizado",
+                            id + ", resultados de " + now.active + ": " + text::join(now.changed, "; ") + ".", e->path);
+            }
         }
-        for (const investigatio::Diary& d : sources_.diary)
-            if (d.anomaly && text::upper(d.experiment) == id)
-                warning("anomalia registrada",
-                        id + ", " + d.date.substr(0, 10) + ": " + text::clip(text::trim(d.text), 60) +
-                            ". Diga como ela afeta o resultado.",
-                        "Investigatio/diario.org", locate("Investigatio/diario.org", d.text.substr(0, 40)));
+        for (const investigatio::Diary& d : sources_.diary) {
+            if (text::upper(d.experiment) != id) continue;
+            const char* what = d.kind == "anomalia"             ? "anomalia registrada"
+                               : d.kind == "limitação"          ? "limitação registrada"
+                               : d.kind == "resultado-negativo" ? "resultado negativo registrado"
+                                                                : nullptr;
+            if (!what) continue;
+            warning(what,
+                    id + ", " + d.date.substr(0, 10) + ": " + text::clip(text::trim(d.text), 60) +
+                        (d.kind == "resultado-negativo" ? ". Ele acompanha o resultado."
+                                                        : ". Diga como ela afeta o resultado."),
+                    "Investigatio/diario.org", locate("Investigatio/diario.org", d.text.substr(0, 40)));
+        }
     }
 
     // ---- items
@@ -1189,9 +1224,21 @@ private:
         }
         if (it->second.retired())
             critical("referência retirada", item.target + " foi retirada da Bibliotheca.", package_.path);
+        editorial(key, it->second, package_.path);
         if (std::find(out_.references.begin(), out_.references.end(), key) == out_.references.end())
             out_.references.push_back(key);
         authorized_.insert(key);
+    }
+
+    // A correction, a retraction or an expression of concern goes with the citation (BIB-008): said, never decided.
+    void editorial(const std::string& key, const bib::Record& r, const std::string& where) {
+        const Json* e = r.data.find("editorial");
+        if (!e || !e->is_object() || e->str("situacao").empty() || e->str("situacao") == "sem-informacao") return;
+        if (!warned_.insert(key).second) return;
+        warning("situação editorial",
+                "@" + key + ": " + bib::editorial_label(e->str("situacao")) + bib::editorial_when(*e) +
+                    ". Diga-o ao citar.",
+                where);
     }
 
     // ---- what the text cites
@@ -1219,6 +1266,7 @@ private:
             return;
         }
         if (it->second.retired()) critical("referência retirada", "@" + key + " foi retirada da Bibliotheca.", where);
+        editorial(key, it->second, where);
         if (!authorized_.count(key))
             warning("citação não autorizada",
                     "@" + key + " é citada e entra nas referências; inclua-a no pacote para autorizar.", where,
@@ -1296,12 +1344,13 @@ private:
                 package_.path, locate(package_.path, "* " + empty.front()));
     }
 
+    const Workspace& w_;
     std::string project_, root_;
     const Package& package_;
     const Sources& sources_;
     Compiled out_;
     std::map<std::string, const Item*> items_;
-    std::set<std::string> placed_, names_, authorized_;
+    std::set<std::string> placed_, names_, authorized_, warned_;
     std::map<std::string, std::string> cache_;
     std::string origin_;
     bool references_placed_ = false;

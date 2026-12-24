@@ -21,11 +21,12 @@ Arguments args(std::string key) {
     return a;
 }
 std::string status(const bib::Record& r) {
-    return !r.problem.empty() ? "ilegível"
-           : r.legacy         ? "legada"
-           : r.retired()      ? "retirada"
-           : r.missing        ? "sem fonte"
-                              : "ativa";
+    return !r.problem.empty()                  ? "ilegível"
+           : r.legacy                          ? "legada"
+           : !r.data.str("fundida_em").empty() ? "incorporada"
+           : r.retired()                       ? "retirada"
+           : r.missing                         ? "sem fonte"
+                                               : "ativa";
 }
 std::string type_label(const bib::Record& r) {
     for (auto& [type, label] : bib::types())
@@ -423,7 +424,10 @@ public:
     }
     std::string status() const override { return "FICHA " + pager_.position(); }
     std::string help() const override {
-        return rec_.legacy    ? "Registro legado, sem fonte vinculada."
+        return rec_.legacy ? "Registro legado, sem fonte vinculada."
+               : std::any_of(sources_.begin(), sources_.end(),
+                             [](const bib::SourceState& v) { return v.current && v.state == "alterada"; })
+                   ? "A fonte em uso mudou desde a incorporação: referencia fontes confere " + key_ + "."
                : rec_.missing ? "Fonte ausente. Atualize a referência ou restaure o arquivo."
                               : "Fonte local não altera a data de acesso à web.";
     }
@@ -433,7 +437,9 @@ public:
         attachments_.clear();
         notes_.clear();
         essays_.clear();
+        sources_.clear();
         if (!rec_.legacy) {
+            sources_ = bib::source_states(app.workspace(), app.session().id(), rec_);
             const auto r = app.session().root;
             for (auto& e : files::list(files::safe(r, bib::directory(key_) + "/Fontes")))
                 if (e.regular && !e.link) attachments_.push_back(e.name);
@@ -560,6 +566,7 @@ private:
         row("Publicação", date);
         row("Leitura", bib::reading_label(rec_));
         row("Estado desde", rec_.get("reading_changed"));
+        row("Incorporada em", rec_.data.str("fundida_em"));  // merged into another record (BIB-002)
         for (auto& f : bib::fields())
             if (std::string(f.name) != "type" && std::string(f.name) != "title" && std::string(f.name) != "author" &&
                 std::string(f.name) != "date")
@@ -567,15 +574,21 @@ private:
         if (rec_.legacy) return;
         pager_.lines.push_back({});
         heading("FONTES");
-        row("Arquivo atual", rec_.missing ? "PENDENTE — anexar com u" : files::name(rec_.get("file")));
+        // The version in use says the file below; without it, the file alone (or that it is still to come).
+        const bool listed = std::any_of(sources_.begin(), sources_.end(), [](const auto& v) { return v.current; });
+        if (rec_.missing || !listed)
+            row("Arquivo atual", rec_.missing ? "PENDENTE — anexar com u" : files::name(rec_.get("file")));
         auto accessed = rec_.get("accessed");
         if (accessed.size() == 10) {
             if (auto d = Date::parse(accessed, app.today())) accessed = d->br();
         }
         row("Acesso web", accessed);
-        for (auto& f : attachments_) {
-            if (f == files::name(rec_.get("file"))) continue;
-            row("Versão anterior", f);
+        // Each version as it is now against what it was when it came in (BIB-006).
+        for (const bib::SourceState& v : sources_) {
+            const std::optional<Date> added =
+                v.added.size() >= 10 ? Date::parse(v.added.substr(0, 10), app.today()) : std::nullopt;
+            row(v.current ? "Versão em uso" : "Versão anterior",
+                files::name(v.file) + ", " + v.state + (added ? ", de " + added->br() : ""));
         }
         row("SHA-256", rec_.get("sha256"));
         row("Consultas locais", std::to_string(rec_.consultations));
@@ -594,12 +607,40 @@ private:
             if (oa->str("url").empty() && oa->str("url_for_pdf").empty() && oa->str("url_for_landing_page").empty())
                 row("Localização", "Não localizada nesta consulta.");
         }
-        if (auto provenance = rec_.data.find("provenance");
-            provenance && provenance->is_object() && !provenance->members().empty()) {
+        // Dates as the screen writes them (docs/DESIGN.md, 4); the files keep ISO.
+        const auto day = [&](const std::string& iso) {
+            const std::optional<Date> d = iso.size() >= 10 ? Date::parse(iso.substr(0, 10), app.today()) : std::nullopt;
+            return d ? d->br() : iso;
+        };
+        if (const Json* e = rec_.data.find("editorial"); e && e->is_object()) {
             pager_.lines.push_back({});
-            heading("ORIGEM DOS METADADOS");
-            for (auto& f : bib::fields())
-                if (auto p = provenance->find(f.name)) row(f.label, p->str("source") + " / " + p->str("retrieved"));
+            heading("SITUAÇÃO EDITORIAL");
+            row("Situação", bib::editorial_label(e->str("situacao")));
+            row("Data", day(e->str("data")));
+            row("Fonte", e->str("fonte"));
+            row("Aviso", e->str("identificador"));
+            row("Nota", e->str("nota"));
+            row("Registrada",
+                e->str("origem") + (e->str("registrado").empty() ? "" : ", em " + day(e->str("registrado"))));
+        }
+        bool origins = false;
+        for (const bib::FieldOrigin& f : bib::field_origins(rec_)) {
+            if (f.origin.empty() && f.state != "divergente") continue;
+            if (!origins) {
+                pager_.lines.push_back({});
+                heading("ORIGEM DOS METADADOS");
+                origins = true;
+            }
+            // "manual, em 22/03/2027"; "extraído, a conferir: Crossref (doi:10.1234/x), em 22/03/2027";
+            // "divergente: Crossref diz “Outro título”, em 22/03/2027"
+            std::string text = f.state;
+            const bool told = !f.source.empty() && f.source != f.state;
+            if (told) text += ": " + f.source;
+            if (!f.when.empty()) text += ", em " + day(f.when);
+            if (f.state == "divergente")
+                text += (told ? "; " : ": ") + f.other_source + " diz “" + f.other_value + "”" +
+                        (f.other_when.empty() ? "" : ", em " + day(f.other_when));
+            row(f.label, text);
         }
         pager_.lines.push_back({});
         heading("ENSAIOS");
@@ -617,6 +658,7 @@ private:
     std::string key_;
     bib::Record rec_;
     std::vector<std::string> attachments_, notes_, essays_;
+    std::vector<bib::SourceState> sources_;
     int width_ = 0;
     ui::Pager pager_;
 };

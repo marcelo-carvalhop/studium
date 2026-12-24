@@ -631,8 +631,8 @@ public:
                              : "",
                     !typing_);
         table_.empty = text::width(edit_.text) < 2 ? "Digite ao menos dois caracteres."
-                       : problem_.empty()           ? "Nenhuma ocorrência."
-                                                    : "A expressão ainda não pode ser procurada: o motivo está abaixo.";
+                       : problem_.empty()          ? "Nenhuma ocorrência."
+                                          : "A expressão ainda não pode ser procurada: o motivo está abaixo.";
         table_.columns[0].width = std::clamp(a.w() * 2 / 5, 24, 48);
         table_.draw(a.sub(0, 3, a.w(), a.h() - 3), !typing_, [this](int row) {
             typing_ = false;

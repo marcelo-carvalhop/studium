@@ -5,7 +5,7 @@
 
   DIAGNÓSTICO ─────────────────────────────────────────────────────────────────────────────────────────────── 27 itens
   Grupo         Item                      Situação       Encontrado
-  Programa      Studium                   ok             0.16.0 Ordinatio
+  Programa      Studium                   ok             0.17.0 Scientia
   Programa      Compilado com             (varia com a máquina)
   Espaço        Pasta                     ok             0700
   Espaço        Espaço livre              (varia com a máquina)
@@ -33,4 +33,4 @@
 
   Comando ===> _______________________________________________________________________________________________________
   F1=Ajuda  F3=Voltar  i=Integridade
-  Studium 0.16.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                 DIAGNÓSTICO 1/27
+  Studium 0.17.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                 DIAGNÓSTICO 1/27

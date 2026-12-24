@@ -12,19 +12,16 @@
 #include "base/error.hpp"
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
+#include <tuple>
 #include <cctype>
 #include <unistd.h>
 #include <cstdio>
 #include <cstdlib>
 
 namespace studium::bib {
-namespace {
-constexpr uintmax_t limit = 64 * 1024 * 1024;
-constexpr const char* catalog = "Bibliotheca/Referencias";
-constexpr const char* bibliography = "Bibliotheca/referencias.bib";
-constexpr const char* begin_marker = "% BEGIN STUDIUM BIBLIOTHECA\n";
-constexpr const char* end_marker = "% END STUDIUM BIBLIOTHECA\n";
+namespace detail {
 std::string root(Context& c) {
     c.project = c.need_project();
     return c.workspace.project_path(c.project);
@@ -45,7 +42,6 @@ std::string unreadable(const Record& rec) {
            "versao lista, e então versao restaura <versão> Bibliotheca/Referencias/" +
            rec.key + "/registro.json";
 }
-constexpr uintmax_t kRecordLimit = 16 * 1024 * 1024;
 // What referencias.bib has outside the region the Bibliotheca writes: the person's own lines, kept byte for byte.
 std::string legacy_part(std::string content) {
     const auto a = content.find(begin_marker), b = content.find(end_marker);
@@ -129,12 +125,26 @@ std::string bibtex(const Record& rec, bool latex) {
 std::string bibliography_text(std::string content, const std::vector<Record>& records) {
     if (!content.empty() && content.back() != '\n') content += '\n';
     content += begin_marker;
-    for (const auto& rec : records)
-        if (!rec.legacy && !rec.retired() && !rec.missing) content += bibtex(rec, false);
+    std::map<std::string, const Record*> by_key;
+    for (const auto& rec : records) by_key[rec.key] = &rec;
+    for (const auto& rec : records) {
+        if (rec.legacy || rec.retired()) continue;
+        // A reference merged into another is cited by its old key too: the entry of the main one, under that key.
+        if (const std::string into = rec.data.str("fundida_em"); !into.empty()) {
+            const auto main = by_key.find(into);
+            if (main == by_key.end() || main->second->retired() || main->second->missing) continue;
+            Record alias = *main->second;
+            alias.key = rec.key;
+            content += "% " + rec.key + ": incorporada em " + into + "\n" + bibtex(alias, false);
+            continue;
+        }
+        if (!rec.missing) content += bibtex(rec, false);
+    }
     content += end_marker;
     return content;
 }
-}  // namespace
+}  // namespace detail
+using namespace detail;
 
 std::string compact_isbn(std::string value) {
     value = text::fold(text::trim(value));
@@ -183,7 +193,7 @@ std::string lower_id(std::string key, std::string value) {
     return text::trim(value);
 }
 
-namespace {
+namespace detail {
 std::string digest(const std::string& file) { return files::sha256_of(file); }
 std::vector<std::string> tags(const std::string& value) {
     std::set<std::string> seen;
@@ -218,6 +228,10 @@ void duplicates_in(const std::vector<Record>& records, const Record& rec, bool a
     std::vector<std::string> matches;
     for (auto& old : records) {
         if (old.key == rec.key) continue;
+        // A reference merged into another is the same work, already decided (BIB-002).
+        if (old.data.str("fundida_em") == rec.key || rec.data.str("fundida_em") == old.key ||
+            !old.data.str("fundida_em").empty())
+            continue;
         std::string reason;
         for (auto k : {"doi", "isbn", "pmid", "pmcid", "arxiv", "url", "sha256"})
             if (!lower_id(k, rec.get(k)).empty() && lower_id(k, old.get(k)) == lower_id(k, rec.get(k))) {
@@ -241,6 +255,44 @@ void duplicates_in(const std::vector<Record>& records, const Record& rec, bool a
     }
     if (!matches.empty() && !allow)
         throw Error("Possível duplicata: " + text::join(matches, ", ") + ". Confira antes de usar --duplicata.");
+}
+std::vector<DuplicatePair> duplicate_pairs(const std::vector<Record>& records) {
+    // Each record goes into the buckets of what identifies it; a pair is two records in one bucket. Linear in the
+    // size of the catalogue, against the comparison of every pair with every other.
+    std::map<std::string, std::vector<size_t>> buckets;
+    std::vector<bool> usable(records.size(), false);
+    for (size_t i = 0; i < records.size(); ++i) {
+        const Record& r = records[i];
+        if (r.legacy || !r.problem.empty() || !r.data.str("fundida_em").empty()) continue;
+        usable[i] = true;
+        for (auto k : {"doi", "isbn", "pmid", "pmcid", "arxiv", "url", "sha256"})
+            if (const std::string v = lower_id(k, r.get(k)); !v.empty())
+                buckets[std::string(k) + "\t" + v].push_back(i);
+        if (const Json* versions = r.data.find("sources"); versions && versions->kind() == Json::Kind::Array)
+            for (const Json& v : versions->items())
+                if (!v.str("sha256").empty() && v.str("sha256") != r.get("sha256"))
+                    buckets["sha256 (versão anterior)\t" + v.str("sha256")].push_back(i);
+        if (!r.get("author").empty() && !r.get("date").empty())
+            buckets["título, autoria e ano\t" + text::plain(r.get("title")) + "\t" + text::plain(r.get("author")) +
+                    "\t" + r.get("date").substr(0, 4)]
+                .push_back(i);
+    }
+    std::map<std::pair<size_t, size_t>, std::string> seen;
+    for (const auto& [bucket, members] : buckets) {
+        if (members.size() < 2) continue;
+        const std::string reason = bucket.substr(0, bucket.find('\t'));
+        for (size_t a = 0; a < members.size(); ++a)
+            for (size_t b = a + 1; b < members.size(); ++b) {
+                const auto key = std::minmax(members[a], members[b]);
+                if (key.first == key.second) continue;
+                seen.emplace(key, reason);  // the first reason found is kept: identifiers come before titles
+            }
+    }
+    std::vector<DuplicatePair> out;
+    for (const auto& [pair, reason] : seen) out.push_back({records[pair.first].key, records[pair.second].key, reason});
+    std::sort(out.begin(), out.end(),
+              [](auto& x, auto& y) { return std::tie(x.first, x.second) < std::tie(y.first, y.second); });
+    return out;
 }
 void duplicates(const Workspace& w, const std::string& p, const Record& rec, bool allow) {
     duplicates_in(list(w, p), rec, allow);
@@ -303,6 +355,7 @@ std::string source(Context& c, Record& rec, const std::string& file, const std::
     char seq[12];
     std::snprintf(seq, sizeof seq, "%04d", n);
     std::string rel, data;
+    Captured captured;
     if (!file.empty()) {
         auto src = local(file);
         const files::Loaded in = files::load(src, limit);
@@ -319,52 +372,19 @@ std::string source(Context& c, Record& rec, const std::string& file, const std::
         if (!(text::starts_with(url, "https://") || text::starts_with(url, "http://")) || text::has_control(url))
             throw Error("Use uma URL http:// ou https:// válida.");
         if (process::which("curl").empty()) throw Error("Instale curl para capturar fontes web.");
-        const std::string tmp = folder + "/" + seq + ".download";
-        const auto temp = path(r, tmp);
-        files::write_new(temp, "");
-        try {
-            auto res = process::capture({"curl",
-                                         "-q",
-                                         "--fail",
-                                         "--silent",
-                                         "--show-error",
-                                         "--globoff",
-                                         "--location",
-                                         "--max-redirs",
-                                         "5",
-                                         "--proto",
-                                         "=http,https",
-                                         "--proto-redir",
-                                         "=http,https",
-                                         "--connect-timeout",
-                                         "10",
-                                         "--max-time",
-                                         "45",
-                                         "--max-filesize",
-                                         std::to_string(limit),
-                                         "--output",
-                                         temp,
-                                         "--write-out",
-                                         "%{content_type}",
-                                         "--",
-                                         url});
-            if (!res.ok()) throw Error("Falha na captura web: " + text::printable(res.err));
-            data = files::read(temp, limit);
-            if (data.empty()) throw Error("Captura vazia ou superior a 64 MiB.");
-            auto ct = text::fold(res.out);
-            std::string ext = ct.find("pdf") != std::string::npos          ? ".pdf"
-                              : ct.find("html") != std::string::npos       ? ".html"
-                              : ct.find("text/plain") != std::string::npos ? ".txt"
-                                                                           : ".bin";
-            rel = folder + "/" + seq + ext;
-            files::remove_file(temp);
-        } catch (...) {
-            files::remove_file(temp);
-            throw;
-        }
+        captured = capture_page(url);
+        data = captured.bytes;
+        rel = folder + "/" + seq + captured.extension;
         rec.data.set("url", url).set("accessed", Moment::now().date.iso()).set("web", true);
     }
     files::write_new(path(r, rel), data);
+    // The copy to read offline, with the resources brought, in a folder beside the page.
+    const std::string copy = captured.local.empty() ? std::string() : folder + "/" + seq + "-recursos";
+    if (!copy.empty()) {
+        files::make_directories(path(r, copy));
+        for (const Captured::Resource& x : captured.resources) files::write_new(path(r, copy + "/" + x.file), x.bytes);
+        files::write_new(path(r, copy + "/pagina.html"), captured.local);
+    }
     try {
         auto sha = digest(path(r, rel));
         Json versions = Json::array();
@@ -372,7 +392,7 @@ std::string source(Context& c, Record& rec, const std::string& file, const std::
             versions = *old;
         else if (!rec.get("file").empty())
             versions.push(Json::object().set("file", rec.get("file")).set("sha256", rec.get("sha256")));
-        versions.push(
+        Json last =
             Json::object()
                 .set("file", rel)
                 .set("sha256", sha)
@@ -380,10 +400,30 @@ std::string source(Context& c, Record& rec, const std::string& file, const std::
                 .set("kind", file.empty() ? "web" : "local")
                 .set("url", file.empty() ? url : "")
                 // As it came, often a long name from a publisher: the folder keeps only the number.
-                .set("original", file.empty() ? "" : text::clip(text::printable(files::name(local(file))), 240)));
+                .set("original", file.empty() ? "" : text::clip(text::printable(files::name(local(file))), 240));
+        if (file.empty()) {
+            last.set("url_final", captured.final_url).set("tipo", captured.type);
+            if (!copy.empty()) {
+                Json brought = Json::array(), absent = Json::array();
+                for (const Captured::Resource& x : captured.resources)
+                    brought.push(Json::object()
+                                     .set("url", x.url)
+                                     .set("arquivo", copy + "/" + x.file)
+                                     .set("sha256", x.sha256)
+                                     .set("tipo", x.type));
+                for (const auto& [u, why] : captured.missing)
+                    absent.push(Json::object().set("url", u).set("motivo", why));
+                last.set("copia_local", copy + "/pagina.html")
+                    .set("recursos", brought)
+                    .set("ausentes", absent)
+                    .set("parcial", captured.partial);
+            }
+        }
+        versions.push(std::move(last));
         rec.data.set("file", rel).set("sha256", sha).set("sources", versions);
     } catch (...) {
         files::remove_file(path(r, rel));
+        if (!copy.empty()) files::remove_tree(path(r, copy));
         throw;
     }
     return rel;
@@ -398,7 +438,7 @@ void leave_sources_out(Context& c) {
                 "Bibliotheca: fontes fora do histórico; ficam na pasta, com o SHA-256 na ficha",
                 c.workspace.setting("author"));
 }
-void save(Context& c, const Record& rec, std::string event, std::vector<std::string> extra = {}) {
+void save(Context& c, const Record& rec, std::string event, std::vector<std::string> extra) {
     const auto r = root(c);
     // The record, its line in the timeline and referencias.bib change together, or none of them: one transaction.
     // No files from earlier captures are deleted.
@@ -431,7 +471,8 @@ void save(Context& c, const Record& rec, std::string event, std::vector<std::str
     leave_sources_out(c);
     record_change(c, "Bibliotheca: " + rec.key + " — " + event, extra);
 }
-}  // namespace
+}  // namespace detail
+using namespace detail;
 
 std::string expected_bibliography(const Workspace& w, const std::string& project) {
     const std::string r = w.project_path(project);
@@ -464,7 +505,7 @@ std::string regenerate_bibliography(Context& c) {
     return bibliography;
 }
 
-namespace {
+namespace detail {
 
 std::string_view option_name(std::string_view field) {
     static const std::map<std::string_view, std::string_view> names = {{"type", "tipo"},
@@ -704,11 +745,29 @@ Result edit(Context& c, const Arguments& a) {
     auto old_url = rec.get("url");
     auto before = rec.data;
     apply_fields(rec, a);
-    if (auto p = before.find("provenance"); p && p->is_object()) {
-        auto prov = *p;
+    {
+        // A field the person changes is the person's (BIB-003): marked manual, and what a lookup said about it is
+        // let go, since the person decided.
+        Json prov = before.find("provenance") && before.find("provenance")->is_object() ? *before.find("provenance")
+                                                                                        : Json::object();
+        Json divergent = before.find("divergencias") && before.find("divergencias")->is_object()
+                             ? *before.find("divergencias")
+                             : Json::object();
+        bool any = false;
         for (auto& f : fields())
-            if (before.str(f.name) != rec.get(f.name)) prov.erase(f.name);
-        rec.data.set("provenance", prov);
+            if (before.str(f.name) != rec.get(f.name)) {
+                prov.set(f.name, Json::object()
+                                     .set("source", "manual")
+                                     .set("retrieved", iso_now())
+                                     .set("autor", c.workspace.setting("author")));
+                divergent.erase(f.name);
+                any = true;
+            }
+        if (any || before.find("provenance")) rec.data.set("provenance", prov);
+        if (divergent.members().empty())
+            rec.data.erase("divergencias");
+        else
+            rec.data.set("divergencias", divergent);
     }
     validate(rec);
     duplicates(c.workspace, c.project, rec, a.has("duplicata"));
@@ -783,6 +842,18 @@ Result open_source(Context& c, const Arguments& a) {
     Result x;
     x.view = path(r, file);
     x.view_reference = rec.key;
+    // What opens is checked first: a version that is not the one recorded opens with that said, never silently.
+    for (const SourceState& s : source_states(c.workspace, c.project, rec))
+        if (s.file == file) {
+            if (s.state != "íntegra")  // short: the screen has one line for it (docs/DESIGN.md, 7.3)
+                x.message = "Fonte " + (s.state == "alterada" ? "alterada desde a incorporação" : s.state) +
+                            ": referencia fontes confere " + rec.key + ".";
+        }
+    // A web page opens by its copy with the resources brought, which reaches nothing outside.
+    if (const Json* versions = rec.data.find("sources"); versions && versions->kind() == Json::Kind::Array)
+        for (const Json& v : versions->items())
+            if (v.str("file") == file && !v.str("copia_local").empty() && files::is_file(path(r, v.str("copia_local"))))
+                x.view = path(r, v.str("copia_local"));
     return x;
 }
 Result set_tag(Context& c, const Arguments& a) {
@@ -857,24 +928,26 @@ Result linked(Context& c, const Arguments& a, bool essay) {
 }
 Result preview_identifier(Context& c, const Arguments& a) {
     root(c);
-    auto hit = lookup_identifier(a.word(0), a.word(1));
+    std::string note;
+    auto hit = lookup_kept(c.workspace, a.word(0), a.word(1), a.has("atualiza"), a.has("sem-rede"), &note);
     Result x;
     x.json = hit.data;
     x.heads = {"Campo", "Valor"};
     for (auto& f : fields())
         if (!hit.data.str(f.name).empty()) x.rows.push_back({f.label, hit.data.str(f.name)});
-    x.message = hit.provider + ": " + hit.data.str("title");
+    x.message = hit.provider + ": " + hit.data.str("title") + (note.empty() ? "" : " " + note);
     return x;
 }
 Result preview_doi(Context& c, const Arguments& a) {
     root(c);
-    auto hit = lookup(a.word(0));
+    std::string note;
+    auto hit = lookup_kept(c.workspace, "doi", a.word(0), a.has("atualiza"), a.has("sem-rede"), &note);
     Result x;
     x.json = hit.data;
     x.heads = {"Campo", "Valor"};
     for (auto& f : fields())
         if (!hit.data.str(f.name).empty()) x.rows.push_back({f.label, hit.data.str(f.name)});
-    x.message = hit.provider + ": " + hit.data.str("title");
+    x.message = hit.provider + ": " + hit.data.str("title") + (note.empty() ? "" : " " + note);
     return x;
 }
 // "davis2007controller": the first author's surname, the year and the first word of the title that says something,
@@ -952,25 +1025,27 @@ void store_new(Context& c, Record& rec, const Arguments& a, std::string event) {
 }
 Result import_doi(Context& c, const Arguments& a) {
     root(c);
-    auto hit = lookup(a.word(0));
+    std::string note;
+    auto hit = lookup_kept(c.workspace, "doi", a.word(0), a.has("atualiza"), a.has("sem-rede"), &note);
     Record rec;
-    merge_metadata(rec, hit.data, hit.provider);
+    merge_metadata(rec, hit.data, hit.provider, false, "doi:" + a.word(0));
     rec.key = a.has("chave") ? safe_key(a.get("chave")) : unique_key(c.workspace, c.project, "", rec);
     store_new(c, rec, a, "importação por DOI: " + hit.provider);
     return result(c, rec,
                   "DOI importado: " + rec.key + (rec.get("file").empty() ? "; fonte pendente." : ".") +
-                      move_away(a, a.get("arquivo")));
+                      move_away(a, a.get("arquivo")) + (note.empty() ? "" : " " + note));
 }
 Result import_identifier(Context& c, const Arguments& a) {
     root(c);
-    auto hit = lookup_identifier(a.word(0), a.word(1));
+    std::string note;
+    auto hit = lookup_kept(c.workspace, a.word(0), a.word(1), a.has("atualiza"), a.has("sem-rede"), &note);
     Record rec;
-    merge_metadata(rec, hit.data, hit.provider);
+    merge_metadata(rec, hit.data, hit.provider, false, text::plain(a.word(0)) + ":" + a.word(1));
     rec.key = a.has("chave") ? safe_key(a.get("chave")) : unique_key(c.workspace, c.project, "", rec);
     store_new(c, rec, a, "importação por " + a.word(0) + ": " + hit.provider);
     return result(c, rec,
                   "Registro importado: " + rec.key + (rec.get("file").empty() ? "; fonte pendente." : ".") +
-                      move_away(a, a.get("arquivo")));
+                      move_away(a, a.get("arquivo")) + (note.empty() ? "" : " " + note));
 }
 Result complete_doi(Context& c, const Arguments& a) {
     auto rec = managed(c, a);
@@ -989,22 +1064,34 @@ Result complete_doi(Context& c, const Arguments& a) {
                 break;
             }
     if (id.empty()) throw Error("Informe --doi, --pmid, --isbn ou --arxiv.");
-    auto hit = lookup_identifier(kind, id);
+    std::string note;
+    auto hit = lookup_kept(c.workspace, kind, id, a.has("atualiza"), a.has("sem-rede"), &note);
     for (auto key : {"doi", "pmid", "isbn", "arxiv"})
         if (!rec.get(key).empty() && !hit.data.str(key).empty() &&
             lower_id(key, rec.get(key)) != lower_id(key, hit.data.str(key)))
             throw Error("Identificador " + std::string(key) +
                         " incompatível com o registro. Confira a ficha antes de complementar.");
-    auto count = merge_metadata(rec, hit.data, hit.provider);
-    if (!count) {
+    std::vector<std::string> divergent;
+    auto count = merge_metadata(rec, hit.data, hit.provider, false, kind + ":" + id, &divergent);
+    const std::string differs = divergent.empty()
+                                    ? ""
+                                    : " " + text::count(divergent.size(), "campo difere", "campos diferem") +
+                                          " do que " + hit.provider + " diz (" + text::join(divergent, ", ") +
+                                          "): mantidos como estão; referencia proveniencia " + rec.key +
+                                          " mostra os dois valores.";
+    if (!count && divergent.empty()) {
         Result x;
-        x.message = "Nenhum campo vazio preenchido; dados existentes preservados.";
+        x.message = "Nenhum campo vazio preenchido; dados existentes preservados." + (note.empty() ? "" : " " + note);
         return x;
     }
     validate(rec);
     duplicates(c.workspace, c.project, rec, a.has("duplicata"));
-    save(c, rec, "complementação por " + kind + ": " + hit.provider + " (" + std::to_string(count) + " campos)");
-    return result(c, rec, std::to_string(count) + " campos preenchidos; dados existentes preservados.");
+    save(c, rec,
+         "complementação por " + kind + ": " + hit.provider + " (" + std::to_string(count) + " campos" +
+             (divergent.empty() ? "" : ", " + std::to_string(divergent.size()) + " divergentes") + ")");
+    return result(c, rec,
+                  std::to_string(count) + " campos preenchidos; dados existentes preservados." + differs +
+                      (note.empty() ? "" : " " + note));
 }
 bool valid_web_url(const std::string& url) {
     return url.size() <= 4096 && !text::has_control(url) && url.find_first_of(" \t\r\n") == std::string::npos &&
@@ -1025,8 +1112,27 @@ Result lookup_open_access(Context& c, const Arguments& a) {
                        std::none_of(email.begin(), email.end(), markup::is_space);
     if (email.size() > 254 || text::has_control(email) || !shape)
         throw Error("Informe --email ou STUDIUM_UNPAYWALL_EMAIL para consultar Unpaywall.");
-    auto response =
-        fetch_json("https://api.unpaywall.org/v2/" + encode_url(doi) + "?email=" + encode_url(email), "Unpaywall");
+    // The answer is kept (without the e-mail, which goes only in the request) and reused while valid.
+    std::string note;
+    const std::optional<cache::Hit> kept =
+        cache::get("acesso-aberto", doi, cache::days_for(c.workspace, "acesso-aberto"));
+    Json response;
+    if (kept && (a.has("sem-rede") || (!kept->expired && !a.has("atualiza")))) {
+        response = kept->found.data;
+        note = " Dados da consulta guardada de " + kept->at.substr(0, 10) + "; --atualiza consulta de novo.";
+    } else if (a.has("sem-rede")) {
+        throw Error("Nenhuma consulta guardada do Unpaywall para " + doi + "; sem --sem-rede, a consulta vai à rede.");
+    } else
+        try {
+            response = fetch_json("https://api.unpaywall.org/v2/" + encode_url(doi) + "?email=" + encode_url(email),
+                                  "Unpaywall");
+            cache::put("acesso-aberto", doi, {response, "Unpaywall"});
+        } catch (const Error& e) {
+            if (!kept) throw;
+            response = kept->found.data;
+            note = std::string(" A consulta falhou (") + e.what() + "); valem os dados da consulta de " +
+                   kept->at.substr(0, 10) + ".";
+        }
     if (!response.is_object() || lower_id("doi", val(response, "doi")) != lower_id("doi", doi) ||
         !response.find("is_oa") || response.find("is_oa")->kind() != Json::Kind::Bool)
         throw Error("Resposta Unpaywall incompatível com o DOI.");
@@ -1052,8 +1158,9 @@ Result lookup_open_access(Context& c, const Arguments& a) {
          std::string("consulta Unpaywall: ") +
              (located ? "localização encontrada" : "sem localização aberta encontrada"));
     auto x = result(c, rec,
-                    located ? "Localização aberta registrada na ficha. Confira a versão antes de anexar."
-                            : "Nenhuma localização aberta encontrada pelo Unpaywall.");
+                    (located ? "Localização aberta registrada na ficha. Confira a versão antes de anexar."
+                             : "Nenhuma localização aberta encontrada pelo Unpaywall.") +
+                        note);
     x.json = oa;
     if (!c.interactive) {
         x.text = "Situação: " + oa.str("status", "não informada") + "\n";
@@ -1465,12 +1572,14 @@ Result export_records(Context& c, const Arguments& a) {
         for (const Field& f : fields()) table.back().push_back(column(f.label));
         for (const char* extra : {"leitura", "retirada", "sem_fonte"}) table.back().push_back(extra);
     }
-    for (auto& rec : list(c.workspace, c.project))
-        if (!rec.legacy && (!rec.retired() || a.has("retiradas"))) {
-            if (rec.missing && !a.has("sem-fonte")) {
-                ++missing;
-                continue;
-            }
+    const Selection chosen = selection(c, a);
+    (void)missing;
+    // The catalogue's filters narrow what was chosen; --sem-fonte here includes the pending ones, as it did in 0.16,
+    // and is not the list's "only the pending ones".
+    Arguments filters = a;
+    filters.options.erase("sem-fonte");
+    for (const Record& rec : chosen.records)
+        if (matches(rec, filters)) {
             if (format == "bibtex" || format == "biblatex") {
                 data += bibtex(rec, format == "biblatex");
             } else if (format == "ris") {
@@ -1538,7 +1647,14 @@ Result export_records(Context& c, const Arguments& a) {
     Result x;
     x.changed = true;
     x.message = "Exportado: " + rel;
-    if (missing) x.message += "; " + std::to_string(missing) + " sem fonte omitidas (use --sem-fonte para incluir).";
+    if (!chosen.notes.empty()) x.message += "; " + text::join(chosen.notes, "; ");
+    if (const auto lost = losses(chosen.records, format); !lost.empty())
+        x.message += "; o formato " + format + " não guarda: " + text::join(lost, ", ");
+    if (format == "csl") {
+        const std::string id = style_id(a.get("estilo", "ABNT"));
+        x.message += "; estilo " + id + " (SHA-256 " +
+                     files::sha256_of(path(r, "Bibliotheca/Estilos/" + id + ".csl")).substr(0, 12) + ")";
+    }
     if (sheet.neutralized)
         x.message += "; " + text::count(sheet.neutralized, "campo recebeu", "campos receberam") +
                      " ' na frente, para a planilha não os tomar por fórmula.";
@@ -1547,7 +1663,8 @@ Result export_records(Context& c, const Arguments& a) {
                      " com =, +, - ou @: para abrir numa planilha, use --planilha.";
     return x;
 }
-}  // namespace
+}  // namespace detail
+using namespace detail;
 
 std::string bibtex_entry(const Record& record, bool biblatex) { return bibtex(record, biblatex); }
 const std::vector<Field>& fields() {
@@ -1749,15 +1866,27 @@ Audit audit(const Workspace& w, const std::string& project) {
     auto issue = [&](const Record& rec, std::string category, std::string detail) {
         out.issues.push_back({rec.key, std::move(category), std::move(detail), {}, true});
     };
+    std::map<std::string, std::vector<SourceState>> states = all_source_states(w, project, records);
     // Only assess active or pending records. Retired records still participate in
     // citation checks, and duplicate candidates never trigger automatic edits.
     for (auto& rec : records) {
-        if (rec.retired()) continue;
+        if (rec.retired() || !rec.data.str("fundida_em").empty()) continue;
+        if (const Json* e = rec.data.find("editorial"); e && e->is_object())
+            issue(rec, "Editorial",
+                  label_of_state(e->str("situacao")) + " registrada" + editorial_when(*e) +
+                      ": confira antes de citar.");
         if (rec.legacy) {
             issue(rec, "Fonte", "Registro legado: fonte não vinculada.");
             continue;
         }
-        if (rec.missing) issue(rec, "Fonte", "Arquivo original ausente.");
+        // Every version is checked against its SHA-256 (BIB-006): the record keeps saying what came in.
+        bool stated = false;
+        for (const SourceState& s : states[rec.key])
+            if (s.state != "íntegra") {
+                issue(rec, "Fonte", source_sentence(s));
+                stated = stated || s.current;
+            }
+        if (rec.missing && !stated) issue(rec, "Fonte", "Arquivo original ausente.");
         std::vector<std::string> empty;
         if (rec.get("title").empty()) empty.push_back("título");
         if (rec.get("author").empty() && rec.get("editor").empty() && rec.get("organization").empty() &&
@@ -1785,13 +1914,18 @@ Audit audit(const Workspace& w, const std::string& project) {
             } catch (const Error&) {
                 issue(rec, "Identificador", "PMID com formato inválido.");
             }
-        // An arXiv version suffix can be valid in a manually recorded citation.
-        try {
-            duplicates_in(records, rec, false);
-        } catch (const Error& e) {
-            issue(rec, "Duplicata", e.what());
-        }
     }
+    // Duplicates, from one pass over the catalogue.
+    for (const DuplicatePair& d : duplicate_pairs(records))
+        for (const auto& [mine, other] : {std::pair{d.first, d.second}, std::pair{d.second, d.first}}) {
+            const auto it = by_key.find(mine);
+            if (it != by_key.end() && !it->second->retired())
+                issue(*it->second, "Duplicata",
+                      "Possível duplicata: " + other + " (" + d.reason + "). Confira com referencia funde.");
+        }
+    for (const BrokenAnchor& b : broken_anchors(w, project))
+        out.issues.push_back(
+            {b.reference, "Âncora", "Nota " + b.note + ": " + b.why + ".", {}, by_key.count(b.reference) > 0});
     // Deliberately limited citation recognition: bracketed Org/Pandoc citations
     // and common LaTeX cite commands. No evaluation of macros, markup or PDF.
     std::map<std::string, std::set<std::string>> seen;
@@ -1818,13 +1952,22 @@ Audit audit(const Workspace& w, const std::string& project) {
                 out.issues.push_back({key, "Citação", "Chave não cadastrada: " + doc, doc, false});
             else if (it->second->retired())
                 out.issues.push_back({key, "Citação", "Referência retirada citada: " + doc, doc, true});
+            else if (const std::string into = it->second->data.str("fundida_em"); !into.empty())
+                out.issues.push_back(
+                    {key, "Citação", "Chave incorporada em " + into + ", que a citação usa: " + doc, doc, true});
+            else if (const Json* e = it->second->data.find("editorial");
+                     e && e->is_object() && e->str("situacao") != "sem-informacao")
+                out.issues.push_back({key, "Citação",
+                                      "Referência com " + label_of_state(e->str("situacao")) + " citada: " + doc, doc,
+                                      true});
             else if (it->second->missing && !it->second->legacy)
                 out.issues.push_back({key, "Citação", "Referência sem fonte citada: " + doc, doc, true});
         }
     // Don't infer "unused" when part of the manuscript wasn't checked.
     if (out.complete && out.documents > 0)
         for (const auto& rec : records)
-            if (!rec.retired() && !seen.count(rec.key)) issue(rec, "Uso", "Sem citação reconhecida no Scriptorium.");
+            if (!rec.retired() && rec.data.str("fundida_em").empty() && !seen.count(rec.key))
+                issue(rec, "Uso", "Sem citação reconhecida no Scriptorium.");
     return out;
 }
 
@@ -1895,7 +2038,7 @@ std::vector<Command> commands() {
                                      {"arquivo", "", "<caminho>", "fonte local"},
                                      {"captura", "", "<url>", "captura web"},
                                      {"mover", "", "", "o original sai da pasta de origem e fica só no projeto"}});
-    return {
+    std::vector<Command> out = {
         {"referencia nova", "", "<título>", "Cadastra referência com fonte obrigatória", new_opts, Scope::Everywhere,
          create},
         {"referencia adota", "", "<chave>", "Incorpora BibTeX legado com fonte e mesma chave", new_opts,
@@ -1993,16 +2136,51 @@ std::vector<Command> commands() {
          "",
          "",
          "Verifica fontes, metadados, duplicatas e citações locais",
-         {},
+         {{"chaves", "", "<a,b,...>", "só estas referências"},
+          {"citadas", "", "", "só as citadas nos textos do Scriptorium"},
+          {"documento", "", "<arquivo>", "só as citadas neste texto"},
+          {"obra", "", "<obra>", "só as citadas nos textos desta obra"},
+          {"etiqueta", "", "<texto>", "só as com esta etiqueta"},
+          {"autor", "", "<texto>", "autoria"},
+          {"ano", "", "<AAAA>", "ano"},
+          {"tipo", "", "<tipo>", "tipo documental"},
+          {"leitura", "", "<estado>", "estado de leitura"}},
          Scope::Everywhere,
-         [](Context& c, const Arguments&) {
+         [](Context& c, const Arguments& args) {
              root(c);
              auto a = audit(c.workspace, c.project);
+             // A scope, as the export has (BIB-009): the findings about the references chosen, retired and pending
+             // ones included, and about the ones merged into them. A citation of a key the catalogue does not have
+             // stays: no filter can place it.
+             std::optional<std::set<std::string>> scope;
+             size_t chosen = 0;
+             for (const char* o :
+                  {"chaves", "citadas", "documento", "obra", "etiqueta", "autor", "ano", "tipo", "leitura"})
+                 if (args.has(o)) {
+                     Arguments all = args, filters = args;
+                     all.options["retiradas"] = "";
+                     all.options["sem-fonte"] = "";
+                     filters.options.erase("sem-fonte");
+                     scope.emplace();
+                     for (const Record& r : selection(c, all).records)
+                         if (matches(r, filters)) scope->insert(r.key);
+                     chosen = scope->size();
+                     break;
+                 }
+             std::set<std::string> known;
+             if (scope)
+                 for (const Record& r : list(c.workspace, c.project)) {
+                     known.insert(r.key);
+                     if (scope->count(r.data.str("fundida_em"))) scope->insert(r.key);
+                 }
              Result x;
              x.heads = {"Chave", "Categoria", "Constatação"};
              x.json = Json::object();
              Json findings = Json::array();
+             size_t shown = 0;
              for (auto& i : a.issues) {
+                 if (scope && known.count(i.key) && !scope->count(i.key)) continue;
+                 ++shown;
                  x.rows.push_back({i.key, i.category, i.detail});
                  findings.push(Json::object()
                                    .set("key", i.key)
@@ -2014,23 +2192,27 @@ std::vector<Command> commands() {
                  .set("citations", a.citations)
                  .set("complete", a.complete)
                  .set("findings", findings);
-             x.message = text::count(a.issues.size(), "constatação", "constatações") + ", " +
-                         text::count(a.documents, "documento", "documentos") + " do Scriptorium.";
-             if (c.interactive) x.open = c.project + "/referencia-auditoria";
+             x.message = text::count(shown, "constatação", "constatações") + ", " +
+                         text::count(a.documents, "documento", "documentos") + " do Scriptorium" +
+                         (scope ? "; escopo: " + text::count(chosen, "referência", "referências") + "." : ".");
+             if (c.interactive && !scope) x.open = c.project + "/referencia-auditoria";
              return x;
          }},
         {"referencia consulta-id",
          "",
          "<tipo> <identificador>",
          "Consulta DOI, PMID, ISBN ou arXiv sem cadastrar",
-         {},
+         {{"atualiza", "", "", "consulta de novo, mesmo com uma consulta guardada válida"},
+          {"sem-rede", "", "", "só a consulta guardada no cache, sem rede"}},
          Scope::Shell,
          preview_identifier},
         {"referencia importa-id",
          "",
          "<tipo> <identificador>",
          "Importa por identificador exato",
-         {{"chave", "", "<chave>", "chave de citação"},
+         {{"atualiza", "", "", "consulta de novo, mesmo com uma consulta guardada válida"},
+          {"sem-rede", "", "", "só a consulta guardada no cache, sem rede"},
+          {"chave", "", "<chave>", "chave de citação"},
           {"arquivo", "", "<caminho>", "fonte local"},
           {"duplicata", "", "", "permite duplicata"},
           {"mover", "", "", "o original sai da pasta de origem e fica só no projeto"}},
@@ -2040,7 +2222,9 @@ std::vector<Command> commands() {
          "",
          "<chave>",
          "Consulta uma localização aberta pelo DOI já cadastrado",
-         {{"email", "", "<email>", "e-mail exigido pelo Unpaywall"}},
+         {{"email", "", "<email>", "e-mail exigido pelo Unpaywall"},
+          {"atualiza", "", "", "consulta de novo, mesmo com uma consulta guardada válida"},
+          {"sem-rede", "", "", "só a consulta guardada no cache, sem rede"}},
          Scope::Everywhere,
          lookup_open_access},
         {"referencia abre-acesso-aberto",
@@ -2050,12 +2234,21 @@ std::vector<Command> commands() {
          {},
          Scope::Everywhere,
          open_access_location},
-        {"referencia consulta-doi", "", "<doi>", "Consulta metadados sem cadastrar", {}, Scope::Shell, preview_doi},
+        {"referencia consulta-doi",
+         "",
+         "<doi>",
+         "Consulta metadados sem cadastrar",
+         {{"atualiza", "", "", "consulta de novo, mesmo com uma consulta guardada válida"},
+          {"sem-rede", "", "", "só a consulta guardada no cache, sem rede"}},
+         Scope::Shell,
+         preview_doi},
         {"referencia importa-doi",
          "",
          "<doi>",
          "Importa metadados por DOI, com fonte opcional",
-         {{"chave", "", "<chave>", "chave de citação"},
+         {{"atualiza", "", "", "consulta de novo, mesmo com uma consulta guardada válida"},
+          {"sem-rede", "", "", "só a consulta guardada no cache, sem rede"},
+          {"chave", "", "<chave>", "chave de citação"},
           {"arquivo", "", "<caminho>", "fonte local"},
           {"duplicata", "", "", "permite duplicata"},
           {"mover", "", "", "o original sai da pasta de origem e fica só no projeto"}},
@@ -2064,8 +2257,10 @@ std::vector<Command> commands() {
         {"referencia completa",
          "",
          "<chave>",
-         "Preenche campos vazios por identificador",
-         {{"doi", "", "<doi>", "DOI"},
+         "Preenche campos vazios por identificador; o que difere fica ao lado, para conferir",
+         {{"atualiza", "", "", "consulta de novo, mesmo com uma consulta guardada válida"},
+          {"sem-rede", "", "", "só a consulta guardada no cache, sem rede"},
+          {"doi", "", "<doi>", "DOI"},
           {"pmid", "", "<pmid>", "PMID"},
           {"isbn", "", "<isbn>", "ISBN"},
           {"arxiv", "", "<arxiv>", "arXiv"},
@@ -2117,16 +2312,49 @@ std::vector<Command> commands() {
           {"ate", "", "<data>", "publicação final"},
           {"sem-fonte", "", "", "fontes pendentes"},
           {"nao-consultadas", "", "", "sem consulta registrada"},
-          {"leitura", "", "<estado>", "estado de leitura"}},
+          {"leitura", "", "<estado>", "estado de leitura"},
+          {"incompletas", "", "", "sem título, autoria ou data"},
+          {"editorial", "", "", "com situação editorial registrada"},
+          {"ordem", "", "<campo>", "chave, titulo, autor, ano, consulta ou leitura"},
+          {"decrescente", "", "", "na ordem inversa"},
+          {"limite", "", "<n>", "referências por página"},
+          {"pagina", "", "<n>", "a página"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              root(c);
              Result x;
              x.heads = {"Chave", "Título", "Autoria", "Ano", "Estado", "Última consulta", "Consultas", "Leitura"};
              x.json = Json::array();
-             for (auto& r : list(c.workspace, c.project)) {
+             std::vector<Record> all = list(c.workspace, c.project);
+             // The order asked for, then the pages: the same filters as the screen (BIB-009).
+             const std::string order = text::plain(a.get("ordem", "chave"));
+             const auto by = [&](const Record& r) -> std::string {
+                 if (order == "titulo") return text::plain(r.get("title"));
+                 if (order == "autor" || order == "autoria") return text::plain(r.get("author"));
+                 if (order == "ano" || order == "data") return r.get("date");
+                 if (order == "consulta") return r.last_consulted;
+                 if (order == "leitura") return r.reading();
+                 if (order == "chave") return r.key;
+                 throw UsageError("Ordem: chave, titulo, autor, ano, consulta ou leitura.");
+             };
+             std::stable_sort(all.begin(), all.end(), [&](const Record& x, const Record& y) { return by(x) < by(y); });
+             if (a.has("decrescente")) std::reverse(all.begin(), all.end());
+             const long limit_rows = a.has("limite") ? std::max(1L, std::atol(a.get("limite").c_str())) : 0;
+             const long page = a.has("pagina") ? std::max(1L, std::atol(a.get("pagina").c_str())) : 1;
+             long seen_rows = 0, total = 0;
+             for (auto& r : all) {
                  if (!matches(r, a)) continue;
-                 auto state = r.legacy ? "legada" : r.retired() ? "retirada" : r.missing ? "sem fonte" : "ativa";
+                 if (a.has("incompletas") &&
+                     !(r.get("title").empty() || r.get("author").empty() || r.get("date").empty()))
+                     continue;
+                 if (a.has("editorial") && !r.data.find("editorial")) continue;
+                 ++total;
+                 if (limit_rows && (seen_rows++ < (page - 1) * limit_rows || seen_rows > page * limit_rows)) continue;
+                 auto state = r.legacy                            ? "legada"
+                              : !r.data.str("fundida_em").empty() ? "incorporada"
+                              : r.retired()                       ? "retirada"
+                              : r.missing                         ? "sem fonte"
+                                                                  : "ativa";
                  x.rows.push_back({r.key, r.get("title"), r.get("author"), r.get("date").substr(0, 4), state,
                                    r.last_consulted, std::to_string(r.consultations), reading_label(r)});
                  auto j = r.data;
@@ -2139,6 +2367,10 @@ std::vector<Command> commands() {
                      .set("reading_label", reading_label(r));
                  x.json.push(j);
              }
+             if (limit_rows && total > page * limit_rows)
+                 x.message = "Página " + std::to_string(page) + " de " +
+                             std::to_string((total + limit_rows - 1) / limit_rows) + "; há mais: --pagina " +
+                             std::to_string(page + 1) + ".";
              if (c.interactive) {
                  x.open = c.project + "/bibliotheca";
                  x.bibliography_filter = a;
@@ -2154,7 +2386,16 @@ std::vector<Command> commands() {
           {"planilha", "", "", "CSV para planilha: texto que pareça fórmula recebe ' na frente"},
           {"separador", "", "<,|;|tab>", "separador do CSV; vírgula se omitido"},
           {"retiradas", "", "", "inclui retiradas"},
-          {"sem-fonte", "", "", "inclui fontes pendentes deliberadamente"}},
+          {"sem-fonte", "", "", "inclui fontes pendentes deliberadamente"},
+          {"chaves", "", "<a,b,...>", "só estas referências"},
+          {"citadas", "", "", "só as citadas nos textos do Scriptorium"},
+          {"documento", "", "<arquivo>", "só as citadas neste texto"},
+          {"obra", "", "<obra>", "só as citadas nos textos desta obra"},
+          {"etiqueta", "", "<texto>", "só as com esta etiqueta"},
+          {"autor", "", "<texto>", "autoria"},
+          {"ano", "", "<AAAA>", "ano"},
+          {"tipo", "", "<tipo>", "tipo documental"},
+          {"leitura", "", "<estado>", "estado de leitura"}},
          Scope::Everywhere,
          export_records},
         {"referencia estilos", "", "", "Lista repositório de estilos", {}, Scope::Everywhere, style_list},
@@ -2165,5 +2406,8 @@ std::vector<Command> commands() {
          {{"arquivo", "", "<caminho>", "arquivo CSL local"}},
          Scope::Everywhere,
          style_install}};
+    for (std::vector<Command> more : {source_commands(), cache_commands(), curation_commands(), matrix_commands()})
+        for (Command& x : more) out.push_back(std::move(x));
+    return out;
 }
 }  // namespace studium::bib

@@ -262,18 +262,16 @@ std::string author_problem(const Workspace& w, const std::string& p, const Work&
     std::set<std::string> seen;
     if (work.authors.empty()) return "Nenhum autor definido para a obra.";
     for (const auto& a : work.authors) {
-        if (a.empty() || text::has_control(a) ||
-            std::find(roster.begin(), roster.end(), a) == roster.end())
+        if (a.empty() || text::has_control(a) || std::find(roster.begin(), roster.end(), a) == roster.end())
             return "Autor fora do cadastro do projeto: " + a;
         if (!seen.insert(a).second) return "Autor repetido: " + a;
     }
     return {};
 }
-}
+}  // namespace
 std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work& work) {
     std::vector<Finding> out;
-    if (const auto issue = author_problem(w, p, work); !issue.empty())
-        out.push_back({true, work.file, issue});
+    if (const auto issue = author_problem(w, p, work); !issue.empty()) out.push_back({true, work.file, issue});
     std::vector<const Section*> in;
     for (auto& s : work.sections)
         if (s.included) in.push_back(&s);
@@ -329,11 +327,29 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
                 out.push_back({true, block.origin.path, block.content});
                 detailed = true;
             } else if (block.kind == Kind::Figure && (block.figure.missing || block.figure.duplicate)) {
-                out.push_back({true, block.origin.path, block.figure.missing ? "Figura ausente: " + block.figure.path
-                                                                              : "Figura duplicada: " + block.figure.id});
+                out.push_back({true, block.origin.path,
+                               block.figure.missing ? "Figura ausente: " + block.figure.path
+                                                    : "Figura duplicada: " + block.figure.id});
                 detailed = true;
             }
         if (!detailed) out.push_back({true, work.file, "Erros na obra compilada: consulte o leitor."});
+    }
+    // What the work cites and the Bibliotheca says was corrected or retracted (BIB-008): said, never changed.
+    if (!compiled.citations.empty()) {
+        std::map<std::string, bib::Record> refs;
+        try {
+            for (bib::Record& r : bib::list(w, p)) refs[r.key] = std::move(r);
+        } catch (const Error&) {}
+        std::set<std::string> said;
+        for (const Reference& ref : compiled.citations) {
+            const auto it = refs.find(ref.key);
+            if (it == refs.end() || !said.insert(ref.key).second) continue;
+            const Json* e = it->second.data.find("editorial");
+            if (!e || !e->is_object() || e->str("situacao").empty() || e->str("situacao") == "sem-informacao") continue;
+            out.push_back({false, work.file,
+                           "@" + ref.key + ": " + bib::editorial_label(e->str("situacao")) +
+                               bib::editorial_when(*e, false) + ". Diga-o ao citar."});
+        }
     }
     if (compiled.repeated_footnotes)
         out.push_back({false, work.file, "Rodapé com chamadas repetidas: exportação restrita a Org nesta versão."});
@@ -423,7 +439,8 @@ Result export_main(Context& c, const Arguments& a) {
     if (files::exists(target) && !a.has("confirmar")) throw Error("Exportação já existe. Use --confirmar.");
     files::make_directories(dir);
     std::string out = "#+TITLE: " + m.title + "\n";
-    if (fmt == "org") for (const auto& name : m.authors) out += "#+AUTHOR: " + name + "\n";
+    if (fmt == "org")
+        for (const auto& name : m.authors) out += "#+AUTHOR: " + name + "\n";
     out += "\n";
     bool cite = false;
     auto normalize_citations = [&](const std::string& content) {
@@ -509,8 +526,12 @@ Result export_main(Context& c, const Arguments& a) {
     for (const auto& name : m.authors) names.push(name);
     const auto metadata_file = work + "/autoria.json";
     files::write_new(metadata_file, Json::object().set("author", std::move(names)).dump());
-    std::vector<std::string> cmd{pandoc, "--from=org", "--standalone", "--output=" + output,
-                                 "--resource-path=" + dir + ":" + base, "--metadata-file=" + metadata_file};
+    std::vector<std::string> cmd{pandoc,
+                                 "--from=org",
+                                 "--standalone",
+                                 "--output=" + output,
+                                 "--resource-path=" + dir + ":" + base,
+                                 "--metadata-file=" + metadata_file};
     if (fmt == "tex")
         cmd.push_back("--to=latex");
     else if (fmt == "txt")
@@ -555,8 +576,12 @@ Result export_main(Context& c, const Arguments& a) {
 }  // namespace
 std::vector<Command> manuscript_commands() {
     return {
-        {"scriptorium autoria lista", "", "",
-         "Lista os autores da obra em ordem de publicação", {kWorkOption}, Scope::Everywhere,
+        {"scriptorium autoria lista",
+         "",
+         "",
+         "Lista os autores da obra em ordem de publicação",
+         {kWorkOption},
+         Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              const auto wk = work(c.workspace, c.need_project(), chosen(c, a));
              Result r;
@@ -570,9 +595,12 @@ std::vector<Command> manuscript_commands() {
              r.message = wk.authors_explicit ? "Autoria própria da obra." : "Autoria herdada do projeto.";
              return r;
          }},
-        {"scriptorium autoria define", "", "<nome> ...",
+        {"scriptorium autoria define",
+         "",
+         "<nome> ...",
          "Define a lista ordenada dos autores desta obra; não altera a origem",
-         {kWorkOption}, Scope::Everywhere,
+         {kWorkOption},
+         Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              const auto p = c.need_project();
              auto wk = work(c.workspace, p, chosen(c, a));
@@ -583,8 +611,12 @@ std::vector<Command> manuscript_commands() {
              save_work(c, wk, "Scriptorium: autoria editorial da obra");
              return changed(text::count(wk.authors.size(), "autor definido", "autores definidos") + ".");
          }},
-        {"scriptorium autoria herda", "", "",
-         "Volta a usar a autoria do projeto nesta obra", {kWorkOption}, Scope::Everywhere,
+        {"scriptorium autoria herda",
+         "",
+         "",
+         "Volta a usar a autoria do projeto nesta obra",
+         {kWorkOption},
+         Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              const auto p = c.need_project();
              auto wk = work(c.workspace, p, chosen(c, a));
@@ -860,7 +892,9 @@ std::vector<Command> manuscript_commands() {
                  }
              return r;
          }},
-        {"scriptorium rodape insere", "", "<arquivo> <rótulo> <texto>",
+        {"scriptorium rodape insere",
+         "",
+         "<arquivo> <rótulo> <texto>",
          "Insere chamada e definição de rodapé; trecho de nota opcional, fixado na redação",
          {{"linha", "", "<n>", "linha da chamada, obrigatória"},
           {"coluna", "", "<n>", "coluna em bytes, obrigatória"},
@@ -870,7 +904,8 @@ std::vector<Command> manuscript_commands() {
              const auto p = c.need_project(), path = a.word(0), label = a.word(1);
              if (!manuscript_path(path)) throw Error("Informe um arquivo Org de redação.");
              if (label.empty() || label.size() > 80 ||
-                 label.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != label.npos)
+                 label.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") !=
+                     label.npos)
                  throw Error("Rótulo: letras ASCII, números, hífen ou sublinhado.");
              if (a.words.size() != 3 || !a.has("linha") || !a.has("coluna") || a.get("linha") == "fim")
                  throw Error("Informe o trecho entre aspas, a linha e a coluna da chamada.");
@@ -881,20 +916,18 @@ std::vector<Command> manuscript_commands() {
              if (a.has("nota")) {
                  const auto n = notae::get(c.workspace, p, a.get("nota"));
                  if (n.legacy || n.archived || n.missing || n.format != "org" ||
-                     (n.epistemic != "confirmado" && n.epistemic != "nao-classificada") ||
-                     n.type == "indice" || n.type == "decisao" || n.type == "post-it" ||
-                     n.type == "tarefa" || n.type == "diario" || n.type == "citacao")
+                     (n.epistemic != "confirmado" && n.epistemic != "nao-classificada") || n.type == "indice" ||
+                     n.type == "decisao" || n.type == "post-it" || n.type == "tarefa" || n.type == "diario" ||
+                     n.type == "citacao")
                      throw Error("Nota indisponível para reutilização editorial.");
                  const auto source = files::load_beneath(c.workspace.project_path(p), n.path);
                  if (!source.ok()) throw Error("Não foi possível ler a nota: " + source.reason());
                  const auto cleaned = notae::publishable(source.bytes, n.format);
-                 if (cleaned.find(note_text) == cleaned.npos ||
-                     !public_note_excerpt(c.workspace, p, n.path, note_text))
+                 if (cleaned.find(note_text) == cleaned.npos || !public_note_excerpt(c.workspace, p, n.path, note_text))
                      throw Error("Trecho não encontrado no conteúdo publicável da nota.");
                  const auto checked = files::load_beneath(c.workspace.project_path(p), n.path);
                  if (!checked.ok() || checked.bytes != source.bytes) throw Error("A nota mudou durante a seleção.");
-                 provenance = "# STUDIUM_RODAPE " + label + " " + n.id + " SHA-256 " +
-                              sha256(source.bytes) + "\n";
+                 provenance = "# STUDIUM_RODAPE " + label + " " + n.id + " SHA-256 " + sha256(source.bytes) + "\n";
              }
              const auto f = safe(c.workspace, p, path);
              const auto before = files::load_for_change(f);
@@ -908,9 +941,9 @@ std::vector<Command> manuscript_commands() {
              bool prose = false;
              for (const auto& block : compiled.blocks)
                  if (block.kind == Kind::Text && block.origin.path == path && line >= block.origin.line &&
-                     line < block.origin.line + block.rows && !block.content.starts_with("[fn:")) prose = true;
-             if (!prose || col <= 1)
-                 throw Error("Posicione a chamada após texto de um parágrafo publicável.");
+                     line < block.origin.line + block.rows && !block.content.starts_with("[fn:"))
+                     prose = true;
+             if (!prose || col <= 1) throw Error("Posicione a chamada após texto de um parágrafo publicável.");
              raw.insert(pos, mark);
              raw += "\n\n" + mark + " " + note_text + "\n";
              if (!provenance.empty()) raw += "\n" + provenance;

@@ -1,0 +1,5 @@
+{"formato": "studium-resultados", "versao_formato": 1, "metricas": [
+  {"metrica": "tempo", "unidade": "s", "n": 4, "faltantes": 1, "media": 2.5, "desvio_padrao": 1.2909944487358056,
+   "mediana": 2.5, "iqr": 1.5, "metodo": "teste t de Welch", "p_valor": 0.031, "distribuicao": [1, 2, 3, 4]},
+  {"metrica": "erro", "n": 1, "media": 0.2}
+]}

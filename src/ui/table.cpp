@@ -65,11 +65,14 @@ void Table::clamp() {
             if (it->first < 0 || it->first >= count) {
                 it = pending_.erase(it);
                 notice_ = "Uma operação pendente era de uma linha que saiu da lista: foi desfeita.";
-            } else ++it;
+            } else
+                ++it;
         }
         for (auto it = marks_.begin(); it != marks_.end();)
-            if (*it < 0 || *it >= count) it = marks_.erase(it);
-            else ++it;
+            if (*it < 0 || *it >= count)
+                it = marks_.erase(it);
+            else
+                ++it;
     }
     if (rows.empty() && (!pending_.empty() || !marks_.empty())) {
         clear_pending();

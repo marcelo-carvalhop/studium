@@ -9,14 +9,13 @@
 <text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
 <rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
 <text x="32.00" y="88.60" textLength="522.00" fill="#fbf1c7" font-weight="600">IoT sobre CAN FD: sincronização lógica em redes veiculares</text>
-<text x="698.00" y="88.60" textLength="378.00" fill="#a89984">Marina Duarte e Prof. Dr. Heitor Valadares</text>
 <text x="32.00" y="108.60" textLength="918.00" fill="#a89984" font-style="italic">Qual é o menor desvio de relógio que uma rede CAN FD heterogênea consegue garantir sob falha de um nó?</text>
 <text x="32.00" y="148.60" textLength="72.00" fill="#a89984">Natureza</text>
 <text x="122.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="148.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="148.60" textLength="324.00" fill="#ebdbb2">Trabalho de conclusão de curso, ABNT</text>
+<text x="194.00" y="148.60" textLength="270.00" fill="#ebdbb2">Trabalho de conclusão de curso</text>
 <text x="572.00" y="148.60" textLength="117.00" fill="#a89984">Entrega final</text>
 <text x="698.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="716.00" y="148.60" textLength="9.00" fill="#928374">:</text>
@@ -35,223 +34,223 @@
 <text x="698.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="716.00" y="168.60" textLength="9.00" fill="#928374">:</text>
 <text x="734.00" y="168.60" textLength="180.00" fill="#ebdbb2">100 dias, 14 semanas</text>
-<text x="32.00" y="188.60" textLength="99.00" fill="#a89984">Instituição</text>
+<text x="32.00" y="188.60" textLength="63.00" fill="#a89984">Autoria</text>
+<text x="104.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="188.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="188.60" textLength="288.00" fill="#ebdbb2">Instituto de Engenharia Elétrica</text>
-<text x="572.00" y="188.60" textLength="54.00" fill="#a89984">Acervo</text>
+<text x="194.00" y="188.60" textLength="342.00" fill="#ebdbb2">Marina Duarte e Prof. Dr. Heitor Vala…</text>
+<text x="572.00" y="188.60" textLength="45.00" fill="#a89984">Norma</text>
+<text x="626.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="644.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="662.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="680.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="698.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="716.00" y="188.60" textLength="9.00" fill="#928374">:</text>
-<text x="734.00" y="188.60" textLength="243.00" fill="#ebdbb2">4 referências, 780 palavras</text>
-<text x="32.00" y="208.60" textLength="108.00" fill="#a89984">Departamento</text>
-<text x="158.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="208.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="208.60" textLength="333.00" fill="#ebdbb2">Departamento de Eletrônica e Sistemas</text>
-<text x="572.00" y="208.60" textLength="36.00" fill="#a89984">Área</text>
-<text x="626.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
-<text x="644.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
-<text x="662.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
-<text x="680.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
-<text x="698.00" y="208.60" textLength="9.00" fill="#665c54">.</text>
-<text x="716.00" y="208.60" textLength="9.00" fill="#928374">:</text>
-<text x="734.00" y="208.60" textLength="144.00" fill="#ebdbb2">Redes embarcadas</text>
-<text x="32.00" y="228.60" textLength="45.00" fill="#a89984">Curso</text>
-<text x="86.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="104.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="228.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="228.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="228.60" textLength="189.00" fill="#ebdbb2">Engenharia Eletrônica</text>
-<text x="572.00" y="228.60" textLength="126.00" fill="#a89984">Palavras-chave</text>
-<text x="716.00" y="228.60" textLength="9.00" fill="#928374">:</text>
-<text x="734.00" y="228.60" textLength="342.00" fill="#ebdbb2">CAN FD; sincronização; tolerância a f…</text>
-<text x="32.00" y="268.60" textLength="72.00" fill="#928374">fev 2027</text>
-<text x="230.00" y="268.60" textLength="27.00" fill="#928374">mar</text>
-<text x="446.00" y="268.60" textLength="27.00" fill="#928374">abr</text>
-<text x="653.00" y="268.60" textLength="27.00" fill="#928374">mai</text>
-<text x="869.00" y="268.60" textLength="27.00" fill="#928374">jun</text>
-<rect x="374.00" y="274.00" width="9.00" height="20.00" fill="#3c3836"/>
-<rect x="36.50" y="283.50" width="4.50" height="1.00" fill="#a89984"/>
-<rect x="36.00" y="277.00" width="1.00" height="14.00" fill="#a89984"/>
-<rect x="41.00" y="283.50" width="36.00" height="1.00" fill="#a89984"/>
-<rect x="77.00" y="283.50" width="9.00" height="1.00" fill="#a89984"/>
-<rect x="81.00" y="279.50" width="1.00" height="4.50" fill="#a89984"/>
-<rect x="86.00" y="283.50" width="45.00" height="1.00" fill="#a89984"/>
-<rect x="131.00" y="283.50" width="9.00" height="1.00" fill="#a89984"/>
-<rect x="135.00" y="279.50" width="1.00" height="4.50" fill="#a89984"/>
-<rect x="140.00" y="283.50" width="36.00" height="1.00" fill="#a89984"/>
-<rect x="176.00" y="283.50" width="9.00" height="1.00" fill="#a89984"/>
-<rect x="180.00" y="279.50" width="1.00" height="4.50" fill="#a89984"/>
-<rect x="185.00" y="283.50" width="45.00" height="1.00" fill="#a89984"/>
-<rect x="230.00" y="283.50" width="9.00" height="1.00" fill="#a89984"/>
-<rect x="234.00" y="277.00" width="1.00" height="14.00" fill="#a89984"/>
-<rect x="239.00" y="283.50" width="36.00" height="1.00" fill="#a89984"/>
-<rect x="275.00" y="283.50" width="9.00" height="1.00" fill="#a89984"/>
-<rect x="279.00" y="279.50" width="1.00" height="4.50" fill="#a89984"/>
-<rect x="284.00" y="283.50" width="9.00" height="1.00" fill="#a89984"/>
-<path d="M297.5 279.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#928374"/>
-<rect x="302.00" y="283.50" width="18.00" height="1.00" fill="#a89984"/>
-<rect x="320.00" y="283.50" width="9.00" height="1.00" fill="#a89984"/>
-<rect x="324.00" y="279.50" width="1.00" height="4.50" fill="#a89984"/>
-<rect x="329.00" y="283.50" width="27.00" height="1.00" fill="#a89984"/>
-<circle cx="360.5" cy="284.0" r="3.4" fill="#83a598"/>
-<rect x="365.00" y="283.50" width="9.00" height="1.00" fill="#a89984"/>
-<rect x="374.00" y="283.50" width="9.00" height="1.00" fill="#a89984"/>
-<rect x="378.00" y="279.50" width="1.00" height="4.50" fill="#a89984"/>
-<circle cx="387.5" cy="284.0" r="3.4" fill="#83a598"/>
-<rect x="392.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<circle cx="405.5" cy="284.0" r="3.4" fill="#83a598"/>
-<rect x="410.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<circle cx="423.5" cy="284.0" r="3.4" fill="#83a598"/>
-<rect x="428.00" y="283.50" width="18.00" height="1.00" fill="#504945"/>
-<path d="M450.5 279.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
-<rect x="455.00" y="283.50" width="18.00" height="1.00" fill="#504945"/>
-<circle cx="477.5" cy="284.0" r="3.4" fill="#83a598"/>
-<rect x="482.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<circle cx="495.5" cy="284.0" r="3.4" fill="#83a598"/>
-<rect x="500.00" y="283.50" width="18.00" height="1.00" fill="#504945"/>
-<rect x="518.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="522.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="527.00" y="283.50" width="36.00" height="1.00" fill="#504945"/>
-<rect x="563.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="567.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="572.00" y="283.50" width="45.00" height="1.00" fill="#504945"/>
-<rect x="617.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="621.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="626.00" y="283.50" width="27.00" height="1.00" fill="#504945"/>
-<rect x="653.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="657.00" y="277.00" width="1.00" height="14.00" fill="#504945"/>
-<rect x="662.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="666.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="671.00" y="283.50" width="18.00" height="1.00" fill="#504945"/>
-<path d="M693.5 279.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
-<rect x="698.00" y="283.50" width="18.00" height="1.00" fill="#504945"/>
-<rect x="716.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="720.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="725.00" y="283.50" width="18.00" height="1.00" fill="#504945"/>
-<path d="M747.5 279.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
-<rect x="752.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="761.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="765.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="770.00" y="283.50" width="36.00" height="1.00" fill="#504945"/>
-<rect x="806.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="810.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="815.00" y="283.50" width="45.00" height="1.00" fill="#504945"/>
-<path d="M864.5 279.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
-<rect x="869.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="873.00" y="277.00" width="1.00" height="14.00" fill="#504945"/>
-<rect x="878.00" y="283.50" width="27.00" height="1.00" fill="#504945"/>
-<rect x="905.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="909.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="914.00" y="283.50" width="45.00" height="1.00" fill="#504945"/>
-<path d="M963.5 279.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
-<rect x="968.00" y="283.50" width="36.00" height="1.00" fill="#504945"/>
-<rect x="1004.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="1008.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="1013.00" y="283.50" width="36.00" height="1.00" fill="#504945"/>
-<rect x="1049.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="1053.00" y="279.50" width="1.00" height="4.50" fill="#504945"/>
-<rect x="1058.00" y="283.50" width="9.00" height="1.00" fill="#504945"/>
-<rect x="1067.50" y="280.00" width="8.00" height="8.00" fill="#fb4934"/>
-<text x="293.00" y="308.60" textLength="45.00" fill="#928374">10/03</text>
-<path d="M378.5 299.0l4.5 8h-9z" fill="#fabd2f"/>
-<text x="392.00" y="308.60" textLength="36.00" fill="#fabd2f">hoje</text>
-<text x="446.00" y="308.60" textLength="180.00" fill="#928374">Metodologia definida</text>
-<text x="689.00" y="308.60" textLength="207.00" fill="#928374">Experimentos concluídos</text>
-<text x="950.00" y="308.60" textLength="126.00" fill="#fb4934">Entrega do TCC</text>
-<text x="32.00" y="348.60" textLength="90.00" fill="#fabd2f" font-weight="600">MARÇO 2027</text>
-<rect x="131.00" y="343.50" width="288.00" height="1.00" fill="#504945"/>
-<text x="464.00" y="348.60" textLength="54.00" fill="#a89984" font-weight="600">AGENDA</text>
-<rect x="527.00" y="343.50" width="342.00" height="1.00" fill="#504945"/>
-<text x="878.00" y="348.60" textLength="198.00" fill="#928374">12 abertas, 1 atrasada</text>
-<text x="77.00" y="368.60" textLength="27.00" fill="#928374">seg</text>
-<text x="122.00" y="368.60" textLength="27.00" fill="#928374">ter</text>
-<text x="167.00" y="368.60" textLength="27.00" fill="#928374">qua</text>
-<text x="212.00" y="368.60" textLength="27.00" fill="#928374">qui</text>
-<text x="257.00" y="368.60" textLength="27.00" fill="#928374">sex</text>
-<text x="302.00" y="368.60" textLength="27.00" fill="#665c54">sáb</text>
-<text x="347.00" y="368.60" textLength="27.00" fill="#665c54">dom</text>
-<text x="464.00" y="368.60" textLength="18.00" fill="#928374">Op</text>
-<text x="527.00" y="368.60" textLength="36.00" fill="#928374">Data</text>
-<text x="635.00" y="368.60" textLength="63.00" fill="#928374">Assunto</text>
-<text x="932.00" y="368.60" textLength="72.00" fill="#928374">Situação</text>
-<text x="32.00" y="388.60" textLength="27.00" fill="#665c54">S09</text>
-<text x="86.00" y="388.60" textLength="9.00" fill="#ebdbb2">1</text>
-<text x="131.00" y="388.60" textLength="9.00" fill="#ebdbb2">2</text>
-<rect x="141.00" y="386.12" width="6.00" height="4.88" fill="#8ec07c"/>
-<text x="176.00" y="388.60" textLength="9.00" fill="#ebdbb2">3</text>
-<rect x="186.00" y="387.75" width="6.00" height="3.25" fill="#8ec07c"/>
-<text x="221.00" y="388.60" textLength="9.00" fill="#ebdbb2">4</text>
-<text x="266.00" y="388.60" textLength="9.00" fill="#ebdbb2">5</text>
-<text x="311.00" y="388.60" textLength="9.00" fill="#928374">6</text>
-<text x="356.00" y="388.60" textLength="9.00" fill="#928374">7</text>
+<text x="734.00" y="188.60" textLength="36.00" fill="#ebdbb2">ABNT</text>
+<text x="32.00" y="228.60" textLength="72.00" fill="#928374">fev 2027</text>
+<text x="230.00" y="228.60" textLength="27.00" fill="#928374">mar</text>
+<text x="446.00" y="228.60" textLength="27.00" fill="#928374">abr</text>
+<text x="653.00" y="228.60" textLength="27.00" fill="#928374">mai</text>
+<text x="869.00" y="228.60" textLength="27.00" fill="#928374">jun</text>
+<rect x="374.00" y="234.00" width="9.00" height="20.00" fill="#3c3836"/>
+<rect x="36.50" y="243.50" width="4.50" height="1.00" fill="#a89984"/>
+<rect x="36.00" y="237.00" width="1.00" height="14.00" fill="#a89984"/>
+<rect x="41.00" y="243.50" width="36.00" height="1.00" fill="#a89984"/>
+<rect x="77.00" y="243.50" width="9.00" height="1.00" fill="#a89984"/>
+<rect x="81.00" y="239.50" width="1.00" height="4.50" fill="#a89984"/>
+<rect x="86.00" y="243.50" width="45.00" height="1.00" fill="#a89984"/>
+<rect x="131.00" y="243.50" width="9.00" height="1.00" fill="#a89984"/>
+<rect x="135.00" y="239.50" width="1.00" height="4.50" fill="#a89984"/>
+<rect x="140.00" y="243.50" width="36.00" height="1.00" fill="#a89984"/>
+<rect x="176.00" y="243.50" width="9.00" height="1.00" fill="#a89984"/>
+<rect x="180.00" y="239.50" width="1.00" height="4.50" fill="#a89984"/>
+<rect x="185.00" y="243.50" width="45.00" height="1.00" fill="#a89984"/>
+<rect x="230.00" y="243.50" width="9.00" height="1.00" fill="#a89984"/>
+<rect x="234.00" y="237.00" width="1.00" height="14.00" fill="#a89984"/>
+<rect x="239.00" y="243.50" width="36.00" height="1.00" fill="#a89984"/>
+<rect x="275.00" y="243.50" width="9.00" height="1.00" fill="#a89984"/>
+<rect x="279.00" y="239.50" width="1.00" height="4.50" fill="#a89984"/>
+<rect x="284.00" y="243.50" width="9.00" height="1.00" fill="#a89984"/>
+<path d="M297.5 239.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#928374"/>
+<rect x="302.00" y="243.50" width="18.00" height="1.00" fill="#a89984"/>
+<rect x="320.00" y="243.50" width="9.00" height="1.00" fill="#a89984"/>
+<rect x="324.00" y="239.50" width="1.00" height="4.50" fill="#a89984"/>
+<rect x="329.00" y="243.50" width="27.00" height="1.00" fill="#a89984"/>
+<circle cx="360.5" cy="244.0" r="3.4" fill="#83a598"/>
+<rect x="365.00" y="243.50" width="9.00" height="1.00" fill="#a89984"/>
+<rect x="374.00" y="243.50" width="9.00" height="1.00" fill="#a89984"/>
+<rect x="378.00" y="239.50" width="1.00" height="4.50" fill="#a89984"/>
+<circle cx="387.5" cy="244.0" r="3.4" fill="#83a598"/>
+<rect x="392.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<circle cx="405.5" cy="244.0" r="3.4" fill="#83a598"/>
+<rect x="410.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<circle cx="423.5" cy="244.0" r="3.4" fill="#83a598"/>
+<rect x="428.00" y="243.50" width="18.00" height="1.00" fill="#504945"/>
+<path d="M450.5 239.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
+<rect x="455.00" y="243.50" width="18.00" height="1.00" fill="#504945"/>
+<circle cx="477.5" cy="244.0" r="3.4" fill="#83a598"/>
+<rect x="482.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<circle cx="495.5" cy="244.0" r="3.4" fill="#83a598"/>
+<rect x="500.00" y="243.50" width="18.00" height="1.00" fill="#504945"/>
+<rect x="518.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="522.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="527.00" y="243.50" width="36.00" height="1.00" fill="#504945"/>
+<rect x="563.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="567.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="572.00" y="243.50" width="45.00" height="1.00" fill="#504945"/>
+<rect x="617.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="621.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="626.00" y="243.50" width="27.00" height="1.00" fill="#504945"/>
+<rect x="653.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="657.00" y="237.00" width="1.00" height="14.00" fill="#504945"/>
+<rect x="662.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="666.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="671.00" y="243.50" width="18.00" height="1.00" fill="#504945"/>
+<path d="M693.5 239.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
+<rect x="698.00" y="243.50" width="18.00" height="1.00" fill="#504945"/>
+<rect x="716.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="720.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="725.00" y="243.50" width="18.00" height="1.00" fill="#504945"/>
+<path d="M747.5 239.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
+<rect x="752.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="761.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="765.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="770.00" y="243.50" width="36.00" height="1.00" fill="#504945"/>
+<rect x="806.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="810.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="815.00" y="243.50" width="45.00" height="1.00" fill="#504945"/>
+<path d="M864.5 239.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
+<rect x="869.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="873.00" y="237.00" width="1.00" height="14.00" fill="#504945"/>
+<rect x="878.00" y="243.50" width="27.00" height="1.00" fill="#504945"/>
+<rect x="905.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="909.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="914.00" y="243.50" width="45.00" height="1.00" fill="#504945"/>
+<path d="M963.5 239.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
+<rect x="968.00" y="243.50" width="36.00" height="1.00" fill="#504945"/>
+<rect x="1004.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="1008.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="1013.00" y="243.50" width="36.00" height="1.00" fill="#504945"/>
+<rect x="1049.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="1053.00" y="239.50" width="1.00" height="4.50" fill="#504945"/>
+<rect x="1058.00" y="243.50" width="9.00" height="1.00" fill="#504945"/>
+<rect x="1067.50" y="240.00" width="8.00" height="8.00" fill="#fb4934"/>
+<text x="293.00" y="268.60" textLength="45.00" fill="#928374">10/03</text>
+<path d="M378.5 259.0l4.5 8h-9z" fill="#fabd2f"/>
+<text x="392.00" y="268.60" textLength="36.00" fill="#fabd2f">hoje</text>
+<text x="446.00" y="268.60" textLength="180.00" fill="#928374">Metodologia definida</text>
+<text x="689.00" y="268.60" textLength="207.00" fill="#928374">Experimentos concluídos</text>
+<text x="950.00" y="268.60" textLength="126.00" fill="#fb4934">Entrega do TCC</text>
+<text x="32.00" y="308.60" textLength="90.00" fill="#fabd2f" font-weight="600">MARÇO 2027</text>
+<rect x="131.00" y="303.50" width="288.00" height="1.00" fill="#504945"/>
+<text x="464.00" y="308.60" textLength="54.00" fill="#a89984" font-weight="600">AGENDA</text>
+<rect x="527.00" y="303.50" width="342.00" height="1.00" fill="#504945"/>
+<text x="878.00" y="308.60" textLength="198.00" fill="#928374">12 abertas, 1 atrasada</text>
+<text x="77.00" y="328.60" textLength="27.00" fill="#928374">seg</text>
+<text x="122.00" y="328.60" textLength="27.00" fill="#928374">ter</text>
+<text x="167.00" y="328.60" textLength="27.00" fill="#928374">qua</text>
+<text x="212.00" y="328.60" textLength="27.00" fill="#928374">qui</text>
+<text x="257.00" y="328.60" textLength="27.00" fill="#928374">sex</text>
+<text x="302.00" y="328.60" textLength="27.00" fill="#665c54">sáb</text>
+<text x="347.00" y="328.60" textLength="27.00" fill="#665c54">dom</text>
+<text x="464.00" y="328.60" textLength="18.00" fill="#928374">Op</text>
+<text x="527.00" y="328.60" textLength="36.00" fill="#928374">Data</text>
+<text x="635.00" y="328.60" textLength="63.00" fill="#928374">Assunto</text>
+<text x="932.00" y="328.60" textLength="72.00" fill="#928374">Situação</text>
+<text x="32.00" y="348.60" textLength="27.00" fill="#665c54">S09</text>
+<text x="86.00" y="348.60" textLength="9.00" fill="#ebdbb2">1</text>
+<text x="131.00" y="348.60" textLength="9.00" fill="#ebdbb2">2</text>
+<rect x="141.00" y="346.12" width="6.00" height="4.88" fill="#8ec07c"/>
+<text x="176.00" y="348.60" textLength="9.00" fill="#ebdbb2">3</text>
+<rect x="186.00" y="347.75" width="6.00" height="3.25" fill="#8ec07c"/>
+<text x="221.00" y="348.60" textLength="9.00" fill="#ebdbb2">4</text>
+<text x="266.00" y="348.60" textLength="9.00" fill="#ebdbb2">5</text>
+<text x="311.00" y="348.60" textLength="9.00" fill="#928374">6</text>
+<text x="356.00" y="348.60" textLength="9.00" fill="#928374">7</text>
+<text x="464.00" y="348.60" textLength="18.00" fill="#665c54">__</text>
+<circle cx="504.5" cy="344.0" r="3.4" fill="#fb4934"/>
+<text x="527.00" y="348.60" textLength="90.00" fill="#ebdbb2">19/03/2027</text>
+<text x="635.00" y="348.60" textLength="261.00" fill="#ebdbb2">Comprar transceptores TJA1463</text>
+<text x="932.00" y="348.60" textLength="135.00" fill="#fb4934">atrasada 3 dias</text>
+<text x="32.00" y="368.60" textLength="27.00" fill="#665c54">S10</text>
+<text x="86.00" y="368.60" textLength="9.00" fill="#ebdbb2">8</text>
+<rect x="96.00" y="369.38" width="6.00" height="1.62" fill="#8ec07c"/>
+<text x="131.00" y="368.60" textLength="9.00" fill="#ebdbb2">9</text>
+<path d="M162.5 359.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#928374"/>
+<text x="167.00" y="368.60" textLength="18.00" fill="#ebdbb2">10</text>
+<rect x="186.00" y="366.12" width="6.00" height="4.88" fill="#8ec07c"/>
+<text x="212.00" y="368.60" textLength="18.00" fill="#ebdbb2">11</text>
+<rect x="231.00" y="362.88" width="6.00" height="8.12" fill="#8ec07c"/>
+<text x="257.00" y="368.60" textLength="18.00" fill="#ebdbb2">12</text>
+<rect x="276.00" y="361.25" width="6.00" height="9.75" fill="#8ec07c"/>
+<text x="302.00" y="368.60" textLength="18.00" fill="#928374">13</text>
+<text x="347.00" y="368.60" textLength="18.00" fill="#928374">14</text>
+<text x="464.00" y="368.60" textLength="18.00" fill="#665c54">__</text>
+<circle cx="504.5" cy="364.0" r="3.4" stroke="#a89984" fill="none" stroke-width="1.3"/>
+<text x="527.00" y="368.60" textLength="90.00" fill="#ebdbb2">22/03/2027</text>
+<text x="635.00" y="368.60" textLength="279.00" fill="#ebdbb2">Ideia: usar o carimbo do contr…</text>
+<text x="932.00" y="368.60" textLength="36.00" fill="#fabd2f">hoje</text>
+<text x="32.00" y="388.60" textLength="27.00" fill="#665c54">S11</text>
+<text x="77.00" y="388.60" textLength="18.00" fill="#ebdbb2">15</text>
+<rect x="96.00" y="382.88" width="6.00" height="8.12" fill="#8ec07c"/>
+<text x="122.00" y="388.60" textLength="18.00" fill="#ebdbb2">16</text>
+<rect x="141.00" y="389.38" width="6.00" height="1.62" fill="#8ec07c"/>
+<text x="167.00" y="388.60" textLength="18.00" fill="#ebdbb2">17</text>
+<rect x="186.00" y="384.50" width="6.00" height="6.50" fill="#8ec07c"/>
+<text x="212.00" y="388.60" textLength="18.00" fill="#ebdbb2">18</text>
+<rect x="231.00" y="386.12" width="6.00" height="4.88" fill="#8ec07c"/>
+<circle cx="252.5" cy="384.0" r="3.4" fill="#fb4934"/>
+<text x="257.00" y="388.60" textLength="18.00" fill="#ebdbb2">19</text>
+<rect x="276.00" y="384.50" width="6.00" height="6.50" fill="#8ec07c"/>
+<text x="302.00" y="388.60" textLength="18.00" fill="#928374">20</text>
+<rect x="321.00" y="382.88" width="6.00" height="8.12" fill="#8ec07c"/>
+<text x="347.00" y="388.60" textLength="18.00" fill="#928374">21</text>
+<rect x="366.00" y="382.88" width="6.00" height="8.12" fill="#8ec07c"/>
 <text x="464.00" y="388.60" textLength="18.00" fill="#665c54">__</text>
-<circle cx="504.5" cy="384.0" r="3.4" fill="#fb4934"/>
-<text x="527.00" y="388.60" textLength="90.00" fill="#ebdbb2">19/03/2027</text>
-<text x="635.00" y="388.60" textLength="261.00" fill="#ebdbb2">Comprar transceptores TJA1463</text>
-<text x="932.00" y="388.60" textLength="135.00" fill="#fb4934">atrasada 3 dias</text>
-<text x="32.00" y="408.60" textLength="27.00" fill="#665c54">S10</text>
-<text x="86.00" y="408.60" textLength="9.00" fill="#ebdbb2">8</text>
-<rect x="96.00" y="409.38" width="6.00" height="1.62" fill="#8ec07c"/>
-<text x="131.00" y="408.60" textLength="9.00" fill="#ebdbb2">9</text>
-<path d="M162.5 399.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#928374"/>
-<text x="167.00" y="408.60" textLength="18.00" fill="#ebdbb2">10</text>
-<rect x="186.00" y="406.12" width="6.00" height="4.88" fill="#8ec07c"/>
-<text x="212.00" y="408.60" textLength="18.00" fill="#ebdbb2">11</text>
-<rect x="231.00" y="402.88" width="6.00" height="8.12" fill="#8ec07c"/>
-<text x="257.00" y="408.60" textLength="18.00" fill="#ebdbb2">12</text>
-<rect x="276.00" y="401.25" width="6.00" height="9.75" fill="#8ec07c"/>
-<text x="302.00" y="408.60" textLength="18.00" fill="#928374">13</text>
-<text x="347.00" y="408.60" textLength="18.00" fill="#928374">14</text>
+<circle cx="504.5" cy="384.0" r="3.4" fill="#83a598"/>
+<text x="527.00" y="388.60" textLength="90.00" fill="#ebdbb2">24/03/2027</text>
+<text x="635.00" y="388.60" textLength="189.00" fill="#ebdbb2">Reunião de orientação</text>
+<text x="932.00" y="388.60" textLength="81.00" fill="#fe8019">em 2 dias</text>
+<rect x="77.00" y="394.00" width="18.00" height="20.00" fill="#fabd2f"/>
+<text x="32.00" y="408.60" textLength="27.00" fill="#665c54">S12</text>
+<circle cx="72.5" cy="404.0" r="3.4" stroke="#a89984" fill="none" stroke-width="1.3"/>
+<text x="77.00" y="408.60" textLength="18.00" fill="#1d2021" font-weight="600">22</text>
+<rect x="96.00" y="401.25" width="6.00" height="9.75" fill="#8ec07c"/>
+<text x="122.00" y="408.60" textLength="18.00" fill="#ebdbb2">23</text>
+<circle cx="162.5" cy="404.0" r="3.4" fill="#83a598"/>
+<text x="167.00" y="408.60" textLength="18.00" fill="#ebdbb2">24</text>
+<text x="212.00" y="408.60" textLength="18.00" fill="#ebdbb2">25</text>
+<circle cx="252.5" cy="404.0" r="3.4" fill="#83a598"/>
+<text x="257.00" y="408.60" textLength="18.00" fill="#ebdbb2">26</text>
+<text x="302.00" y="408.60" textLength="18.00" fill="#928374">27</text>
+<text x="347.00" y="408.60" textLength="18.00" fill="#928374">28</text>
 <text x="464.00" y="408.60" textLength="18.00" fill="#665c54">__</text>
-<circle cx="504.5" cy="404.0" r="3.4" stroke="#a89984" fill="none" stroke-width="1.3"/>
-<text x="527.00" y="408.60" textLength="90.00" fill="#ebdbb2">22/03/2027</text>
-<text x="635.00" y="408.60" textLength="279.00" fill="#ebdbb2">Ideia: usar o carimbo do contr…</text>
-<text x="932.00" y="408.60" textLength="36.00" fill="#fabd2f">hoje</text>
-<text x="32.00" y="428.60" textLength="27.00" fill="#665c54">S11</text>
-<text x="77.00" y="428.60" textLength="18.00" fill="#ebdbb2">15</text>
-<rect x="96.00" y="422.88" width="6.00" height="8.12" fill="#8ec07c"/>
-<text x="122.00" y="428.60" textLength="18.00" fill="#ebdbb2">16</text>
-<rect x="141.00" y="429.38" width="6.00" height="1.62" fill="#8ec07c"/>
-<text x="167.00" y="428.60" textLength="18.00" fill="#ebdbb2">17</text>
-<rect x="186.00" y="424.50" width="6.00" height="6.50" fill="#8ec07c"/>
-<text x="212.00" y="428.60" textLength="18.00" fill="#ebdbb2">18</text>
-<rect x="231.00" y="426.12" width="6.00" height="4.88" fill="#8ec07c"/>
-<circle cx="252.5" cy="424.0" r="3.4" fill="#fb4934"/>
-<text x="257.00" y="428.60" textLength="18.00" fill="#ebdbb2">19</text>
-<rect x="276.00" y="424.50" width="6.00" height="6.50" fill="#8ec07c"/>
-<text x="302.00" y="428.60" textLength="18.00" fill="#928374">20</text>
-<rect x="321.00" y="422.88" width="6.00" height="8.12" fill="#8ec07c"/>
-<text x="347.00" y="428.60" textLength="18.00" fill="#928374">21</text>
-<rect x="366.00" y="422.88" width="6.00" height="8.12" fill="#8ec07c"/>
+<circle cx="504.5" cy="404.0" r="3.4" fill="#83a598"/>
+<text x="527.00" y="408.60" textLength="90.00" fill="#ebdbb2">26/03/2027</text>
+<text x="635.00" y="408.60" textLength="279.00" fill="#ebdbb2">Fichamento de Davis et al. 2007</text>
+<text x="932.00" y="408.60" textLength="81.00" fill="#fe8019">em 4 dias</text>
+<text x="32.00" y="428.60" textLength="27.00" fill="#665c54">S13</text>
+<circle cx="72.5" cy="424.0" r="3.4" fill="#83a598"/>
+<text x="77.00" y="428.60" textLength="18.00" fill="#ebdbb2">29</text>
+<text x="122.00" y="428.60" textLength="18.00" fill="#ebdbb2">30</text>
+<text x="167.00" y="428.60" textLength="18.00" fill="#ebdbb2">31</text>
+<path d="M207.5 419.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
+<text x="221.00" y="428.60" textLength="9.00" fill="#665c54">1</text>
+<text x="266.00" y="428.60" textLength="9.00" fill="#665c54">2</text>
+<text x="311.00" y="428.60" textLength="9.00" fill="#665c54">3</text>
+<text x="356.00" y="428.60" textLength="9.00" fill="#665c54">4</text>
 <text x="464.00" y="428.60" textLength="18.00" fill="#665c54">__</text>
 <circle cx="504.5" cy="424.0" r="3.4" fill="#83a598"/>
-<text x="527.00" y="428.60" textLength="90.00" fill="#ebdbb2">24/03/2027</text>
-<text x="635.00" y="428.60" textLength="189.00" fill="#ebdbb2">Reunião de orientação</text>
-<text x="932.00" y="428.60" textLength="81.00" fill="#fe8019">em 2 dias</text>
-<rect x="77.00" y="434.00" width="18.00" height="20.00" fill="#fabd2f"/>
-<text x="32.00" y="448.60" textLength="27.00" fill="#665c54">S12</text>
-<circle cx="72.5" cy="444.0" r="3.4" stroke="#a89984" fill="none" stroke-width="1.3"/>
-<text x="77.00" y="448.60" textLength="18.00" fill="#1d2021" font-weight="600">22</text>
-<rect x="96.00" y="441.25" width="6.00" height="9.75" fill="#8ec07c"/>
-<text x="122.00" y="448.60" textLength="18.00" fill="#ebdbb2">23</text>
-<circle cx="162.5" cy="444.0" r="3.4" fill="#83a598"/>
-<text x="167.00" y="448.60" textLength="18.00" fill="#ebdbb2">24</text>
-<text x="212.00" y="448.60" textLength="18.00" fill="#ebdbb2">25</text>
-<circle cx="252.5" cy="444.0" r="3.4" fill="#83a598"/>
-<text x="257.00" y="448.60" textLength="18.00" fill="#ebdbb2">26</text>
-<text x="302.00" y="448.60" textLength="18.00" fill="#928374">27</text>
-<text x="347.00" y="448.60" textLength="18.00" fill="#928374">28</text>
+<text x="527.00" y="428.60" textLength="90.00" fill="#ebdbb2">29/03/2027</text>
+<text x="635.00" y="428.60" textLength="279.00" fill="#ebdbb2">Conferir a tolerância do crist…</text>
+<text x="932.00" y="428.60" textLength="81.00" fill="#fe8019">em 7 dias</text>
 <text x="464.00" y="448.60" textLength="18.00" fill="#665c54">__</text>
-<circle cx="504.5" cy="444.0" r="3.4" fill="#83a598"/>
-<text x="527.00" y="448.60" textLength="90.00" fill="#ebdbb2">26/03/2027</text>
-<text x="635.00" y="448.60" textLength="279.00" fill="#ebdbb2">Fichamento de Davis et al. 2007</text>
-<text x="932.00" y="448.60" textLength="81.00" fill="#fe8019">em 4 dias</text>
+<path d="M504.5 439.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
+<text x="527.00" y="448.60" textLength="90.00" fill="#ebdbb2">01/04/2027</text>
+<text x="635.00" y="448.60" textLength="180.00" fill="#ebdbb2">Metodologia definida</text>
+<text x="932.00" y="448.60" textLength="90.00" fill="#a89984">em 10 dias</text>
 <rect x="14.00" y="463.50" width="1080.00" height="1.00" fill="#504945"/>
 <rect x="14.00" y="474.00" width="1080.00" height="20.00" fill="#3c3836"/>
 <text x="32.00" y="488.60" textLength="54.00" fill="#a89984">painel</text>

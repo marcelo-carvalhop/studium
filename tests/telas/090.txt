@@ -30,7 +30,7 @@
                                                                                     declaração de contribuição
   EM QUALQUER TELA ─────────────────────────────    projeto exclui [projeto]        Leva o projeto inteiro, com o
 
-  Studium 0.16.0 Ordinatio. No shell: studium ajuda
+  Studium 0.17.0 Scientia. No shell: studium ajuda
   Comando ===> _______________________________________________________________________________________________________
   F1=Ajuda  F3=Voltar  F7=Acima  b=Filtrar
-  Studium 0.16.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                     AJUDA início
+  Studium 0.17.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                     AJUDA início

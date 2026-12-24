@@ -16,8 +16,10 @@ studium -p tcc investigatio experimento novo "Medição CAN FD" --hipotese H01 -
 studium -p tcc investigatio experimento roda EXP01
 studium -p tcc investigatio experimento lista --json
 studium -p tcc investigatio diario registra "Recalibrar o instrumento" --experimento EXP01 --anomalia
-studium -p tcc investigatio hipotese estado H01 "em aberto"
+studium -p tcc investigatio hipotese estado H01 "em aberto"   # ou corroborada, "não corroborada", refutada
 ```
+
+Desde a 0.17.0: `--tipo` escolhe o protocolo (bancada, simulacao, secundaria, replicacao, qualitativo, teorico); `--parametros` dá os parâmetros de uma execução; `investigatio lote`, `investigatio execucao lista|mostra|compara|ativa`, `investigatio protocolo congela|emenda|confere|historico`, `investigatio ambiente confere`, `investigatio pacote` e `investigatio vinculos confere` estão em [SCIENTIA.md](SCIENTIA.md). O diário registra `--tipo observacao`, `anomalia`, `imprevisto`, `falha`, `negativo` ou `limitacao`.
 
 A classificação epistêmica é humana: o programa não conclui que uma hipótese é corroborada com base em um p-valor. Datas de prazo são sincronizadas com a Agenda na interface e por `investigatio agenda sincroniza`.
 
@@ -27,9 +29,9 @@ A classificação epistêmica é humana: o programa não conclui que uma hipóte
 
 O template Python usa a biblioteca padrão e espera **dados reais** em `entrada.csv` com coluna `valor`. A execução requer python3; o notebook requer Jupyter e nbconvert no ambiente Python escolhido. JupyterLab é necessário somente para abrir o notebook. Para NumPy, pandas, SciPy e Matplotlib, instale-os no ambiente virtual do próprio experimento conforme as necessidades científicas. Não são dependências do executável C++.
 
-Resultados aceitos: `estatisticas.csv` com campos `metrica,media,desvio_padrao,mediana,iqr,p_valor` ou `resultados.json` com a lista `metricas` e esses mesmos campos, mais `distribuicao` (lista numérica opcional). Um p-valor vazio significa que nenhum teste inferencial foi especificado. Gráficos PNG/SVG e arquivos canônicos são publicados somente após execução bem-sucedida. Guarde entradas gráficas em uma subpasta para distingui-las dos gráficos de saída.
+Resultados aceitos: `resultados.json` no formato `studium-resultados` (versão 1), com a lista `metricas` e, em cada uma, `metrica`, `unidade`, `n`, `faltantes`, `media`, `desvio_padrao`, `mediana`, `iqr`, `metodo`, `p_valor` e `distribuicao`; ou `estatisticas.csv` com essas colunas. Os arquivos sem `formato`, das versões anteriores, continuam lidos. Os resultados são conferidos antes de publicar: um p-valor fora de 0 a 1, um p-valor sem o `metodo` que o produziu, um desvio padrão com n = 1 ou um valor não finito fazem a execução falhar, com o arquivo e o lugar na mensagem. Um p-valor vazio significa que nenhum teste inferencial foi especificado. As regras e as convenções da estatística estão em [SCIENTIA.md](SCIENTIA.md). Gráficos PNG/SVG e arquivos canônicos são publicados somente após execução bem-sucedida. Guarde entradas gráficas em uma subpasta para distingui-las dos gráficos de saída.
 
-Cada execução conserva uma cópia dos arquivos de entrada, o log, os artefatos e o seu estado em `execucoes/run01/`, e registra SHA-256, seed, HEAD Git, versão do Python e o perfil no protocolo. O processo é independente da TUI. No shell, `--aguardar` fornece o código de sucesso/falha.
+Cada execução conserva uma cópia dos arquivos de entrada, o log, os artefatos, o seu estado e o manifesto em `execucoes/run01/`, e registra SHA-256, seed, HEAD Git, versão do Python e o perfil no protocolo. Os resultados do experimento são os da execução ativa (`#+EXECUCAO_ATIVA:`), trocados com o protocolo numa transação; uma execução que falha não os muda (0.17.0). O processo é independente da TUI. No shell, `--aguardar` fornece o código de sucesso/falha.
 
 **Isolada por padrão (0.15.0).** A execução roda dentro do Bubblewrap: sem rede, sem a pasta pessoal, sem o agente SSH e sem os outros projetos, com o sistema e as entradas copiadas somente para leitura; só a pasta da execução se escreve. Um interpretador fora de `/usr` (um ambiente virtual) e os pacotes de `~/.local/lib` são vistos, somente para leitura. Limites: 2 horas de parede e de processador, memória, tamanho de arquivo, processos e descritores, e 4 GB ou 20 mil arquivos de saída; passou disso, ou deixou um vínculo na pasta, a execução falha sem publicar nada, e o último resultado bom continua no lugar.
 

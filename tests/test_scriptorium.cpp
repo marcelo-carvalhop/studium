@@ -479,8 +479,10 @@ TEST(rodape_inserido_sem_alterar_origem) {
     CHECK(!compile(s.ws, "tcc", path).error);
     CHECK(files::read(root + "/" + path).find("Texto[fn:nota] de teste.") != std::string::npos);
     THROWS(cmd(s, "scriptorium rodape insere", {path, "nota", "Outra"}, {{"linha", "3"}, {"coluna", "6"}}));
-    cmd(s, "notae nova", {"Evidência"}, {{"id", "evidencia"}, {"texto",
-        "Trecho público.\n\n* Interno :noexport:\nTrecho secreto.\n"}, {"formato", "org"}});
+    cmd(s, "notae nova", {"Evidência"},
+        {{"id", "evidencia"},
+         {"texto", "Trecho público.\n\n* Interno :noexport:\nTrecho secreto.\n"},
+         {"formato", "org"}});
     auto snapshot = files::read(root + "/" + path);
     THROWS(cmd(s, "scriptorium rodape insere", {path, "privado", "Trecho secreto."},
                {{"linha", "3"}, {"coluna", "7"}, {"nota", "evidencia"}}));
@@ -503,8 +505,8 @@ TEST(elementos_editoriais_e_ordenacao) {
     cmd(s, "scriptorium nova", {"Agradecimentos"}, {{"formato", "agradecimentos"}});
     const auto docs = list(s.ws, "tcc");
     CHECK(docs.size() == 4);
-    CHECK(docs[0].genre == "agradecimentos" && docs[1].genre == "secao" &&
-          docs[2].genre == "conclusao" && docs[3].genre == "apendice");
+    CHECK(docs[0].genre == "agradecimentos" && docs[1].genre == "secao" && docs[2].genre == "conclusao" &&
+          docs[3].genre == "apendice");
     cmd(s, "scriptorium composicao grava");
     const auto m = compile(s.ws, "tcc", "@principal");
     bool post = false;

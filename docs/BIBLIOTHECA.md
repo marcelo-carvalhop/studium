@@ -8,7 +8,7 @@ A Bibliotheca é o catálogo de fontes de um projeto. O objetivo é manter rastr
 |---|---|
 | STU110 | Catálogo, operações por linha, filtro e visibilidade |
 | STU111 | Cadastro de referência e fonte |
-| STU112 | Ficha, versões de fontes e textos vinculados |
+| STU112 | Ficha, versões de fontes com a situação de cada uma, situação editorial, origem dos campos e textos vinculados |
 | STU113 | Alteração de campos bibliográficos |
 | STU114 | Histórico individual |
 | STU115 | Leitura de fontes textuais pelo leitor existente |
@@ -62,7 +62,7 @@ studium referencia extrai lamport1978 -p tcc --online
 
 A [API REST pública do Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) é consultada inicialmente. Caso não devolva um registro verificável, usa-se [negociação de conteúdo DOI em CSL JSON](https://www.crossref.org/documentation/retrieve-metadata/content-negotiation/), que também atende outras agências com suporte ao formato. A consulta é explícita, sem chave, sem envio de documentos, com tempo e tamanho de resposta limitados. Apenas o DOI é enviado à API; o endereço IP é inerente à conexão. Não há download de PDF por DOI nem garantia de metadados completos ou de disponibilidade da API. O título, o DOI retornado e os campos são verificados estruturalmente; confira a correção bibliográfica na ficha.
 
-Poppler (`pdfinfo` e `pdftotext`, pacote `poppler-utils`) usa título/autoria embutidos no PDF e procura um DOI inequívoco nas duas primeiras páginas. A data de criação do PDF não é tomada como data de publicação. Quando o PDF não tem título utilizável, informe `--titulo`; tipo desconhecido vira Outro. `--online` permite consultar o DOI encontrado; no novo cadastro, dados do serviço prevalecem sobre a extração do PDF, mantendo título/tipo expressamente informados. Nos cadastros existentes, somente campos vazios são preenchidos. Não há OCR, inferência por IA ou extração automática de campos HTML. PDFs digitalizados precisam de revisão manual. Origem e instante de recuperação ficam no JSON e na ficha; uma alteração manual limpa a atribuição automática do campo. O DOI recebido não é uma consulta ao texto da publicação.
+Poppler (`pdfinfo` e `pdftotext`, pacote `poppler-utils`) usa título/autoria embutidos no PDF e procura um DOI inequívoco nas duas primeiras páginas. A data de criação do PDF não é tomada como data de publicação. Quando o PDF não tem título utilizável, informe `--titulo`; tipo desconhecido vira Outro. `--online` permite consultar o DOI encontrado; no novo cadastro, dados do serviço prevalecem sobre a extração do PDF, mantendo título/tipo expressamente informados. Nos cadastros existentes, somente campos vazios são preenchidos. Não há OCR, inferência por IA ou extração automática de campos HTML. PDFs digitalizados precisam de revisão manual. Origem, identificador consultado, valor recebido e instante ficam no JSON e na ficha; uma alteração à mão marca o campo como manual (0.17.0), e o que a consulta diz de diferente de um campo já escrito fica ao lado, para a pessoa aceitar ou recusar. O DOI recebido não é uma consulta ao texto da publicação.
 
 ## Importar biblioteca externa
 
@@ -122,7 +122,8 @@ studium referencia completa pereira2027 -p tcc --pmid 31452104
 - PMID: [PubMed ESummary](https://www.ncbi.nlm.nih.gov/books/NBK25501/), título, autoria, periódico, ano e identificadores quando fornecidos.
 - ISBN: [Open Library Books API](https://openlibrary.org/dev/docs/api/books), para a edição informada. Valida o dígito verificador, reconhece ISBN-10/13 equivalentes. O preenchimento depende da cobertura do catálogo.
 - arXiv: utiliza o [DOI associado ao identificador arXiv](https://blog.arxiv.org/2022/02/17/new-arxiv-articles-are-now-automatically-assigned-dois/) e negociação CSL JSON. O identificador deve ser sem sufixo de versão; versões específicas exigem registro manual. O preprint permanece distinto do artigo publicado.
-- A complementação por `I` na ficha recebe opcionalmente `--doi`, `--pmid`, `--isbn` ou `--arxiv`. Sem opção, usa o primeiro identificador disponível nessa ordem. Só os campos vazios são completados e discrepâncias de identificadores impedem a complementação. Confirme se a obra e a edição são as corretas.
+- A complementação por `I` na ficha recebe opcionalmente `--doi`, `--pmid`, `--isbn` ou `--arxiv`. Sem opção, usa o primeiro identificador disponível nessa ordem. Só os campos vazios são completados; o que a consulta diz de diferente dos campos escritos fica como divergência (`referencia proveniencia`), e discrepâncias de identificadores impedem a complementação. Confirme se a obra e a edição são as corretas.
+- As consultas ficam guardadas (0.17.0): a mesma, dentro da validade, não vai à rede; `--atualiza` consulta de novo e `--sem-rede` usa só o cache.
 
 Não há credencial paga. Erros, ausência de resultados e indisponibilidade não criam registros nem inventam metadados. Sem arquivo anexado, a importação fica pendente, como nas versões anteriores.
 
@@ -160,7 +161,7 @@ Na ficha, `U` abre a localização externa registrada, quando disponível. O res
 
 ## Auditoria (STU117)
 
-`A` no catálogo ou `studium referencia auditoria -p tcc` verifica o projeto localmente, sem alterar o acervo; `--json` produz relatório estruturado. Enter abre a ficha ou o documento associado. `r` repete a verificação.
+`A` no catálogo ou `studium referencia auditoria -p tcc` verifica o projeto localmente, sem alterar o acervo; `--json` produz relatório estruturado. Com o escopo da exportação (`--chaves`, `--etiqueta`, `--citadas`, `--obra`, `--autor`, `--ano`...), só as constatações dessas referências (0.17.0). Enter abre a ficha ou o documento associado. `r` repete a verificação.
 
 A auditoria aponta fontes ausentes, campos bibliográficos essenciais conforme o tipo, identificadores malformados, candidatos a duplicatas e chaves de citações não cadastradas, retiradas ou pendentes. Nas extensões .org, .md, .markdown e .tex do Scriptorium, reconhece citações delimitadas por colchetes, como `[@chave]` e `[cite:@chave]`, e comandos LaTeX comuns, como `\cite{chave}`. Limite de 2 MiB por documento. Não interpreta macros, referências narrativas, conteúdo científico nem confirma conformidade com normas. “Sem citação reconhecida” é apenas uma indicação de revisão; não significa que uma referência deve ser retirada. Nenhuma mesclagem ou correção é automática.
 
@@ -208,6 +209,23 @@ O CSV (desde a 0.16.0) tem uma linha por referência: `chave`, cada campo do reg
 As exportações são armazenadas em `Bibliotheca/Exportacoes/` sem sobrescrever versões anteriores. Para nova exportação no mesmo dia, indique outro nome com `--saida`. Registros gerenciados pendentes são omitidos da exportação por padrão, com contagem; inclua-os conscientemente com `--sem-fonte`. Registros legados sem fonte são mantidos no BibTeX existente, mas não entram nos arquivos de exportação gerenciada; incorpore-os previamente.
 
 O repositório de estilos por projeto reconhece ABNT, APA, IEEE, Vancouver, Chicago (autor-data), ACM e SBC. Os arquivos são obtidos sob demanda do [repositório oficial CSL](https://github.com/citation-style-language/styles) (com exceção de SBC, que requer um arquivo local validado) ou importados da máquina. A formatação usa Pandoc com citeproc. O CSL é um projeto independente: [citationstyles.org](https://citationstyles.org/). Uma instituição ou evento pode exigir uma versão específica da norma; confirme com a publicação. As exportações não garantem por si só conformidade normativa universal. Para gerar CSL formatado e importar BibTeX/RIS, instale Pandoc; para extrair dados de PDFs, instale poppler-utils; para abrir PDFs e HTML, instale xdg-utils e um visualizador adequado.
+
+## Conferência e cuidado do acervo (0.17.0)
+
+| Comando | O que faz |
+|---|---|
+| `referencia fontes confere [chave]` | confere cada versão das fontes pelo SHA-256 registrado, e as âncoras das notas |
+| `referencia recupera <chave> --copia <backup>` | traz de volta uma versão de uma cópia de segurança, conferida pelo SHA-256 |
+| `referencia proveniencia <chave>` | de onde veio cada campo; `confirma`, `aceita` e `recusa` decidem |
+| `referencia duplicatas`, `funde`, `separa` | duplicatas prováveis, fusão campo a campo, e a volta |
+| `referencia editorial <chave> <situação>` | correção, errata, retratação, expressão de preocupação, com a fonte |
+| `referencia editorial consulta <chave>` | os avisos que o Crossref lista para o DOI; registra só com `--registra` |
+| `referencia curadoria` | o que precisa de conferência, por tipo |
+| `referencia cache situacao`, `limpa` | as consultas guardadas |
+| `referencia exporta <formato> --citadas` | também `--chaves`, `--etiqueta`, `--documento`, `--obra` e os filtros da lista |
+| `matriz nova`, `inclui`, `define`, `mostra`, `exporta` | matrizes de literatura, com as colunas da pessoa |
+
+Uma captura web guarda a página como veio e, ao lado, uma cópia com as folhas de estilo e imagens trazidas, que abre sem rede. Detalhes, formatos e limites em [SCIENTIA.md](SCIENTIA.md).
 
 ## Decisões e limites
 

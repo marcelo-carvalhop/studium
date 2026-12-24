@@ -93,6 +93,11 @@ Um resto do trabalho guarda o texto inteiro de onde veio, e continua lá quando 
 | Índice da busca (`$XDG_CACHE_HOME/studium/indice/`) | Guarda as palavras dos documentos dos projetos, sem acento, para escolher onde procurar: 0600 em pastas 0700, um arquivo por projeto, sem o caminho do espaço no nome. Nunca indexa `.studium`, vínculos, temporários, as cópias do Studium nem `Diarium/Retiradas`; o Diarium tem índice à parte, usado só com `--diario`. Apagar a pasta não perde nada: o índice se refaz |
 | Sessão (`$XDG_STATE_HOME/studium/sessao.json`) | Só o projeto, o código da tela e o identificador da linha em que se parou, nunca um texto; 0600 |
 | Histórico de comandos (`.studium/historico`) | Só os comandos feitos de nomes que o Studium deu (identificadores, chaves, códigos); nunca um título, uma pergunta, uma busca, o Diarium ou a configuração. `comandos limpa` apaga; a configuração "Comandos guardados" o desliga |
+| Consultas bibliográficas (`$XDG_CACHE_HOME/studium/bibliografia/`) | Só o tipo, o identificador normalizado (DOI, PMID, ISBN, arXiv), o provedor, a data e os metadados encontrados; nunca o e-mail do Unpaywall, um token ou um texto do projeto. 0600; `referencia cache limpa` apaga sem mudar o acervo |
+| Somas das fontes (`$XDG_CACHE_HOME/studium/fontes/`) | O SHA-256 já calculado de cada fonte, pela identidade do arquivo, para não ler de novo; nunca toma o lugar do SHA-256 da ficha. 0600, descartável |
+| Manifesto de execução (`execucoes/runNN/manifesto.json`) | Caminhos relativos ao experimento, o interpretador com `~` no lugar da pasta pessoal, versões e somas; nunca as variáveis de ambiente nem tokens |
+| Pacote reproduzível (`Investigatio/Pacotes/`) | Só o que a lista mostrou: nunca o registro da saída do programa, nem os arquivos de `#+DADOS_RESTRITOS`; `--sem-dados` deixa só o código |
+| Captura web | A página como veio e uma cópia que aponta só para os recursos trazidos, sob `Content-Security-Policy: default-src 'none'`: abrir a cópia não busca nada na rede. Scripts não são trazidos |
 
 ## Memória
 
@@ -167,6 +172,10 @@ Antes de uma versão ir para o repositório, `bash tools/segredos.sh` procura no
 | Origem só por acréscimo, conferida pelo histórico | `core/origem` | `origem_alterada_a_mao_e_apontada`, `reg_int_011_origem_trocada_durante_a_importacao` |
 | Configuração duvidosa não apaga nada | `core/settings`, `core/lixeira` | `reg_int_016_configuracao_invalida_falha_fechada` |
 | Sequência de terminal de um arquivo não chega ao terminal | `text::printable` | `ord_009_texto_na_tela` |
+| Fonte alterada nunca tem o SHA-256 atualizado | `core/bibliotheca_fontes` | `bib_006_fontes_conferidas` |
+| Nenhuma consulta à rede sem pedido | `core/bibliotheca_cache` | `bib_010_cache_e_erros` |
+| Resultado impossível não é publicado | `core/resultados`, `core/investigatio` | `inv_004_009_manifesto_e_execucao_ativa`, `inv_008_resultados_validados` |
+| A pergunta ao interpretador roda isolada | `core/investigatio_protocolo` | `inv_005_ambiente_conferido` |
 | Índice, sessão e histórico sem texto indevido, 0600 | `core/indice`, `app/sessao`, `app/launcher` | `ord_005_indice_descartavel`, `ord_007_sessao_retomada`, `ux_003_historico_de_comandos` |
 | Compactação do histórico nunca apaga | `core/history` | `ord_011_manutencao_do_historico` |
 | CSV para planilha não executa fórmula | `base/csv` | `ord_012_csv_de_ida_e_volta`, `ord_012_catalogo_em_csv` |

@@ -65,7 +65,7 @@ TEST(execucao_e_transclusao) {
     EQUAL(e.status, std::string("executado"));
     auto metrics = investigatio::metrics(s.ws, "tcc", e);
     CHECK(!metrics.empty());
-    EQUAL(metrics.front().mean, std::string("2.5"));
+    EQUAL(metrics.front().mean, std::string("2,5"));  // the screens use the decimal comma (docs/DESIGN.md, 4)
     CHECK(files::read(root + "/" + e.path).find("SHA-256") != std::string::npos);
     files::write_new(root + "/Scriptorium/resultados.org",
                      "#+TITLE: Resultados\n#+TRANSCLUIR: Investigatio/experimentos/exp01/estatisticas.csv\n");

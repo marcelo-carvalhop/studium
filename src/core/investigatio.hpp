@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+
 #include "app/commands.hpp"
 namespace studium::investigatio {
 struct Hypothesis {
@@ -7,20 +9,62 @@ struct Hypothesis {
 };
 struct Experiment {
     std::string id, title, path, folder, hypothesis, baseline, seed, environment, status, deadline, entry;
+    std::string kind;             // #+TIPO_INVESTIGACAO: bancada, simulacao, qualitativo...; "" is bancada
+    std::string active;           // #+EXECUCAO_ATIVA: the run whose results are the experiment's; "" for none
+    std::string last_run;         // #+ULTIMA_EXECUCAO: when the last run ended, whatever it ended as
+    std::string preregistration;  // #+PREREGISTRO: the frozen version of the protocol in force, "p01"
     bool retired = false;
 };
+// A metric as the screens show it: the numbers with a decimal comma, "" where the file has none. A p-value is shown
+// only with the test that produced it (docs/INVESTIGATIO.md).
 struct Metric {
-    std::string name, mean, deviation, median, iqr, pvalue;
+    std::string name, unit, n, mean, deviation, median, iqr, pvalue, method;
     std::vector<double> distribution;
 };
+// A run as its manifest (execucoes/<run>/manifesto.json) records it: what went in, what came out, with what.
+struct FileItem {
+    std::string path, sha256;
+    uintmax_t size = 0;
+    long long modified_ns = 0;  // inputs: the time of the file in the experiment's folder when it was copied
+};
+struct Manifest {
+    std::string run, state, profile, isolation, started, ended, seed, entry, interpreter, interpreter_version;
+    std::string commit, system, protocol_sha256, preregistration, analysis, analysis_reason, batch, external_data;
+    std::string error;
+    bool pending_changes = false;  // the project had changes not yet in a version when the run began
+    bool published = false;        // its outputs became the experiment's results
+    double seconds = 0;
+    long long code = 0;
+    std::vector<std::pair<std::string, std::string>> parameters;
+    std::vector<FileItem> inputs, outputs, dependencies;
+    std::string results_file;
+    int results_version = 0;
+};
+std::optional<Manifest> manifest(const Workspace&, const std::string& project, const Experiment&,
+                                 const std::string& run);
+std::vector<Manifest> run_manifests(const Workspace&, const std::string& project, const Experiment&);  // oldest first
+// Whether the results in the experiment's folder are still those of the active run, made from what is there now.
+struct Currency {
+    std::string active;                // "" when no run's results were published
+    std::vector<std::string> changed;  // "entrada.csv mudou", "estatisticas.csv foi editado fora de uma execução"
+    bool stale() const { return !changed.empty(); }
+};
+Currency currency(const Workspace&, const std::string& project, const Experiment&);
 struct Artifact {
     std::string path, kind;
     uintmax_t size = 0;
 };
+// An entry of the scientific diary. What it records is said apart (INV-010): a failure of the run is not a
+// limitation of the method, and neither is a valid result against the hypothesis.
 struct Diary {
     std::string date, experiment, text;
-    bool anomaly = false;
+    std::string kind = "observação";  // observação, anomalia, imprevisto, falha-de-procedimento,
+                                      // resultado-negativo, limitação
+    bool anomaly = false;             // kind == "anomalia"
 };
+// The kinds of entry, as written in the diary and as said on the screen.
+const std::vector<std::pair<std::string, std::string>>& diary_kinds();
+std::string diary_label(std::string_view kind);
 std::vector<Hypothesis> hypotheses(const Workspace&, const std::string&);
 std::vector<Experiment> experiments(const Workspace&, const std::string&);
 // The run of an experiment as it really is: "" (none), "em execução" (its process lives), or "órfã" (reserved,

@@ -7,151 +7,114 @@
 <text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
 <text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
 <rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="88.60" textLength="63.00" fill="#a89984">Autoria</text>
-<text x="104.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="88.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="88.60" textLength="117.00" fill="#ebdbb2">Marina Duarte</text>
-<text x="572.00" y="88.60" textLength="54.00" fill="#a89984">Editor</text>
-<text x="644.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
-<text x="662.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
-<text x="680.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
-<text x="698.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
-<text x="716.00" y="88.60" textLength="9.00" fill="#928374">:</text>
-<text x="734.00" y="88.60" textLength="36.00" fill="#ebdbb2">nvim</text>
-<text x="32.00" y="108.60" textLength="99.00" fill="#a89984">Instituição</text>
-<text x="140.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="108.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="108.60" textLength="288.00" fill="#ebdbb2">Instituto de Engenharia Elétrica</text>
-<text x="572.00" y="108.60" textLength="63.00" fill="#a89984">Versões</text>
-<text x="644.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
-<text x="662.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
-<text x="680.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
-<text x="698.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
-<text x="716.00" y="108.60" textLength="9.00" fill="#928374">:</text>
-<text x="734.00" y="108.60" textLength="171.00" fill="#ebdbb2">registro automático</text>
-<text x="32.00" y="128.60" textLength="90.00" fill="#a89984">Assinatura</text>
-<text x="140.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="128.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="128.60" textLength="162.00" fill="#ebdbb2">id_ed25519_studium</text>
-<text x="572.00" y="128.60" textLength="54.00" fill="#a89984">Espaço</text>
-<text x="644.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
-<text x="662.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
-<text x="680.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
-<text x="698.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
-<text x="716.00" y="128.60" textLength="9.00" fill="#928374">:</text>
-<text x="734.00" y="128.60" textLength="90.00" fill="#ebdbb2">só do dono</text>
-<text x="32.00" y="168.60" textLength="72.00" fill="#fabd2f" font-weight="600">PROJETOS</text>
-<rect x="113.00" y="163.50" width="882.00" height="1.00" fill="#504945"/>
-<text x="1004.00" y="168.60" textLength="72.00" fill="#928374">3 ativos</text>
-<text x="32.00" y="188.60" textLength="18.00" fill="#928374">Op</text>
-<text x="68.00" y="188.60" textLength="63.00" fill="#928374">Projeto</text>
-<text x="203.00" y="188.60" textLength="54.00" fill="#928374">Título</text>
-<text x="554.00" y="188.60" textLength="72.00" fill="#928374">Natureza</text>
-<text x="680.00" y="188.60" textLength="63.00" fill="#928374">Entrega</text>
-<text x="788.00" y="188.60" textLength="45.00" fill="#928374">Prazo</text>
-<text x="932.00" y="188.60" textLength="81.00" fill="#928374">Decorrido</text>
-<rect x="32.00" y="194.00" width="1044.00" height="20.00" fill="#3c3836"/>
-<text x="32.00" y="208.60" textLength="18.00" fill="#fabd2f">__</text>
-<text x="68.00" y="208.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
-<text x="203.00" y="208.60" textLength="333.00" fill="#fbf1c7">Tolerância a falhas em barramentos d…</text>
-<text x="554.00" y="208.60" textLength="54.00" fill="#a89984">Artigo</text>
-<text x="680.00" y="208.60" textLength="90.00" fill="#fbf1c7">16/04/2027</text>
-<text x="788.00" y="208.60" textLength="63.00" fill="#fe8019">25 dias</text>
-<rect x="932.00" y="202.70" width="81.00" height="2.60" fill="#a89984"/>
-<rect x="1013.00" y="203.50" width="63.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="228.60" textLength="18.00" fill="#665c54">__</text>
-<text x="68.00" y="228.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="203.00" y="228.60" textLength="333.00" fill="#ebdbb2">IoT sobre CAN FD: sincronização lógi…</text>
-<text x="554.00" y="228.60" textLength="27.00" fill="#a89984">TCC</text>
-<text x="680.00" y="228.60" textLength="90.00" fill="#ebdbb2">30/06/2027</text>
-<text x="788.00" y="228.60" textLength="72.00" fill="#ebdbb2">100 dias</text>
-<rect x="932.00" y="222.70" width="45.00" height="2.60" fill="#a89984"/>
-<rect x="977.00" y="223.50" width="99.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="248.60" textLength="18.00" fill="#665c54">__</text>
-<text x="68.00" y="248.60" textLength="117.00" fill="#83a598">probabilidade</text>
-<text x="203.00" y="248.60" textLength="207.00" fill="#ebdbb2">Estudo de probabilidade</text>
-<text x="554.00" y="248.60" textLength="63.00" fill="#a89984">Projeto</text>
-<text x="680.00" y="248.60" textLength="9.00" fill="#665c54">—</text>
-<text x="788.00" y="248.60" textLength="81.00" fill="#928374">sem prazo</text>
-<text x="32.00" y="288.60" textLength="189.00" fill="#a89984" font-weight="600">PRÓXIMOS COMPROMISSOS</text>
-<rect x="230.00" y="283.50" width="738.00" height="1.00" fill="#504945"/>
-<text x="977.00" y="288.60" textLength="99.00" fill="#928374">trinta dias</text>
-<text x="59.00" y="308.60" textLength="36.00" fill="#928374">Data</text>
-<text x="167.00" y="308.60" textLength="36.00" fill="#928374">Hora</text>
-<text x="230.00" y="308.60" textLength="63.00" fill="#928374">Projeto</text>
-<text x="365.00" y="308.60" textLength="63.00" fill="#928374">Assunto</text>
-<text x="932.00" y="308.60" textLength="72.00" fill="#928374">Situação</text>
-<path d="M36.5 319.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fb4934"/>
-<text x="59.00" y="328.60" textLength="90.00" fill="#ebdbb2">26/02/2027</text>
-<text x="230.00" y="328.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
-<text x="365.00" y="328.60" textLength="189.00" fill="#ebdbb2">Revisão bibliográfica</text>
-<text x="932.00" y="328.60" textLength="144.00" fill="#fb4934">atrasada 24 dias</text>
-<path d="M36.5 339.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fb4934"/>
-<text x="59.00" y="348.60" textLength="90.00" fill="#ebdbb2">17/03/2027</text>
-<text x="230.00" y="348.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
-<text x="365.00" y="348.60" textLength="207.00" fill="#ebdbb2">Resultados consolidados</text>
-<text x="932.00" y="348.60" textLength="135.00" fill="#fb4934">atrasada 5 dias</text>
-<circle cx="36.5" cy="364.0" r="3.4" fill="#fb4934"/>
-<text x="59.00" y="368.60" textLength="90.00" fill="#ebdbb2">19/03/2027</text>
+<text x="32.00" y="88.60" textLength="72.00" fill="#fabd2f" font-weight="600">PROJETOS</text>
+<rect x="113.00" y="83.50" width="882.00" height="1.00" fill="#504945"/>
+<text x="1004.00" y="88.60" textLength="72.00" fill="#928374">3 ativos</text>
+<text x="32.00" y="108.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="108.60" textLength="63.00" fill="#928374">Projeto</text>
+<text x="203.00" y="108.60" textLength="54.00" fill="#928374">Título</text>
+<text x="554.00" y="108.60" textLength="72.00" fill="#928374">Natureza</text>
+<text x="680.00" y="108.60" textLength="63.00" fill="#928374">Entrega</text>
+<text x="788.00" y="108.60" textLength="45.00" fill="#928374">Prazo</text>
+<text x="932.00" y="108.60" textLength="81.00" fill="#928374">Decorrido</text>
+<rect x="32.00" y="114.00" width="1044.00" height="20.00" fill="#3c3836"/>
+<text x="32.00" y="128.60" textLength="18.00" fill="#fabd2f">__</text>
+<text x="68.00" y="128.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
+<text x="203.00" y="128.60" textLength="333.00" fill="#fbf1c7">Tolerância a falhas em barramentos d…</text>
+<text x="554.00" y="128.60" textLength="54.00" fill="#a89984">Artigo</text>
+<text x="680.00" y="128.60" textLength="90.00" fill="#fbf1c7">16/04/2027</text>
+<text x="788.00" y="128.60" textLength="63.00" fill="#fe8019">25 dias</text>
+<rect x="932.00" y="122.70" width="81.00" height="2.60" fill="#a89984"/>
+<rect x="1013.00" y="123.50" width="63.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="148.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="148.60" textLength="27.00" fill="#83a598">tcc</text>
+<text x="203.00" y="148.60" textLength="333.00" fill="#ebdbb2">IoT sobre CAN FD: sincronização lógi…</text>
+<text x="554.00" y="148.60" textLength="27.00" fill="#a89984">TCC</text>
+<text x="680.00" y="148.60" textLength="90.00" fill="#ebdbb2">30/06/2027</text>
+<text x="788.00" y="148.60" textLength="72.00" fill="#ebdbb2">100 dias</text>
+<rect x="932.00" y="142.70" width="45.00" height="2.60" fill="#a89984"/>
+<rect x="977.00" y="143.50" width="99.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="168.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="168.60" textLength="117.00" fill="#83a598">probabilidade</text>
+<text x="203.00" y="168.60" textLength="207.00" fill="#ebdbb2">Estudo de probabilidade</text>
+<text x="554.00" y="168.60" textLength="63.00" fill="#a89984">Projeto</text>
+<text x="680.00" y="168.60" textLength="9.00" fill="#665c54">—</text>
+<text x="788.00" y="168.60" textLength="81.00" fill="#928374">sem prazo</text>
+<text x="32.00" y="208.60" textLength="189.00" fill="#a89984" font-weight="600">PRÓXIMOS COMPROMISSOS</text>
+<rect x="230.00" y="203.50" width="738.00" height="1.00" fill="#504945"/>
+<text x="977.00" y="208.60" textLength="99.00" fill="#928374">trinta dias</text>
+<text x="59.00" y="228.60" textLength="36.00" fill="#928374">Data</text>
+<text x="167.00" y="228.60" textLength="36.00" fill="#928374">Hora</text>
+<text x="230.00" y="228.60" textLength="63.00" fill="#928374">Projeto</text>
+<text x="365.00" y="228.60" textLength="63.00" fill="#928374">Assunto</text>
+<text x="932.00" y="228.60" textLength="72.00" fill="#928374">Situação</text>
+<path d="M36.5 239.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fb4934"/>
+<text x="59.00" y="248.60" textLength="90.00" fill="#ebdbb2">26/02/2027</text>
+<text x="230.00" y="248.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
+<text x="365.00" y="248.60" textLength="189.00" fill="#ebdbb2">Revisão bibliográfica</text>
+<text x="932.00" y="248.60" textLength="144.00" fill="#fb4934">atrasada 24 dias</text>
+<path d="M36.5 259.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fb4934"/>
+<text x="59.00" y="268.60" textLength="90.00" fill="#ebdbb2">17/03/2027</text>
+<text x="230.00" y="268.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
+<text x="365.00" y="268.60" textLength="207.00" fill="#ebdbb2">Resultados consolidados</text>
+<text x="932.00" y="268.60" textLength="135.00" fill="#fb4934">atrasada 5 dias</text>
+<circle cx="36.5" cy="284.0" r="3.4" fill="#fb4934"/>
+<text x="59.00" y="288.60" textLength="90.00" fill="#ebdbb2">19/03/2027</text>
+<text x="230.00" y="288.60" textLength="27.00" fill="#83a598">tcc</text>
+<text x="365.00" y="288.60" textLength="261.00" fill="#ebdbb2">Comprar transceptores TJA1463</text>
+<text x="932.00" y="288.60" textLength="135.00" fill="#fb4934">atrasada 3 dias</text>
+<circle cx="36.5" cy="304.0" r="3.4" stroke="#a89984" fill="none" stroke-width="1.3"/>
+<text x="59.00" y="308.60" textLength="90.00" fill="#ebdbb2">22/03/2027</text>
+<text x="230.00" y="308.60" textLength="27.00" fill="#83a598">tcc</text>
+<text x="365.00" y="308.60" textLength="324.00" fill="#ebdbb2">Ideia: usar o carimbo do controlador</text>
+<text x="932.00" y="308.60" textLength="36.00" fill="#fabd2f">hoje</text>
+<circle cx="36.5" cy="324.0" r="3.4" fill="#83a598"/>
+<text x="59.00" y="328.60" textLength="90.00" fill="#ebdbb2">24/03/2027</text>
+<text x="167.00" y="328.60" textLength="45.00" fill="#a89984">14:00</text>
+<text x="230.00" y="328.60" textLength="27.00" fill="#83a598">tcc</text>
+<text x="365.00" y="328.60" textLength="189.00" fill="#ebdbb2">Reunião de orientação</text>
+<text x="932.00" y="328.60" textLength="81.00" fill="#fe8019">em 2 dias</text>
+<circle cx="36.5" cy="344.0" r="3.4" fill="#83a598"/>
+<text x="59.00" y="348.60" textLength="90.00" fill="#ebdbb2">26/03/2027</text>
+<text x="230.00" y="348.60" textLength="27.00" fill="#83a598">tcc</text>
+<text x="365.00" y="348.60" textLength="279.00" fill="#ebdbb2">Fichamento de Davis et al. 2007</text>
+<text x="932.00" y="348.60" textLength="81.00" fill="#fe8019">em 4 dias</text>
+<circle cx="36.5" cy="364.0" r="3.4" fill="#83a598"/>
+<text x="59.00" y="368.60" textLength="90.00" fill="#ebdbb2">29/03/2027</text>
 <text x="230.00" y="368.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="365.00" y="368.60" textLength="261.00" fill="#ebdbb2">Comprar transceptores TJA1463</text>
-<text x="932.00" y="368.60" textLength="135.00" fill="#fb4934">atrasada 3 dias</text>
-<circle cx="36.5" cy="384.0" r="3.4" stroke="#a89984" fill="none" stroke-width="1.3"/>
-<text x="59.00" y="388.60" textLength="90.00" fill="#ebdbb2">22/03/2027</text>
+<text x="365.00" y="368.60" textLength="288.00" fill="#ebdbb2">Conferir a tolerância do cristal</text>
+<text x="932.00" y="368.60" textLength="81.00" fill="#fe8019">em 7 dias</text>
+<path d="M36.5 379.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
+<text x="59.00" y="388.60" textLength="90.00" fill="#ebdbb2">01/04/2027</text>
 <text x="230.00" y="388.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="365.00" y="388.60" textLength="324.00" fill="#ebdbb2">Ideia: usar o carimbo do controlador</text>
-<text x="932.00" y="388.60" textLength="36.00" fill="#fabd2f">hoje</text>
-<circle cx="36.5" cy="404.0" r="3.4" fill="#83a598"/>
-<text x="59.00" y="408.60" textLength="90.00" fill="#ebdbb2">24/03/2027</text>
-<text x="167.00" y="408.60" textLength="45.00" fill="#a89984">14:00</text>
-<text x="230.00" y="408.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="365.00" y="408.60" textLength="189.00" fill="#ebdbb2">Reunião de orientação</text>
-<text x="932.00" y="408.60" textLength="81.00" fill="#fe8019">em 2 dias</text>
+<text x="365.00" y="388.60" textLength="180.00" fill="#ebdbb2">Metodologia definida</text>
+<text x="932.00" y="388.60" textLength="90.00" fill="#a89984">em 10 dias</text>
+<path d="M36.5 399.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
+<text x="59.00" y="408.60" textLength="90.00" fill="#ebdbb2">01/04/2027</text>
+<text x="230.00" y="408.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
+<text x="365.00" y="408.60" textLength="171.00" fill="#ebdbb2">Manuscrito completo</text>
+<text x="932.00" y="408.60" textLength="90.00" fill="#a89984">em 10 dias</text>
 <circle cx="36.5" cy="424.0" r="3.4" fill="#83a598"/>
-<text x="59.00" y="428.60" textLength="90.00" fill="#ebdbb2">26/03/2027</text>
+<text x="59.00" y="428.60" textLength="90.00" fill="#ebdbb2">05/04/2027</text>
 <text x="230.00" y="428.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="365.00" y="428.60" textLength="279.00" fill="#ebdbb2">Fichamento de Davis et al. 2007</text>
-<text x="932.00" y="428.60" textLength="81.00" fill="#fe8019">em 4 dias</text>
+<text x="365.00" y="428.60" textLength="360.00" fill="#ebdbb2">Entregar: Relatório parcial de progresso</text>
+<text x="932.00" y="428.60" textLength="90.00" fill="#a89984">em 14 dias</text>
 <circle cx="36.5" cy="444.0" r="3.4" fill="#83a598"/>
-<text x="59.00" y="448.60" textLength="90.00" fill="#ebdbb2">29/03/2027</text>
+<text x="59.00" y="448.60" textLength="90.00" fill="#ebdbb2">08/04/2027</text>
 <text x="230.00" y="448.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="365.00" y="448.60" textLength="288.00" fill="#ebdbb2">Conferir a tolerância do cristal</text>
-<text x="932.00" y="448.60" textLength="81.00" fill="#fe8019">em 7 dias</text>
+<text x="365.00" y="448.60" textLength="315.00" fill="#ebdbb2">Entregar: Pauta da reunião de abril</text>
+<text x="932.00" y="448.60" textLength="90.00" fill="#a89984">em 17 dias</text>
 <path d="M36.5 459.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
-<text x="59.00" y="468.60" textLength="90.00" fill="#ebdbb2">01/04/2027</text>
-<text x="230.00" y="468.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="365.00" y="468.60" textLength="180.00" fill="#ebdbb2">Metodologia definida</text>
-<text x="932.00" y="468.60" textLength="90.00" fill="#a89984">em 10 dias</text>
-<path d="M36.5 479.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
-<text x="59.00" y="488.60" textLength="90.00" fill="#ebdbb2">01/04/2027</text>
+<text x="59.00" y="468.60" textLength="90.00" fill="#ebdbb2">08/04/2027</text>
+<text x="230.00" y="468.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
+<text x="365.00" y="468.60" textLength="189.00" fill="#ebdbb2">Revisão dos coautores</text>
+<text x="932.00" y="468.60" textLength="90.00" fill="#a89984">em 17 dias</text>
+<rect x="32.50" y="480.00" width="8.00" height="8.00" fill="#fb4934"/>
+<text x="59.00" y="488.60" textLength="90.00" fill="#ebdbb2">16/04/2027</text>
 <text x="230.00" y="488.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
-<text x="365.00" y="488.60" textLength="171.00" fill="#ebdbb2">Manuscrito completo</text>
-<text x="932.00" y="488.60" textLength="90.00" fill="#a89984">em 10 dias</text>
-<circle cx="36.5" cy="504.0" r="3.4" fill="#83a598"/>
-<text x="59.00" y="508.60" textLength="90.00" fill="#ebdbb2">05/04/2027</text>
-<text x="230.00" y="508.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="365.00" y="508.60" textLength="360.00" fill="#ebdbb2">Entregar: Relatório parcial de progresso</text>
-<text x="932.00" y="508.60" textLength="90.00" fill="#a89984">em 14 dias</text>
-<circle cx="36.5" cy="524.0" r="3.4" fill="#83a598"/>
-<text x="59.00" y="528.60" textLength="90.00" fill="#ebdbb2">08/04/2027</text>
-<text x="230.00" y="528.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="365.00" y="528.60" textLength="315.00" fill="#ebdbb2">Entregar: Pauta da reunião de abril</text>
-<text x="932.00" y="528.60" textLength="90.00" fill="#a89984">em 17 dias</text>
-<path d="M36.5 539.2l4.8 4.8l-4.8 4.8l-4.8-4.8z" fill="#fe8019"/>
-<text x="59.00" y="548.60" textLength="90.00" fill="#ebdbb2">08/04/2027</text>
-<text x="230.00" y="548.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
-<text x="365.00" y="548.60" textLength="189.00" fill="#ebdbb2">Revisão dos coautores</text>
-<text x="932.00" y="548.60" textLength="90.00" fill="#a89984">em 17 dias</text>
-<rect x="32.50" y="560.00" width="8.00" height="8.00" fill="#fb4934"/>
-<text x="59.00" y="568.60" textLength="90.00" fill="#ebdbb2">16/04/2027</text>
-<text x="230.00" y="568.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
-<text x="365.00" y="568.60" textLength="171.00" fill="#ebdbb2">Submissão do artigo</text>
-<text x="932.00" y="568.60" textLength="90.00" fill="#fb4934">em 25 dias</text>
+<text x="365.00" y="488.60" textLength="171.00" fill="#ebdbb2">Submissão do artigo</text>
+<text x="932.00" y="488.60" textLength="90.00" fill="#fb4934">em 25 dias</text>
+<text x="32.00" y="668.60" textLength="333.00" fill="#928374">artigo-falhas · Enter abre o projeto.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
@@ -182,7 +145,7 @@
 <text x="914.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="923.00" y="708.60" textLength="72.00" fill="#a89984">Proteção</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.16.0</text>
+<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.17.0</text>
 <text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="968.00" y="728.60" textLength="108.00" fill="#a89984">PROJETOS 1/3</text>
 </svg>

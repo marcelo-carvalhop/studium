@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include "app/commands.hpp"
 
 namespace studium::bib {
@@ -33,6 +34,8 @@ Arguments parse_filter(std::string_view expression);
 bool matches(const Record&, const Arguments&);
 const std::vector<std::pair<std::string, std::string>>& reading_states();
 std::string reading_label(const Record&);
+// The editorial situation of a record (BIB-008), as written in its "editorial": "retratação".
+std::string editorial_label(std::string_view situation);
 const Json* current_open_access(const Record&);
 struct AuditIssue {
     std::string key, category, detail, document;
@@ -51,6 +54,33 @@ Audit audit(const Workspace&, const std::string& project);
 std::string expected_bibliography(const Workspace&, const std::string& project);
 bool bibliography_current(const Workspace&, const std::string& project);
 std::string regenerate_bibliography(Context& c);
+// Every version of the sources of a record, checked against the SHA-256 it keeps (BIB-006): "íntegra",
+// "ausente", "alterada", "ilegível". Nothing is ever updated from what is found.
+struct SourceState {
+    std::string file, sha256, added, kind, url, original;
+    std::string state;
+    bool current = false;
+};
+std::vector<SourceState> source_states(const Workspace&, const std::string& project, const Record&);
+// The same for many records, with one cache of the sums: what the audit and the curation use.
+std::map<std::string, std::vector<SourceState>> all_source_states(const Workspace&, const std::string& project,
+                                                                  const std::vector<Record>&);
+std::string source_sentence(const SourceState&);  // "Fonte 0002.pdf alterada desde a incorporação: ..."
+// The notes anchored to a version of a source that is no longer that version.
+struct BrokenAnchor {
+    std::string note, reference, file, why;
+};
+std::vector<BrokenAnchor> broken_anchors(const Workspace&, const std::string& project);
+// Where each field came from and what the person did with it (BIB-003): "manual", "declarado", "extraído, a
+// conferir", "conferido", or "divergente", with the other value in `other`.
+struct FieldOrigin {
+    std::string field, label, value, origin, state, other;  // origin and other as the shell writes them
+    std::string source, when;                               // the same in parts, for the screen: when is ISO
+    std::string other_value, other_source, other_when;
+};
+std::vector<FieldOrigin> field_origins(const Record&);
+// " em 01/03/2027 (Revista)": the date and the source of an editorial notice, as a sentence says them; "" for none.
+std::string editorial_when(const Json& editorial, bool with_source = true);
 std::vector<Command> commands();
 std::vector<std::pair<std::string, std::string>> styles();
 std::vector<std::pair<std::string, std::string>> installed_styles(const std::string& root);

@@ -5,10 +5,11 @@
   Comparação  . . : —
   Ambiente  . . . : python3, semente 42
   Situação  . . . : planejado
+  Resultados  . . : fora de uma execução
 
   RESULTADOS ─────────────────────────────────────────────────────────────────
-  Métrica            Média     Desvio   Mediana      IQR   p-valor  Distrib.
-  desvio (ms)          2.4        0.3       2.3      0.4      0.08  ▁▂▄█▆▄▂▁
+  Métrica             Média     Desvio   Mediana      IQR        p  Distrib.
+  desvio (ms)           2,4        0,3       2,3      0,4           ▁▂▄█▆▄▂▁
 
 
 
@@ -16,7 +17,6 @@
   Op  Arquivo                                       Tipo               Tamanho
   __  grafico.svg                                   .svg                  33 B
   __  resultados.json                               .json                144 B
-
 
 
   Comando ===> _______________________________________________________________

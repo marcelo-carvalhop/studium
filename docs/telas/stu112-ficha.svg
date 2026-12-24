@@ -37,10 +37,10 @@
 <text x="212.00" y="208.60" textLength="171.00" fill="#ebdbb2">metodologia, CAN FD</text>
 <text x="32.00" y="248.60" textLength="54.00" fill="#a89984" font-weight="600">FONTES</text>
 <rect x="95.00" y="243.50" width="765.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="268.60" textLength="117.00" fill="#a89984">Arquivo atual</text>
+<text x="32.00" y="268.60" textLength="117.00" fill="#a89984">Versão em uso</text>
 <text x="158.00" y="268.60" textLength="27.00" fill="#665c54">. .</text>
 <text x="194.00" y="268.60" textLength="9.00" fill="#928374">:</text>
-<text x="212.00" y="268.60" textLength="72.00" fill="#ebdbb2">0001.txt</text>
+<text x="212.00" y="268.60" textLength="288.00" fill="#ebdbb2">0001.txt, íntegra, de 03/02/2027</text>
 <text x="32.00" y="288.60" textLength="63.00" fill="#a89984">SHA-256</text>
 <text x="104.00" y="288.60" textLength="81.00" fill="#665c54">. . . . .</text>
 <text x="194.00" y="288.60" textLength="9.00" fill="#928374">:</text>

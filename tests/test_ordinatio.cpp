@@ -304,7 +304,6 @@ TEST(ux_004_selecao_pela_chave) {
     t.clamp();
     CHECK(t.handle(Key::of(Key::Enter)).run.empty());
 
-
     // In a panel: a card created before the one chosen does not move the cursor to another card.
     Space s;
     s.simple();

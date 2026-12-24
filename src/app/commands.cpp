@@ -479,7 +479,7 @@ Result cmd_quit(Context&, const Arguments&) {
 
 // The command groups that belong to a screen: its help shows them first, and `ajuda =112` lists them.
 std::vector<std::string_view> command_groups(int code) {
-    if (code >= 110 && code < 120) return {"referencia", "referencias"};
+    if (code >= 110 && code < 120) return {"referencia", "referencias", "matriz"};
     if (code >= 120 && code < 130) return {"notae", "nota"};
     if (code >= 130 && code < 140) return {"investigatio"};
     if (code >= 140 && code < 150) return {"scriptorium"};

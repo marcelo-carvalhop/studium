@@ -206,7 +206,8 @@ public:
         for (const Finding& f : findings_)
             audit_.rows.push_back({{{f.critical ? "crítico" : "aviso", f.critical ? Ink::Alert : Ink::Warn},
                                     {files::name(f.path), Ink::Link},
-                                    {f.detail, Ink::Text}}, f.path + "\n" + f.detail});
+                                    {f.detail, Ink::Text}},
+                                   f.path + "\n" + f.detail});
         calls_.clamp();
         audit_.clamp();
         available_.clamp();
@@ -234,8 +235,8 @@ public:
         const std::string ready = ready_ == 0                 ? "nenhum texto pronto"
                                   : ready_ == int(in_.size()) ? "todos os textos prontos"
                                                               : text::count(ready_, "texto pronto", "textos prontos");
-        ui::field(a, 0, 2, label, a.w(), "Autoria",
-                  text::join(work_.authors, "; "), work_.authors.empty() ? Ink::Alert : Ink::Text);
+        ui::field(a, 0, 2, label, a.w(), "Autoria", text::join(work_.authors, "; "),
+                  work_.authors.empty() ? Ink::Alert : Ink::Text);
         const std::string volume = n_words_label(ready);
         const int top = 3;
         const int n_calls = int(in_.size()), n_audit = int(findings_.size()), n_out = int(out_.size());
@@ -356,7 +357,8 @@ private:
                  {s.title, Ink::Text},
                  {it == words_.end() || !it->second.words ? std::string(glyphs().dash) : number(it->second.words),
                   Ink::Text},
-                 st}, s.path};
+                 st},
+                s.path};
     }
     const Section* selected() const {
         if (zone_ == Calls && !in_.empty()) return &in_[size_t(calls_.cursor)];
@@ -365,8 +367,8 @@ private:
     }
     std::string n_words_label(const std::string& ready) const {
         if (in_.empty()) return {};
-        return text::count(in_.size(), "texto", "textos") + ", " +
-               text::count(total_, "palavra", "palavras") + ", " + ready;
+        return text::count(in_.size(), "texto", "textos") + ", " + text::count(total_, "palavra", "palavras") + ", " +
+               ready;
     }
     std::string audit_count() const {
         long critical = 0, warning = 0;
@@ -465,6 +467,7 @@ class Authors : public Panel {
     Work work_;
     std::vector<std::string> roster_, rows_;
     ui::Table table_;
+
 public:
     Authors(App& a, std::string slug) : Panel(a), slug_(std::move(slug)) {
         table_.columns = {{"Ordem", 6, true}, {"Nome de publicação", 0, false, 0, 20}, {"Vínculo", 22}};
@@ -514,8 +517,11 @@ public:
             const bool registered = std::find(roster_.begin(), roster_.end(), name) != roster_.end();
             table_.rows.push_back({{{included ? std::to_string(i + 1) : std::string(glyphs().dash), Ink::Label},
                                     {name, Ink::Text},
-                                    {!registered ? "não cadastrado" : included ? "na obra" : "disponível",
-                                     registered ? Ink::Label : Ink::Alert}}, name});
+                                    {!registered ? "não cadastrado"
+                                     : included  ? "na obra"
+                                                 : "disponível",
+                                     registered ? Ink::Label : Ink::Alert}},
+                                   name});
         }
         table_.clamp();
     }
@@ -527,7 +533,8 @@ public:
         }
         ui::field(a, 0, 0, 16, a.w(), "Obra", work_.title, Ink::Strong);
         ui::field(a, 0, 1, 16, a.w(), "Autoria", work_.authors_explicit ? "própria da obra" : "herdada do projeto");
-        ui::section(a, 0, 3, a.w(), "AUTORES", text::count(work_.authors.size(), "autor na obra", "autores na obra"), true);
+        ui::section(a, 0, 3, a.w(), "AUTORES", text::count(work_.authors.size(), "autor na obra", "autores na obra"),
+                    true);
         table_.draw(a.sub(0, 4, a.w(), a.h() - 4), true, [this](int i) { table_.cursor = i; });
     }
     bool key(const Key& k) override {
@@ -551,15 +558,18 @@ public:
             if (row < 0 || row >= int(rows_.size())) continue;
             const auto& name = rows_[size_t(row)];
             auto it = std::find(names.begin(), names.end(), name);
-            if (op == 'i' && it == names.end()) names.push_back(name);
+            if (op == 'i' && it == names.end())
+                names.push_back(name);
             else if (it != names.end()) {
-                if (op == 'r') names.erase(it);
-                else if (op == 'u' && it != names.begin()) std::iter_swap(it, it - 1);
-                else if (op == 'b' && it + 1 != names.end()) std::iter_swap(it, it + 1);
+                if (op == 'r')
+                    names.erase(it);
+                else if (op == 'u' && it != names.begin())
+                    std::iter_swap(it, it - 1);
+                else if (op == 'b' && it + 1 != names.end())
+                    std::iter_swap(it, it + 1);
             }
         }
-        if (names != work_.authors)
-            run_command(app, "scriptorium autoria define", std::move(names), {{"obra", slug_}});
+        if (names != work_.authors) run_command(app, "scriptorium autoria define", std::move(names), {{"obra", slug_}});
         return true;
     }
 };
@@ -619,7 +629,8 @@ public:
                   {std::to_string(in), Ink::Text},
                   {total ? number(total) : std::string(glyphs().dash), Ink::Text},
                   {in ? std::to_string(ready) + " de " + std::to_string(in) : std::string(glyphs().dash),
-                   ready == in && in ? Ink::Good : Ink::Label}}, slug});
+                   ready == in && in ? Ink::Good : Ink::Label}},
+                 slug});
             works_.push_back(std::move(w));
         }
         table_.clamp();

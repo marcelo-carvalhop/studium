@@ -52,6 +52,13 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `core/praesentatio` | Pacotes, modelos de pauta, composição seletiva, auditoria, escrita em Markdown, LaTeX e HTML, citações pelo CSL do projeto (Pandoc), publicação congelada |
 | `core/praesentatio_comandos` | Os comandos da Praesentatio; o que eles e a composição partilham está em `core/praesentatio_interno.hpp` |
 | `core/bibliotheca_metadados` | A consulta de metadados por DOI, PMID, ISBN e arXiv e a fusão com o registro (`core/bibliotheca_interno.hpp`) |
+| `core/bibliotheca_fontes` | A conferência de cada versão das fontes pelo SHA-256, com as somas num cache descartável; as âncoras inválidas; a recuperação de uma versão de uma cópia de segurança; a captura de uma página com os seus recursos |
+| `core/bibliotheca_cache` | As consultas bibliográficas guardadas no cache do usuário, com validade por tipo; a consulta que a usa (`lookup_kept`) |
+| `core/bibliotheca_curadoria` | A origem de cada campo e as divergências, as duplicatas e a fusão reversível, a situação editorial, a fila de curadoria e a escolha do que uma exportação leva |
+| `core/bibliotheca_matriz` | As matrizes de literatura, uma por arquivo em `Bibliotheca/Matrizes/` |
+| `core/resultados` | O formato dos resultados de uma execução, conferido antes de publicar, e a estatística descritiva de referência |
+| `core/investigatio_execucoes` | O manifesto de cada execução, a execução ativa e a sua atualidade, a lista, a comparação e a ativação de execuções, os lotes, o pacote reproduzível e a conferência dos vínculos (`core/investigatio_interno.hpp`) |
+| `core/investigatio_protocolo` | O protocolo por seções e por tipo de investigação, a tabela de variáveis e os parâmetros de uma execução, o pré-registro e as emendas, a conferência do ambiente e as evidências das hipóteses |
 | `core/notae_execucao` | A execução dos blocos de código e das fórmulas de uma nota, pelo executor isolado (`core/notae_interno.hpp`) |
 | `core/indice` | O índice da busca no cache do usuário (palavras e metadados de cada documento, relido só no que mudou), a gramática dos filtros e a busca, que lê sempre o arquivo atual; `indice reconstroi` e `indice situacao` |
 | `core/scriptorium`, `core/manuscript` | Compilação dos textos (versos, citações longas, cenas), transcrição, bibliotecas de redação, a composição final como arquivo de `#+INCLUDE:` e a sua auditoria |
@@ -143,11 +150,23 @@ A data da entrega existe só aqui. Títulos com data em outros documentos Org do
 
 **Execuções.** `Investigatio/experimentos/<exp>/execucoes/<id>/`: as entradas capturadas, as saídas, `execucao.log` e `estado.json` (execução, experimento, projeto, perfil `isolado` ou `local`, início, processo e o instante em que ele começou, estado `executando`, `executado`, `falhou`, `cancelado` ou `interrompido`, etapa `publicando` enquanto os resultados entram, fim e código). A reserva é `<exp>/.execucao`, com o identificador da execução.
 
+**Manifesto de uma execução.** `execucoes/<id>/manifesto.json` (desde a 0.17.0), formato `studium-execucao`, versão 1: execução, experimento, projeto, situação, início, fim, duração, perfil, isolamento, entrada, semente, `parametros`, `interpretador` (programa e versão), `dependencias`, `git` (commit e alterações pendentes), sistema, `protocolo` (arquivo, SHA-256, pré-registro, análise e motivo), dados externos, `entradas` (caminho, tamanho, SHA-256, instante do arquivo de origem), `saidas` (caminho, tamanho, SHA-256), `resultados` (arquivo e versão do formato), código de saída, se foi publicado, lote e erro. Gravado na transação que publica. O protocolo diz a execução ativa em `#+EXECUCAO_ATIVA:`; `parametros.json` fica ao lado do manifesto quando há parâmetros.
+
+**Resultados.** `resultados.json`, formato `studium-resultados`, versão 1, ou `estatisticas.csv`; sem `formato`, os das versões 0.6 a 0.16. Regras em [docs/SCIENTIA.md](SCIENTIA.md).
+
+**Lotes e pré-registros.** `<exp>/lotes/loteNN.json` (formato `studium-lote`, versão 1: experimento, perfil, estado `em curso`, `pausado`, `cancelado` ou `concluído`, o processo que o executa, e os itens, cada um com parâmetros, semente, estado e execução). `<exp>/preregistros/pNN.org` (0444, o protocolo congelado) e `preregistros/registro.json` (formato `studium-preregistro`, versão 1: cada versão com SHA-256, data, autoria, a versão que emenda, a justificativa e o momento); `#+PREREGISTRO:` no protocolo diz a versão em vigor. Os pacotes reproduzíveis vão para `Investigatio/Pacotes/<exp>-<execução>.tar`.
+
+**Matrizes de literatura.** `Bibliotheca/Matrizes/<id>.json`, formato `studium-matriz`, versão 1: título, colunas (identificador e rótulo) e linhas (chave, quando entrou, se foi tirada, células e evidências por coluna). Campos desconhecidos são conservados.
+
+**Referências (0.17.0).** O `registro.json` de uma referência pode ter também `divergencias` (por campo: o valor da consulta, a fonte, quando e o identificador), `editorial` (situação, fonte, data, identificador do aviso, nota, origem), `fundida_em` (a principal em que foi incorporada) e `fusoes` (na principal: a secundária, quando, quem e os valores que a principal tinha). Em `provenance`, cada campo tem `source` (`manual`, o provedor, `fusão de <chave>`), `retrieved`, `original`, `identificador` e, quando conferido, `confirmado`. Uma versão de fonte web tem `url_final`, `tipo`, `copia_local`, `recursos`, `ausentes` e `parcial`. A 0.16.0 conserva esses campos.
+
+**Caches.** Fora do espaço, descartáveis: `$XDG_CACHE_HOME/studium/fontes/<resumo do projeto>.tsv` (por fonte: caminho, tamanho, modificação, inode e SHA-256 já calculado) e `$XDG_CACHE_HOME/studium/bibliografia/<tipo>/<resumo>.json` (formato `studium-cache-bibliografico`, versão 1: tipo, identificador normalizado, provedor, quando e os dados encontrados). Ambos 0600.
+
 **Backups.** `studium-backup-<aaaammdd-hhmmss>.tar.gz[.age]`, na pasta que a pessoa escolhe, fora do espaço: primeiro `backup.json` (formato `studium-backup`, versão 1: a versão do Studium que gravou, quando, se entraram o Diarium, a Lixeira e as cópias, as pastas, cada arquivo com tamanho, SHA-256 e data, o que ficou de fora e por quê), depois os arquivos em `espaco/`. Ao lado, `<arquivo>.sha256`, no formato do `sha256sum`. `~/Studium/.studium/backups.json` lista os últimos 20 feitos (arquivo, data, tamanho, SHA-256, se cifrado); não entra em backup nenhum.
 
 **Registro.** `~/Studium/.studium/registro.log` (0600): uma linha por evento, `data nível código modulo=… operacao=… erro=… detalhe=…`; o anterior fica em `registro.log.1`.
 
-**Configuração.** `~/Studium/.studium/config.json` (0600): as chaves da tabela de `core/settings` (`author`, `email`, `institution`, `department`, `programme`, `chave`, `editor`, `versoes`, `compactacao`, `historico_comandos`, `sessao`, `semana`, `retencao`, `caderno`, `rodape`, `cor`, `contraste`, `fundo`, `simbolos`, `mouse`).
+**Configuração.** `~/Studium/.studium/config.json` (0600): as chaves da tabela de `core/settings` (`author`, `email`, `institution`, `department`, `programme`, `chave`, `editor`, `versoes`, `cache_metadados`, `cache_acesso_aberto`, `compactacao`, `historico_comandos`, `sessao`, `semana`, `retencao`, `caderno`, `rodape`, `cor`, `contraste`, `fundo`, `simbolos`, `mouse`).
 
 **Teclas próprias.** `~/Studium/.studium/teclas.json` (0600), formato `studium-teclas`, versão 1: `perfis`, cada um (`padrao`, ou o `$TERM` de um terminal) com ação e tecla (`"novo": "ctrl+o"`).
 

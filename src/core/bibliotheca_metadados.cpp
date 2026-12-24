@@ -148,19 +148,36 @@ Json from_csl(const Json& j) {
     put("accessed", date_parts(j, "accessed"));
     return data;
 }
-int merge_metadata(Record& rec, const Json& data, const std::string& provider, bool replace) {
-    Json provenance = Json::object();
+int merge_metadata(Record& rec, const Json& data, const std::string& provider, bool replace,
+                   const std::string& identifier, std::vector<std::string>* divergent) {
+    Json provenance = Json::object(), divergences = Json::object();
     if (auto p = rec.data.find("provenance"); p && p->is_object()) provenance = *p;
+    if (auto d = rec.data.find("divergencias"); d && d->is_object()) divergences = *d;
     int count = 0;
+    const std::string now = iso_now();
     for (auto& [field, value] : data.members()) {
         if (value.kind() != Json::Kind::String || value.text().empty()) continue;
-        if (!replace && !rec.get(field).empty()) continue;
         if (rec.get(field) == value.text()) continue;
+        if (!replace && !rec.get(field).empty()) {
+            // What the record says stays; what the service says is kept beside it, for the person to choose.
+            Json d = Json::object().set("valor", value.text()).set("fonte", provider).set("consultado", now);
+            if (!identifier.empty()) d.set("identificador", identifier);
+            divergences.set(field, d);
+            if (divergent) divergent->push_back(field);
+            continue;
+        }
         rec.data.set(field, value);
-        provenance.set(field, Json::object().set("source", provider).set("retrieved", iso_now()));
+        Json origin = Json::object().set("source", provider).set("retrieved", now).set("original", value.text());
+        if (!identifier.empty()) origin.set("identificador", identifier);
+        provenance.set(field, origin);
+        divergences.erase(field);
         ++count;
     }
     rec.data.set("provenance", provenance);
+    if (divergences.members().empty())
+        rec.data.erase("divergencias");
+    else
+        rec.data.set("divergencias", divergences);
     return count;
 }
 std::string normalize_doi(std::string doi) {
@@ -190,35 +207,88 @@ std::string encode_url(const std::string& s) {
     }
     return out;
 }
+namespace {
+// The first letter in upper case, for a reason that opens a sentence ("o endereço…" -> "O endereço…").
+std::string opening(std::string s) {
+    if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = static_cast<char>(s[0] - 'a' + 'A');
+    return s;
+}
+}  // namespace
+Answer ask(const std::string& url, const std::string& accept, bool follow) {
+    std::vector<std::string> cmd = {"curl",
+                                    "-q",
+                                    "--silent",
+                                    "--show-error",
+                                    "--globoff",
+                                    "--path-as-is",
+                                    "--proto",
+                                    "=https",
+                                    "--connect-timeout",
+                                    "5",
+                                    "--max-time",
+                                    "15",
+                                    "--max-filesize",
+                                    "2097152",
+                                    "--user-agent",
+                                    "Studium",
+                                    "--header",
+                                    "Accept: " + accept,
+                                    "--write-out",
+                                    "\n%{http_code}"};
+    if (follow) cmd.insert(cmd.end(), {"--location", "--max-redirs", "5", "--proto-redir", "=https"});
+    cmd.insert(cmd.end(), {"--", url});
+    const process::Output res = process::capture(cmd);
+    Answer a;
+    a.exit = res.code;
+    a.err = res.err;
+    a.body = res.out;
+    // The status comes last, after a line break; a program that only prints the body leaves 200 for success.
+    const auto nl = a.body.rfind('\n');
+    const std::string tail = nl == std::string::npos ? a.body : a.body.substr(nl + 1);
+    if (tail.size() == 3 && std::all_of(tail.begin(), tail.end(), markup::is_digit)) {
+        a.code = std::stol(tail);
+        a.body.resize(nl == std::string::npos ? 0 : nl);
+    } else
+        a.code = res.ok() ? 200 : 0;
+    return a;
+}
+
+std::string failure(const Answer& a, const std::string& service) {
+    if (a.exit == 0 && a.code >= 200 && a.code < 300) return {};
+    if (a.code == 404) return service + " não encontrou o identificador (HTTP 404)";
+    if (a.code == 429) return service + " limitou as consultas (HTTP 429): tente mais tarde";
+    if (a.code >= 400) return service + " respondeu HTTP " + std::to_string(a.code);
+    switch (a.exit) {
+        case 22: return service + " recusou a consulta (HTTP 4xx ou 5xx)";
+        case 28: return service + " não respondeu em 15 segundos";
+        case 6: return "o endereço de " + service + " não foi encontrado (sem rede ou sem DNS)";
+        case 7: return "a conexão com " + service + " foi recusada";
+        case 35:
+        case 51:
+        case 53:
+        case 54:
+        case 58:
+        case 59:
+        case 60:
+        case 77:
+        case 80:
+        case 83:
+        case 90:
+        case 91: return "a conexão segura com " + service + " falhou (TLS ou certificado)";
+        case 63: return "a resposta de " + service + " passa de 2 MiB";
+        default: return "a consulta a " + service + " falhou (curl, código " + std::to_string(a.exit) + ")";
+    }
+}
+
 Json fetch_json(const std::string& url, const std::string& service) {
     if (process::which("curl").empty()) throw Error("Instale curl para consultar " + service + ".");
-    auto res = process::capture({"curl",
-                                 "-q",
-                                 "--fail",
-                                 "--silent",
-                                 "--show-error",
-                                 "--globoff",
-                                 "--path-as-is",
-                                 "--proto",
-                                 "=https",
-                                 "--connect-timeout",
-                                 "5",
-                                 "--max-time",
-                                 "15",
-                                 "--max-filesize",
-                                 "2097152",
-                                 "--user-agent",
-                                 "Studium/0.4.0",
-                                 "--header",
-                                 "Accept: application/json",
-                                 "--",
-                                 url});
-    if (!res.ok() || res.out.size() > 2097152)
-        throw Error("Consulta a " + service + " indisponível. Verifique o identificador e a conexão.");
+    const Answer a = ask(url, "application/json", false);
+    if (const std::string why = failure(a, service); !why.empty()) throw Error(opening(why) + ".");
+    if (a.body.size() > 2097152) throw Error("A resposta de " + service + " passa de 2 MiB.");
     try {
-        return Json::parse(res.out);
+        return Json::parse_strict(a.body);
     } catch (const std::exception&) {
-        throw Error("Resposta JSON inválida de " + service + ".");
+        throw Error("A resposta de " + service + " não é JSON válido.");
     }
 }
 namespace {
@@ -280,55 +350,48 @@ std::string arxiv_id(std::string value) {
 Lookup lookup(std::string doi) {
     doi = normalize_doi(doi);
     if (process::which("curl").empty()) throw Error("Instale curl para consultar DOI.");
-    const auto request = [&](const std::string& url, bool resolver) {
-        std::vector<std::string> cmd = {"curl",
-                                        "-q",
-                                        "--fail",
-                                        "--silent",
-                                        "--show-error",
-                                        "--globoff",
-                                        "--path-as-is",
-                                        "--proto",
-                                        "=https",
-                                        "--proto-redir",
-                                        "=https",
-                                        "--connect-timeout",
-                                        "5",
-                                        "--max-time",
-                                        "15",
-                                        "--max-filesize",
-                                        "2097152",
-                                        "--user-agent",
-                                        "Studium/0.4.0"};
-        if (resolver)
-            cmd.insert(cmd.end(), {"--location", "--max-redirs", "5", "--header",
-                                   "Accept: application/vnd.citationstyles.csl+json"});
-        cmd.insert(cmd.end(), {"--", url});
-        return process::capture(cmd);
-    };
+    std::vector<std::string> reasons;
     for (bool resolver : {false, true}) {
         if (!resolver && text::starts_with(text::fold(doi), "10.48550/arxiv.")) continue;
-        auto res =
-            request((resolver ? "https://doi.org/" : "https://api.crossref.org/works/") + encode_url(doi), resolver);
-        if (!res.ok() || res.out.size() > 2097152) continue;
+        const std::string service = resolver ? "doi.org" : "Crossref";
+        const Answer a =
+            resolver ? ask("https://doi.org/" + encode_url(doi), "application/vnd.citationstyles.csl+json", true)
+                     : ask("https://api.crossref.org/works/" + encode_url(doi), "application/json", false);
+        if (const std::string why = failure(a, service); !why.empty()) {
+            reasons.push_back(why);
+            continue;
+        }
+        if (a.body.size() > 2097152) {
+            reasons.push_back("a resposta de " + service + " passa de 2 MiB");
+            continue;
+        }
         try {
-            auto j = Json::parse(res.out);
+            auto j = Json::parse(a.body);
             if (!resolver) {
                 auto m = j.find("message");
-                if (!m) continue;
+                if (!m) {
+                    reasons.push_back(service + " respondeu sem os metadados");
+                    continue;
+                }
                 j = Json(*m);
             }
             auto data = from_csl(j);
-            if (data.str("title").empty() || lower_id("doi", data.str("doi")) != lower_id("doi", doi)) continue;
+            if (data.str("title").empty() || lower_id("doi", data.str("doi")) != lower_id("doi", doi)) {
+                reasons.push_back(service + " devolveu outro registro");
+                continue;
+            }
             // Metadata access isn't a full-text access.
             data.erase("accessed");
+            // Corrections, retractions and expressions of concern, as Crossref lists them (BIB-008).
+            if (const Json* updates = j.find("updated-by"); updates && updates->kind() == Json::Kind::Array)
+                data.set("atualizacoes", *updates);
             return {std::move(data), resolver ? "DOI (CSL JSON)" : "Crossref"};
         } catch (const std::exception&) {
+            reasons.push_back("a resposta de " + service + " não é JSON válido");
             continue;
         }
     }
-    throw Error(
-        "Não foi possível recuperar metadados desse DOI. Verifique o identificador, a conexão e os limites dos serviços.");
+    throw Error("Não foi possível recuperar metadados desse DOI: " + text::join(reasons, "; ") + ".");
 }
 namespace {
 Lookup lookup_pmid(std::string id) {

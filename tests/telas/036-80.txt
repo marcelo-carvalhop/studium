@@ -21,4 +21,4 @@
   22/03/2027, segunda-feira, hoje. Página do dia; Canção do exílio.
   Comando ===> _______________________________________________________________
   F1=Ajuda  F2=Nota  F3=Voltar  E=Escrever
-  Studium 0.16.0   /tmp/studium-teste-XXXXXX/Pesquisa         CALENDÁRIO 22/03
+  Studium 0.17.0   /tmp/studium-teste-XXXXXX/Pesquisa         CALENDÁRIO 22/03

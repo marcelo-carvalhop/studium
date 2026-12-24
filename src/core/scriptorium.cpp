@@ -180,31 +180,39 @@ void image_info(const std::string& full, Figure& f) {
         f.format = text::upper(ext.empty() ? "arquivo" : ext.substr(1));
 }
 // Org named footnotes, not inline literals or escaped brackets. Labels use the portable Org alphabet.
-struct FootMark { size_t at, size; std::string label; };
+struct FootMark {
+    size_t at, size;
+    std::string label;
+};
 bool foot_char(char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-           (c >= '0' && c <= '9') || c == '-' || c == '_';
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
 }
 std::vector<FootMark> foot_marks(std::string_view content, bool* inline_note = nullptr) {
     std::vector<FootMark> out;
     char literal = 0;
     for (size_t i = 0; i < content.size();) {
         const char ch = content[i];
-        if (ch == '\\' && i + 1 < content.size()) { i += 2; continue; }
+        if (ch == '\\' && i + 1 < content.size()) {
+            i += 2;
+            continue;
+        }
         if (literal) {
             if (ch == literal || ch == '\n') literal = 0;
             ++i;
             continue;
         }
-        if ((ch == '=' || ch == '~') && (i == 0 || content[i-1] == ' ' || content[i-1] == '\n' ||
-                                        content[i-1] == '(')) {
+        if ((ch == '=' || ch == '~') &&
+            (i == 0 || content[i - 1] == ' ' || content[i - 1] == '\n' || content[i - 1] == '(')) {
             const auto close = content.find(ch, i + 1);
             if (close != content.npos && close > i + 1 && content.substr(i, close - i).find('\n') == content.npos)
                 literal = ch;
         }
         if (!literal && content.substr(i).starts_with("[[")) {
             const auto end = content.find("]]", i + 2);
-            if (end != content.npos) { i = end + 2; continue; }
+            if (end != content.npos) {
+                i = end + 2;
+                continue;
+            }
         }
         if (!literal && content.substr(i).starts_with("[fn:")) {
             size_t end = i + 4;
@@ -226,9 +234,7 @@ bool foot_definition(std::string_view line) {
     while (end < line.size() && foot_char(line[end])) ++end;
     return end > 4 && end < line.size() && line[end] == ']';
 }
-bool foot_prose(Kind k) {
-    return k == Kind::Text || k == Kind::Heading || k == Kind::Verse || k == Kind::Quote;
-}
+bool foot_prose(Kind k) { return k == Kind::Text || k == Kind::Heading || k == Kind::Verse || k == Kind::Quote; }
 struct Compiler {
     const Workspace& w;
     std::string project, root;
@@ -663,8 +669,8 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
                 c.add(Kind::Heading, s.path, 1, s.title);
                 c.m.blocks.back().heading_level = 1;
                 const auto* genre = genres::find(s.genre);
-                c.m.blocks.back().unnumbered = genre &&
-                    (genre->place == genres::Place::Opening || genre->place == genres::Place::Postscript);
+                c.m.blocks.back().unnumbered =
+                    genre && (genre->place == genres::Place::Opening || genre->place == genres::Place::Postscript);
                 auto start = c.m.blocks.size();
                 try {
                     c.include(s.path);
@@ -695,7 +701,10 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
             for (const std::string& id : markup::figure_references(b.content))
                 if (!ids.count(id)) c.m.error = true;
     // Scoped labels avoid collisions when different sections use the same local name. No source is rewritten.
-    struct Location { std::string path; int line; };
+    struct Location {
+        std::string path;
+        int line;
+    };
     std::map<std::string, Location> definitions, calls;
     // Scope by source file, not by its position in the work (reordering preserves the compiled label).
     auto label_for = [&](const Block& b, std::string_view label) {
@@ -710,7 +719,8 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
         size_t pos = 0;
         for (const auto& marker : markers) {
             const auto id = label_for(b, marker.label);
-            Location loc{b.origin.path, b.origin.line + int(std::count(b.content.begin(), b.content.begin() + marker.at, '\n'))};
+            Location loc{b.origin.path,
+                         b.origin.line + int(std::count(b.content.begin(), b.content.begin() + marker.at, '\n'))};
             const bool definition = b.kind == Kind::Text && marker.at == 0;
             if (definition) {
                 if (!definitions.emplace(id, loc).second)
@@ -718,7 +728,8 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
             } else {
                 if (calls.emplace(id, loc).second)
                     c.m.footnotes.emplace(id, int(c.m.footnotes.size()) + 1);
-                else c.m.repeated_footnotes = true;
+                else
+                    c.m.repeated_footnotes = true;
             }
             rewritten += b.content.substr(pos, marker.at - pos) + "[fn:" + id + "]";
             pos = marker.at + marker.size;

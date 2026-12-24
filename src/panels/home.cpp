@@ -172,7 +172,8 @@ public:
                                    {u.entry.time ? format_time(*u.entry.time) : "", Ink::Label},
                                    {u.project, Ink::Link},
                                    {u.entry.title, Ink::Text},
-                                   {s.text, s.ink}}, u.project + "/" + u.entry.id});
+                                   {s.text, s.ink}},
+                                  u.project + "/" + u.entry.id});
         }
         int id_width = 7;
         for (const Summary& s : projects_) id_width = std::max(id_width, text::width(s.project.id));
@@ -184,13 +185,14 @@ public:
     void draw(Area a) override {
         const int count = static_cast<int>(projects_.size());
         const int coming = std::max(1, static_cast<int>(upcoming_.size()));
-        const int alerts = int(open_) + int(git_missing_) +
-                           int(signing_ink_ == Ink::Warn || signing_ink_ == Ink::Alert);
-        const auto heights = ui::distribute(a.h(), {{alerts, alerts, 0}, {3, 2 + std::max(1, count), 0},
-                                                   {5, 3 + coming, 2}});
+        const int alerts =
+            int(open_) + int(git_missing_) + int(signing_ink_ == Ink::Warn || signing_ink_ == Ink::Alert);
+        const auto heights =
+            ui::distribute(a.h(), {{alerts, alerts, 0}, {3, 2 + std::max(1, count), 0}, {5, 3 + coming, 2}});
         int y = 0;
         if (open_ && y < heights[0])
-            ui::field(a, 0, y++, 16, a.w(), "Proteção", "Espaço acessível a outros usuários. P abre o diagnóstico.", Ink::Alert);
+            ui::field(a, 0, y++, 16, a.w(), "Proteção", "Espaço acessível a outros usuários. P abre o diagnóstico.",
+                      Ink::Alert);
         if (git_missing_ && y < heights[0])
             ui::field(a, 0, y++, 16, a.w(), "Versões", "Git não encontrado.", Ink::Warn);
         if ((signing_ink_ == Ink::Warn || signing_ink_ == Ink::Alert) && y < heights[0])

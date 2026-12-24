@@ -1,5 +1,39 @@
 # Mudanças
 
+## 0.17.0 — Scientia
+
+O que sustenta uma afirmação: no Investigatio, cada execução registrada por inteiro e os resultados do experimento sempre os de uma execução; na Bibliotheca, cada fonte conferida, cada campo com a sua origem e as consultas só quando pedidas. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.16.0 abrem sem conversão. Detalhes em [docs/SCIENTIA.md](docs/SCIENTIA.md). O OCR (BIB-004) fica para depois da 1.0.
+
+Investigatio:
+
+- Manifesto de cada execução (`execucoes/runNN/manifesto.json`, formato `studium-execucao`): entradas e saídas com tamanho e SHA-256, dependências declaradas, interpretador e versão, commit e alterações pendentes, sistema, protocolo e pré-registro, parâmetros, semente, perfil, duração e código de saída; sem variáveis de ambiente nem a pasta pessoal (INV-004).
+- Execução ativa (`#+EXECUCAO_ATIVA:`), trocada com os resultados e o manifesto numa transação; uma execução que falha não muda os resultados; resultados desatualizados ditos em STU132, na lista e na Praesentatio; `investigatio execucao ativa` com prévia (INV-009).
+- Resultados conferidos antes de publicar, no formato `studium-resultados` (tipos, faixas, n = 0 e n = 1, p-valor só com o teste); os arquivos das versões anteriores continuam lidos. Estatística de referência com convenções escritas (INV-008).
+- Protocolos por tipo de investigação, `investigatio protocolo confere` (INV-001); pré-registro, emendas com justificativa e momento, análise confirmatória ou exploratória (INV-002); variáveis e parâmetros na tabela do protocolo, `--parametros`, `#+EXCLUI` (INV-003).
+- `investigatio ambiente confere`, sem instalar nada (INV-005); lotes com grade, repetições e sementes, prévia com as entradas e o espaço estimado, confirmação acima de 50 execuções, pausa, retomada e cancelamento (INV-006); `investigatio execucao lista`, `mostra` e `compara` (n, média, desvio, mediana, IQR, p com o teste, distribuição; ausente, indefinido e não comparável ditos), com CSV e Org (INV-007).
+- Diário com tipos (anomalia, imprevisto, falha, resultado negativo, limitação) e a situação “não corroborada” (INV-010); `investigatio pacote` com LEIA-ME e `SHA256SUMS` (INV-011); `investigatio hipotese evidencia` e `investigatio vinculos confere` (INV-012).
+
+Bibliotheca:
+
+- Cada versão das fontes conferida pelo SHA-256 na auditoria, na ficha e ao abrir; âncoras inválidas; `referencia fontes confere` e `referencia recupera` de uma cópia de segurança (BIB-006).
+- Consultas guardadas em `~/.cache/studium/bibliografia`, com validade configurável, `--atualiza` e `--sem-rede`; falhas distinguidas (404, 429, outro HTTP, tempo, rede, TLS, JSON); `referencia cache situacao` e `limpa`; o estilo CSL exportado com o SHA-256 (BIB-010).
+- Origem de cada campo, divergências guardadas ao lado, `referencia proveniencia`, `confirma`, `aceita`, `recusa`; alteração à mão marcada como manual (BIB-003).
+- `referencia duplicatas`, `funde` com prévia e escolha de campos, `separa`; a chave antiga continua citável (BIB-002).
+- `referencia editorial` e `referencia editorial consulta`, avisada na auditoria, na composição final e na Praesentatio (BIB-008).
+- `referencia curadoria`; a lista com ordem, páginas, `--incompletas` e `--editorial`; a auditoria com o escopo da exportação (BIB-009); exportação por chaves, etiqueta, filtros e citações, com o que ficou de fora e o que o formato não guarda (BIB-007).
+- Matrizes de literatura: `matriz nova`, `inclui`, `define`, `mostra`, `exporta` em CSV, Org e LaTeX (BIB-001); capturas web com os recursos da página e uma cópia que não usa a rede (BIB-005).
+
+Telas e verificação:
+
+- STU132 diz a situação da última execução e de qual execução são os resultados; colunas n, IQR e p com vírgula decimal. STU112 mostra cada versão das fontes com a sua situação, a situação editorial e a origem dos campos, com as datas como a tela as escreve. STU020 tem as validades das consultas guardadas.
+- Fuzzing do leitor de resultados (`bash tools/fuzz.sh resultados`): o que ele aceita segue as regras, e o que ele recusa diz o arquivo.
+
+Corrigido:
+
+- A auditoria da Bibliotheca comparava cada referência com todas as outras: com 5.000 referências, levava 88 s; agora, 0,28 s. As duplicatas também.
+- Abrir uma fonte que mudou desde a incorporação não dizia nada; agora diz, e a consulta fica registrada.
+- `referencia completa` preenchia campos vazios e descartava em silêncio o que a consulta dizia de diferente dos campos já escritos.
+
 ## 0.16.0 — Ordinatio
 
 Ordem no que já existia: identificadores que não mudam quando o texto muda, um índice para a busca, a volta ao ponto em que se parou, teclas próprias, ajuda que se procura e uma linha de comando que diz sempre como terminou. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.15.0 abrem sem conversão. Detalhes em [docs/ORDINATIO.md](docs/ORDINATIO.md).

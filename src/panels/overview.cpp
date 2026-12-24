@@ -221,7 +221,8 @@ private:
         a.put(0, y, text::clip(p.title, a.w()), {Ink::Strong, Ink::Canvas, kBold});
         // The byline of the work, as on a title page: the original authorship, wherever the project is opened.
         const int byline = text::width(authorship_);
-        if (compact && byline && text::width(p.title) + 4 + byline <= a.w()) a.put(a.w() - byline, y, authorship_, {Ink::Label});
+        if (compact && byline && text::width(p.title) + 4 + byline <= a.w())
+            a.put(a.w() - byline, y, authorship_, {Ink::Label});
         if (height >= 2) a.put(0, y + 1, text::clip(about, a.w()), {Ink::Label, Ink::Canvas, kItalic});
         for (int i = 0; i + 3 < height; ++i) a.put(0, y + 3 + i, abstract_[static_cast<size_t>(i)], {Ink::Text});
     }

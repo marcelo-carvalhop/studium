@@ -863,7 +863,12 @@ void App::finish_command(const Result& r, const std::string& project) {
     if (viewed && !r.view_reference.empty()) {
         Context c{workspace_, project, true};
         bib::record_access(c, r.view_reference, r.view);
-        say(Tone::Done, "Consulta registrada; data de acesso web inalterada.");
+        // A warning about what opened (a source that is not what came in) stays on the line; the access is recorded
+        // either way.
+        if (r.message.empty())
+            say(Tone::Done, "Consulta registrada; data de acesso web inalterada.");
+        else
+            say(Tone::Warn, r.message);
     }
     if (!r.edit.empty() && !project.empty()) {
         enter_project(project);

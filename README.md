@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. Versão 0.16.0, Ordinatio: a busca tem índice e filtros (`tipo:`, `etiqueta:`, `autor:`, `desde:`), os cartões da Memoria guardam o identificador com eles e não perdem as revisões quando a pergunta muda, o Studium volta à tela e à linha em que você parou, as teclas que o seu terminal guarda para si podem ser trocadas, a ajuda se procura por tela e por palavra, a última versão se desfaz com uma prévia, e a linha de comando diz sempre como terminou. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
+Ambiente de pesquisa acadêmica no terminal. Versão 0.17.0, Scientia: cada execução de um experimento grava um manifesto com o que entrou, o que saiu e com que ambiente, os resultados do experimento são sempre os de uma execução inteira, conferidos antes de publicar, os parâmetros e os lotes vêm do protocolo, o plano de análise se congela antes dos resultados, e uma execução se empacota para outra pessoa repetir; na Bibliotheca, cada versão de fonte é conferida pelo SHA-256, as consultas ficam guardadas e só se renovam quando você pede, cada campo diz de onde veio, as duplicatas se fundem e se separam, as retratações são avisadas onde a referência é citada, e as matrizes de literatura organizam a leitura. Da 0.16 (Ordinatio) vêm a busca com índice e filtros, os identificadores escritos dos cartões, a volta à tela em que se parou e as teclas próprias. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vem a garantia de que nada se perde ao ler, gravar e registrar: um arquivo que não pôde ser lido não é regravado, e uma operação de vários arquivos é concluída ou desfeita mesmo depois de uma queda. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
 ![Visão geral de um projeto](docs/telas/stu100-visao-geral.svg)
 
@@ -22,6 +22,17 @@ studium
 O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve instalar as integrações com os editores que encontrar. Não usa sudo, não altera o shell e não abre seus arquivos de configuração. Para desfazer tudo, sem tocar na sua pesquisa: `bash install.sh --remover`.
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
+
+### Quem vem da versão 0.16.0
+
+Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` na sua cópia do repositório. Os projetos não mudam. O que muda no uso:
+
+- Cada execução de experimento grava `execucoes/runNN/manifesto.json`: `investigatio execucao lista EXP01` e `investigatio execucao mostra EXP01 run03`. STU132 mostra de qual execução são os resultados e se estão desatualizados.
+- Uma execução que escreve um resultado impossível (um p-valor fora de 0 a 1, um p-valor sem o teste que o produziu, um desvio padrão com n = 1) falha, e nada é publicado. Os resultados das versões anteriores continuam lidos. Na tela, os números saem com vírgula decimal.
+- Os experimentos novos têm o protocolo do tipo de investigação (`--tipo simulacao`, `qualitativo`, `teorico`...), com uma tabela de variáveis; os parâmetros de cada execução vão em `--parametros "taxa=500;nos=3"`, e os lotes em `investigatio lote inicia`, depois de `investigatio lote prever` (um lote de mais de 50 execuções pede `--confirmar`). `investigatio execucao compara` põe execuções lado a lado e diz o que falta ou não se compara. O modelo de script novo escreve o formato `studium-resultados` e calcula os quartis pelo método inclusivo.
+- `referencia completa` não escreve mais por cima de nada: o que a consulta diz de diferente fica ao lado (`referencia proveniencia`), e você aceita ou recusa. Uma alteração à mão marca o campo como manual.
+- As consultas de DOI, PMID, ISBN, arXiv e Unpaywall ficam guardadas: a mesma consulta, dentro da validade, não vai à rede. `--atualiza` consulta de novo, `--sem-rede` usa só o que está guardado.
+- `referencia auditoria` confere cada versão das fontes pelo SHA-256, as âncoras das notas, a situação editorial e as duplicatas, agora em tempo linear: com 5.000 referências, leva menos de meio segundo, onde antes levava mais de um minuto. Aceita o escopo da exportação (`--chaves`, `--etiqueta`, `--citadas`...).
 
 ### Quem vem da versão 0.15.0
 
@@ -114,7 +125,7 @@ Tecle `n` na tela inicial. O painel pergunta título, natureza, instituição, d
 
 ### A tela do projeto
 
-É uma tela de informação: ficha (com instituição, departamento e curso), régua do tempo, calendário, agenda e módulos (os diretórios do projeto). Em janelas altas entram também o resumo e mais compromissos na agenda. As versões ficam em `F6` (STU180), e os documentos alterados por último em `R` (STU186). O calendário mostra, à esquerda de cada dia, o que está planejado e, à direita, o volume do que foi feito. O dia da entrega fica em destaque.
+É uma tela de informação: ficha (natureza, entrega, orientação, prazo, autoria e norma; a instituição, o departamento e o curso ficam na ficha completa, `f`, STU103), régua do tempo, calendário, agenda e módulos (os diretórios do projeto). Em janelas altas entram também o resumo e mais compromissos na agenda. As versões ficam em `F6` (STU180), e os documentos alterados por último em `R` (STU186). O calendário mostra, à esquerda de cada dia, o que está planejado e, à direita, o volume do que foi feito. O dia da entrega fica em destaque.
 
 - `h j k l` ou as setas movem o dia; `[` e `]` mudam o mês; `t` volta para hoje.
 - `n` agenda no dia selecionado. Aceita tudo em uma linha: `Reunião de orientação 23/12 14h`.
@@ -269,7 +280,16 @@ Exemplo de filtro: `autor=Lamport; tipo=article; de=1970; ate=1990`. A ficha e a
 
 Em 0.3.2, `I` importa por DOI, PMID, ISBN ou arXiv exatos; na ficha, `I` completa campos vazios. `L` registra estado de leitura manual, e `b` aceita `leitura=em-leitura`. `A` abre a auditoria local (STU117). Na ficha, `O` consulta Unpaywall pelo DOI já cadastrado (e-mail exigido pelo serviço) e `U` abre a localização registrada; nenhuma fonte é baixada automaticamente. `F1` abre o guia contextual. 
 
-Consulte [o manual da Bibliotheca](docs/BIBLIOTHECA.md) para os comandos, fontes de metadados, importação e limitações.
+**Conferir e cuidar do acervo (0.17.0).** A ficha mostra cada versão da fonte com a situação dela (íntegra, alterada, ausente) e de onde veio cada campo. `referencia fontes confere` confere as fontes pelo SHA-256; `referencia recupera` traz uma versão de volta de uma cópia de segurança. `referencia curadoria` lista o que precisa de conferência; `referencia duplicatas` e `referencia funde` cuidam das duplicatas, e `referencia separa` desfaz. `referencia editorial` registra uma correção ou retratação, avisada onde a referência é citada. `referencia exporta bibtex --citadas` leva só o que os textos citam. As matrizes de literatura (`matriz nova`, `matriz inclui`, `matriz define`, `matriz exporta`) organizam a leitura por colunas que você escolhe.
+
+```bash
+studium referencia fontes confere --problemas -p tcc
+studium referencia proveniencia lamport1978 -p tcc
+studium referencia funde lamport1978 lamport78 --campos "título" -p tcc
+studium matriz nova "Revisão CAN FD" --colunas "Tema;Método;Resultados" -p tcc
+```
+
+Consulte [o manual da Bibliotheca](docs/BIBLIOTHECA.md) para os comandos, fontes de metadados, importação e limitações, e [docs/SCIENTIA.md](docs/SCIENTIA.md) para o que a 0.17.0 acrescentou à Bibliotheca e ao Investigatio.
 
 ![Catálogo da Bibliotheca](docs/telas/stu110-modulo.svg)
 
@@ -396,11 +416,13 @@ Detalhes em [docs/PRAESENTATIO.md](docs/PRAESENTATIO.md).
 
 ![Composição final](docs/telas/stu143-composicao-final.svg)
 
-Cada texto declara o que é: capítulo de livro, seção de artigo, entrada de diário, ensaio, conto, poema, resumo ou conclusão. O formato dá o esqueleto do arquivo novo (o poema começa num bloco de versos, o resumo traz a linha das palavras-chave), conta o que importa (versos e estrofes, cenas) e diz onde o texto fica na obra. `S` marca o texto como em redação, em revisão ou pronto.
+Cada texto declara o que é: capítulo de livro, seção de artigo, entrada de diário, ensaio, conto, poema, resumo, conclusão, ou um elemento pré ou pós-textual (dedicatória, epígrafe, agradecimentos, prefácio, resumo em outro idioma, lista de siglas, declarações, apêndice, anexo, glossário, posfácio). O formato dá o esqueleto do arquivo novo (o poema começa num bloco de versos, o resumo traz a linha das palavras-chave), conta o que importa (versos e estrofes, cenas) e diz onde o texto fica na obra. `S` marca o texto como em redação, em revisão ou pronto.
 
 A composição final (STU143, `M` na estrutura) une os textos num arquivo único feito só de chamadas `#+INCLUDE:`, que o Emacs e o Pandoc exportam como está: nada é copiado. A auditoria avisa o que ainda não está pronto, o resumo fora da NBR 6028, o resumo depois do corpo e o texto depois da conclusão.
 
 Um projeto pode ter várias obras sobre os mesmos textos: o capítulo da tese e o artigo que sai dele, cada um com a sua composição e a sua exportação. `O` na composição abre as obras do projeto (STU147); a auditoria confere cada obra pelo que ela é (num artigo, seções; num livro, capítulos).
+
+Cada obra tem a sua lista ordenada de autores, escolhida entre a autoria do projeto: `C` na composição abre a autoria editorial (STU148). A ordem e a retirada valem só para a obra; a origem do projeto não muda. Rodapés são os nomeados do Org (`[fn:rotulo]` e a definição em parágrafo próprio), numerados pela primeira chamada na obra; `scriptorium rodape insere` põe a chamada e a definição num arquivo salvo.
 
 ```bash
 studium scriptorium nova "Canção do exílio" --formato poema -p tcc
@@ -408,6 +430,7 @@ studium scriptorium estado Scriptorium/introducao.org pronto -p tcc
 studium scriptorium composicao intitula "Sincronização lógica em redes CAN FD" -p tcc
 studium scriptorium composicao audita -p tcc
 studium scriptorium composicao nova "Ressincronização em CAN FD" --tipo artigo --de manuscrito -p tcc
+studium scriptorium autoria define "Joana Lima" "Marina Duarte" --obra ressincronizacao-em-can-fd -p tcc
 studium scriptorium exportar-manuscrito --formato pdf --obra ressincronizacao-em-can-fd -p tcc
 ```
 
@@ -484,7 +507,7 @@ Studium/
 
 ## Configuração
 
-Tudo o que se configura está num só lugar: a **Configuração geral** (STU020), `c` na tela inicial. Ela reúne, por seções, a identidade, a assinatura, a edição, o trabalho, a aparência e o espaço de trabalho; ao lado das configurações, campos de ação fazem o que não é uma configuração (Enter cria a chave do Studium, lista as chaves conhecidas, instala as integrações dos editores, ajusta o FSRS, abre a proteção, as cópias e a Lixeira). A tela inicial mostra o essencial: autoria, instituição, editor, versões, a chave que assina e se o espaço é só seu.
+Tudo o que se configura está num só lugar: a **Configuração geral** (STU020), `c` na tela inicial. Ela reúne, por seções, a identidade, a assinatura, a edição, o trabalho, a aparência e o espaço de trabalho; ao lado das configurações, campos de ação fazem o que não é uma configuração (Enter cria a chave do Studium, lista as chaves conhecidas, instala as integrações dos editores, ajusta o FSRS, abre a proteção, as cópias e a Lixeira). A tela inicial mostra só o que pede atenção: o espaço aberto a outros usuários, o Git ausente e a chave que falta para assinar; o resto está na Configuração geral.
 
 ![Configuração geral](docs/telas/stu020-configuracao.svg)
 
@@ -498,6 +521,8 @@ No shell, a mesma tabela: `studium config mostra` lista tudo, e `studium config 
 | `editor` | `nvim`, `vim`, `"emacs -nw"`; vazio detecta |
 | `versoes` | `automatico`, `manual` |
 | `compactacao` | `256`, `1024` (objetos soltos), `manual`: quando o histórico se compacta |
+| `consultas` | `90`, `30`, `365` (dias): quanto vale uma consulta de DOI, ISBN, PMID ou arXiv guardada no cache |
+| `acesso-aberto` | `7`, `1`, `30` (dias): quanto vale uma consulta ao Unpaywall guardada no cache |
 | `historico` | `filtrado`, `desligado`: os comandos que a linha de comando guarda |
 | `sessao` | `retoma`, `inicio`: ao abrir sem endereço, a tela em que se parou ou o início |
 | `semana` | `segunda`, `domingo` |
@@ -519,7 +544,7 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 |---|---|
 | Bibliotheca | Catálogo versionado, fontes locais e web (fora do histórico, com o SHA-256 na ficha), importação de um arquivo de Downloads que é movido para o projeto, histórico, retirada reversível, duplicatas, etiquetas, notas e ensaios vinculados; BibTeX, BibLaTeX, RIS e CSL |
 | Notae | Catálogo, notas tipadas, etiquetas, vínculos, diário, tarefas e chamadas no manuscrito; notas vindas do Diarium, com o vínculo de volta |
-| Investigatio | Objetivos, hipóteses, experimentos executáveis, resultados e diário científico |
+| Investigatio | Objetivos, hipóteses, protocolos por tipo de investigação, execuções com manifesto, parâmetros e lotes, pré-registro, resultados conferidos, pacote reproduzível e diário científico |
 | Scriptorium | Redação por formatos, composição final de chamadas, várias obras por projeto, biblioteca, transcrição e exportação |
 | Memoria | Revisão espaçada FSRS-6, ajustada às revisões da pessoa; cartões de fichamentos |
 | Agenda | Calendário, régua, marcos propostos, tarefas, reuniões e notas em Org |
@@ -534,6 +559,7 @@ Variáveis de ambiente: `STUDIUM_HOME` (espaço de trabalho), `STUDIUM_EDITOR`, 
 | Integridade | Nada se regrava sobre o que não foi lido; operações de vários arquivos concluídas ou desfeitas depois de uma queda (`recuperacao`); restauração que guarda o estado atual; versões que levam só o que lhes cabe; registros ilegíveis isolados; configuração conferida (`config verifica`); auditoria do espaço e reparo do que tem uma resposta (`integridade`) |
 | Tutela | Experimentos e código das notas isolados pelo Bubblewrap, com limites e cancelamento; cópias de segurança do espaço inteiro, verificadas e cifráveis pelo `age`; confiança nas chaves confirmada ou revogada; diagnóstico (STU027); operações em andamento (STU010); registro local sem conteúdo |
 | Ordinatio | Busca com índice, filtros, páginas e escopos; identificadores escritos nos cartões e nos compromissos; sessão retomada; teclas próprias e teste do teclado; ajuda por tela e por palavra; histórico de comandos filtrado; desfazer a última versão; CSV para planilha; contraste alto |
+| Scientia | Manifesto de cada execução, execução ativa, resultados conferidos e estatística de referência, parâmetros, lotes, comparação, pré-registro, ambiente, pacote reproduzível e vínculos no Investigatio; fontes conferidas, cache bibliográfico, proveniência por campo, fusão de duplicatas, situação editorial, curadoria, exportação seletiva, matriz de literatura e capturas com recursos na Bibliotheca. Sem OCR (para depois da 1.0) |
 
 Fontes não textuais na Bibliotheca são abertas pelo aplicativo associado no sistema (xdg-open); não há leitor PDF interno.
 
@@ -552,7 +578,7 @@ bash tools/fuzz.sh                                                        # fuzz
 
 - [Guia de design](docs/DESIGN.md): leitura obrigatória antes de alterar ou criar telas.
 - [Arquitetura e roteiro](docs/ARCHITECTURE.md).
-- [Segurança, memória e privacidade](docs/SEGURANCA.md), [cópia do projeto e origem](docs/COPIA.md), [integridade dos dados](docs/INTEGRIDADE.md), [execução isolada, backups e diagnóstico](docs/TUTELA.md) e [identidades, índice, busca, sessão e teclas](docs/ORDINATIO.md).
+- [Segurança, memória e privacidade](docs/SEGURANCA.md), [cópia do projeto e origem](docs/COPIA.md), [integridade dos dados](docs/INTEGRIDADE.md), [execução isolada, backups e diagnóstico](docs/TUTELA.md), [identidades, índice, busca, sessão e teclas](docs/ORDINATIO.md) e [execuções registradas e acervo conferido](docs/SCIENTIA.md).
 - `bash tools/desempenho.sh` mede a busca em 1.000 e 10.000 documentos sintéticos.
 
 ### Notae 0.4.1: rastreabilidade e rigor
@@ -565,4 +591,4 @@ Ver [guia de redação e transcrição](docs/SCRIPTORIUM.md).
 
 ### Investigatio e publicação
 
-Consulte [Investigatio](docs/INVESTIGATIO.md) para o ciclo experimental e a reprodução, e [Scriptorium](docs/SCRIPTORIUM.md) para composição, inserção de materiais e exportação. F1 abre o guia de cada painel. Em projetos existentes, os novos arquivos são criados apenas quando utilizados.
+Consulte [Investigatio](docs/INVESTIGATIO.md) para o ciclo experimental e a reprodução, [Scientia](docs/SCIENTIA.md) para o manifesto, os parâmetros, os lotes e o pré-registro, e [Scriptorium](docs/SCRIPTORIUM.md) para composição, inserção de materiais e exportação. F1 abre o guia de cada painel. Em projetos existentes, os novos arquivos são criados apenas quando utilizados.

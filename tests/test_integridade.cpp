@@ -1047,7 +1047,7 @@ TEST(int_008_resultados_com_o_protocolo) {
             return m.mean;
         return std::string();
     };
-    EQUAL(mean(), std::string("2.5"));
+    EQUAL(mean(), std::string("2,5"));  // as the screens show it, with the decimal comma
     int cut = 0;
     for (int after = 0; after < 40; ++after) {
         // A new input each time: its results can be told apart from those of every earlier run.
@@ -1055,7 +1055,8 @@ TEST(int_008_resultados_com_o_protocolo) {
         for (int v = 1; v <= after + 5; ++v) input += std::to_string(v) + "\n";
         const double expected = (after + 6) / 2.0;
         const auto is_expected = [&] {
-            const std::string m = mean();
+            std::string m = mean();
+            std::replace(m.begin(), m.end(), ',', '.');
             return !m.empty() && std::abs(std::stod(m) - expected) < 1e-9;
         };
         files::write_atomic(folder + "/entrada.csv", input);

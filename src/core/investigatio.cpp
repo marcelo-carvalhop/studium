@@ -1,4 +1,6 @@
 #include "core/investigatio.hpp"
+#include "core/investigatio_interno.hpp"
+#include "core/resultados.hpp"
 #include "base/csv.hpp"
 #include "base/files.hpp"
 #include "base/process.hpp"
@@ -19,17 +21,16 @@
 #include <limits>
 #include <unistd.h>
 #include <set>
+#include <sys/utsname.h>
+#include <chrono>
 
 namespace studium::investigatio {
-namespace {
-constexpr std::string_view hypotheses_file = "Investigatio/hipoteses.org";
-constexpr std::string_view diary_file = "Investigatio/diario.org";
-constexpr std::string_view experiments_dir = "Investigatio/experimentos";
+namespace detail {
 std::string base(const Workspace& w, const std::string& p) { return w.project_path(p); }
 std::string safe(const Workspace& w, const std::string& p, std::string_view rel) {
     return files::safe(base(w, p), rel);
 }
-std::string clean(std::string_view s, std::string_view what, bool required = true) {
+std::string clean(std::string_view s, std::string_view what, bool required) {
     auto t = text::trim(s);
     if ((required && t.empty()) || t.size() > 1000 || text::has_control(t))
         throw Error(std::string(what) + ": use uma linha de até 1000 caracteres.");
@@ -110,24 +111,12 @@ void save_new_or_existing(const std::string& full, const std::string& body) {
     else
         files::write_new(full, body);
 }
-Result changed(std::string message, std::string address = {}) {
+Result changed(std::string message, std::string address) {
     Result r;
     r.changed = true;
     r.message = std::move(message);
     r.open = std::move(address);
     return r;
-}
-std::string scalar(const Json* v) {
-    if (!v) return {};
-    if (v->kind() == Json::Kind::String || v->kind() == Json::Kind::Number) return text::printable(v->text());
-    return {};
-}
-double number(std::string_view s) {
-    double d = 0;
-    auto r = std::from_chars(s.data(), s.data() + s.size(), d);
-    return r.ec == std::errc{} && r.ptr == s.data() + s.size() && std::isfinite(d)
-               ? d
-               : std::numeric_limits<double>::quiet_NaN();
 }
 std::string digest(const std::string& path) { return files::sha256_of(path); }
 bool output_name(std::string_view s) {
@@ -158,13 +147,6 @@ std::string started_at(long pid) {
     const auto fields = text::split(text::trim(raw.substr(close + 1)), ' ');
     return fields.size() > 19 ? fields[19] : std::string();
 }
-
-struct Run {
-    enum class State { idle, running, orphaned } state = State::idle;
-    std::string token, profile, started;
-    long pid = 0;
-    bool publishing = false;  // the program ended and the results are going in: not to be cut
-};
 
 // The run in course for an experiment, as it really is: a reservation whose process is gone (or whose number now
 // belongs to another process) is an orphan, never "em execução".
@@ -239,28 +221,59 @@ from pathlib import Path
 
 seed = int(os.environ.get("STUDIUM_SEED", "42"))
 random.seed(seed)
+# Os parâmetros desta execução, como o protocolo os declara (--parametros "nome=valor").
+parametros = json.loads(os.environ.get("STUDIUM_PARAMETROS", "{}"))
 source = Path("entrada.csv")
 if not source.is_file():
     raise SystemExit("Forneça entrada.csv com a coluna valor.")
 with source.open(encoding="utf-8", newline="") as file:
-    values = [float(row["valor"]) for row in csv.DictReader(file)]
+    rows = list(csv.DictReader(file))
+values = [float(row["valor"]) for row in rows if (row.get("valor") or "").strip()]
 if not values:
     raise SystemExit("Nenhuma observação disponível.")
-q = statistics.quantiles(values, n=4) if len(values) >= 2 else None
-result = {"metrica": "valor", "media": statistics.mean(values),
+# Quartis pelo método inclusivo (interpolação linear), o mesmo que o Studium usa.
+q = statistics.quantiles(values, n=4, method="inclusive") if len(values) >= 2 else None
+result = {"metrica": "valor", "unidade": "", "n": len(values), "faltantes": len(rows) - len(values),
+          "media": statistics.mean(values),
           "desvio_padrao": statistics.stdev(values) if len(values) >= 2 else None,
           "mediana": statistics.median(values),
-          "iqr": q[2] - q[0] if q else None, "p_valor": None,
+          "iqr": q[2] - q[0] if q else None,
+          "metodo": None, "p_valor": None,
           "distribuicao": values[:128]}
-Path("resultados.json").write_text(json.dumps({"metricas": [result]}, allow_nan=False, ensure_ascii=False, indent=2), encoding="utf-8")
+document = {"formato": "studium-resultados", "versao_formato": 1, "metricas": [result]}
+Path("resultados.json").write_text(json.dumps(document, allow_nan=False, ensure_ascii=False, indent=2),
+                                   encoding="utf-8")
 with Path("estatisticas.csv").open("w", newline="", encoding="utf-8") as file:
-    fields = ["metrica", "media", "desvio_padrao", "mediana", "iqr", "p_valor"]
+    fields = ["metrica", "unidade", "n", "faltantes", "media", "desvio_padrao", "mediana", "iqr", "metodo",
+              "p_valor"]
     writer = csv.DictWriter(file, fieldnames=fields, extrasaction="ignore")
     writer.writeheader()
     writer.writerow(result)
 )PY";
 }
-}  // namespace
+// A project that came from a copy holds code someone else wrote.
+bool received(const Workspace& w, const std::string& p) {
+    const files::Loaded l = files::load(files::join(w.project_path(p), ".studium/origem.json"), 4u << 20);
+    return l.ok() && l.bytes.find("\"importação\"") != std::string::npos;
+}
+void collect_inputs(const std::string& root, const std::string& rel, std::vector<std::string>& out, int depth) {
+    if (depth > 8) throw Error("Entradas experimentais profundas demais.");
+    for (auto& f : files::list(files::safe(root, rel))) {
+        if (f.name.starts_with(".") || f.name == "execucoes" || f.name == "__pycache__") continue;
+        auto path = rel.empty() ? f.name : rel + "/" + f.name;
+        if (f.link) throw Error("Link simbólico em entrada experimental: " + path);
+        if (f.directory) {
+            collect_inputs(root, path, out, depth + 1);
+            continue;
+        }
+        if (f.regular && (!rel.empty() || !output_name(f.name))) {
+            if (out.size() >= 256) throw Error("Mais de 256 entradas experimentais.");
+            out.push_back(path);
+        }
+    }
+}
+}  // namespace detail
+using namespace detail;
 std::vector<Hypothesis> hypotheses(const Workspace& w, const std::string& p) {
     std::vector<Hypothesis> out;
     auto full = safe(w, p, hypotheses_file);
@@ -304,6 +317,12 @@ std::vector<Experiment> experiments(const Workspace& w, const std::string& p) {
         e.deadline = header(raw, "PRAZO");
         e.entry = header(raw, "ENTRADA");
         e.retired = header(raw, "RETIRADO") == "sim";
+        e.kind = text::fold(header(raw, "TIPO_INVESTIGACAO"));
+        e.active = text::fold(header(raw, "EXECUCAO_ATIVA"));
+        if (!valid_id(e.active, "run")) e.active.clear();
+        e.last_run = header(raw, "ULTIMA_EXECUCAO");
+        e.preregistration = text::fold(header(raw, "PREREGISTRO"));
+        if (!e.preregistration.empty()) e.preregistration = text::words(e.preregistration).front();
         if (e.title.empty()) e.title = id;
         if (e.status.empty()) e.status = "planejado";
         if (e.entry.empty()) e.entry = "experimento.py";
@@ -320,52 +339,21 @@ Experiment get(const Workspace& w, const std::string& p, std::string_view id) {
 }
 std::vector<Metric> metrics(const Workspace& w, const std::string& p, const Experiment& e) {
     std::vector<Metric> out;
-    auto json = safe(w, p, e.folder + "/resultados.json"), csvfile = safe(w, p, e.folder + "/estatisticas.csv");
-    if (files::is_file(json)) {
-        auto j = Json::parse(read(json));
-        auto arr = j.find("metricas");
-        if (j.kind() == Json::Kind::Array) arr = &j;
-        auto one = [&](const Json& v) {
-            Metric m{scalar(v.find("metrica")),
-                     scalar(v.find("media")),
-                     scalar(v.find("desvio_padrao")),
-                     scalar(v.find("mediana")),
-                     scalar(v.find("iqr")),
-                     scalar(v.find("p_valor")),
-                     {}};
-            if (m.name.empty()) throw Error("Resultado JSON: campo metrica ausente.");
-            if (auto d = v.find("distribuicao"))
-                for (auto& x : d->items()) {
-                    auto n = number(scalar(&x));
-                    if (std::isfinite(n) && m.distribution.size() < 128) m.distribution.push_back(n);
-                }
-            out.push_back(std::move(m));
-        };
-        if (arr) {
-            if (arr->kind() != Json::Kind::Array) throw Error("Resultado JSON: metricas deve ser uma lista.");
-            for (auto& v : arr->items()) {
-                if (out.size() >= 500) break;
-                one(v);
-            }
-        } else if (j.is_object())
-            one(j);
-        else
-            throw Error("Resultado JSON inválido.");
-    } else if (files::is_file(csvfile)) {
-        auto rows = csv::parse(read(csvfile));
-        if (rows.empty()) return out;
-        auto& keys = rows[0];
-        for (size_t i = 1; i < rows.size() && i <= 500; ++i) {
-            auto val = [&](std::string_view k) {
-                for (size_t c = 0; c < keys.size(); ++c)
-                    if (text::plain(keys[c]) == k) return text::printable(rows[i][c]);
-                return std::string{};
-            };
-            Metric m{
-                val("metrica"), val("media"), val("desvio_padrao"), val("mediana"), val("iqr"), val("p_valor"), {}};
-            if (m.name.empty()) throw Error("CSV: coluna metrica obrigatória.");
-            out.push_back(std::move(m));
-        }
+    const resultados::Results r = resultados::read(safe(w, p, e.folder));
+    const auto value = [](const std::optional<double>& v) { return v ? resultados::shown(*v) : std::string(); };
+    for (const resultados::Metric& m : r.metrics) {
+        Metric x;
+        x.name = m.name;
+        x.unit = m.unit;
+        x.n = m.n ? std::to_string(*m.n) : "";
+        x.mean = value(m.mean);
+        x.deviation = value(m.deviation);
+        x.median = value(m.median);
+        x.iqr = value(m.iqr);
+        x.method = m.method;
+        x.pvalue = m.p_without_method ? std::string() : value(m.pvalue);
+        x.distribution = m.distribution;
+        out.push_back(std::move(x));
     }
     return out;
 }
@@ -384,15 +372,38 @@ std::vector<Diary> diary(const Workspace& w, const std::string& p) {
     for (auto& l : text::lines(read(src))) {
         if (l.starts_with("* ")) {
             auto words = text::words(l.substr(2));
-            if (words.size() >= 2)
-                out.push_back(
-                    {words[0], words[1] == "-" ? "" : words[1], "", words.size() > 2 && words[2] == "anomalia"});
+            if (words.size() >= 2) {
+                Diary d;
+                d.date = words[0];
+                d.experiment = words[1] == "-" ? "" : words[1];
+                if (words.size() > 2)
+                    for (const auto& [kind, label] : diary_kinds())
+                        if (words[2] == kind) d.kind = kind;
+                d.anomaly = d.kind == "anomalia";
+                out.push_back(std::move(d));
+            }
         } else if (!out.empty()) {
             if (!out.back().text.empty()) out.back().text += '\n';
             out.back().text += l;
         }
     }
     return out;
+}
+const std::vector<std::pair<std::string, std::string>>& diary_kinds() {
+    static const std::vector<std::pair<std::string, std::string>> kinds = {
+        {"observação", "observação"},
+        {"anomalia", "desvio metodológico"},
+        {"imprevisto", "condição não prevista"},
+        {"falha-de-procedimento", "falha de procedimento"},
+        {"resultado-negativo", "resultado negativo"},
+        {"limitação", "limitação"},
+    };
+    return kinds;
+}
+std::string diary_label(std::string_view kind) {
+    for (const auto& [k, label] : diary_kinds())
+        if (k == kind) return label;
+    return std::string(kind);
 }
 bool synchronize(Context& c) {
     auto p = c.need_project(), root = base(c.workspace, p);
@@ -455,8 +466,9 @@ Result new_hypothesis(Context& c, const Arguments& a, bool objective) {
 }
 Result hypothesis_state(Context& c, const Arguments& a) {
     auto p = c.need_project(), id = text::upper(a.word(0)), state = text::fold(a.word(1));
-    if (state != "em aberto" && state != "corroborada" && state != "refutada" && state != "refutada crítica")
-        throw Error("Situação: em aberto, corroborada, refutada ou refutada crítica.");
+    if (state != "em aberto" && state != "corroborada" && state != "não corroborada" && state != "refutada" &&
+        state != "refutada crítica")
+        throw Error("Situação: em aberto, corroborada, não corroborada, refutada ou refutada crítica.");
     auto all = hypotheses(c.workspace, p);
     if (std::none_of(all.begin(), all.end(), [&](auto& h) { return !h.objective_record && h.id == id; }))
         throw Error("Hipótese não encontrada.");
@@ -495,17 +507,21 @@ Result new_experiment(Context& c, const Arguments& a) {
         throw Error("Seed: informe um inteiro de até 9 dígitos.");
     auto env = clean(a.get("python", "python3"), "Interpretador"),
          baseline = clean(a.get("baseline"), "Baseline", false);
-    auto entry = a.has("jupyter") ? "experimento.ipynb" : "experimento.py";
-    std::string raw = "#+TITLE: " + title + "\n#+ID: " + id + "\n#+HIPOTESE: " + hyp + "\n#+BASELINE: " + baseline +
-                      "\n#+SEED: " + seed + "\n#+AMBIENTE: " + env + "\n#+ENTRADA: " + entry +
-                      "\n#+PRAZO: " + deadline + "\n#+SITUACAO: planejado\n#+RETIRADO: nao\n\n* Protocolo\n" +
-                      a.get("protocolo") +
-                      "\n\n* Parâmetros e controles\n\n* Diário de execução\n\n* Resumo dos resultados\n";
+    const std::string kind = kind_key(a.get("tipo"));
+    if (kind.empty()) throw UsageError("Tipo de investigação: " + kinds_list() + ".");
+    // A qualitative or theoretical study has a protocol and no code, unless the person asks for it.
+    const bool code = kind_has_code(kind) ? !a.has("sem-codigo") : a.has("jupyter");
+    std::string entry = !code ? "nenhuma" : a.has("jupyter") ? "experimento.ipynb" : "experimento.py";
+    std::string raw = "#+TITLE: " + title + "\n#+ID: " + id + "\n#+TIPO_INVESTIGACAO: " + kind +
+                      "\n#+HIPOTESE: " + hyp + "\n#+BASELINE: " + baseline + "\n#+SEED: " + seed +
+                      "\n#+AMBIENTE: " + env + "\n#+ENTRADA: " + entry + "\n#+PRAZO: " + deadline +
+                      "\n#+SITUACAO: planejado\n#+RETIRADO: nao\n\n" + protocol_template(kind, a.get("protocolo"));
     auto dir = safe(c.workspace, p, folder);
     files::make_directories(files::parent(dir));
     if (!files::make_directory(dir)) throw Error("Diretório experimental já existente.");
     try {
-        if (a.has("jupyter")) {
+        if (!code) {
+        } else if (a.has("jupyter")) {
             Json cells = Json::array(), src = Json::array();
             for (auto& l : text::lines(template_code())) src.push(l + "\n");
             cells.push(Json::object()
@@ -530,25 +546,22 @@ Result new_experiment(Context& c, const Arguments& a) {
         files::remove_tree(dir);
         throw;
     }
-    record_change(c, "Investigatio: novo experimento " + id, {path, folder + "/" + entry});
+    std::vector<std::string> made = {path};
+    if (code) made.push_back(folder + "/" + entry);
+    record_change(c, "Investigatio: novo experimento " + id, made);
     synchronize(c);
     return changed("Experimento criado: " + id, c.interactive ? c.project + "/experimento/" + id : "");
 }
-void collect_inputs(const std::string& root, const std::string& rel, std::vector<std::string>& out, int depth = 0) {
-    if (depth > 8) throw Error("Entradas experimentais profundas demais.");
-    for (auto& f : files::list(files::safe(root, rel))) {
-        if (f.name.starts_with(".") || f.name == "execucoes" || f.name == "__pycache__") continue;
-        auto path = rel.empty() ? f.name : rel + "/" + f.name;
-        if (f.link) throw Error("Link simbólico em entrada experimental: " + path);
-        if (f.directory) {
-            collect_inputs(root, path, out, depth + 1);
-            continue;
-        }
-        if (f.regular && (!rel.empty() || !output_name(f.name))) {
-            if (out.size() >= 256) throw Error("Mais de 256 entradas experimentais.");
-            out.push_back(path);
-        }
-    }
+// The files of a run's folder that say what its environment depends on.
+bool dependency_file(std::string_view name) {
+    return name == "requirements.txt" || (name.starts_with("requirements") && name.ends_with(".txt")) ||
+           name == "environment.yml" || name == "environment.yaml" || name == "pyproject.toml" ||
+           name == "Pipfile.lock" || name == "poetry.lock" || name == "uv.lock" || name == "conda-lock.yml";
+}
+std::string system_name() {
+    struct utsname u {};
+    if (::uname(&u) != 0) return {};
+    return std::string(u.sysname) + " " + u.release + " " + u.machine;
 }
 Result worker(Context& c, const Arguments& a) {
     auto p = c.need_project(), root = base(c.workspace, p);
@@ -559,16 +572,30 @@ Result worker(Context& c, const Arguments& a) {
     auto run = e.folder + "/execucoes/" + token, runfull = safe(c.workspace, p, run);
     std::vector<std::string> versions{e.path};
     const bool local = a.has("local");
+    // A run of a batch keeps its results in its own folder: which run's results are the experiment's is chosen
+    // afterwards (investigatio execucao ativa), never by the order in which a batch happened to end.
+    const bool publish = !a.has("sem-publicar");
     const std::string profile = local ? "local" : "isolado";
+    Manifest m;
+    m.run = token;
+    m.profile = profile;
+    m.started = iso_now();
+    m.batch = a.get("lote");
+    m.seed = a.get("semente", e.seed);
+    if (m.seed.empty() || m.seed.size() > 9 || m.seed.find_first_not_of("0123456789") != std::string::npos)
+        throw UsageError("Semente: um inteiro de até 9 dígitos.");
+    m.entry = e.entry;
+    const auto clock_start = std::chrono::steady_clock::now();
     Json state = Json::object()
                      .set("execucao", token)
                      .set("experimento", e.id)
                      .set("projeto", p)
                      .set("perfil", profile)
-                     .set("inicio", iso_now())
+                     .set("inicio", m.started)
                      .set("processo", static_cast<long long>(::getpid()))
                      .set("inicio_processo", started_at(::getpid()))
                      .set("estado", "executando");
+    if (!m.batch.empty()) state.set("lote", m.batch);
     struct Handlers {
         struct sigaction term {
         }, interrupt{};
@@ -594,6 +621,16 @@ Result worker(Context& c, const Arguments& a) {
         if (!files::make_directory(runfull)) throw Error("Identificador de execução já existe.");
         files::write_new(safe(c.workspace, p, state_path(e, token)), state.dump() + "\n");
         versions.push_back(state_path(e, token));
+        // The protocol as the run began: its SHA-256, the frozen version in force, the parameters it declares.
+        const files::Loaded protocol_then = files::load(safe(c.workspace, p, e.path));
+        if (!protocol_then.ok()) throw Error("Protocolo ilegível: " + e.path + " (" + protocol_then.reason() + ").");
+        m.protocol_sha256 = sha256(protocol_then.bytes);
+        const Analysis analysis = analysis_of(c.workspace, p, e, protocol_then.bytes);
+        m.preregistration = analysis.preregistration;
+        m.analysis = analysis.kind;
+        m.analysis_reason = analysis.reason;
+        m.parameters = parameters_for(design_of(protocol_then.bytes), a.get("parametros"));
+        m.external_data = header(protocol_then.bytes, "DADOS_EXTERNOS");
         auto src = safe(c.workspace, p, e.folder);
         std::vector<std::string> inputs;
         collect_inputs(src, "", inputs);
@@ -612,18 +649,56 @@ Result worker(Context& c, const Arguments& a) {
             if (raw.size() != st->size) throw Error("Entrada alterada durante a captura: " + rel);
             files::make_directories(files::parent(to));
             files::write_new(to, raw);
-            metadata += "  - SHA-256 " + digest(to) + "  " + rel + "\n";
+            const FileItem item{rel, sha256(raw), raw.size(), st->modified_ns};
+            metadata += "  - SHA-256 " + item.sha256 + "  " + rel + "\n";
+            m.inputs.push_back(item);
+            if (dependency_file(files::name(rel))) m.dependencies.push_back(item);
             versions.push_back(run + "/" + rel);
+        }
+        // The parameters, explicit for the script: a file beside it and the environment, never an edit to it.
+        Json parameters = Json::object();
+        for (const auto& [name, value] : m.parameters) parameters.set(name, value);
+        if (!m.parameters.empty()) {
+            files::write_new(files::join(runfull, "parametros.json"), parameters.dump() + "\n");
+            versions.push_back(run + "/parametros.json");
         }
         auto prog = process::which(e.environment.empty() ? "python3" : e.environment);
         if (prog.empty()) throw Error("Interpretador Python não encontrado: " + e.environment);
-        auto py = process::capture({prog, "--version"}, {}, {}, 4096);
-        if (!py.ok()) throw Error("Não foi possível consultar a versão do interpretador.");
+        m.interpreter = home_relative(prog);
+        // The interpreter says its version where the run happens: inside the isolation, in the isolated profile.
+        {
+            isolamento::Job probe;
+            probe.argv = {prog, "--version"};
+            probe.work = runfull;
+            probe.limits.wall = std::chrono::seconds(60);
+            if (!text::starts_with(prog, "/usr/")) probe.read_only.push_back(files::parent(files::parent(prog)));
+            const process::Output v = local ? isolamento::run_local(probe) : isolamento::run(probe);
+            if (!v.ok()) throw Error("Não foi possível consultar a versão do interpretador.");
+            m.interpreter_version = text::trim(v.out.empty() ? v.err : v.out);
+        }
+        if (!local)
+            if (const std::string bwrap = process::which("bwrap"); !bwrap.empty()) {
+                const process::Output v = process::capture({bwrap, "--version"}, {}, {}, 4096);
+                m.isolation = v.ok() ? text::trim(v.out) : "bubblewrap";
+            }
+        if (local) m.isolation = "nenhum: perfil local, a pedido";
         auto git = process::git({"git", "-C", root, "rev-parse", "HEAD"}, {}, {}, 4096);
+        if (git.ok()) {
+            m.commit = text::trim(git.out);
+            const process::Output st =
+                process::git({"git", "-C", root, "status", "--porcelain", "--untracked-files=no"}, {}, {}, 1 << 20);
+            m.pending_changes = st.ok() && !text::trim(st.out).empty();
+        }
+        m.system = system_name();
+        std::string named;
+        for (const auto& [name, value] : m.parameters) named += (named.empty() ? "" : ", ") + name + "=" + value;
         metadata =
-            "  - Data: " + iso_now() + "\n  - Git: " + (git.ok() ? text::trim(git.out) : "sem histórico") +
-            "\n  - Python: " + text::trim(py.out.empty() ? py.err : py.out) + "\n  - Seed: " + e.seed +
-            "\n  - Perfil: " +
+            "  - Data: " + iso_now() + "\n  - Git: " +
+            (m.commit.empty() ? std::string("sem histórico")
+                              : m.commit + (m.pending_changes ? " (com alterações não registradas)" : "")) +
+            "\n  - Python: " + m.interpreter_version + "\n  - Seed: " + m.seed +
+            (named.empty() ? std::string() : "\n  - Parâmetros: " + named) + "\n  - Análise: " + m.analysis + " (" +
+            m.analysis_reason + ")" + "\n  - Perfil: " +
             (local ? std::string("local, sem isolamento, a pedido") : std::string("isolado (Bubblewrap), sem rede")) +
             "\n" + metadata;
         auto entry = files::safe(runfull, e.entry);
@@ -640,13 +715,17 @@ Result worker(Context& c, const Arguments& a) {
         job.argv = argv;
         job.work = runfull;
         job.cancel = &cancelled_run;
-        job.env = {{"STUDIUM_SEED", e.seed},
-                   {"PYTHONHASHSEED", e.seed},
+        job.env = {{"STUDIUM_SEED", m.seed},
+                   {"PYTHONHASHSEED", m.seed},
                    {"PYTHONDONTWRITEBYTECODE", "1"},
-                   {"MPLBACKEND", "Agg"}};
+                   {"MPLBACKEND", "Agg"},
+                   {"STUDIUM_PARAMETROS", parameters.dump(0)}};
+        for (const auto& [name, value] : m.parameters)
+            job.env.emplace_back("STUDIUM_PARAM_" + text::upper(name), value);
         // Inside, the inputs copied for the run are read-only; the interpreter's own folder (a virtual
         // environment) and the person's packages (~/.local/lib) are seen, read-only; nothing else of the home.
         for (const std::string& rel : inputs) job.read_only.push_back(files::safe(runfull, rel));
+        if (!m.parameters.empty()) job.read_only.push_back(files::join(runfull, "parametros.json"));
         if (!text::starts_with(prog, "/usr/")) job.read_only.push_back(files::parent(files::parent(prog)));
         if (files::is_directory(files::join(files::home(), ".local/lib"))) {
             job.read_only.push_back(files::join(files::home(), ".local/lib"));
@@ -670,41 +749,50 @@ Result worker(Context& c, const Arguments& a) {
         if (used.bytes > job.limits.outputs || used.files > job.limits.output_files)
             throw Error("As saídas passam do limite (" + text::size(used.bytes) + ", " +
                         text::count(static_cast<long>(used.files), "arquivo", "arquivos") + "); nada foi publicado.");
-        Experiment staged = e;
-        staged.folder = run;
-        auto result = metrics(c.workspace, p, staged);
-        (void)result;
+        // The results are checked before anything is published: a file that says something impossible fails the run.
+        const resultados::Results results = resultados::read(runfull);
+        for (const std::string& note : results.notes) log += "\nResultados: " + note;
+        m.results_file = results.file;
+        m.results_version = results.version;
         std::vector<std::pair<std::string, std::string>> outputs;
         for (auto& f : files::list(runfull))
             if (output_name(f.name)) {
                 if (f.link || !f.regular || f.size > 64 * 1024 * 1024) throw Error("Artefato inválido: " + f.name);
                 auto raw = files::read(files::safe(runfull, f.name), 64 * 1024 * 1024);
                 if (raw.size() != f.size) throw Error("Artefato incompleto: " + f.name);
+                m.outputs.push_back({f.name, sha256(raw), raw.size(), 0});
                 outputs.emplace_back(f.name, std::move(raw));
             }
+        std::sort(m.outputs.begin(), m.outputs.end(), [](auto& x, auto& y) { return x.path < y.path; });
+        for (auto& [name, raw] : outputs) versions.push_back(run + "/" + name);
         // Only validated outputs are published, together with the protocol, below. A canonical output this run
         // did not make is retired: first copied, verified, into the run folder, which is never changed again.
-        for (auto& [name, raw] : outputs) {
-            versions.push_back(e.folder + "/" + name);
-            versions.push_back(run + "/" + name);
+        if (publish) {
+            for (auto& [name, raw] : outputs) versions.push_back(e.folder + "/" + name);
+            for (auto& f : files::list(src))
+                if (f.regular && output_name(f.name) &&
+                    std::none_of(outputs.begin(), outputs.end(), [&](auto& x) { return x.first == f.name; }) &&
+                    f.name != "resultado.ipynb") {
+                    auto previous = run + "/anteriores/" + f.name;
+                    files::make_directories(files::parent(safe(c.workspace, p, previous)));
+                    const files::Copied copy = files::copy_verified(safe(c.workspace, p, e.folder + "/" + f.name),
+                                                                    safe(c.workspace, p, previous));
+                    retired.emplace_back(e.folder + "/" + f.name, copy.sha256);
+                    versions.push_back(e.folder + "/" + f.name);
+                    versions.push_back(previous);
+                }
+            published = std::move(outputs);
         }
-        for (auto& f : files::list(src))
-            if (f.regular && output_name(f.name) &&
-                std::none_of(outputs.begin(), outputs.end(), [&](auto& x) { return x.first == f.name; }) &&
-                f.name != "resultado.ipynb") {
-                auto previous = run + "/anteriores/" + f.name;
-                files::make_directories(files::parent(safe(c.workspace, p, previous)));
-                const files::Copied copy =
-                    files::copy_verified(safe(c.workspace, p, e.folder + "/" + f.name), safe(c.workspace, p, previous));
-                retired.emplace_back(e.folder + "/" + f.name, copy.sha256);
-                versions.push_back(e.folder + "/" + f.name);
-                versions.push_back(previous);
-            }
-        published = std::move(outputs);
         final = "executado";
     } catch (const std::exception& ex) {
         log += "\n" + std::string(ex.what()) + "\n";
+        m.error = text::clip(text::printable(ex.what()), 1000);
     }
+    m.ended = iso_now();
+    m.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - clock_start).count();
+    m.code = code;
+    m.state = final;
+    m.published = publish && final == "executado";
     // The state of the run says what it ended as only once that is true everywhere: after the protocol and the
     // results went in together, or after nothing went in.
     const bool recorded = files::is_directory(runfull) && files::exists(safe(c.workspace, p, state_path(e, token)));
@@ -712,7 +800,7 @@ Result worker(Context& c, const Arguments& a) {
     const auto finish = [&](const std::string& how) {
         if (!recorded) return;
         state.erase("etapa");
-        state.set("estado", how).set("fim", iso_now()).set("codigo", code);
+        state.set("estado", how).set("fim", iso_now()).set("codigo", code).set("publicado", committed && m.published);
         write_state(c.workspace, p, e, token, state);
     };
     try {
@@ -730,19 +818,33 @@ Result worker(Context& c, const Arguments& a) {
         const files::Loaded protocol = files::load_for_change(full);
         if (protocol.missing()) throw Error("Protocolo do experimento ausente: " + e.path);
         auto raw = set_header(protocol.bytes, "SITUACAO", final);
-        raw = set_header(raw, "ULTIMA_EXECUCAO", iso_now());
+        raw = set_header(raw, "ULTIMA_EXECUCAO", m.ended);
         raw = set_header(raw, "ULTIMO_CODIGO", std::to_string(code));
-        std::string entry = "** Execução " + token + " · " + final + "\n" + metadata +
-                            "  - Saída: " + std::to_string(code) + "\n  - Registro: [[file:" + files::name(e.folder) +
-                            "/execucoes/" + token + "/execucao.log]]\n";
+        if (m.published) raw = set_header(raw, "EXECUCAO_ATIVA", token);
+        std::string entry = "** Execução " + token + " · " + final + (m.batch.empty() ? "" : " · lote " + m.batch) +
+                            "\n" + metadata + "  - Saída: " + std::to_string(code) +
+                            "\n  - Registro: [[file:" + files::name(e.folder) + "/execucoes/" + token +
+                            "/execucao.log]]\n";
+        if (recorded)
+            entry += "  - Manifesto: [[file:" + files::name(e.folder) + "/execucoes/" + token + "/manifesto.json]]\n";
+        if (final == "executado" && !m.published)
+            entry +=
+                "  - Resultados na pasta da execução; não são os do experimento até: investigatio execucao ativa " +
+                e.id + " " + token + "\n";
         auto summary = raw.find("\n* Resumo dos resultados");
         if (summary == raw.npos)
             append(raw, entry);
         else
             raw.insert(summary, "\n" + entry);
-        // The protocol and the canonical results change together, or none of them (a transaction, with a journal).
+        // The protocol, the manifest and the canonical results change together, or none of them (a transaction,
+        // with a journal): the results the experiment shows are always those of one whole run.
         Transaction tx("Investigatio: execução " + token + " de " + e.id, p);
         tx.write(full, raw, protocol);
+        if (recorded) {
+            const std::string where = files::safe(runfull, "manifesto.json");
+            tx.write(where, manifest_json(m, e, p).dump() + "\n", files::load_for_change(where, 1 << 20));
+            versions.push_back(run + "/manifesto.json");
+        }
         for (auto& [name, content] : published) {
             const std::string to = safe(c.workspace, p, e.folder + "/" + name);
             tx.write(to, std::move(content), files::load_for_change(to, 64 * 1024 * 1024));
@@ -781,10 +883,14 @@ Result worker(Context& c, const Arguments& a) {
         files::remove_file(lock);
         throw;
     }
-    auto r = changed(e.id + ": " + final + ".");
+    auto r = changed(e.id + ": " + final +
+                     (final == "executado" && !m.published ? ", resultados na pasta da execução." : "."));
     r.status = final == "executado" ? 0 : 1;
     return r;
 }
+}  // namespace
+Result detail::worker_run(Context& c, const Arguments& a) { return worker(c, a); }
+namespace {
 // A run whose process is gone: recorded as interrupted (or cancelled), its reservation released. Nothing of it
 // was published: that happens only at the end of a run that went well.
 std::string settle_orphan(Context& c, const std::string& p, const Experiment& e, const Run& r, const char* how) {
@@ -805,16 +911,14 @@ std::string settle_orphan(Context& c, const std::string& p, const Experiment& e,
     return r.token.empty() ? std::string("a execução anterior") : "a execução " + r.token;
 }
 
-// A project that came from a copy holds code someone else wrote.
-bool received(const Workspace& w, const std::string& p) {
-    const files::Loaded l = files::load(files::join(w.project_path(p), ".studium/origem.json"), 4u << 20);
-    return l.ok() && l.bytes.find("\"importação\"") != std::string::npos;
-}
-
 Result start(Context& c, const Arguments& a) {
     auto p = c.need_project();
     auto e = get(c.workspace, p, a.word(0));
     if (e.retired) throw Error("Experimento retirado.");
+    if (e.entry == "nenhuma")
+        throw Error(e.id + " é um " + kind_label(kind_key(e.kind)) + ", só com protocolo: não há código a executar.");
+    // The parameters are checked before anything is reserved: a wrong one costs nothing.
+    parameters_for(design_of(read(safe(c.workspace, p, e.path))), a.get("parametros"));
     const bool local = a.has("local");
     if (!local) {
         if (const std::string why = isolamento::missing(); !why.empty())
@@ -855,6 +959,7 @@ Result start(Context& c, const Arguments& a) {
     if (a.has("aguardar")) {
         Arguments w{{e.id}, {{"token", token}}};
         if (local) w.options["local"] = "sim";
+        if (a.has("parametros")) w.options["parametros"] = a.get("parametros");
         Result r = worker(c, w);
         if (!earlier.empty()) r.message += earlier;
         return r;
@@ -873,6 +978,7 @@ Result start(Context& c, const Arguments& a) {
                                          "investigatio", "experimento", "worker",           e.id, "--token",
                                          token};
         if (local) argv.emplace_back("--local");
+        if (a.has("parametros")) argv.insert(argv.end(), {"--parametros", a.get("parametros")});
         process::background(argv);
     } catch (...) {
         files::remove_file(lock);
@@ -986,7 +1092,7 @@ std::string run_state(const Workspace& w, const std::string& p, const Experiment
     return r.state == Run::State::running ? "em execução" : r.state == Run::State::orphaned ? "órfã" : "";
 }
 std::vector<Command> commands() {
-    return {
+    std::vector<Command> out = {
         {"investigatio objetivo novo",
          "",
          "<enunciado>",
@@ -1018,7 +1124,9 @@ std::vector<Command> commands() {
           {"baseline", "", "<texto>", "referência ou método de comparação"},
           {"seed", "", "<n>", "semente aleatória"},
           {"python", "", "<executável>", "interpretador Python"},
-          {"protocolo", "", "<texto>", "protocolo inicial"}},
+          {"protocolo", "", "<texto>", "protocolo inicial"},
+          {"tipo", "", "<tipo>", "bancada, simulacao, secundaria, replicacao, qualitativo ou teorico"},
+          {"sem-codigo", "", "", "só o protocolo, sem script"}},
          Scope::Everywhere,
          new_experiment},
         {"investigatio experimento roda",
@@ -1027,7 +1135,8 @@ std::vector<Command> commands() {
          "Executa o experimento em segundo plano, isolado: sem rede, sem a sua pasta pessoal",
          {{"aguardar", "", "", "aguarda conclusão no shell"},
           {"local", "", "", "perfil local: sem isolamento, com as suas permissões (para hardware, por exemplo)"},
-          {"confirmar", "", "", "confirma o perfil local num projeto que veio de uma cópia"}},
+          {"confirmar", "", "", "confirma o perfil local num projeto que veio de uma cópia"},
+          {"parametros", "", "<nome=valor;...>", "os parâmetros desta execução, entre os do protocolo"}},
          Scope::Everywhere,
          start},
         {"investigatio experimento cancela",
@@ -1041,7 +1150,12 @@ std::vector<Command> commands() {
          "",
          "<id>",
          "Processa uma execução previamente reservada",
-         {{"token", "", "<id>", "reserva da execução"}, {"local", "", "", "perfil local"}},
+         {{"token", "", "<id>", "reserva da execução"},
+          {"local", "", "", "perfil local"},
+          {"parametros", "", "<nome=valor;...>", "parâmetros"},
+          {"semente", "", "<n>", "semente desta execução"},
+          {"sem-publicar", "", "", "os resultados ficam na pasta da execução"},
+          {"lote", "", "<lote>", "o lote da execução"}},
          Scope::Shell,
          worker},
         {"investigatio experimento lista",
@@ -1207,17 +1321,33 @@ std::vector<Command> commands() {
          "",
          "<observação>",
          "Registra observação no diário científico",
-         {{"experimento", "", "<id>", "experimento vinculado"}, {"anomalia", "", "", "assinala desvio metodológico"}},
+         {{"experimento", "", "<id>", "experimento vinculado"},
+          {"tipo", "", "<tipo>", "observacao, anomalia, imprevisto, falha, negativo ou limitacao"},
+          {"anomalia", "", "", "assinala desvio metodológico (o mesmo que --tipo anomalia)"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              auto p = c.need_project(), note = clean(a.rest(), "Observação"), id = a.get("experimento");
              if (!id.empty()) id = get(c.workspace, p, id).id;
+             std::string kind = a.has("anomalia") ? "anomalia" : "observação";
+             if (a.has("tipo")) {
+                 const std::string t = text::plain(a.get("tipo"));
+                 kind.clear();
+                 for (const auto& [k, label] : diary_kinds())
+                     if (t == text::plain(k) || t == text::plain(label) || text::starts_with(text::plain(k), t + "-") ||
+                         text::plain(k).find("-" + t) != std::string::npos)
+                         kind = k;
+                 if (kind.empty())
+                     throw UsageError(
+                         "Tipo de registro: observacao, anomalia, imprevisto, falha, negativo ou limitacao.");
+             }
              auto raw = get_body(c.workspace, p, diary_file, "#+TITLE: Diário científico\n");
-             append(raw, "* " + iso_now() + " " + (id.empty() ? "-" : id) +
-                             (a.has("anomalia") ? " anomalia" : " observação") + "\n" + note + "\n");
+             append(raw, "* " + iso_now() + " " + (id.empty() ? "-" : id) + " " + kind + "\n" + note + "\n");
              save_new_or_existing(safe(c.workspace, p, diary_file), raw);
              record_change(c, "Investigatio: observação científica", {std::string(diary_file)});
              return changed("Observação registrada.");
          }}};
+    for (std::vector<Command> more : {protocol_commands(), run_commands()})
+        for (Command& c : more) out.push_back(std::move(c));
+    return out;
 }
 }  // namespace studium::investigatio
