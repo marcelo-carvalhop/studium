@@ -903,6 +903,25 @@ TEST(terminal_real) {
     visit("tcc/agenda", "EM ABERTO", "qqq");
 }
 
+// A small terminal must never confirm or cancel a hidden destructive operation.
+TEST(ux_010_operacao_oculta_nao_executa) {
+    Space space;
+    space.simple();
+    Screen s(space.ws, 100, 30, "=000");
+    s.press({"d"});
+    CHECK(s.shows("1 operação pendente. Enter executa, Esc desfaz."));
+    s.app.resize(40, 12);
+    CHECK(s.shows("Amplie a janela"));
+    s.press({"Enter"});
+    s.app.resize(200, 50);
+    EQUAL(s.code(), 0);
+    CHECK(s.shows("1 operação pendente. Enter executa, Esc desfaz."));
+    CHECK(space.ws.has_project("tcc"));
+    s.press({"esc"});
+    CHECK(!s.shows("1 operação pendente"));
+    CHECK(space.ws.has_project("tcc"));
+}
+
 // UX-010: the terminal comes back as it was whatever ends the interface: a key, SIGTERM, an editor that fails;
 // Ctrl+C only says how to leave; a new size is drawn at once; a closed pipe ends a command without a crash.
 TEST(ux_010_ciclo_de_vida_do_terminal) {
@@ -986,20 +1005,24 @@ TEST(ux_010_ciclo_de_vida_do_terminal) {
     {  // Hidden operations cannot execute during a resize, even with a pending removal.
         Session s = open("=000");
         CHECK(s.until("PROJETOS"));
-        s.type("d");
-        CHECK(s.until("operação pendente"));
+        s.out.clear();
+        // A differential frame may omit unchanged characters inside this phrase.
+        // Ctrl+L forces a complete repaint, so the assertion can read the raw PTY.
+        s.type("d\x0c");
+        CHECK(s.until("1 operação pendente. Enter executa, Esc desfaz."));
         winsize small{12, 40, 0, 0};
         ::ioctl(s.fd, TIOCSWINSZ, &small);
         ::kill(s.pid, SIGWINCH);
         s.out.clear();
         CHECK(s.until("Amplie a janela"));
-        s.type("d\r");
+        s.type("\r");  // try to confirm the pending removal, not toggle it off
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
         winsize big{50, 200, 0, 0};
         ::ioctl(s.fd, TIOCSWINSZ, &big);
         ::kill(s.pid, SIGWINCH);
         s.out.clear();
         CHECK(s.until("PROJETOS"));
+        CHECK(s.until("1 operação pendente. Enter executa, Esc desfaz."));
         CHECK(space.ws.has_project("tcc"));
         s.type("\x1b");
         std::this_thread::sleep_for(std::chrono::milliseconds(75));
