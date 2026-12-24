@@ -380,14 +380,21 @@ TEST(grade_unicode_e_colunas_essenciais) {
     c.resize(40, 12);
     use_ascii_glyphs(true);
     c.put(0, 0, "漢́ → ∑ H₂O", {}, {0, 0, 40, 12});
-    CHECK(c.text().find("漢́ → ∑ H₂O") != std::string::npos);
+    CHECK(c.text().find("漢́ > ∑ H₂O") != std::string::npos);
+    c.put(0, 2, "← ↑ ↓ ‘c’ “a”", {}, {0, 0, 40, 12});
+    CHECK(c.text().find("< ^ v 'c' \"a\"") != std::string::npos);
     use_ascii_glyphs(false);
     c.put(0, 1, "a\u202eb", {}, {0, 0, 40, 12});
     CHECK(c.text().find("ab") != std::string::npos);
     const std::string clipped = text::clip_middle("longa漢́漢́.sufixo", 9);
     CHECK(text::width(clipped) <= 9);
+    c.resize(850, 240);
+    EQUAL(c.width(), 850);
+    EQUAL(c.height(), 240);
+    c.put(849, 239, "X", {}, {0, 0, 850, 240});
+    CHECK(c.at(849, 239).text() == "X");
     c.resize(65535, 65535);
-    CHECK(c.width() <= 400 && c.height() <= 200);
+    CHECK(c.width() == Canvas::max_width && c.height() == Canvas::max_height);
     c.resize(40, 12);
     ui::Table t;
     t.columns = {{"Identificador", 30}, {"Título", 30}, {"Situação", 30}};
@@ -574,7 +581,7 @@ TEST(orcamento_de_desempenho) {
     };
     const auto budget = [](const char* what, double spent, double limit) {
         std::printf("        %-34s %7.2f ms  (limite %.0f ms)\n", what, spent, limit);
-        if (spent > limit) check::fail(what, 0, "orçamento excedido");
+        if (spent > limit && !std::getenv("STUDIUM_INSTRUMENTED")) check::fail(what, 0, "orçamento excedido");
     };
     budget("abrir um projeto", milliseconds([&] { Session s(space.ws, "tcc"); }, 20), 250);
     Screen s(space.ws, 120, 36, "tcc");

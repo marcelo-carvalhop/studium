@@ -1,0 +1,59 @@
+.TH STUDIUM 1 "2026-12-24" "Studium" "Comandos do usuário"
+.SH NOME
+studium \- ambiente local de pesquisa acadêmica no terminal
+.SH SINOPSE
+.B studium
+.RI [ --root " diretório" ]
+.RI [ comando " [argumentos]" ]
+.SH DESCRIÇÃO
+O Studium organiza projetos de pesquisa em arquivos locais abertos, incluindo
+Org e BibTeX. Sem um comando, inicia a interface operada pelo teclado.
+O diretório padrão é ~/Studium. Emacs, Vim e Neovim podem editar os documentos
+originais. O Git registra as versões. Não é necessária uma conta.
+Consultas bibliográficas remotas e capturas explícitas de páginas utilizam a rede.
+.SH COMANDOS
+.TP
+.B studium ajuda
+Lista comandos e opções.
+.TP
+.B studium tutorial iniciar
+Cria um espaço sintético privado em XDG_STATE_HOME/studium/tutoriais (ou
+~/.local/state/studium/tutoriais) e apresenta instruções passo a passo.
+.TP
+.B studium projeto novo "Título"
+Cria um projeto de pesquisa.
+.TP
+.B studium integridade verifica
+Confere o espaço de trabalho sem alterá-lo.
+.TP
+.B studium integridade repara
+Apresenta os reparos previstos. Use --confirmar apenas após conferir as ações.
+.TP
+.B studium diagnostico
+Apresenta a disponibilidade das ferramentas opcionais.
+.SH TECLAS
+F1 (ou ?) abre a ajuda contextual; F3 (ou q) retorna ou encerra;
+dois-pontos abre a linha de comando. Operações destrutivas exigem confirmação.
+O mínimo da interface é 72 colunas por 20 linhas.
+.SH AMBIENTE
+.TP
+.B STUDIUM_HOME
+Substitui o diretório padrão do espaço de trabalho.
+.TP
+.B NO_COLOR
+Desativa as cores na saída do terminal.
+.TP
+.B XDG_STATE_HOME
+Diretório base do estado local, incluindo os projetos sintéticos do tutorial.
+.SH ARQUIVOS
+.TP
+.I ~/Studium
+Espaço padrão de pesquisa. Instalar ou remover o pacote não apaga esse diretório.
+.SH ESTADOS DE SAÍDA
+0: concluído; 1: falha operacional ou achados que impedem uma verificação;
+2: uso inválido do comando. A interface distingue achados de falhas operacionais.
+.SH VEJA TAMBÉM
+.BR git (1),
+.BR pandoc (1)
+.SH RELATO DE PROBLEMAS
+https://github.com/marcelo-carvalhop/studium/issues

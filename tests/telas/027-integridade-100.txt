@@ -24,7 +24,7 @@
 
 
 
-  Integridade conferida: 2 achados. Nada foi alterado.
+  Aviso: Integridade conferida: 2 achados. Nada foi alterado.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  F3=Voltar  i=Integridade
   Studium 1.0.0-rc.1   /tmp/studium-teste-XXXXXX/Pesquisa                          INTEGRIDADE 1/2

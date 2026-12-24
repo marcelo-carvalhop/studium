@@ -813,7 +813,8 @@ bool App::attempt(const std::function<void()>& action) {
 }
 
 bool App::execute(std::string_view line) {
-    return attempt([&] {
+    bool succeeded = true;
+    const bool completed = attempt([&] {
         const std::string typed = text::trim(line);
         if (typed.empty()) return;
         if (typed[0] == '=') {
@@ -830,8 +831,9 @@ bool App::execute(std::string_view line) {
         if (command->scope == Scope::Shell)
             throw Error("Este comando é do shell: studium " + std::string(command->name) + ".");
         const Arguments arguments = parse_arguments(*command, {words.begin() + static_cast<long>(used), words.end()});
-        if (!execute(*command, arguments)) throw Error(last_error());
+        succeeded = execute(*command, arguments);
     });
+    return completed && succeeded;
 }
 
 void App::finish_command(const Result& r, const std::string& project) {
@@ -843,17 +845,24 @@ void App::finish_command(const Result& r, const std::string& project) {
         apply_settings();
         refresh();
     }
+    if (r.failed()) {
+        say(Tone::Error,
+            r.message.empty() ? "A operação terminou com erro (código " + std::to_string(r.status) + ")." : r.message);
+        return;
+    }
     if (!r.open.empty()) {
         go(r.open);
+        if (r.json.str("formato") == "studium-integridade" && panel().code() == 27) {
+            panel().key(Key::of(U'i'));
+            if (!last_error().empty()) throw Error(last_error());
+        }
         if (r.bibliography_filter) replace(panels::bibliotheca(*this, *r.bibliography_filter));
         if (r.notae_filter) replace(panels::notae_catalogue(*this, *r.notae_filter));
     }
-    if (r.status != 0) {
-        say(Tone::Error, r.message.empty() ? "A operação terminou com erro (código " +
-            std::to_string(r.status) + ")." : r.message);
-        return;
-    }
-    if (!r.message.empty()) say(Tone::Done, r.message);
+    if (r.findings)
+        say(Tone::Warn, r.message.empty() ? "A conferência apontou pendências." : r.message);
+    else if (!r.message.empty())
+        say(Tone::Done, r.message);
     bool viewed = false;
     if (!r.view.empty()) {
         if (r.view_background) {
@@ -948,8 +957,12 @@ bool App::execute(const Command& command, const Arguments& arguments) {
                         attempt([&] {
                             if (!project.empty() && session_ && session_->id() == project)
                                 finish_command(r, project);
+                            else if (r.failed())
+                                say(Tone::Error, r.message.empty() ? "A operação terminou com erro." : r.message);
+                            else if (r.findings)
+                                say(Tone::Warn, r.message.empty() ? "A conferência apontou pendências." : r.message);
                             else
-                                say(r.status == 0 ? Tone::Done : Tone::Error, r.message.empty() && r.status != 0 ? "A operação terminou com erro." : r.message);
+                                say(Tone::Done, r.message);
                             if (!r.changed) panel().refresh();
                         });
                     });
@@ -973,7 +986,7 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             }();
             if (const std::string note = unconfirmed_note(); !note.empty()) r.message += " " + note;
             finish_command(r, context.project);
-            succeeded = r.status == 0;
+            succeeded = !r.failed();
         }
     });
     return completed && succeeded;
@@ -1091,8 +1104,10 @@ void App::route(const Key& typed) {
     const Key key = typing ? typed : keys_.translate(typed);
     // No hidden form, command line or pending destructive operation may receive keys.
     if (canvas_.width() < kMinimumWidth || canvas_.height() < kMinimumHeight) {
-        if (typed.with_ctrl('z') && live_) terminal_.suspend();
-        else if (typed.is(Key::F3) || typed.is(U'q')) quit();
+        if (typed.with_ctrl('z') && live_)
+            terminal_.suspend();
+        else if (typed.is(Key::F3) || typed.is(U'q'))
+            quit();
         return;
     }
     if (key.code == Key::Click) {
@@ -1205,7 +1220,10 @@ void App::draw() {
     Area screen(canvas_, {0, 0, w, h});
     if (w < kMinimumWidth || h < kMinimumHeight) {
         const int top = std::max(0, h / 2 - 2);
-        screen.put(0, top, "O Studium precisa de 72 x 20.", {Ink::Strong});
+        screen.put(0, top,
+                   "O Studium precisa de " + std::to_string(kMinimumWidth) + " x " + std::to_string(kMinimumHeight) +
+                       ".",
+                   {Ink::Strong});
         screen.put(0, top + 1, "Janela atual: " + std::to_string(w) + " x " + std::to_string(h) + ".", {Ink::Label});
         screen.put(0, top + 2, "Amplie a janela para continuar.", {Ink::Text});
         screen.put(0, top + 3, "q/F3=Encerrar", {Ink::Label});
@@ -1267,15 +1285,18 @@ void App::draw_footer(Area screen) {
         const std::string prefix = tone_ == Tone::Error ? "Erro: " : tone_ == Tone::Warn ? "Aviso: " : "";
         screen.put(2, message_line, text::clip(prefix + message_, w - 4), {ink});
     } else if (busy_) {
-        screen.put(2, message_line, text::clip("Em andamento: " + busy_->command + ". =010 acompanha.", w - 4), {Ink::Label});
+        screen.put(2, message_line, text::clip("Em andamento: " + busy_->command + ". =010 acompanha.", w - 4),
+                   {Ink::Label});
     } else {
         screen.put(2, message_line, text::clip(current.help(), w - 4), {Ink::Muted});
     }
 
     // Function keys: F1=Ajuda  F3=Voltar
     int x = 2;
-    const std::vector<KeyHint> launcher_hints = {
-        {"Enter", "", "Executar"}, {"Tab", "", "Completar"}, {ascii_glyphs() ? "^v" : "↑↓", "", "Escolher"}, {"Esc", "", "Cancelar"}};
+    const std::vector<KeyHint> launcher_hints = {{"Enter", "", "Executar"},
+                                                 {"Tab", "", "Completar"},
+                                                 {ascii_glyphs() ? "^v" : "↑↓", "", "Escolher"},
+                                                 {"Esc", "", "Cancelar"}};
     for (const KeyHint& hint : arranged_hints(launcher_.active() ? launcher_hints : current.hints(), w - 4, letters_,
                                               !launcher_.active(), footer_limit(current.code()))) {
         // A function key that has a key of one's own shows that one: it is the one that works here.
@@ -1325,7 +1346,9 @@ void App::draw_footer(Area screen) {
         screen.put(at, h - 1, text::clip(files::shorten(workspace_.root()), w / 2), {Ink::Muted, Ink::Band});
     }
     screen.put_right(w - 2, h - 1,
-                     text::clip(launcher_.active() ? "COMANDO" : busy_ ? "EM ANDAMENTO (=010)" : text::trim(current.status()),
+                     text::clip(launcher_.active() ? "COMANDO"
+                                : busy_            ? "EM ANDAMENTO (=010)"
+                                                   : text::trim(current.status()),
                                 current.code() == 144 ? w - 8 : w / 3),
                      {Ink::Label, Ink::Band});
 
@@ -1337,8 +1360,8 @@ void App::draw_footer(Area screen) {
 Result render_panel(Context& context, const Arguments& a) {
     int width = 120, height = 36;
     const std::string size = a.get("tamanho", "120x36");
-    if (std::sscanf(size.c_str(), "%dx%d", &width, &height) != 2 || width < 20 || height < 8 || width > 400 ||
-        height > 200) {
+    if (std::sscanf(size.c_str(), "%dx%d", &width, &height) != 2 || width < 20 || height < 8 ||
+        width > Canvas::max_width || height > Canvas::max_height) {
         throw Error("Tamanho inválido: " + size + ". Exemplo: 120x36");
     }
     std::string code = a.word(0);

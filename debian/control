@@ -2,14 +2,14 @@ Source: studium
 Section: education
 Priority: optional
 Maintainer: Marcelo Carvalho <marcelocarvalho.p@gmail.com>
-Build-Depends: debhelper-compat (= 13), cmake, g++ (>= 10), python3, git, gzip
+Build-Depends: debhelper-compat (= 13), cmake, g++ (>= 10), python3, git
 Standards-Version: 4.7.0
 Rules-Requires-Root: no
 Homepage: https://github.com/marcelo-carvalhop/studium
 
 Package: studium
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, git, gzip
+Depends: ${shlibs:Depends}, ${misc:Depends}, git
 Recommends: bubblewrap, pandoc, openssh-client, poppler-utils, curl, xdg-utils
 Suggests: age, emacs, vim, neovim, latexmk, texlive-latex-extra, python3, jupyter-nbconvert
 Description: local academic research workspace for the terminal

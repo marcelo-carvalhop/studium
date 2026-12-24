@@ -674,6 +674,7 @@ Result environment_check(Context& c, const Arguments& a) {
         .set("ambiente_virtual", probe.flag("venv"))
         .set("faltam", missing);
     r.status = problem ? 1 : 0;
+    r.findings = problem;
     r.message = problem ? (missing ? text::count(missing, "pacote declarado falta", "pacotes declarados faltam") +
                                          " no ambiente; nada foi instalado. Instale-os no ambiente do experimento."
                                    : "O ambiente tem pendências.")
@@ -779,6 +780,7 @@ std::vector<Command> protocol_commands() {
                                   : std::string("as seções exigidas estão escritas")) +
                          (d.problems.empty() ? "." : "; a tabela de variáveis tem problemas.");
              r.status = missing || !d.problems.empty() ? 1 : 0;
+             r.findings = r.status != 0;
              return r;
          }},
         {"investigatio protocolo congela",
@@ -834,7 +836,10 @@ std::vector<Command> protocol_commands() {
                                  .set("justificativa", x.reason)
                                  .set("sha256", x.sha256)
                                  .set("integra", x.intact));
-                 if (!x.intact) r.status = 1;
+                 if (!x.intact) {
+                     r.status = 1;
+                     r.findings = true;
+                 }
              }
              r.message = r.rows.empty() ? e.id + " não tem pré-registro." : "";
              return r;

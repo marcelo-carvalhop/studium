@@ -284,6 +284,7 @@ std::vector<Command> commands() {
              r.json.set("itens", std::move(list));
              if (c.interactive) r.open = "=027";
              r.status = bad ? 1 : 0;
+             r.findings = bad != 0;
              return r;
          }},
     };

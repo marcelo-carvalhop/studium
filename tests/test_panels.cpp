@@ -922,6 +922,32 @@ TEST(ux_010_operacao_oculta_nao_executa) {
     CHECK(space.ws.has_project("tcc"));
 }
 
+TEST(auditoria_com_achados_abre_relatorio_sem_erro_de_execucao) {
+    Space space;
+    space.simple();
+    const std::string folder = space.ws.project_path("tcc") + "/Bibliotheca/Referencias/ruim";
+    files::make_directories(folder);
+    files::write_new(folder + "/registro.json", "{");
+    Screen s(space.ws, 120, 36);
+    CHECK(s.app.execute("integridade verifica"));
+    EQUAL(s.code(), 27);
+    CHECK(s.shows("Aviso:"));
+    CHECK(s.shows("INTEGRIDADE"));
+    CHECK(s.app.last_error().empty());
+
+    // A true failure must not follow a returned navigation request.
+    Command failed{"teste falha", "", "", "", {}, Scope::Everywhere, [](Context&, const Arguments&) {
+                       Result r;
+                       r.status = 1;
+                       r.message = "Falha de teste.";
+                       r.open = "tcc";
+                       return r;
+                   }};
+    CHECK(!s.app.execute(failed, Arguments{}));
+    EQUAL(s.code(), 27);
+    CHECK(s.shows("Erro: Falha de teste."));
+}
+
 // UX-010: the terminal comes back as it was whatever ends the interface: a key, SIGTERM, an editor that fails;
 // Ctrl+C only says how to leave; a new size is drawn at once; a closed pipe ends a command without a crash.
 TEST(ux_010_ciclo_de_vida_do_terminal) {

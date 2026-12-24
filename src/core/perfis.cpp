@@ -372,6 +372,7 @@ std::vector<Command> commands() {
                  automatic += x.kind == "automática" && x.result != "não se aplica";
              }
              r.status = violations ? 1 : 0;
+             r.findings = violations || manual;
              r.message = p.name + ", versão " + p.version + (p.norm.empty() ? "" : "; " + p.norm) +
                          ". Fonte: " + (p.source.empty() ? "não informada" : p.source) +
                          (p.consulted.empty() ? "" : " (consultada em " + p.consulted + ")") + ". " +

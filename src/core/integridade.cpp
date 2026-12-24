@@ -116,7 +116,16 @@ void project_checks(const Workspace& w, const Project& p, Audit& a) {
         if (r.legacy || r.retired()) continue;
         const std::string source = r.get("file");
         if (source.empty()) continue;
-        const std::string full = files::safe(root, source);
+        std::string full;
+        try {
+            const std::string prefix = "Bibliotheca/Referencias/" + r.key + "/Fontes/";
+            if (!text::starts_with(source, prefix)) throw Error("Fonte fora do diretório da referência.");
+            full = files::safe(root, source);
+        } catch (const Error& e) {
+            a.add("INT.BIB.FONTE.CAMINHO", Severity::error, p.id, path, e.what(), "a fonte não pode ser conferida",
+                  "corrija o campo file do registro, ou restaure-o de uma versão");
+            continue;
+        }
         if (!files::is_file(full)) {
             a.add("INT.BIB.FONTE.AUSENTE", Severity::warn, p.id, source, "a fonte de " + r.key + " não está na pasta",
                   "a referência fica sem o arquivo lido", "restaure-a de um backup, ou cadastre a fonte de novo");
@@ -174,19 +183,30 @@ void project_checks(const Workspace& w, const Project& p, Audit& a) {
             a.add("INT.PRAESENTATIO.MANIFESTO", Severity::error, p.id, "Praesentatio/" + k.slug + ".json", k.problem,
                   "o pacote não pode ser alterado", "corrija o arquivo, ou restaure-o de uma versão");
         for (const praesentatio::Publication& pub : k.publications) {
-            const std::string folder = files::safe(root, pub.folder);
-            const files::Loaded m = files::load(files::safe(folder, "manifesto.json"), 16u << 20);
-            if (!m.ok()) {
-                a.add("INT.PRAESENTATIO.PUBLICACAO", Severity::warn, p.id, pub.folder,
-                      "a publicação não tem o manifesto (" + m.reason() + ")", "não se pode conferir o que saiu",
-                      "restaure a pasta de uma versão");
-                continue;
-            }
             try {
+                if (pub.folder.empty() || !text::starts_with(pub.folder, std::string(praesentatio::kPublished) + "/"))
+                    throw Error("Pasta de publicação fora de Praesentatio.");
+                const std::string folder = files::safe(root, pub.folder);
+                const files::Loaded m = files::load(files::safe(folder, "manifesto.json"), 16u << 20);
+                if (!m.ok()) {
+                    a.add("INT.PRAESENTATIO.PUBLICACAO", Severity::warn, p.id, pub.folder,
+                          "a publicação não tem o manifesto (" + m.reason() + ")", "não se pode conferir o que saiu",
+                          "restaure a pasta de uma versão");
+                    continue;
+                }
                 const Json j = Json::parse_strict(m.bytes);
                 if (const Json* list = j.find("arquivos"))
                     for (const Json& f : list->items()) {
-                        const std::string file = files::safe(folder, f.str("arquivo"));
+                        std::string file;
+                        try {
+                            if (f.str("arquivo").empty()) throw Error("Caminho de arquivo vazio.");
+                            file = files::safe(folder, f.str("arquivo"));
+                        } catch (const Error& e) {
+                            a.add("INT.PRAESENTATIO.CAMINHO", Severity::error, p.id, pub.folder + "/manifesto.json",
+                                  e.what(), "um arquivo publicado não foi conferido",
+                                  "corrija o registro ou restaure a publicação");
+                            continue;
+                        }
                         if (digest(file) != f.str("sha256"))
                             a.add("INT.PRAESENTATIO.PUBLICACAO", Severity::error, p.id,
                                   pub.folder + "/" + f.str("arquivo"),
@@ -194,8 +214,8 @@ void project_checks(const Workspace& w, const Project& p, Audit& a) {
                                   "o que está na pasta não é o que saiu", "restaure-o de uma versão");
                     }
             } catch (const Error& e) {
-                a.add("INT.PRAESENTATIO.PUBLICACAO", Severity::warn, p.id, pub.folder + "/manifesto.json", e.what(),
-                      "não se pode conferir o que saiu", "restaure-o de uma versão");
+                a.add("INT.PRAESENTATIO.PUBLICACAO", Severity::error, p.id, "Praesentatio/" + k.slug + ".json",
+                      e.what(), "não se pode conferir o que saiu", "restaure-o de uma versão");
             }
         }
     }
@@ -258,6 +278,13 @@ std::vector<Command> commands() {
          [](Context& c, const Arguments& a) {
              // One project only when asked with -p: from inside a project, the audit is still of the whole space.
              const std::string project = a.has("projeto") ? c.project : std::string();
+             if (c.interactive && project.empty()) {
+                 // The dedicated panel performs the audit once, in its refresh path.
+                 Result r;
+                 r.open = "=027";
+                 r.json = Json::object().set("formato", "studium-integridade");
+                 return r;
+             }
              const std::vector<Finding> found = verify(c.workspace, project);
              Result r;
              r.heads = {"Código", "Gravidade", "Projeto", "Caminho", "O que é", "O que fazer"};
@@ -286,6 +313,12 @@ std::vector<Command> commands() {
                      project.empty() ? "Nada a apontar no espaço de trabalho." : "Nada a apontar em " + project + ".";
              }
              r.status = errors ? 1 : 0;
+             r.findings =
+                 std::any_of(found.begin(), found.end(), [](const Finding& f) { return f.severity != Severity::info; });
+             if (!found.empty())
+                 r.message = text::count(static_cast<long>(found.size()), "achado", "achados") + "; " +
+                             text::count(static_cast<long>(errors), "erro", "erros") +
+                             ". Consulte STU027 para a conferência completa.";
              return r;
          }},
         {"integridade repara",

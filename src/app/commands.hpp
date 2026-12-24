@@ -57,6 +57,10 @@ struct Result {
     std::vector<std::string> view_command;
     int view_line = 0;
     bool view_background = false;
+    // A completed check can report findings and retain a nonzero shell exit status.
+    // This is not an execution failure: the interface can still show its report.
+    bool findings = false;
+    bool failed() const { return status != 0 && !findings; }
 };
 
 struct Option {

@@ -585,8 +585,9 @@ TEST(scr_002_glossario_siglas_e_indice) {
             files::Temporary probe;
             files::write_new(probe.file("probe.tex"),
                              "\\documentclass{article}\n\\begin{document}Teste\\end{document}\n");
-            const auto result = process::capture({"latexmk", "-pdf", "-interaction=nonstopmode",
-                                                   "-halt-on-error", "probe.tex"}, {}, {}, 0, probe.path());
+            const auto result =
+                process::capture({"latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error", "probe.tex"}, {}, {},
+                                 0, probe.path());
             pdf_ready = result.ok() && files::is_file(probe.file("probe.pdf"));
         }
         if (std::getenv("STUDIUM_REQUIRE_PDF")) CHECK(pdf_ready);

@@ -1218,6 +1218,7 @@ Result links_check(Context& c, const Arguments&) {
         }
     }
     r.status = problems ? 1 : 0;
+    r.findings = problems != 0;
     r.message = r.rows.empty() ? "Nenhum vínculo do Investigatio a conferir."
                 : problems     ? text::count(problems, "vínculo quebrado", "vínculos quebrados") + "."
                                : "Os vínculos estão vivos.";

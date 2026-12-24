@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   pull_request:
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
         # Bubblewrap (execução isolada), age (backup cifrado) e Pandoc (exportação do Scriptorium), dos pacotes do
         # Ubuntu: os testes que dependem deles também passam sem eles, mas assim os caminhos isolado, cifrado e
         # convertido rodam aqui. Onde o sistema impede o isolamento, os testes dizem e seguem pelo perfil local.
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap age pandoc latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap age pandoc latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils emacs-nox vim-nox neovim
       - name: Versões das ferramentas
         run: |
           ${{ matrix.cxx }} --version | head -1
@@ -52,6 +52,7 @@ jobs:
         # Cada teste usa uma pasta e um HOME próprios; nenhum acessa a rede.
         env:
           STUDIUM_REQUIRE_PDF: "1"
+          STUDIUM_REQUIRE_EDITORS: "1"
         run: ctest --test-dir build --output-on-failure
 
   pacote:
@@ -83,3 +84,49 @@ jobs:
           studium --root "$root/Studium" integridade verifica
           sudo apt-get remove -y studium
           test -d "$root/Studium"
+
+  qualidade:
+    name: Sanitizadores, análise estática e fuzzing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Ferramentas
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-18 clang-tidy-18 clang-format-18 libclang-rt-18-dev ninja-build git
+      - name: Formatação
+        run: bash tools/formata.sh --conferir
+      - name: Configurar ASan e UBSan
+        run: cmake -S . -B build-sanitized -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=clang++-18 -DSTUDIUM_STATIC_RUNTIME=OFF -DSTUDIUM_SANITIZE=ON -DSTUDIUM_TESTS=ON
+      - name: Compilar
+        run: cmake --build build-sanitized -j2
+      - name: Testar código instrumentado
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+          STUDIUM_INSTRUMENTED: "1"
+        run: ctest --test-dir build-sanitized --output-on-failure --timeout 180
+      - name: Análise estática dos caminhos críticos
+        run: |
+          clang-tidy-18 -p build-sanitized -checks='-*,clang-analyzer-*' -warnings-as-errors='clang-analyzer-*' src/base/files.cpp src/base/transaction.cpp src/core/integridade.cpp src/app/app.cpp
+      - name: Fuzzing de todos os leitores
+        env:
+          CXX: clang++-18
+          STUDIUM_JOBS: "2"
+        run: bash tools/fuzz.sh todos 15
+
+  reproducibilidade:
+    name: Build reproduzível (mesmo toolchain)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Comparar dois builds limpos
+        env:
+          STUDIUM_JOBS: "2"
+        run: bash tools/reprodutibilidade.sh

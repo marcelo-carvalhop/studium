@@ -1410,6 +1410,7 @@ std::vector<Command> manuscript_commands() {
                                  .set("motivo", f.reason));
              }
              r.status = critical ? 1 : 0;
+             r.findings = critical || warnings;
              if (r.rows.empty()) {
                  r.heads.clear();
                  r.message = "Composição sem pendências.";

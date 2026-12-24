@@ -407,6 +407,7 @@ Result audit_command(Context& c, const Arguments& a) {
     r.json.set("pacote", p.slug).set("criticos", compiled.critical()).set("decisoes", compiled.decisions());
     r.json.set("avisos", compiled.warnings());
     r.json.set("achados", std::move(findings));
+    r.findings = compiled.critical() || compiled.decisions() || compiled.warnings();
     if (compiled.critical()) {
         r.status = 1;
         r.message =
@@ -424,6 +425,8 @@ Result audit_command(Context& c, const Arguments& a) {
         Result open;
         open.open = project + "/pacote/" + p.slug;
         open.message = r.message;
+        open.status = r.status;
+        open.findings = r.findings;
         return open;
     }
     return r;
@@ -1069,6 +1072,7 @@ Result verify_command(Context& c, const Arguments& a) {
                         .set("problemas", static_cast<long long>(problems.size())));
     }
     r.status = bad ? 1 : 0;
+    r.findings = bad != 0;
     if (r.rows.empty()) {
         r.heads.clear();
         r.message = "Nenhuma publicação.";

@@ -349,7 +349,9 @@ Result cmd_init(Context& c, const Arguments& a) {
 // A first run never changes the real workspace. Keep the example in a private
 // directory until the person chooses to remove it; no network is needed.
 Result cmd_tutorial(Context&, const Arguments&) {
-    std::string path = "/tmp/studium-tutorial-XXXXXX";
+    const std::string base = files::join(files::state_root(), "tutoriais");
+    files::make_directories(base, 0700);
+    std::string path = files::join(base, "studium-tutorial-XXXXXX");
     if (!::mkdtemp(path.data())) throw Error("Não foi possível criar o diretório do tutorial.");
     try {
         Workspace example(files::join(path, "Studium"));
@@ -361,19 +363,41 @@ Result cmd_tutorial(Context&, const Arguments&) {
         draft.nature = "projeto";
         example.create(draft);
         files::write_new(files::join(path, "fonte.txt"),
-            "Fonte sintética para o tutorial. Não constitui evidência científica.\n");
-        const std::string command = "studium --root '" + example.root() + "'";
+                         "Fonte sintética para o tutorial. Não constitui evidência científica.\n");
+        const auto quoted = [](std::string_view value) {
+            std::string out = "'";
+            for (const char c : value) {
+                if (c == '\'')
+                    out += "'\\''";
+                else
+                    out += c;
+            }
+            return out + "'";
+        };
+        const std::string command = "studium --root " + quoted(example.root());
         Result r;
         r.message = "Tutorial criado em " + example.root() + ". O espaço habitual não foi alterado.";
-        r.text = "1. Abra o projeto e explore os módulos: " + command + " exemplo\n"
-                 "2. Cadastre uma fonte: " + command + " referencia nova 'Fonte de exemplo' -p exemplo --arquivo '" +
-                 files::join(path, "fonte.txt") + "'\n"
-                 "3. Registre uma nota: " + command + " notae nova 'Observação de exemplo' -p exemplo\n"
-                 "4. Crie uma seção: " + command + " scriptorium nova 'Introdução' -p exemplo\n"
+        r.text = "1. Abra o projeto e explore os módulos: " + command +
+                 " exemplo\n"
+                 "2. Cadastre uma fonte: " +
+                 command + " referencia nova 'Fonte de exemplo' -p exemplo --arquivo " +
+                 quoted(files::join(path, "fonte.txt")) +
+                 "\n"
+                 "3. Registre uma nota: " +
+                 command +
+                 " notae nova 'Observação de exemplo' -p exemplo\n"
+                 "4. Crie uma seção: " +
+                 command +
+                 " scriptorium nova 'Introdução' -p exemplo\n"
                  "5. Edite a seção no Scriptorium (F4 ou e) e organize o manuscrito.\n"
-                 "6. Exporte em Org: " + command + " scriptorium exportar-manuscrito -p exemplo --formato org\n"
-                 "7. Confira: " + command + " integridade verifica\n"
-                 "Ao terminar, conserve ou remova o diretório de demonstração " + path + ".";
+                 "6. Exporte em Org: " +
+                 command +
+                 " scriptorium exportar-manuscrito -p exemplo --formato org\n"
+                 "7. Confira: " +
+                 command +
+                 " integridade verifica\n"
+                 "Ao terminar, conserve ou remova o diretório de demonstração " +
+                 path + ".";
         files::write_new(files::join(path, "GUIA.txt"), r.text + "\n");
         return r;
     } catch (...) {
@@ -1657,8 +1681,13 @@ const std::vector<Command>& commands() {
              Scope::Everywhere,
              cmd_config_set},
 
-            {"tutorial iniciar", "", "", "Cria um projeto de demonstração isolado e fornece o roteiro", {},
-             Scope::Shell, cmd_tutorial},
+            {"tutorial iniciar",
+             "",
+             "",
+             "Cria um projeto de demonstração isolado e fornece o roteiro",
+             {},
+             Scope::Shell,
+             cmd_tutorial},
             {"iniciar",
              "init",
              "",

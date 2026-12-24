@@ -4,6 +4,10 @@
 #include "base/csv.hpp"
 #include "base/process.hpp"
 #include <unistd.h>
+#include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <utime.h>
 #include "core/history.hpp"
 using namespace studium;
@@ -771,6 +775,55 @@ TEST(ord_012_catalogo_em_csv) {
     bad.options["saida"] = "Bibliotheca/Exportacoes/outro.csv";
     bad.options["separador"] = "|";
     THROWS(run(s, "referencia exporta", bad));
+}
+
+// Synthetic catalogue scale: no network, no imported papers, no external tools.
+TEST(acervo_100_1000_10000_registros) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    int created = 0;
+    for (const int size : {100, 1000, 10000}) {
+        for (; created < size; ++created) {
+            const std::string key = "sintetica" + std::to_string(100000 + created);
+            const std::string dir = root + "/" + bib::directory(key);
+            std::filesystem::create_directories(dir);
+            std::ofstream file(dir + "/registro.json");
+            file << Json::object()
+                        .set("schema", 1)
+                        .set("title", "Referência " + key)
+                        .set("author", "Silva, Ana")
+                        .set("type", "article")
+                        .set("date", "2024")
+                        .dump();
+            CHECK(file.good());
+        }
+        auto start = std::chrono::steady_clock::now();
+        const auto all = bib::list(s.ws, "tcc");
+        const auto load_ms =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        EQUAL(all.size(), static_cast<size_t>(size));
+        CHECK(std::all_of(all.begin(), all.end(),
+                          [](const bib::Record& r) { return !r.legacy && r.problem.empty() && r.missing; }));
+        start = std::chrono::steady_clock::now();
+        Screen screen(s.ws, 120, 36, "tcc/bibliotheca");
+        const auto open_ms =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        EQUAL(screen.code(), 110);
+        std::vector<double> frames;
+        for (int n = 0; n < 60; ++n) {
+            start = std::chrono::steady_clock::now();
+            screen.app.frame();
+            frames.push_back(
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        }
+        std::sort(frames.begin(), frames.end());
+        std::printf("        %5d registros: lista %.2f ms; abertura %.2f ms; draw p50 %.3f ms, p95 %.3f ms\n", size,
+                    load_ms, open_ms, frames[29], frames[56]);
+        // Apply the existing drawing budget to ordinary Release runs (instrumentation is necessarily slower).
+        if (!std::getenv("STUDIUM_INSTRUMENTED")) CHECK(frames[56] < 4.0);
+        CHECK(screen.shows("sintetica"));
+    }
 }
 
 int main(int argc, char** argv) { return check::run(argc, argv); }

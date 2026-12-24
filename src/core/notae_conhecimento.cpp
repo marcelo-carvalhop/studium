@@ -579,6 +579,7 @@ Result audit_command(Context& c, const Arguments&) {
     }
     if (r.rows.empty()) r.heads.clear();  // the sentence alone, also on a pipe
     r.status = problems ? 1 : 0;
+    r.findings = problems || informative;
     r.message = r.rows.empty() ? "Vínculos conferidos: nada a dizer."
                 : problems     ? text::count(problems, "problema", "problemas") + " e " +
                                  text::count(informative, "aviso", "avisos") + "; uma órfã é dita, não é erro."
@@ -1295,6 +1296,7 @@ Result model_show(Context& c, const Arguments& a) {
             r.message = m.file + ", notas de " + (m.type.empty() ? "tipo indefinido" : type_label(m.type)) + ": " +
                         (m.problem.empty() ? "pode ser usado." : "não pode ser usado, " + m.problem + ".");
             r.status = m.problem.empty() ? 0 : 1;
+            r.findings = !m.problem.empty();
             return r;
         }
     if (!is_type(name)) throw Error("Modelo não encontrado: " + name + ". Consulte notae modelos.");

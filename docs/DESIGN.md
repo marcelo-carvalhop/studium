@@ -172,7 +172,7 @@ A configuração "Contraste" (`config define contraste alto`) troca a paleta int
 
 ## 4. Sinais
 
-O conjunto é fechado. Cada sinal tem um substituto ASCII da mesma largura, usado no console do Linux e em terminais sem UTF-8.
+O conjunto de sinais da interface é fechado. Cada sinal tem um substituto ASCII da mesma largura, usado no console do Linux e em terminais sem UTF-8. Na grade, a pontuação também recebe substitutos de uma coluna: `…` vira `~`, `–` e `—` viram `-`, `← → ↑ ↓` viram `< > ^ v`, e aspas curvas viram aspas retas. A conversão é somente visual; não altera os documentos nem translitera os símbolos científicos, como ∑ ou ₂, nem retira acentos. Em terminais sem Unicode, esses símbolos científicos podem depender da fonte.
 
 | Sinal | ASCII | Significado | Em `glyphs()` |
 |---|---|---|---|
@@ -228,6 +228,8 @@ linha h-1    tcc   main   1 arquivo não registrado                        CALEN
 | Teclas | `F1=Ajuda`, nesta grafia, separadas por dois espaços | tecla em `Text`, rótulo em `Label` |
 | Estado | Projeto, ramo, trabalho não registrado; à direita, zona e posição | sobre `faixa` |
 
+Durante uma operação em segundo plano, o estado à direita mostra `EM ANDAMENTO (=010)` e a linha de mensagem informa o comando enquanto não houver uma mensagem mais recente. STU010 detalha o trabalho. Não apresente porcentagem fictícia nem animação decorativa. O estado de andamento continua visível durante a navegação.
+
 Um painel do espaço de trabalho (STU0xx: início, configurações, Diarium, ajuda) não mostra projeto no cabeçalho nem na linha de estado, mesmo aberto sobre um projeto: a linha de estado diz `Studium` e a versão, e a pasta do espaço de trabalho. Sobre um painel do Diarium, as teclas do projeto (F5, F6, F9, `0` a `7`, Alt+n) não agem; F3 volta ao painel do projeto em que se estava.
 
 ### 5.2 Medidas
@@ -263,7 +265,7 @@ Projete para 80×24, 100×30 e 120×36, nesta ordem. Acima disso, use o espaço 
 
 | Janela | O que muda |
 |---|---|
-| menor que 72×20 | Aviso com o tamanho necessário |
+| menor que 72×20 | Aviso com o tamanho necessário e o atual; somente q/F3 ou suspensão; comandos e operações ocultas não são encaminhados |
 | 80×24 | Régua sai; módulos em três colunas, só nome e contagem; agenda com data curta, colorida pela situação |
 | 100×30 | Régua entra; ficha de até três linhas (natureza, entrega, orientação, prazo, autoria e norma); ficha institucional em STU103; módulos compactos |
 | 120×36 | Tela de referência: respiro acima e abaixo do corpo, módulos com descrição em duas colunas |
@@ -272,7 +274,7 @@ Projete para 80×24, 100×30 e 120×36, nesta ordem. Acima disso, use o espaço 
 | 42 linhas ou mais | Resumo do projeto abaixo da pergunta |
 | 36 linhas ou mais | A agenda ganha as linhas que sobram, até dezoito compromissos; os documentos recentes têm tela própria (STU186) |
 
-`ui::distribute()` reparte a altura: cada bloco declara mínimo, ideal e prioridade, e os menos importantes saem primeiro. Em tabelas, a prioridade de cada coluna faz o mesmo com a largura.
+`ui::distribute()` reparte a altura: cada bloco declara mínimo, ideal e prioridade, e os menos importantes saem primeiro. Em tabelas, a prioridade de cada coluna faz o mesmo com a largura. As colunas secundárias encolhem ou saem antes de `Op` e do primeiro identificador; nunca se desenha fora da célula. Textos longos são recortados pela largura de exibição, não por bytes. As tabelas que têm ficha ou leitor permitem conferir o conteúdo completo nessa tela. O tamanho máximo defensivo da grade é 2048×512 células (mais de um milhão de células podem comprometer a memória das duas grades); as dimensões absurdas de um PTY não comandam alocações ilimitadas.
 
 ### 5.6 Tipografia
 
@@ -449,7 +451,7 @@ Uma frase com o que aconteceu; se for o caso, outra com o que fazer. Sempre com 
 | Tem certeza que deseja excluir? | `1 operação pendente. Enter executa, Esc desfaz.` |
 | Nenhum resultado encontrado :( | `Nenhuma ocorrência.` |
 
-No shell, o erro vai para a saída de erro com o prefixo `studium:` e código de saída 1; 2, quando a linha não segue a gramática do comando (8.5).
+Na interface: prefixo textual `Erro:` (Alert) para falha operacional, `Aviso:` (Warn) para achados ou resultados que exigem atenção, inclusive quando a conferência terminou normalmente. Não se use apenas cor para transmitir essa distinção. Um relatório com achados pode continuar abrindo a ficha, o leitor ou a evidência; não se trata de autorização para uma ação destrutiva. No shell, os códigos de saída são mantidos: 1 para falha ou achados críticos, 2 para uso inválido (8.5).
 
 ### 7.4 Nomes
 

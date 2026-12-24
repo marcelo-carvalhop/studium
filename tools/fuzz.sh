@@ -21,7 +21,7 @@ command -v ninja >/dev/null && generator=(-G Ninja)
 cmake -S . -B "$build" "${generator[@]}" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER="$cxx" \
     -DCMAKE_CXX_FLAGS="$flags" -DSTUDIUM_FUZZ=ON -DSTUDIUM_TESTS=OFF -DSTUDIUM_STATIC_RUNTIME=OFF >/dev/null
 [[ "$which" == todos ]] && chosen=("${targets[@]}") || chosen=("$which")
-for t in "${chosen[@]}"; do cmake --build "$build" --target "fuzz_$t" -j"$(nproc)" >/dev/null; done
+for t in "${chosen[@]}"; do cmake --build "$build" --target "fuzz_$t" -j"${STUDIUM_JOBS:-$(nproc)}" >/dev/null; done
 
 # Sementes: exemplos válidos, para que o fuzzer comece de dentro do formato.
 seeds="$build/sementes"

@@ -464,14 +464,37 @@ std::string conflict_name(const std::string& path) {
     if (ext.size() > 32) ext.clear();
     const std::string original = ext.empty() ? name(path) : stem(path);
     for (unsigned n = 1;; ++n) {
-        const std::string suffix = std::string(".conflito-") + moment +
-            (n == 1 ? "" : "-" + std::to_string(n)) + ext;
+        const std::string suffix = std::string(".conflito-") + moment + (n == 1 ? "" : "-" + std::to_string(n)) + ext;
         size_t keep = std::min(original.size(), maximum > suffix.size() ? maximum - suffix.size() : size_t{0});
-        while (keep > 0 && keep < original.size() &&
-               (static_cast<unsigned char>(original[keep]) & 0xC0) == 0x80) --keep;
+        while (keep > 0 && keep < original.size() && (static_cast<unsigned char>(original[keep]) & 0xC0) == 0x80)
+            --keep;
         const std::string candidate = join(dir, original.substr(0, keep) + suffix);
         if (!exists(candidate) && !is_link(candidate)) return candidate;
     }
+}
+
+// Publish a flushed temporary without replacing any destination. On filesystems
+// without RENAME_NOREPLACE (including older removable-media drivers), exclusive creation is the
+// portable fallback. The last path is not atomic to readers; it never overwrites.
+int publish_conflict(const std::string& temporary, const std::string& kept, std::string_view content) {
+    if (!injected(Call::rename) &&
+        ::renameat2(AT_FDCWD, temporary.c_str(), AT_FDCWD, kept.c_str(), RENAME_NOREPLACE) == 0)
+        return 0;
+    if (errno != EINVAL && errno != ENOSYS && errno != EOPNOTSUPP && errno != ENOTSUP) return -1;
+    const int fd =
+        injected(Call::open) ? -1 : ::open(kept.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) return -1;
+    const bool written = write_all(fd, content) && flush(fd);
+    int reason = errno;
+    const bool closed = close_file(fd);
+    if (written && !closed) reason = errno;
+    if (!written || !closed) {
+        ::unlink(kept.c_str());
+        errno = reason;
+        return -1;
+    }
+    ::unlink(temporary.c_str());
+    return 0;
 }
 
 enum class Check { unread, none, same_as };
@@ -509,21 +532,11 @@ void write_whole(const std::string& path, std::string_view content, std::optiona
                 now && !before->missing() ? load_file(path, std::max(before->limit, kMaxText), UINTMAX_MAX) : Loaded{};
             if (!(again.ok() && again.bytes == before->bytes)) {
                 std::string kept;
-                // link is an atomic create-if-absent on the same filesystem; never replace
-                // another process's conflict copy. Retry if another process won the name.
+                // Retry only a name collision. Never overwrite another conflict copy.
                 for (;;) {
                     kept = conflict_name(path);
-                    if (injected(Call::rename)) {
-                        const int reason = errno;
-                        ::unlink(temporary.c_str());
-                        errno = reason;
-                        fail("Não foi possível guardar a nova versão ao lado de", path);
-                    }
-                    if (::link(temporary.c_str(), kept.c_str()) == 0) {
-                        ::unlink(temporary.c_str());
-                        break;
-                    }
-                    if (errno == EEXIST) continue;
+                    if (publish_conflict(temporary, kept, content) == 0) break;
+                    if (errno == EEXIST || errno == ENOTEMPTY) continue;
                     const int reason = errno;
                     ::unlink(temporary.c_str());
                     errno = reason;

@@ -325,6 +325,7 @@ Result index_check(Context& c, const Arguments&) {
             for (const auto& [e, line] : places)
                 r.rows.push_back({e.path, std::to_string(line), "vínculo quebrado: " + id + " não está no índice"});
     r.status = r.rows.empty() ? 0 : 1;
+    r.findings = !r.rows.empty();
     r.message = r.rows.empty() ? "Índice e vínculos conferem."
                                : text::count(static_cast<long>(r.rows.size()), "problema", "problemas") + ".";
     return r;
