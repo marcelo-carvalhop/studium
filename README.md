@@ -25,7 +25,7 @@ O instalador compila, copia o programa para `~/.local/bin` e pergunta se deve in
 
 Na primeira vez, o Studium pergunta autoria, instituição e editor, e cria `~/Studium`.
 
-Para experimentar sem criar ou modificar o espaço habitual: `studium tutorial iniciar`.
+Para experimentar sem criar ou modificar o espaço habitual: `studium tutorial iniciar`. O exemplo fica em `$XDG_STATE_HOME/studium/tutoriais` (por padrão, `~/.local/state/studium/tutoriais`), separado das pesquisas. Consulte `man -L pt_BR studium` após instalar o pacote.
 Em uma instalação por pacote, use `man studium`.
 
 ### Quem vem da versão 0.18.0

@@ -116,8 +116,7 @@ std::optional<Leftover> classify(int dir, const std::string& name, const std::st
         const std::string base = name.substr(1, name.size() - 2);
         const bool exists = ::fstatat(dir, base.c_str(), &original, AT_SYMLINK_NOFOLLOW) == 0;
         l.removable = exists && S_ISREG(original.st_mode) && original.st_mtime >= st.st_mtime;
-        l.note = l.removable ? "anterior à última gravação"
-                             : "possível conteúdo não gravado: M-x recover-this-file";
+        l.note = l.removable ? "anterior à última gravação" : "possível conteúdo não gravado: M-x recover-this-file";
         return l;
     }
     if (vim_swap(name)) {

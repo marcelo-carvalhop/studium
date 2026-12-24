@@ -1753,12 +1753,12 @@ std::vector<Record> list(const Workspace& w, const std::string& p) {
     auto r = w.project_path(p);
     for (auto& d : files::list(path(r, catalog))) {
         if (!d.directory || d.link) continue;
-        auto m = path(r, meta(d.name));
-        if (!files::is_file(m)) continue;
         Record rec;
         rec.key = d.name;
         // One record that cannot be read is listed as such, with the reason; the others stay usable.
         try {
+            const auto m = path(r, meta(d.name));
+            if (!files::is_file(m)) continue;
             const files::Loaded raw = files::load(m, kRecordLimit);
             if (!raw.ok()) throw Error(raw.reason());
             rec.data = Json::parse(raw.bytes);
@@ -1775,14 +1775,24 @@ std::vector<Record> list(const Workspace& w, const std::string& p) {
             continue;
         }
         auto source = rec.get("file");
-        rec.missing = source.empty() || !text::starts_with(source, directory(rec.key) + "/Fontes/") ||
-                      !files::is_file(path(r, source));
-        for (auto& line : text::lines(files::read(path(r, timeline(rec.key)), 16 * 1024 * 1024))) {
-            auto sep = line.find(" | consulta local: ");
-            if (text::starts_with(line, "- ") && sep != std::string::npos) {
-                ++rec.consultations;
-                rec.last_consulted = line.substr(2, sep - 2);
+        try {
+            rec.missing = source.empty() || !text::starts_with(source, directory(rec.key) + "/Fontes/") ||
+                          !files::is_file(path(r, source));
+        } catch (const Error&) {
+            // A corrupted source path is not a reason to stop listing other records.
+            // The integrity audit will identify the offending record and path.
+            rec.missing = true;
+        }
+        try {
+            for (auto& line : text::lines(files::read(path(r, timeline(rec.key)), 16 * 1024 * 1024))) {
+                auto sep = line.find(" | consulta local: ");
+                if (text::starts_with(line, "- ") && sep != std::string::npos) {
+                    ++rec.consultations;
+                    rec.last_consulted = line.substr(2, sep - 2);
+                }
             }
+        } catch (const Error& e) {
+            rec.problem = e.what();
         }
         keys.insert(rec.key);
         out.push_back(std::move(rec));

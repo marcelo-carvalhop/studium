@@ -212,6 +212,7 @@ Result check_sources(Context& c, const Arguments& a) {
     }
     if (a.words.size() && !checked) throw Error("Referência sem fontes gerenciadas: " + a.word(0) + ".");
     x.status = problems ? 1 : 0;
+    x.findings = problems != 0;
     x.message = text::count(checked, "versão conferida", "versões conferidas") + "; " +
                 (problems ? text::count(problems, "problema", "problemas") +
                                 ". Nada foi alterado: importe uma versão nova (referencia atualiza) ou recupere a "

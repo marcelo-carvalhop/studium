@@ -2,6 +2,15 @@
 
 ## 1.0.0-rc.1 — Probatio
 
+Revisão de auditoria (não é uma publicação estável):
+
+- Achados de conferência distinguem-se de falhas de execução na TUI, preservando os códigos no shell.
+- Conflitos usam publicação sem substituição, com fallback de criação exclusiva para mídias sem a primitiva.
+- A auditoria de fontes e publicações aponta caminhos inválidos individualmente e continua com os demais registros.
+- Pontuação ASCII, grade de até 2048×512, manual pt_BR e tutorial sob XDG_STATE_HOME.
+- Testes de regressão e escala de Bibliotheca; jobs de análise estática, sanitizadores, fuzzing, integração real com editores e reprodução do binário.
+- Scripts de tarball e SHA-256 para um commit identificado, sem criar etiquetas.
+
 - Proteção contra comandos invisíveis em terminais pequenos e contra operações pendentes redirecionadas por atualização.
 - Grade adaptativa sob restrições, caracteres combinantes e conteúdo científico preservado em modo ASCII.
 - Cópias de conflito com nomes longos, auditoria de conflitos sem remoção automática e recuperação seletiva.

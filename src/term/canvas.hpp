@@ -34,6 +34,10 @@ struct Hit {
 
 class Canvas {
 public:
+    // A hostile PTY may advertise 65535 x 65535. Bound both canvases, while
+    // accommodating real ultrawide and multi-monitor terminals.
+    static constexpr int max_width = 2048;
+    static constexpr int max_height = 512;
     void resize(int width, int height);
     void clear();
     int width() const { return width_; }

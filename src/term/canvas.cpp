@@ -13,8 +13,8 @@ bool Cell::operator==(const Cell& o) const {
 }
 
 void Canvas::resize(int width, int height) {
-    width_ = std::clamp(width, 1, 400);
-    height_ = std::clamp(height, 1, 200);
+    width_ = std::clamp(width, 1, max_width);
+    height_ = std::clamp(height, 1, max_height);
     cells_.assign(static_cast<size_t>(width_) * static_cast<size_t>(height_), Cell{});
     hits.clear();
     cursor.reset();
@@ -38,14 +38,28 @@ int Canvas::put(int x, int y, std::string_view s, Style style, const Rect& clip)
             glyph = " ";
         }
         if (c == 0xFFFD) glyph = "\xEF\xBF\xBD";
-        // ASCII mode changes interface punctuation, not scientific mathematical symbols.
-        if (ascii_glyphs() && (c == 0x2026 || c == 0x2013 || c == 0x2014)) {
-            glyph = c == 0x2026 ? "~" : "-";
-            c = static_cast<unsigned char>(glyph[0]);
+        // One-column substitutes for punctuation and navigation in legacy consoles.
+        // Mathematical symbols and the scientific text are not transliterated wholesale.
+        if (ascii_glyphs()) {
+            switch (c) {
+                case U'…': glyph = "~"; break;
+                case U'–':
+                case U'—': glyph = "-"; break;
+                case U'→': glyph = ">"; break;
+                case U'←': glyph = "<"; break;
+                case U'↑': glyph = "^"; break;
+                case U'↓': glyph = "v"; break;
+                case U'‘':
+                case U'’': glyph = "'"; break;
+                case U'“':
+                case U'”': glyph = "\""; break;
+                default: break;
+            }
+            if (glyph.size() == 1) c = static_cast<unsigned char>(glyph[0]);
         }
         // Formatting controls are not printable grid cells and must never reach the terminal.
-        if ((c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E) ||
-            (c >= 0x2060 && c <= 0x206F) || c == 0xFEFF) continue;
+        if ((c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E) || (c >= 0x2060 && c <= 0x206F) || c == 0xFEFF)
+            continue;
         const int w = text::char_width(c);
         if (w == 0) {  // combining mark: joins the previous cell
             if (row && x - 1 >= left && x - 1 < right && c >= 0x300) {

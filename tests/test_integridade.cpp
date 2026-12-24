@@ -244,8 +244,11 @@ TEST(conflito_com_nome_longo_preserva_ambas_as_versoes) {
     const auto before = files::load_for_change(path);
     files::write_atomic(path, "editor externo");
     std::string kept;
-    try { files::replace(path, "proposta", before); }
-    catch (const files::Conflict& conflict) { kept = conflict.kept; }
+    try {
+        files::replace(path, "proposta", before);
+    } catch (const files::Conflict& conflict) {
+        kept = conflict.kept;
+    }
     CHECK(!kept.empty());
     CHECK(files::name(kept).size() <= 255);
     EQUAL(files::read(path), std::string("editor externo"));
@@ -260,6 +263,35 @@ TEST(conflito_com_nome_longo_preserva_ambas_as_versoes) {
     CHECK(listed);
     espaco::clean(s.ws);
     EQUAL(files::read(kept), std::string("proposta"));
+}
+
+// A filesystem that refuses RENAME_NOREPLACE still preserves both versions.
+TEST(conflito_sem_rename_noreplace) {
+    fixture::Temporary t;
+    const std::string path = t.path + "/nota.org";
+    files::write_new(path, "original");
+    const auto before = files::load_for_change(path);
+    files::write_atomic(path, "edição externa");
+    std::vector<std::string> kept;
+    for (const std::string proposal : {"primeira proposta", "segunda proposta"}) {
+        files::faults::arm(files::faults::Call::rename, EOPNOTSUPP);
+        try {
+            files::replace(path, proposal, before);
+        } catch (const files::Conflict& e) {
+            kept.push_back(e.kept);
+            EQUAL(files::read(e.kept), proposal);
+        } catch (const Error& e) {
+            check::fail(__FILE__, __LINE__, e.what());
+        }
+        files::faults::disarm();
+        EQUAL(files::read(path), std::string("edição externa"));
+    }
+    EQUAL(kept.size(), size_t{2});
+    if (kept.size() == 2) {
+        CHECK(kept[0] != kept[1]);
+        EQUAL(files::read(kept[0]), std::string("primeira proposta"));
+        EQUAL(files::read(kept[1]), std::string("segunda proposta"));
+    }
 }
 
 // INT-003: every failure before the rename leaves the old content and no temporary behind; after it, the content

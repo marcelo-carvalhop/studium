@@ -335,6 +335,7 @@ std::vector<Command> commands() {
                            f.str("sha256"));
              for (const Json& x : j.find("correspondencia")->items()) check(x.str("arquivo"), x.str("sha256"));
              r.status = bad ? 1 : 0;
+             r.findings = bad != 0;
              r.message = bad ? text::count(bad, "arquivo não confere", "arquivos não conferem") + "."
                              : "Tudo confere com o registro.";
              return r;

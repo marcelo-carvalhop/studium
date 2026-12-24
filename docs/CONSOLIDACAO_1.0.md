@@ -82,12 +82,12 @@ O pipeline proposto ainda não foi executado pelo GitHub Actions.
 
 ## Gate antes do 1.0 estável
 
-1. Validar instalação, upgrade de 0.19 e remoção em máquina virtual Mint 27
-   e em Debian/Ubuntu suportados, com pesquisa sintética e backup conferido.
+1. Validar instalação, upgrade de 0.19 e remoção em máquina virtual da série Linux Mint 22,
+   na instalação Mint 27 (Adrien) relatada pelo mantenedor e em Debian/Ubuntu suportados, com pesquisa sintética e backup conferido.
 2. Construir com Debian debhelper; tratar todos os avisos do lintian e validar
    AppStream, inclusive disponibilidade das capturas e procedência das licenças.
 3. Executar PDF paginado e integração Emacs/Vim/Neovim real, e perfis de tecla
-   do Velocitty em X11/Cinnamon. Executar ASan/UBSan e fuzz; validar 100, 1.000 e
+   dos emuladores de terminal do Cinnamon (incluindo Velocitty, relatado pelo mantenedor). Executar ASan/UBSan e fuzz; validar 100, 1.000 e
    10.000 registros, p50/p95 e consumo, além de build reproduzível.
 4. Revalidar a matriz da interface inteira para a base atual com testes por
    requisito; revisar ação por tecla, estados vazios, leitores, acessibilidade
@@ -97,3 +97,6 @@ O pipeline proposto ainda não foi executado pelo GitHub Actions.
    documentadas. A matriz de 0.16 é referência, não garantia.
 6. Repetir recuperação de interrupções e desfazer em todas as operações
    críticas. Obter aprovação do mantenedor para release, tag e publicação.
+
+
+Revisão posterior da candidata: veja [HOMOLOGACAO_1.0.md](HOMOLOGACAO_1.0.md). Os resultados acima são da primeira consolidação, não evidência de todos os gates posteriores.

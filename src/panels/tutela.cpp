@@ -290,13 +290,16 @@ public:
         }
         if (k.is(U'i')) {
             checked_ = true;
-            audit();
             zone_ = 1;
-            app.say(Tone::Done, found_.empty()
-                                    ? "Integridade conferida: nada a apontar."
-                                    : "Integridade conferida: " +
-                                          text::count(static_cast<long>(found_.size()), "achado", "achados") +
-                                          ". Nada foi alterado.");
+            if (!audit()) return true;
+            const bool needs_attention = std::any_of(found_.begin(), found_.end(), [](const integridade::Finding& f) {
+                return f.severity != integridade::Severity::info;
+            });
+            app.say(needs_attention ? Tone::Warn : Tone::Done,
+                    found_.empty() ? "Integridade conferida: nada a apontar."
+                                   : "Integridade conferida: " +
+                                         text::count(static_cast<long>(found_.size()), "achado", "achados") +
+                                         ". Nada foi alterado.");
             return true;
         }
         if (zone_ == 0) return items_.handle(k).handled;
@@ -319,9 +322,9 @@ public:
     }
 
 private:
-    void audit() {
+    bool audit() {
         found_.clear();
-        app.attempt([&] { found_ = integridade::verify(app.workspace()); });
+        const bool ok = app.attempt([&] { found_ = integridade::verify(app.workspace()); });
         findings_.rows.clear();
         for (const integridade::Finding& f : found_) {
             const Ink ink = f.severity == integridade::Severity::error  ? Ink::Alert
@@ -330,10 +333,12 @@ private:
             findings_.rows.push_back({{{std::string(integridade::label(f.severity)), ink},
                                        {f.project.empty() ? std::string(glyphs().dash) : f.project, Ink::Text},
                                        {f.what, Ink::Text},
-                                       {f.code, Ink::Muted}}, f.code + "\n" + f.project + "\n" + f.path});
+                                       {f.code, Ink::Muted}},
+                                      f.code + "\n" + f.project + "\n" + f.path});
         }
-        findings_.empty = "Nada a apontar no espaço de trabalho.";
+        findings_.empty = ok ? "Nada a apontar no espaço de trabalho." : "Não foi possível concluir a conferência.";
         findings_.clamp();
+        return ok;
     }
 
     std::vector<diagnostico::Item> all_;

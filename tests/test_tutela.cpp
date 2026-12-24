@@ -620,6 +620,30 @@ TEST(tut_012_integridade_aponta_cada_categoria) {
     CHECK(everything(s) == before);
 }
 
+TEST(integridade_caminho_invalido_nao_interrompe_conferencia) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    for (const std::string key : {"fontea", "fonteb"}) {
+        files::write_new(s.path + "/" + key + ".txt", "Fonte sintética " + key);
+        command(s, "referencia nova", {"Fonte " + key}, {{"chave", key}, {"arquivo", s.path + "/" + key + ".txt"}});
+    }
+    const std::string record = root + "/Bibliotheca/Referencias/fontea/registro.json";
+    Json j = Json::parse_strict(files::read(record));
+    j.set("file", "Bibliotheca/Referencias/fontea/Fontes/../../../../fora.txt");
+    files::write_atomic(record, j.dump());
+    files::remove_file(root + "/" + bib::get(s.ws, "tcc", "fonteb").get("file"));
+    command(s, "notae nova", {"Nota quebrada"}, {{"id", "quebrada"}, {"texto", "texto"}});
+    files::write_atomic(root + "/Notae/Registros/quebrada.json", "{");
+    const auto before = everything(s);
+    const auto r = command(s, "integridade verifica");
+    CHECK(r.status == 1 && r.findings && !r.failed());
+    CHECK(r.json.dump().find("INT.BIB.FONTE.CAMINHO") != std::string::npos);
+    CHECK(r.json.dump().find("INT.BIB.FONTE.AUSENTE") != std::string::npos);
+    CHECK(r.json.dump().find("INT.NOTAE.ILEGIVEL") != std::string::npos);
+    CHECK(everything(s) == before);
+}
+
 // TUT-013: the preview changes nothing; the repair does only what has one right answer, keeps what the person
 // wrote by hand and becomes a version; repeated, it finds nothing more to do and records nothing.
 TEST(tut_013_reparo_previsto_feito_e_repetido) {

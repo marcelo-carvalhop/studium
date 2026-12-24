@@ -21,3 +21,12 @@ Python 3 é necessário apenas no build. Git e gzip são ferramentas básicas;
 conversores, editores, TeX, Bubblewrap e outros recursos externos são opcionais
 conforme o uso. A contribuição ao código original fica sob GPL-3.0-or-later;
 não envie ativos de terceiros sem licença compatível.
+
+
+Consulte [os contratos das camadas](docs/CONTRATOS.md) e
+[os registros de decisões](docs/adr/README.md). Para uma decisão que altera
+armazenamento, segurança ou compatibilidade, proponha um ADR antes de alterar
+o contrato. A política formal de conduta ainda aguarda decisão do mantenedor.
+Use `bash tools/formata.sh --conferir` com clang-format 18 e não crie etiquetas
+de release sem autorização. A [homologação](docs/HOMOLOGACAO_1.0.md) lista os
+gates de distribuição e quais evidências ainda precisam ser produzidas.

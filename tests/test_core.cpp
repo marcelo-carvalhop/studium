@@ -4,6 +4,7 @@
 #include <set>
 
 #include "app/session.hpp"
+#include "app/editors.hpp"
 #include "core/espaco.hpp"
 #include "core/memoria.hpp"
 #include "core/settings.hpp"
@@ -524,7 +525,7 @@ TEST(tutorial_espaco_isolado) {
     for (const Command& cmd : commands())
         if (cmd.name == "tutorial iniciar") r = cmd.run(ctx, Arguments{});
     CHECK(!files::exists(real.root()));
-    const auto start = r.message.find("/tmp/studium-tutorial-");
+    const auto start = r.message.find(files::state_root() + "/tutoriais/studium-tutorial-");
     CHECK(start != std::string::npos);
     const auto stop = r.message.find("/Studium", start);
     CHECK(stop != std::string::npos);
@@ -534,4 +535,48 @@ TEST(tutorial_espaco_isolado) {
     CHECK(files::is_file(parent + "/GUIA.txt") && files::is_file(parent + "/fonte.txt"));
     CHECK(r.text.find("referencia nova") != std::string::npos);
     files::remove_tree(parent);
+}
+
+// Run the actual editor when installed; the CI Release job requires all three.
+TEST(editores_reais_linha_e_integracao) {
+    Space space;
+    space.simple();
+    const std::string path = space.ws.project_path("tcc") + "/Notae/edição de teste.org";
+    files::write_new(path, "#+TITLE: Teste\n\nTerceira linha.\nQuarta linha.\n");
+    for (const std::string name : {"emacs", "vim", "nvim"}) {
+        const std::string bin = process::which(name);
+        if (bin.empty()) {
+            std::printf("        %s indisponível; integração real não executada.\n", name.c_str());
+            CHECK(!std::getenv("STUDIUM_REQUIRE_EDITORS"));
+            continue;
+        }
+        std::vector<std::string> editor{bin};
+        if (name == "emacs")
+            editor.insert(editor.end(), {"-Q", "--batch"});
+        else if (name == "vim")
+            editor.insert(editor.end(), {"-N", "-u", "NORC", "-i", "NONE", "-n", "--not-a-term"});
+        else
+            editor.insert(editor.end(), {"--headless", "-u", "NORC", "-i", "NONE", "-n"});
+        auto argv = editors::open_command(editor, path, 3);
+        const std::string result = space.path + "/editor-" + name;
+        if (name == "emacs") argv.insert(argv.end(), {"--eval", ""});
+        // Vim executes -c commands in order after reading a file; +3 precedes these.
+        else
+            argv.insert(argv.end(),
+                        {"-c", "call writefile([string(line('.')), string(exists(':Studium'))], $STUDIUM_TEST_RESULT)",
+                         "-c", "qa!"});
+        if (name == "emacs") {
+            // Evaluate in the selected document buffer, before opening the auxiliary output.
+            argv.back() =
+                "(let ((state (format \"%d\\n%s\\n\" (line-number-at-pos) (if (featurep 'studium) 2 0)))) (with-temp-file (getenv \"STUDIUM_TEST_RESULT\") (insert state)))";
+        }
+        process::Options options;
+        options.timeout = std::chrono::seconds(30);
+        options.directory = space.ws.project_path("tcc");
+        options.extra = {{"STUDIUM_BIN", STUDIUM_BINARY}, {"STUDIUM_TEST_RESULT", result}};
+        std::printf("        editor: %s (%s)\n", name.c_str(), bin.c_str());
+        const auto out = process::run(argv, options);
+        if (!out.ok()) check::fail(__FILE__, __LINE__, name + ": " + out.reason() + " " + out.err);
+        EQUAL(files::read(result), std::string("3\n2\n"));
+    }
 }
