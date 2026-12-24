@@ -186,7 +186,7 @@ void Table::draw(Area a, bool active, const std::function<void(int)>& on_click) 
     clamp();
     const int body = a.h() - 1;
     page_ = std::max(1, body);
-    if (a.h() <= 0) return;
+    if (a.h() <= 1 || a.w() <= 0) return;
 
     // Columns: drop by priority until the fixed ones fit, then share what is left.
     std::vector<bool> shown;
@@ -223,6 +223,30 @@ void Table::draw(Area a, bool active, const std::function<void(int)>& on_click) 
         }
     }
 
+    // Essential fixed columns can still exceed the available width. Preserve the
+    // operation column and first identifier; shrink the tail before dropping it.
+    const auto occupied = [&] {
+        int n = left_edge;
+        bool any = false;
+        for (size_t i = 0; i < columns.size(); ++i) if (shown[i]) {
+            if (any) n += kGap;
+            n += widths[i];
+            any = true;
+        }
+        return n;
+    };
+    int excess = occupied() - a.w();
+    for (size_t i = columns.size(); i > 0 && excess > 0; --i) {
+        if (!shown[i-1]) continue;
+        const int delta = std::min(excess, std::max(0, widths[i-1] - 1));
+        widths[i-1] -= delta;
+        excess -= delta;
+    }
+    for (size_t i = columns.size(); i > 0 && excess > 0; --i) {
+        if (!shown[i-1]) continue;
+        shown[i-1] = false;
+        excess = occupied() - a.w();
+    }
     const auto line = [&](int y, const auto& cell) {
         int x = left_edge;
         for (size_t i = 0; i < columns.size(); ++i) {
@@ -240,7 +264,10 @@ void Table::draw(Area a, bool active, const std::function<void(int)>& on_click) 
             a.put(x, y, title, {Ink::Muted});
     });
     if (rows.empty()) {
-        a.put(left_edge, 1, text::clip(empty, a.w() - left_edge), {Ink::Muted, Ink::Canvas, kItalic});
+        const auto lines = text::wrap(empty, std::max(1, a.w() - left_edge));
+        for (int y = 1; y < a.h() && y <= static_cast<int>(lines.size()); ++y)
+            a.put(left_edge, y, text::clip(lines[static_cast<size_t>(y-1)], a.w() - left_edge),
+                  {Ink::Muted, Ink::Canvas, kItalic});
         return;
     }
 
@@ -284,8 +311,9 @@ void Table::draw(Area a, bool active, const std::function<void(int)>& on_click) 
             if (!v.mark.empty()) {
                 const size_t found = text::fold(shown_text).find(text::fold(v.mark));
                 if (found != std::string::npos && text::fold(shown_text).size() == shown_text.size()) {
-                    a.put(x + text::width(std::string_view(shown_text).substr(0, found)), at,
-                          std::string_view(shown_text).substr(found, v.mark.size()), {Ink::Focus, background, kBold});
+                    const int base = columns[i].right ? width - text::width(shown_text) : 0;
+                    a.sub(x, at, width, 1).put(base + text::width(std::string_view(shown_text).substr(0, found)), 0,
+                          std::string_view(shown_text).substr(found, v.mark.size()), {style.fg, background, kBold});
                 }
             }
         });

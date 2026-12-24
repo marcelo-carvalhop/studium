@@ -329,7 +329,7 @@ int dispatch(Words words) {
     const std::string_view name = command->name;
     const bool standalone = name == "iniciar" || name == "ajuda" || name == "diagnostico" || name == "completar" ||
                             name == "modelos" || text::starts_with(name, "editor ") || name == "caminho" ||
-                            name == "tela" || name == "__data";
+                            name == "tela" || name == "__data" || name == "tutorial iniciar";
     if (!standalone && !workspace.initialized()) workspace.config();  // explains how to start
     if (arguments.has("projeto"))
         context.project = workspace.project(arguments.get("projeto")).id;

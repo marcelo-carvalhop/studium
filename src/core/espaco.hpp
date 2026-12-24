@@ -16,7 +16,7 @@
 
 namespace studium::espaco {
 
-enum class Kind { Temporary, Backup, AutoSave, Swap, Lock, Link };
+enum class Kind { Temporary, Backup, AutoSave, Swap, Lock, Link, Conflict };
 std::string_view label(Kind k);  // "temporário", "cópia de editor", ...
 
 struct Leftover {

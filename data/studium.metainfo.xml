@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.marcelo_carvalhop.Studium</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Studium</name>
+  <summary>Local academic research workspace for the terminal</summary>
+  <summary xml:lang="pt-BR">Ambiente local de pesquisa acadêmica para o terminal</summary>
+  <developer id="io.github.marcelo_carvalhop"><name>Marcelo Carvalho</name></developer>
+  <description>
+    <p>Organize research projects, bibliographic references, notes, experiments, manuscripts, deadlines and versions in open text files. Work with external editors and export manuscripts in academic formats.</p>
+    <p>Projects stay on the local computer. Network requests for bibliographic lookup and source capture are made on demand.</p>
+    <p xml:lang="pt-BR">Organize pesquisas, referências, notas, experimentos, manuscritos, prazos e versões em arquivos abertos. Edite com Emacs, Vim ou Neovim e exporte manuscritos em formatos acadêmicos.</p>
+    <p xml:lang="pt-BR">Os projetos permanecem no computador. Consultas bibliográficas e captura de fontes usam a rede somente quando solicitadas.</p>
+  </description>
+  <launchable type="desktop-id">io.github.marcelo_carvalhop.Studium.desktop</launchable>
+  <url type="homepage">https://github.com/marcelo-carvalhop/studium</url>
+  <url type="bugtracker">https://github.com/marcelo-carvalhop/studium/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Project overview and deadlines</caption>
+      <caption xml:lang="pt-BR">Visão geral do projeto e prazos</caption>
+      <image width="1288" height="668">https://raw.githubusercontent.com/marcelo-carvalhop/studium/main/data/screenshots/stu100.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Bibliographic references</caption>
+      <caption xml:lang="pt-BR">Acervo bibliográfico</caption>
+      <image width="1288" height="668">https://raw.githubusercontent.com/marcelo-carvalhop/studium/main/data/screenshots/stu110.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Manuscript reader</caption>
+      <caption xml:lang="pt-BR">Leitor de manuscrito</caption>
+      <image width="1288" height="668">https://raw.githubusercontent.com/marcelo-carvalhop/studium/main/data/screenshots/stu145.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Workspace integrity audit</caption>
+      <caption xml:lang="pt-BR">Auditoria de integridade</caption>
+      <image width="1288" height="668">https://raw.githubusercontent.com/marcelo-carvalhop/studium/main/data/screenshots/stu027.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release type="development" version="1.0.0-rc.1" date="2026-12-24">
+      <description><p>Consolidation candidate: terminal resizing, recovery safeguards, tutorial and Linux packaging.</p></description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+  <categories><category>Education</category></categories>
+</component>

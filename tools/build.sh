@@ -7,6 +7,7 @@ out="${1:-$source_dir/build}"
 cxx="${CXX:-$(command -v g++ || command -v clang++ || true)}"
 [[ -n "$cxx" ]] || { echo "Nenhum compilador de C++ encontrado. No Mint/Ubuntu: sudo apt install g++" >&2; exit 1; }
 version="$(sed -n 's/^project(studium VERSION \([0-9.]*\).*/\1/p' "$source_dir/CMakeLists.txt")"
+version="${version}$(sed -n 's/^set(STUDIUM_VERSION_SUFFIX "\([^"]*\)")/\1/p' "$source_dir/CMakeLists.txt")"
 mkdir -p "$out/obj"
 sh "$source_dir/tools/embed.sh" "$source_dir" "$out/generated"
 flags=(-std=c++20 -O2 -ffunction-sections -fdata-sections -pthread "-DSTUDIUM_VERSION=\"$version\"" "-I$source_dir/src" "-I$out/generated")

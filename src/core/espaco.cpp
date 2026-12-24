@@ -97,6 +97,11 @@ std::optional<Leftover> classify(int dir, const std::string& name, const std::st
         return l;
     }
     if (!S_ISREG(st.st_mode)) return std::nullopt;
+    if (name.find(".conflito-") != std::string::npos) {
+        l.kind = Kind::Conflict;
+        l.note = "versão preservada: compare com o original; limpeza automática não permitida";
+        return l;
+    }
     if (ends_with(name, "~") && name.size() > 1) {
         l.kind = Kind::Backup;
         l.removable = true;
@@ -110,9 +115,9 @@ std::optional<Leftover> classify(int dir, const std::string& name, const std::st
         struct ::stat original {};
         const std::string base = name.substr(1, name.size() - 2);
         const bool exists = ::fstatat(dir, base.c_str(), &original, AT_SYMLINK_NOFOLLOW) == 0;
-        l.removable = !exists || original.st_mtime >= st.st_mtime;
-        l.note = l.removable ? (exists ? "anterior à última gravação" : "de um arquivo que já não existe")
-                             : "alterações não gravadas: M-x recover-this-file";
+        l.removable = exists && S_ISREG(original.st_mode) && original.st_mtime >= st.st_mtime;
+        l.note = l.removable ? "anterior à última gravação"
+                             : "possível conteúdo não gravado: M-x recover-this-file";
         return l;
     }
     if (vim_swap(name)) {
@@ -178,6 +183,7 @@ std::string_view label(Kind k) {
         case Kind::Swap: return "troca do Vim";
         case Kind::Lock: return "trava do Emacs";
         case Kind::Link: return "vínculo";
+        case Kind::Conflict: return "conflito";
     }
     return "";
 }

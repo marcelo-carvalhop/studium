@@ -301,14 +301,17 @@ public:
         }
         if (zone_ == 0) return items_.handle(k).handled;
         const auto r = findings_.handle(k);
-        for (const auto& [row, op] : r.run) {
-            if (op != 'r' || row < 0 || row >= static_cast<int>(found_.size())) continue;
-            const integridade::Finding& f = found_[static_cast<size_t>(row)];
+        // A repair refreshes the table. Keep the exact findings selected before any repair.
+        std::vector<integridade::Finding> selected;
+        for (const auto& [row, op] : r.run)
+            if (op == 'r' && row >= 0 && row < static_cast<int>(found_.size()))
+                selected.push_back(found_[static_cast<size_t>(row)]);
+        for (const auto& f : selected) {
             if (!f.repairable) {
                 app.say(Tone::Warn, "Este pede uma decisão sua: " + f.action);
                 continue;
             }
-            std::map<std::string, std::string, std::less<>> options = {{"confirmar", ""}};
+            std::map<std::string, std::string, std::less<>> options = {{"confirmar", ""}, {"codigo", f.code}};
             if (!f.project.empty()) options["projeto"] = f.project;
             if (run_command(app, "integridade repara", {}, options)) audit();
         }
@@ -327,7 +330,7 @@ private:
             findings_.rows.push_back({{{std::string(integridade::label(f.severity)), ink},
                                        {f.project.empty() ? std::string(glyphs().dash) : f.project, Ink::Text},
                                        {f.what, Ink::Text},
-                                       {f.code, Ink::Muted}}});
+                                       {f.code, Ink::Muted}}, f.code + "\n" + f.project + "\n" + f.path});
         }
         findings_.empty = "Nada a apontar no espaço de trabalho.";
         findings_.clamp();

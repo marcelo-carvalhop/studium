@@ -149,7 +149,11 @@ std::string clip_middle(std::string_view s, int columns) {
         end = start;
     }
     std::string tail;
-    for (auto it = pieces.rbegin(); it != pieces.rend(); ++it) tail.append(*it);
+    for (auto it = pieces.rbegin(); it != pieces.rend(); ++it) {
+        size_t at = 0;
+        if (tail.empty() && char_width(decode(*it, at)) == 0) continue;
+        tail.append(*it);
+    }
     return head + "…" + tail;
 }
 

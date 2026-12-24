@@ -10,6 +10,7 @@
 #include "ui/theme.hpp"
 #include "core/bibliotheca.hpp"
 #include "ui/widgets.hpp"
+#include "ui/table.hpp"
 
 using namespace studium;
 using fixture::Screen;
@@ -143,7 +144,7 @@ void seed_bibliotheca(Space& space) {
     run("diario insere", {{"22/03/2027", "tcc/@exemplo"}, {}});
     run("diario nota nova", {{"Devolver o livro à biblioteca", "25/03"}, {}});
 }
-constexpr std::pair<int, int> kSizes[] = {{72, 20}, {80, 24}, {100, 30}, {120, 36}, {200, 60}};
+constexpr std::pair<int, int> kSizes[] = {{72, 20}, {80, 24}, {100, 30}, {120, 36}, {200, 50}, {200, 60}};
 
 }  // namespace
 
@@ -360,10 +361,43 @@ TEST(guias_em_todos_os_paineis) {
 TEST(janela_pequena) {
     Space space;
     space.complete();
-    for (const auto& [w, h] : {std::pair{40, 10}, {71, 24}, {80, 19}, {20, 5}}) {
+    for (const auto& [w, h] : {std::pair{40, 12}, {71, 24}, {80, 19}, {20, 5}}) {
         Screen s(space.ws, w, h, "tcc");
-        CHECK(s.text().find("Studium precisa") != std::string::npos || w < 45);
+        CHECK(s.text().find("Studium precisa") != std::string::npos || w < 30);
+        const int previous = s.code();
+        s.press({"d", "Enter", "F2", "=", "Enter"});
+        EQUAL(s.code(), previous);
+        s.app.resize(200, 50);
+        CHECK(s.text().find("Studium precisa") == std::string::npos);
+        EQUAL(s.code(), previous);
+        s.app.resize(80, 24);
+        EQUAL(s.code(), previous);
     }
+}
+
+TEST(grade_unicode_e_colunas_essenciais) {
+    Canvas c;
+    c.resize(40, 12);
+    use_ascii_glyphs(true);
+    c.put(0, 0, "漢́ → ∑ H₂O", {}, {0, 0, 40, 12});
+    CHECK(c.text().find("漢́ → ∑ H₂O") != std::string::npos);
+    use_ascii_glyphs(false);
+    c.put(0, 1, "a\u202eb", {}, {0, 0, 40, 12});
+    CHECK(c.text().find("ab") != std::string::npos);
+    const std::string clipped = text::clip_middle("longa漢́漢́.sufixo", 9);
+    CHECK(text::width(clipped) <= 9);
+    c.resize(65535, 65535);
+    CHECK(c.width() <= 400 && c.height() <= 200);
+    c.resize(40, 12);
+    ui::Table t;
+    t.columns = {{"Identificador", 30}, {"Título", 30}, {"Situação", 30}};
+    t.operations = {{'d', "remover", true}};
+    t.rows = {{{{"documento muito longo"}, {"texto"}, {"ativo"}}, "id"}};
+    t.draw(Area(c, {0, 0, 20, 5}), true);
+    CHECK(c.text().find("Op") != std::string::npos);
+    CHECK(c.text().find("document") != std::string::npos);
+    for (int y = 0; y < 5; ++y)
+        for (int x = 20; x < 40; ++x) CHECK(c.at(x, y).text() == " ");
 }
 
 // Section 8.1: hints are short, capitalised, and always offer the way back.

@@ -12,3 +12,10 @@ add_dependencies(test_eruditio studium)
 
 add_dependencies(test_investigatio studium)
 add_dependencies(test_praesentatio studium)
+
+find_program(STUDIUM_PYTHON3 python3)
+if(NOT STUDIUM_PYTHON3)
+  message(FATAL_ERROR "Python 3 is required to test resource embedding")
+endif()
+add_test(NAME embedding COMMAND ${STUDIUM_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/test_embedding.py
+         ${CMAKE_SOURCE_DIR} ${CMAKE_CXX_COMPILER})

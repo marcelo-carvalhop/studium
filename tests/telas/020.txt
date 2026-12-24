@@ -27,4 +27,4 @@
   Nome que assina os documentos novos, as versões e as cópias.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  Ctrl+S=Gravar  Esc=Cancelar
-  Studium 0.19.0   /tmp/studium-teste-XXXXXX/Pesquisa                                   CAMPO 1/31
+  Studium 1.0.0-rc.1   /tmp/studium-teste-XXXXXX/Pesquisa                               CAMPO 1/31

@@ -1,0 +1,9 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --buildsystem=cmake
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DSTUDIUM_STATIC_RUNTIME=OFF -DSTUDIUM_TESTS=ON -DSTUDIUM_LTO=OFF
+
+override_dh_auto_test:
+	dh_auto_test -- ARGS="--output-on-failure"

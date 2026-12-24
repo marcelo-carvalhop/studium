@@ -346,6 +346,42 @@ Result cmd_init(Context& c, const Arguments& a) {
     return say("Espaço de trabalho pronto em " + files::shorten(c.workspace.root()) + ".");
 }
 
+// A first run never changes the real workspace. Keep the example in a private
+// directory until the person chooses to remove it; no network is needed.
+Result cmd_tutorial(Context&, const Arguments&) {
+    std::string path = "/tmp/studium-tutorial-XXXXXX";
+    if (!::mkdtemp(path.data())) throw Error("Não foi possível criar o diretório do tutorial.");
+    try {
+        Workspace example(files::join(path, "Studium"));
+        example.init("Pessoa de demonstração", {});
+        Draft draft;
+        draft.title = "Investigação de exemplo";
+        draft.id = "exemplo";
+        draft.description = "Projeto sintético para praticar o fluxo de pesquisa do Studium.";
+        draft.nature = "projeto";
+        example.create(draft);
+        files::write_new(files::join(path, "fonte.txt"),
+            "Fonte sintética para o tutorial. Não constitui evidência científica.\n");
+        const std::string command = "studium --root '" + example.root() + "'";
+        Result r;
+        r.message = "Tutorial criado em " + example.root() + ". O espaço habitual não foi alterado.";
+        r.text = "1. Abra o projeto e explore os módulos: " + command + " exemplo\n"
+                 "2. Cadastre uma fonte: " + command + " referencia nova 'Fonte de exemplo' -p exemplo --arquivo '" +
+                 files::join(path, "fonte.txt") + "'\n"
+                 "3. Registre uma nota: " + command + " notae nova 'Observação de exemplo' -p exemplo\n"
+                 "4. Crie uma seção: " + command + " scriptorium nova 'Introdução' -p exemplo\n"
+                 "5. Edite a seção no Scriptorium (F4 ou e) e organize o manuscrito.\n"
+                 "6. Exporte em Org: " + command + " scriptorium exportar-manuscrito -p exemplo --formato org\n"
+                 "7. Confira: " + command + " integridade verifica\n"
+                 "Ao terminar, conserve ou remova o diretório de demonstração " + path + ".";
+        files::write_new(files::join(path, "GUIA.txt"), r.text + "\n");
+        return r;
+    } catch (...) {
+        files::remove_tree(path);
+        throw;
+    }
+}
+
 Result cmd_path(Context& c, const Arguments& a) {
     Result r;
     std::string id = c.project;
@@ -1621,6 +1657,8 @@ const std::vector<Command>& commands() {
              Scope::Everywhere,
              cmd_config_set},
 
+            {"tutorial iniciar", "", "", "Cria um projeto de demonstração isolado e fornece o roteiro", {},
+             Scope::Shell, cmd_tutorial},
             {"iniciar",
              "init",
              "",

@@ -23,6 +23,7 @@
 #include "core/bibliotheca.hpp"
 #include "core/espaco.hpp"
 #include "core/history.hpp"
+#include "core/integridade.hpp"
 #include "core/investigatio.hpp"
 #include "core/lixeira.hpp"
 #include "core/memoria.hpp"
@@ -232,6 +233,33 @@ TEST(substituicao_com_conflito_guarda_as_duas_versoes) {
     files::write_new(fresh, "de outro\n");
     THROWS(files::replace(fresh, "meu\n", absent));
     EQUAL(bytes_of(fresh), std::string("de outro\n"));
+}
+
+TEST(conflito_com_nome_longo_preserva_ambas_as_versoes) {
+    Space s;
+    s.simple();
+    const std::string folder = s.ws.project_path("tcc") + "/Notae";
+    const std::string path = folder + "/" + text::repeat("é", 125) + ".org";
+    files::write_new(path, "original");
+    const auto before = files::load_for_change(path);
+    files::write_atomic(path, "editor externo");
+    std::string kept;
+    try { files::replace(path, "proposta", before); }
+    catch (const files::Conflict& conflict) { kept = conflict.kept; }
+    CHECK(!kept.empty());
+    CHECK(files::name(kept).size() <= 255);
+    EQUAL(files::read(path), std::string("editor externo"));
+    EQUAL(files::read(kept), std::string("proposta"));
+    bool listed = false;
+    for (const auto& f : integridade::verify(s.ws)) {
+        if (f.code == "INT.ARQUIVO.CONFLITO") {
+            CHECK(!f.repairable);
+            listed = true;
+        }
+    }
+    CHECK(listed);
+    espaco::clean(s.ws);
+    EQUAL(files::read(kept), std::string("proposta"));
 }
 
 // INT-003: every failure before the rename leaves the old content and no temporary behind; after it, the content

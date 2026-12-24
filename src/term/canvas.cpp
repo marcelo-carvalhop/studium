@@ -13,9 +13,11 @@ bool Cell::operator==(const Cell& o) const {
 }
 
 void Canvas::resize(int width, int height) {
-    width_ = std::max(width, 1);
-    height_ = std::max(height, 1);
-    cells_.assign(static_cast<size_t>(width_ * height_), Cell{});
+    width_ = std::clamp(width, 1, 400);
+    height_ = std::clamp(height, 1, 200);
+    cells_.assign(static_cast<size_t>(width_) * static_cast<size_t>(height_), Cell{});
+    hits.clear();
+    cursor.reset();
 }
 
 void Canvas::clear() {
@@ -36,20 +38,21 @@ int Canvas::put(int x, int y, std::string_view s, Style style, const Rect& clip)
             glyph = " ";
         }
         if (c == 0xFFFD) glyph = "\xEF\xBF\xBD";
-        if (c >= 0x2010 && c < 0x2200 && ascii_glyphs()) {  // punctuation the console font may lack
-            glyph = c == 0x2026                  ? "~"
-                    : c == 0x2190                ? "<"
-                    : c == 0x2192                ? ">"
-                    : c == 0x2191                ? "^"
-                    : c == 0x2193                ? "v"
-                    : c >= 0x2018 && c <= 0x201F ? "'"
-                                                 : "-";
+        // ASCII mode changes interface punctuation, not scientific mathematical symbols.
+        if (ascii_glyphs() && (c == 0x2026 || c == 0x2013 || c == 0x2014)) {
+            glyph = c == 0x2026 ? "~" : "-";
             c = static_cast<unsigned char>(glyph[0]);
         }
+        // Formatting controls are not printable grid cells and must never reach the terminal.
+        if ((c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E) ||
+            (c >= 0x2060 && c <= 0x206F) || c == 0xFEFF) continue;
         const int w = text::char_width(c);
         if (w == 0) {  // combining mark: joins the previous cell
             if (row && x - 1 >= left && x - 1 < right && c >= 0x300) {
-                Cell& previous = at(x - 1, y);
+                int lead = x - 1;
+                if (at(lead, y).width == 0) --lead;
+                if (lead < left) continue;
+                Cell& previous = at(lead, y);
                 if (previous.size + glyph.size() <= sizeof previous.bytes) {
                     std::memcpy(previous.bytes + previous.size, glyph.data(), glyph.size());
                     previous.size = static_cast<uint8_t>(previous.size + glyph.size());

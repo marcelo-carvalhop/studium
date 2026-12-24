@@ -456,11 +456,22 @@ std::string conflict_name(const std::string& path) {
     ::localtime_r(&now, &local);
     char moment[32];
     std::strftime(moment, sizeof moment, "%Y%m%d-%H%M%S", &local);
-    const std::string ext = extension(path);
-    const std::string base = join(parent(path), stem(path) + ".conflito-" + moment);
-    std::string candidate = base + ext;
-    for (int n = 2; exists(candidate) || is_link(candidate); ++n) candidate = base + "-" + std::to_string(n) + ext;
-    return candidate;
+    std::string ext = extension(path);
+    const std::string dir = parent(path);
+    const long limit = ::pathconf(dir.c_str(), _PC_NAME_MAX);
+    const size_t maximum = limit > 0 ? static_cast<size_t>(limit) : 255;
+    // Reserve room for the suffix, including its collision counter. Never cut a UTF-8 sequence.
+    if (ext.size() > 32) ext.clear();
+    const std::string original = ext.empty() ? name(path) : stem(path);
+    for (unsigned n = 1;; ++n) {
+        const std::string suffix = std::string(".conflito-") + moment +
+            (n == 1 ? "" : "-" + std::to_string(n)) + ext;
+        size_t keep = std::min(original.size(), maximum > suffix.size() ? maximum - suffix.size() : size_t{0});
+        while (keep > 0 && keep < original.size() &&
+               (static_cast<unsigned char>(original[keep]) & 0xC0) == 0x80) --keep;
+        const std::string candidate = join(dir, original.substr(0, keep) + suffix);
+        if (!exists(candidate) && !is_link(candidate)) return candidate;
+    }
 }
 
 enum class Check { unread, none, same_as };
@@ -497,13 +508,26 @@ void write_whole(const std::string& path, std::string_view content, std::optiona
             const Loaded again =
                 now && !before->missing() ? load_file(path, std::max(before->limit, kMaxText), UINTMAX_MAX) : Loaded{};
             if (!(again.ok() && again.bytes == before->bytes)) {
-                const std::string kept = conflict_name(path);
-                if (injected(Call::rename) || ::rename(temporary.c_str(), kept.c_str()) != 0) {
+                std::string kept;
+                // link is an atomic create-if-absent on the same filesystem; never replace
+                // another process's conflict copy. Retry if another process won the name.
+                for (;;) {
+                    kept = conflict_name(path);
+                    if (injected(Call::rename)) {
+                        const int reason = errno;
+                        ::unlink(temporary.c_str());
+                        errno = reason;
+                        fail("Não foi possível guardar a nova versão ao lado de", path);
+                    }
+                    if (::link(temporary.c_str(), kept.c_str()) == 0) {
+                        ::unlink(temporary.c_str());
+                        break;
+                    }
+                    if (errno == EEXIST) continue;
                     const int reason = errno;
                     ::unlink(temporary.c_str());
                     errno = reason;
-                    fail("O arquivo mudou durante a alteração, e não foi possível guardar a nova versão ao lado de",
-                         path);
+                    fail("Não foi possível guardar a nova versão ao lado de", path);
                 }
                 flush_folder(parent(path), kept);
                 throw Conflict(shorten(path) +

@@ -223,6 +223,7 @@ void App::resume() {
 
 void App::resize(int width, int height) {
     canvas_.resize(width, height);
+    last_click_time_ = 0;
     if (!stack_.empty() && (panel().code() == 144 || panel().code() == 145)) attempt([&] { panel().refresh(); });
 }
 
@@ -847,6 +848,11 @@ void App::finish_command(const Result& r, const std::string& project) {
         if (r.bibliography_filter) replace(panels::bibliotheca(*this, *r.bibliography_filter));
         if (r.notae_filter) replace(panels::notae_catalogue(*this, *r.notae_filter));
     }
+    if (r.status != 0) {
+        say(Tone::Error, r.message.empty() ? "A operação terminou com erro (código " +
+            std::to_string(r.status) + ")." : r.message);
+        return;
+    }
     if (!r.message.empty()) say(Tone::Done, r.message);
     bool viewed = false;
     if (!r.view.empty()) {
@@ -891,7 +897,8 @@ void App::finish_command(const Result& r, const std::string& project) {
 }
 
 bool App::execute(const Command& command, const Arguments& arguments) {
-    return attempt([&] {
+    bool succeeded = true;
+    const bool completed = attempt([&] {
         if (command_busy_) throw Error("Aguarde a operação em andamento.");
         Context context{workspace_, session_ ? session_->id() : "", true};
         if (arguments.has("projeto")) context.project = workspace_.project(arguments.get("projeto")).id;
@@ -942,7 +949,7 @@ bool App::execute(const Command& command, const Arguments& arguments) {
                             if (!project.empty() && session_ && session_->id() == project)
                                 finish_command(r, project);
                             else
-                                say(Tone::Done, r.message);
+                                say(r.status == 0 ? Tone::Done : Tone::Error, r.message.empty() && r.status != 0 ? "A operação terminou com erro." : r.message);
                             if (!r.changed) panel().refresh();
                         });
                     });
@@ -966,8 +973,10 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             }();
             if (const std::string note = unconfirmed_note(); !note.empty()) r.message += " " + note;
             finish_command(r, context.project);
+            succeeded = r.status == 0;
         }
     });
+    return completed && succeeded;
 }
 
 bool App::cancel_busy() {
@@ -1080,6 +1089,12 @@ void App::route(const Key& typed) {
     // A key of one's own becomes its action's function key, except where text is typed (UX-001).
     const bool typing = launcher_.active() || (!stack_.empty() && panel().typing());
     const Key key = typing ? typed : keys_.translate(typed);
+    // No hidden form, command line or pending destructive operation may receive keys.
+    if (canvas_.width() < kMinimumWidth || canvas_.height() < kMinimumHeight) {
+        if (typed.with_ctrl('z') && live_) terminal_.suspend();
+        else if (typed.is(Key::F3) || typed.is(U'q')) quit();
+        return;
+    }
     if (key.code == Key::Click) {
         const long long now = milliseconds();
         const bool twice = now - last_click_time_ < 400 && last_click_.x == key.x && last_click_.y == key.y;
@@ -1189,12 +1204,11 @@ void App::draw() {
     const int w = canvas_.width(), h = canvas_.height();
     Area screen(canvas_, {0, 0, w, h});
     if (w < kMinimumWidth || h < kMinimumHeight) {
-        screen.put_center(h / 2,
-                          "O Studium precisa de " + std::to_string(kMinimumWidth) + " colunas e " +
-                              std::to_string(kMinimumHeight) + " linhas.",
-                          {Ink::Text});
-        screen.put_center(h / 2 + 1, "Janela atual: " + std::to_string(w) + " por " + std::to_string(h) + ".",
-                          {Ink::Muted});
+        const int top = std::max(0, h / 2 - 2);
+        screen.put(0, top, "O Studium precisa de 72 x 20.", {Ink::Strong});
+        screen.put(0, top + 1, "Janela atual: " + std::to_string(w) + " x " + std::to_string(h) + ".", {Ink::Label});
+        screen.put(0, top + 2, "Amplie a janela para continuar.", {Ink::Text});
+        screen.put(0, top + 3, "q/F3=Encerrar", {Ink::Label});
         return;
     }
     draw_header(screen);
@@ -1250,15 +1264,18 @@ void App::draw_footer(Area screen) {
                         : tone_ == Tone::Warn ? Ink::Warn
                         : tone_ == Tone::Done ? Ink::Good
                                               : Ink::Label;
-        screen.put(2, message_line, text::clip(message_, w - 4), {ink});
+        const std::string prefix = tone_ == Tone::Error ? "Erro: " : tone_ == Tone::Warn ? "Aviso: " : "";
+        screen.put(2, message_line, text::clip(prefix + message_, w - 4), {ink});
+    } else if (busy_) {
+        screen.put(2, message_line, text::clip("Em andamento: " + busy_->command + ". =010 acompanha.", w - 4), {Ink::Label});
     } else {
         screen.put(2, message_line, text::clip(current.help(), w - 4), {Ink::Muted});
     }
 
     // Function keys: F1=Ajuda  F3=Voltar
     int x = 2;
-    static const std::vector<KeyHint> launcher_hints = {
-        {"Enter", "", "Executar"}, {"Tab", "", "Completar"}, {"↑↓", "", "Escolher"}, {"Esc", "", "Cancelar"}};
+    const std::vector<KeyHint> launcher_hints = {
+        {"Enter", "", "Executar"}, {"Tab", "", "Completar"}, {ascii_glyphs() ? "^v" : "↑↓", "", "Escolher"}, {"Esc", "", "Cancelar"}};
     for (const KeyHint& hint : arranged_hints(launcher_.active() ? launcher_hints : current.hints(), w - 4, letters_,
                                               !launcher_.active(), footer_limit(current.code()))) {
         // A function key that has a key of one's own shows that one: it is the one that works here.
@@ -1308,7 +1325,7 @@ void App::draw_footer(Area screen) {
         screen.put(at, h - 1, text::clip(files::shorten(workspace_.root()), w / 2), {Ink::Muted, Ink::Band});
     }
     screen.put_right(w - 2, h - 1,
-                     text::clip(launcher_.active() ? "COMANDO" : text::trim(current.status()),
+                     text::clip(launcher_.active() ? "COMANDO" : busy_ ? "EM ANDAMENTO (=010)" : text::trim(current.status()),
                                 current.code() == 144 ? w - 8 : w / 3),
                      {Ink::Label, Ink::Band});
 

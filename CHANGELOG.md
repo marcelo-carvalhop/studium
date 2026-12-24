@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.0.0-rc.1 — Probatio
+
+- Proteção contra comandos invisíveis em terminais pequenos e contra operações pendentes redirecionadas por atualização.
+- Grade adaptativa sob restrições, caracteres combinantes e conteúdo científico preservado em modo ASCII.
+- Cópias de conflito com nomes longos, auditoria de conflitos sem remoção automática e recuperação seletiva.
+- Tutorial local isolado, licença GPL-3.0-or-later, manual, lançador e empacotamento Debian.
+- Candidata de consolidação: verificação de distribuição e revisão integral de conformidade ainda necessárias.
+
 ## 0.19.0 — Editio
 
 O que sai do projeto, e como sai. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.18.0 abrem sem conversão. Detalhes e rastreabilidade em [docs/EDITIO.md](docs/EDITIO.md).

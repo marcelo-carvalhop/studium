@@ -5,7 +5,7 @@
 
   DIAGNÓSTICO ─────────────────────────────────────────────────────────────────────────────────────────────── 27 itens
   Grupo         Item                      Situação       Encontrado
-  Programa      Studium                   ok             0.19.0 Editio
+  Programa      Studium                   ok             1.0.0-rc.1 Probatio
   Programa      Compilado com             (varia com a máquina)
   Espaço        Pasta                     ok             0700
   Espaço        Espaço livre              (varia com a máquina)
@@ -33,4 +33,4 @@
   Integridade conferida: 2 achados. Nada foi alterado.
   Comando ===> _______________________________________________________________________________________________________
   F1=Ajuda  F3=Voltar  i=Integridade
-  Studium 0.19.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                  INTEGRIDADE 1/2
+  Studium 1.0.0-rc.1   /tmp/studium-teste-XXXXXX/Pesquisa                                              INTEGRIDADE 1/2

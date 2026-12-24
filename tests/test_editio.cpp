@@ -580,11 +580,23 @@ TEST(scr_002_glossario_siglas_e_indice) {
         CHECK(tex.find("\\makeindex") != std::string::npos && tex.find("\\index{barramento}") != std::string::npos);
         CHECK(tex.find("\\printindex") != std::string::npos &&
               tex.find("\\index{deriva!relógio}") != std::string::npos);
-        if (!process::which("latexmk").empty() && !process::which("pdftotext").empty()) {
+        bool pdf_ready = !process::which("latexmk").empty() && !process::which("pdftotext").empty();
+        if (pdf_ready) {
+            files::Temporary probe;
+            files::write_new(probe.file("probe.tex"),
+                             "\\documentclass{article}\n\\begin{document}Teste\\end{document}\n");
+            const auto result = process::capture({"latexmk", "-pdf", "-interaction=nonstopmode",
+                                                   "-halt-on-error", "probe.tex"}, {}, {}, 0, probe.path());
+            pdf_ready = result.ok() && files::is_file(probe.file("probe.pdf"));
+        }
+        if (std::getenv("STUDIUM_REQUIRE_PDF")) CHECK(pdf_ready);
+        if (pdf_ready) {
             cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "pdf"}});
             const auto text =
                 process::capture({process::which("pdftotext"), root + "/Scriptorium/Exportacoes/manuscrito.pdf", "-"});
             CHECK(text.out.find("barramento") != std::string::npos);  // the index, with the pages LaTeX gave it
+        } else {
+            std::printf("        PDF não verificado: compilador LaTeX indisponível ou incompleto.\n");
         }
     }
     // A term written twice is an error: the export stops.
