@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.0.0 — Probatio
+
+- Consolidação da versão candidata após homologação de campo em Linux Mint 22.3.
+- Registro de escala, recuperação, integração de editores, acessibilidade e migração de dados 0.19.
+- Identificadores de versão, metadados Debian/AppStream, referências das telas e documentação alinhados.
+- Código de conduta institucional e revisão dirigida dos critérios críticos de interface.
+- Identidade estável para operações pendentes na Agenda, Lixeira e Praesentatio; recusa de identificadores ambíguos e preservação dos alvos em lote.
+- Consulte [notas de lançamento](docs/RELEASE_NOTES_1.0.md) e [resultados da homologação](docs/HOMOLOGACAO_RESULTADOS_1.0.md) para conhecer o escopo e as limitações.
+
 ## 1.0.0-rc.1 — Probatio
 
 Revisão de auditoria (não é uma publicação estável):

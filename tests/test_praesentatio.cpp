@@ -357,6 +357,26 @@ TEST(paineis) {
     EQUAL(praesentatio::get(p.root, "pauta-da-reuniao").destination, std::string("reuniao"));
 }
 
+// UI-CMD-008: when a selected item disappears in another session, discard the pending action.
+TEST(pacote_operacao_pendente_nao_muda_de_alvo) {
+    Sample p;
+    run(p.c, "praesentatio novo", {"Relatório"});
+    run(p.c, "praesentatio inclui", {"relatorio", "O01"});
+    run(p.c, "praesentatio inclui", {"relatorio", "H01"});
+    Screen s(p.space.ws, 100, 30, "tcc/pacote/relatorio");
+    EQUAL(s.code(), 172);
+    const auto before = praesentatio::get(p.root, "relatorio").items;
+    EQUAL(before.size(), size_t{2});
+    s.press({"d"});
+    CHECK(s.shows("operação pendente"));
+    run(p.c, "praesentatio retira", {"relatorio", before[0].target});
+    s.app.refresh();
+    CHECK(s.shows("desfeita"));
+    s.press({"enter"});
+    const auto after = praesentatio::get(p.root, "relatorio").items;
+    CHECK(after.size() == 1 && after[0].target == before[1].target);
+}
+
 TEST(modelos_de_pauta) {
     Sample s;
     // Built in, then the person's own: a copy with the same name replaces the built-in one.

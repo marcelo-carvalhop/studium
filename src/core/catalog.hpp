@@ -7,7 +7,7 @@
 #include <vector>
 
 #ifndef STUDIUM_VERSION
-#define STUDIUM_VERSION "0.13.0"
+#define STUDIUM_VERSION "1.0.0"
 #endif
 
 namespace studium {

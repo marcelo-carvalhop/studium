@@ -742,6 +742,36 @@ TEST(lixeira_nas_telas) {
     CHECK(screen.shows("Lixeira . . . . . . . : vazia"));
 }
 
+// UI-CMD-008: a new deletion from another session must not redirect a pending permanent deletion.
+TEST(lixeira_operacoes_preservam_alvos) {
+    Space s;
+    for (const char* id : {"alpha", "beta", "gamma", "delta"}) s.simple(id);
+    Context c{s.ws, "", false};
+    fixture::clock("2027-03-22T13:00");
+    run(c, "projeto exclui", {"alpha"}, {{"confirmar", "sim"}});
+    Screen screen(s.ws, 100, 30, "lixeira");
+    EQUAL(screen.code(), 9);
+    screen.press({"d"});
+    CHECK(screen.shows("operação pendente"));
+    fixture::clock("2027-03-22T13:01");
+    run(c, "projeto exclui", {"beta"}, {{"confirmar", "sim"}});
+    screen.app.refresh();
+    CHECK(screen.shows("operação pendente"));
+    screen.press({"enter"});
+    auto remaining = lixeira::entries(s.ws);
+    CHECK(remaining.size() == 1 && remaining[0].project == "beta");
+
+    // Every target of the confirmed batch must be captured before the first command refreshes the table.
+    fixture::clock("2027-03-22T13:02");
+    run(c, "projeto exclui", {"gamma"}, {{"confirmar", "sim"}});
+    fixture::clock("2027-03-22T13:03");
+    run(c, "projeto exclui", {"delta"}, {{"confirmar", "sim"}});
+    screen.app.refresh();
+    screen.press({"g", "space", "space", "d", "enter"});
+    remaining = lixeira::entries(s.ws);
+    CHECK(remaining.size() == 1 && remaining[0].project == "beta");
+}
+
 // CRediT: fourteen roles, each with its identifier, its Portuguese and English names and a line that says it.
 TEST(papeis_credit_a_tabela) {
     const auto& all = credito::roles();

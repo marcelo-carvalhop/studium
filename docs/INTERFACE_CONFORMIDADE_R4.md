@@ -27,6 +27,8 @@ anonimização, exportação, comandos destrutivos, estados e acessibilidade)
 e corrigir falhas críticas encontradas. P1/P2 ainda abertos devem permanecer
 rastreáveis; não implicam por si só defeito ou impedimento de lançamento.
 
+A revisão dirigida para a árvore estável é registrada separadamente em [REVISAO_P0_1.0.md](REVISAO_P0_1.0.md). Os estados históricos desta matriz não foram promovidos automaticamente.
+
 ## Inventário e atualização por requisito
 
 Atualização dirigida: 2 requisitos com recorte verificado, 19 com

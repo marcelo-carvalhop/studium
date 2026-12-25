@@ -1,88 +1,81 @@
-# Studium 1.0.0 — minuta de notas de release
+# Studium 1.0.0 — Probatio
 
-**Minuta, não publicada.** Versão em validação: 1.0.0-rc.1 (Probatio).
-Atualizar a data, commit, versão do pacote, links e checksums após os gates
-do commit estável. A publicação depende de aprovação do mantenedor.
+Notas da primeira versão estável, preparadas para publicação após a validação
+do commit e dos artefatos definitivos. O nome Probatio é preservado.
+Licença GPL-3.0-or-later.
 
 ## Escopo
 
 Ambiente de pesquisa científica em terminal para Linux, local-first,
-com arquivos em formatos abertos e integração com editores externos.
-A interface conserva a linguagem institucional IBM 3270/ISPF e a paleta
-Gruvbox. Não exige nuvem, conta remota ou IA generativa; consultas
-bibliográficas externas ocorrem sob solicitação.
+com arquivos em formatos abertos e integração com Emacs, Vim e Neovim.
+Mantém a linguagem visual institucional IBM 3270/ISPF e a paleta Gruvbox.
+Não exige nuvem, conta remota ou IA generativa; consultas bibliográficas
+externas e captura de fontes ocorrem sob solicitação.
 
-## Destaques da consolidação
+## Destaques
 
-- Fluxo integrado de fontes, notas, investigação, redação, revisão
-  espaçada, agenda e comunicação científica, com histórico local.
-- Redação com autoria múltipla, transclusões, elementos editoriais,
-  referências cruzadas e exportação por formatos e ferramentas disponíveis.
-- Auditorias distinguem achados de falhas; gravações concorrentes preservam
-  propostas, caminhos inválidos são apontados sem abortar toda a auditoria.
-- Grade adaptativa, proteção contra comandos invisíveis, cancelamento
-  de operações pendentes e alternativas aos atalhos de função.
-- Modo sem cores e fallback ASCII, manual pt_BR, tutorial em espaço
-  privado, documentação de contratos e decisões de arquitetura.
-- Distribuição Debian amd64, lançador desktop, AppStream, páginas de
-  manual e completions. Licença GPL-3.0-or-later.
+- Gestão integrada de projetos, referências, fichamentos, experimentos,
+  manuscritos, revisão espaçada, agenda e comunicação científica, com
+  histórico Git local.
+- Composição com autoria múltipla, transclusões, notas de rodapé, elementos
+  editoriais, referências cruzadas, perfis e exportação nos formatos
+  suportados por cada ferramenta.
+- Preservação de dados em operações interrompidas e conflitos de edição;
+  cópias, recuperação assistida, Lixeira e auditoria de integridade.
+- Operações pendentes permanecem vinculadas ao registro identificado:
+  alterações na ordenação da Agenda, Lixeira e composição de Praesentatio
+  não transferem a confirmação para outro item; chaves ambíguas são
+  recusadas e lotes da Lixeira preservam os alvos confirmados.
+- Grade adaptativa, proteção contra operações ocultas, navegação por
+  teclado, modos monocromático e ASCII, tutorial em espaço privado.
+- Empacotamento Debian amd64, lançador desktop, AppStream, manuais em
+  português e inglês, completions e documentação dos contratos internos.
 
-## Verificações e compatibilidade
+## Instalação e migração
 
-A candidata foi homologada nos cenários registrados em
-[HOMOLOGACAO_RESULTADOS_1.0.md](HOMOLOGACAO_RESULTADOS_1.0.md).
-Na RC.1 passaram 22 grupos CTest locais, cinco jobs de CI, ensaios de
-integridade em FAT e exFAT, disco cheio real, recuperação, editores e
-inspeção interativa. A instalação/remoção em Mint 22.3 e a migração
-de dados 0.19.0 tiveram resultados preservados.
+O pacote Debian destina-se inicialmente ao Linux Mint 22.3 Cinnamon amd64,
+ambiente utilizado nos ensaios de distribuição da candidata. A construção
+a partir do código-fonte e as dependências estão descritas no README.
+Os editores, conversores e ferramentas científicas opcionais condicionam
+as respectivas funções; o núcleo permanece local.
 
-Antes de migrar pesquisas reais, preparar backup verificado, fechar
-as sessões do Studium e consultar o roteiro de homologação. A confirmação
-de migração da 0.19.0 não implica upgrade APT de pacote histórico.
+Antes de abrir uma pesquisa de versão antiga, preparar backup verificado,
+encerrar sessões do Studium e ler [MIGRACAO_1.0.md](MIGRACAO_1.0.md).
+A leitura, histórico, backup e exportação de espaço sintético 0.19.0 foram
+ensaiados na RC.1 com preservação dos arquivos. A remoção do pacote RC.1
+via APT preservou os arquivos comparados em ~/Studium. Isso não constitui
+ensaio de upgrade APT de um pacote histórico 0.19.0.
 
-As dependências opcionais de conversão, editores e execução científica
-condicionam as capacidades respectivas. A validação de autoria, normas,
-rodapés, anonimização e semântica não é uma certificação geral de todos
-os formatos ou normas institucionais. A matriz de interface registra
-recortes e lacunas de aceitação. Não há alegação de certificação
-assistiva nem aprovação pela loja do Linux Mint.
+## Evidências e limitações
 
-## Artefatos a publicar (após aprovação)
+Os [resultados de campo](HOMOLOGACAO_RESULTADOS_1.0.md) descrevem as
+verificações da candidata: 22 grupos CTest, cinco jobs de CI, escala
+sintética até 10 mil registros, FAT/exFAT, disco cheio real, recuperação,
+integração interativa de editores e inspeção de terminal e leitor de tela.
+São evidências da RC.1, não do pacote definitivo.
 
-- Tarball de fontes gerado do commit definitivo.
-- Pacote Debian amd64 produzido e homologado a partir da versão definitiva.
-- SHA256SUMS verificado para os artefatos efetivamente publicados.
-- Tag anotada v1.0.0 apontando para o commit validado.
+A [revisão P0](REVISAO_P0_1.0.md) registra a correção das operações de
+catálogo e distingue recortes testados de requisitos ainda parciais.
+As lacunas editoriais de autoria estruturada, rodapés, interoperabilidade
+e equivalência entre formatos permanecem documentadas. Anonimização e
+normas institucionais requerem revisão humana; o software não certifica
+conformidade científica, editorial ou assistiva. A busca a dez mil
+registros na RC.1 excedeu um segundo no p95; o desenho da tela permaneceu
+abaixo do orçamento no ensaio. Não houve homologação de outras
+distribuições; não há alegação de aprovação pela loja de aplicativos.
 
-## Roteiro técnico de preparação
+## Distribuição verificável
 
-1. Integrar a documentação de encerramento; conferir a CI.
-2. Após autorização para preparar a versão estável, remover o sufixo
-   de candidata de STUDIUM_VERSION_SUFFIX em CMakeLists.txt, alinhar a
-   versão Debian/CPack (1.0.0-1 quando cabível) e o fallback de versão
-   em src/core/catalog.hpp. Decidir se o nome Probatio será preservado
-   ou substituído de forma consistente.
-3. Conferir README, CHANGELOG, ROADMAP, CITATION.cff, SECURITY.md,
-   debian/changelog, data/studium.metainfo.xml e demais metadados;
-   mudar o tipo de release AppStream para stable com data efetiva.
-   Preservar registros RC.1 históricos.
-4. Identificar referências a 1.0.0-rc.1, 1.0.0~rc1 e Probatio nos fontes,
-   testes, scripts, documentação e snapshots. Regerar só referências
-   dependentes da versão/commit, inspecionando os diffs; não promover
-   automaticamente qualquer alteração de comportamento.
-5. Compilar, executar CTest, NO_COLOR=1, formatação e CI completa;
-   construir e validar novamente o .deb no sistema alvo. Rever as
-   limitações e os P0 ainda sem evidência suficiente.
-6. Com árvore limpa e commit validado, gerar os arquivos sem publicar:
+Publicar somente após a CI completa do commit estável, a instalação e
+remoção do pacote definitivo no ambiente alvo, a revisão das notas e a
+aprovação expressa do mantenedor. Conferir as URLs AppStream quando a
+revisão estiver disponível na main. Os artefatos publicados devem incluir:
 
-   ```sh
-   bash tools/release-fontes.sh dist HEAD
-   ```
+- tarball de fontes do commit definitivo;
+- pacote Debian amd64 desse mesmo commit;
+- SHA-256 de cada artefato efetivamente publicado;
+- tag anotada v1.0.0 apontando para o commit validado.
 
-   Conferir os arquivos de SHA-256 produzidos no diretório dist;
-   calcular separadamente o SHA-256 do pacote estável e validar os
-   arquivos/artefatos exatos a distribuir.
-7. Só após aprovação de publicação, criar etiqueta anotada, conferir
-   seu alvo e publicar os artefatos e as notas aprovadas no GitHub.
-   Não recriar ou mover etiquetas históricas. Etiquetas antigas
-   exigem conferência individual de seus commits e aprovação separada.
+Não reutilizar hashes, pacotes nem resultados de instalação da RC.1
+como se fossem da 1.0.0. As etiquetas históricas só devem ser criadas após
+conferência individual dos commits, sem mover ou substituir tags existentes.

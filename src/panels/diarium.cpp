@@ -995,7 +995,8 @@ private:
                   {i.date.br(), i.date == app.today() ? Ink::Focus : Ink::Text},
                   {i.time ? format_time(*i.time) : "", Ink::Label},
                   {i.title, i.ink},
-                  {i.origin, Ink::Muted}}});
+                  {i.origin, Ink::Muted}},
+                 i.note ? "nota:" + i.id : "entrada:" + i.path});
         }
         table_.empty = "Nada neste mês. E escreve a página do dia; n anota algo para uma data.";
         table_.clamp();

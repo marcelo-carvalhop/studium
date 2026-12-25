@@ -2,6 +2,8 @@
 
 > **Atualização de 25/12/2026:** consulte os [resultados consolidados de campo](HOMOLOGACAO_RESULTADOS_1.0.md) e a [matriz R4](INTERFACE_CONFORMIDADE_R4.md). Os ensaios executados foram aprovados; os registros, pendências e comandos abaixo preservam o contexto histórico e o roteiro reprodutível. A liberação estável ainda depende dos gates finais.
 
+> Preparação de 1.0.0: ver [revisão P0](REVISAO_P0_1.0.md) e [roteiro final](LIBERACAO_1.0.md). O texto a seguir registra historicamente a candidata.
+
 A versão continua `1.0.0-rc.1`. Trata-se de uma revisão da candidata, não
 de uma release estável nem de uma nova etiqueta. O mantenedor escolheu
 GPL-3.0-or-later, e essa identificação consta de README, CITATION, copyright

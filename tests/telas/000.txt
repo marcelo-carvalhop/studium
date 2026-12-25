@@ -27,4 +27,4 @@
   tcc · Enter abre o projeto.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  F2=Novo  F3=Encerrar  F4=Editar  c=Configuração  D=Diário  A=Agenda pessoal  I=Cópias
-  Studium 1.0.0-rc.1   /tmp/studium-teste-XXXXXX/Pesquisa                             PROJETOS 1/2
+  Studium 1.0.0   /tmp/studium-teste-XXXXXX/Pesquisa                                  PROJETOS 1/2

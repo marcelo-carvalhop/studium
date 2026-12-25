@@ -40,7 +40,7 @@
 <text x="140.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="168.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="168.60" textLength="441.00" fill="#ebdbb2">id_ed25519_studium · SHA256:fnixcwP7… · sem senha</text>
+<text x="194.00" y="168.60" textLength="441.00" fill="#ebdbb2">id_ed25519_studium · SHA256:8jn3qqsY… · sem senha</text>
 <text x="32.00" y="208.60" textLength="162.00" fill="#a89984" font-weight="600">O QUE A CÓPIA LEVA</text>
 <rect x="203.00" y="203.50" width="684.00" height="1.00" fill="#504945"/>
 <text x="896.00" y="208.60" textLength="180.00" fill="#928374">60 arquivos, 50,2 kB</text>
@@ -62,8 +62,8 @@
 <rect x="32.00" y="354.00" width="1044.00" height="20.00" fill="#3c3836"/>
 <text x="32.00" y="368.60" textLength="90.00" fill="#fbf1c7">22/03/2027</text>
 <text x="140.00" y="368.60" textLength="198.00" fill="#83a598">tcc-2027-03-22.studium</text>
-<text x="761.00" y="368.60" textLength="144.00" fill="#fbf1c7">SHA256:fnixcwP7…</text>
-<text x="932.00" y="368.60" textLength="144.00" fill="#a89984">077822772f7a58b…</text>
+<text x="761.00" y="368.60" textLength="144.00" fill="#fbf1c7">SHA256:8jn3qqsY…</text>
+<text x="932.00" y="368.60" textLength="144.00" fill="#a89984">7eeec525d95377d…</text>
 <text x="32.00" y="668.60" textLength="396.00" fill="#928374">A cópia leva o projeto inteiro. Enter grava.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>

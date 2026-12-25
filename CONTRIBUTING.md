@@ -26,7 +26,8 @@ não envie ativos de terceiros sem licença compatível.
 Consulte [os contratos das camadas](docs/CONTRATOS.md) e
 [os registros de decisões](docs/adr/README.md). Para uma decisão que altera
 armazenamento, segurança ou compatibilidade, proponha um ADR antes de alterar
-o contrato. A política formal de conduta ainda aguarda decisão do mantenedor.
+o contrato. Leia o [código de conduta](CODE_OF_CONDUCT.md). As contribuições e a
+moderação devem respeitar suas disposições.
 Use `bash tools/formata.sh --conferir` com clang-format 18 e não crie etiquetas
 de release sem autorização. A [homologação](docs/HOMOLOGACAO_1.0.md) lista os
 gates de distribuição e quais evidências ainda precisam ser produzidas.
