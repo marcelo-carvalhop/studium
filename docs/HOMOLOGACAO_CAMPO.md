@@ -1,5 +1,7 @@
 # Homologação de campo — Studium 1.0.0-rc.1
 
+> **Atualização de 25/12/2026:** consulte os [resultados consolidados de campo](HOMOLOGACAO_RESULTADOS_1.0.md) e a [matriz R4](INTERFACE_CONFORMIDADE_R4.md). Os ensaios executados foram aprovados; os registros, pendências e comandos abaixo preservam o contexto histórico e o roteiro reprodutível. A liberação estável ainda depende dos gates finais.
+
 Este roteiro executa a segunda etapa da consolidação. A CI anterior foi
 informada como aprovada pelo mantenedor nos cinco jobs (GCC, Clang, pacote
 Debian, sanitizadores/análise estática/fuzzing e build reproduzível).
