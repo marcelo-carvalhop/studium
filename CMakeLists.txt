@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(studium VERSION 1.0.0 LANGUAGES CXX)
-set(STUDIUM_VERSION_SUFFIX "-rc.1")
+set(STUDIUM_VERSION_SUFFIX "")
 set(STUDIUM_RELEASE "${PROJECT_VERSION}${STUDIUM_VERSION_SUFFIX}")
 include(GNUInstallDirs)
 
@@ -103,13 +103,14 @@ install(FILES data/io.github.marcelo_carvalhop.Studium.desktop DESTINATION ${CMA
 install(FILES data/io.github.marcelo_carvalhop.Studium.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES data/studium.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo
   RENAME io.github.marcelo_carvalhop.Studium.metainfo.xml)
-install(FILES debian/copyright README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md ROADMAP.md CITATION.cff
+install(FILES debian/copyright README.md CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md ROADMAP.md CITATION.cff
   DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/studium COMPONENT Runtime)
 install(DIRECTORY docs/ DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/studium/docs
   FILES_MATCHING PATTERN "*.md" PATTERN "*.svg")
 set(CPACK_GENERATOR DEB)
 set(CPACK_PACKAGE_NAME studium)
-set(CPACK_PACKAGE_VERSION "1.0.0~rc1")
+string(REPLACE "-rc." "~rc" STUDIUM_DEBIAN_VERSION "${STUDIUM_RELEASE}")
+set(CPACK_PACKAGE_VERSION "${STUDIUM_DEBIAN_VERSION}")
 set(CPACK_PACKAGE_CONTACT "Marcelo Carvalho <marcelocarvalho.p@gmail.com>")
 set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/marcelo-carvalhop/studium")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Local academic research workspace for the terminal")

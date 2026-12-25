@@ -9,11 +9,12 @@
   em Mint 22.3, editores, terminal e acessibilidade). Ver
   [resultados e limitações](docs/HOMOLOGACAO_RESULTADOS_1.0.md).
 - Revisão para liberação: [matriz R4](docs/INTERFACE_CONFORMIDADE_R4.md),
-  [minuta de notas](docs/RELEASE_NOTES_1.0.md), versão final, nova CI,
+  [notas de release](docs/RELEASE_NOTES_1.0.md) e
+  [revisão P0](docs/REVISAO_P0_1.0.md). Versão preparada, nova CI,
   pacote e artefatos definitivos. Não confundir migração de dados com
   upgrade APT legado, nem homologação com aceitação em loja.
 - Studium 1.0.0: publicação somente com critérios críticos de
-  [consolidação](docs/CONSOLIDACAO_1.0.md) verificados e aprovação do mantenedor.
+  [roteiro de liberação](docs/LIBERACAO_1.0.md) verificados e aprovação do mantenedor.
 
 O projeto permanece local-first, para Linux, sem serviço de nuvem ou
 dependência de IA; consultas bibliográficas externas somente sob solicitação.

@@ -39,7 +39,10 @@
     </screenshot>
   </screenshots>
   <releases>
-    <release type="development" version="1.0.0-rc.1" date="2026-12-24">
+    <release type="stable" version="1.0.0" date="2026-12-25">
+      <description><p>First stable consolidation of the local academic research workspace, with recovery safeguards, terminal accessibility and Linux packaging.</p></description>
+    </release>
+    <release type="development" version="1.0.0~rc1" date="2026-12-24">
       <description><p>Consolidation candidate: terminal resizing, recovery safeguards, tutorial and Linux packaging.</p></description>
     </release>
   </releases>

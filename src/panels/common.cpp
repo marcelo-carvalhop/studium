@@ -74,7 +74,8 @@ void fill_entries(ui::Table& table, const std::vector<Entry>& entries, Date toda
                                {e.time ? format_time(*e.time) : "", Ink::Label},
                                {e.title, body},
                                {std::string(kind_label(e.kind)), Ink::Muted},
-                               {s.text, s.ink}}});
+                               {s.text, s.ink}},
+                              e.id});
     }
     table.clamp();
 }

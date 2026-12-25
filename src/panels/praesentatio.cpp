@@ -466,6 +466,9 @@ public:
             package_ = praesentatio::get(app.session().root, slug_);
             found_ = true;
         } catch (const std::exception&) {
+            items_.clear_pending();
+            audit_.clear_pending();
+            available_.clear_pending();
             return;
         }
         compiled_ = praesentatio::compile(app.workspace(), app.session().id(), package_);
@@ -486,7 +489,8 @@ public:
                   {item_title(i), i.kind == praesentatio::ItemKind::Reference ? Ink::Cite : Ink::Text},
                   {i.kind == praesentatio::ItemKind::Reference ? "referencias.bib"
                                                                : files::name(i.target.substr(0, sep)),
-                   Ink::Link}}});
+                   Ink::Link}},
+                 i.target});
         }
         candidates_.clear();
         // A recipient profile offers only its kinds (PRE-001); what was already included stays, and the audit says it.
@@ -502,7 +506,8 @@ public:
         for (const Candidate& c : candidates_)
             available_.rows.push_back({{{std::string(praesentatio::item_label(c.kind)), Ink::Label},
                                         {c.title, c.kind == praesentatio::ItemKind::Reference ? Ink::Cite : Ink::Text},
-                                        {files::name(c.source), Ink::Link}}});
+                                        {files::name(c.source), Ink::Link}},
+                                       c.target});
         audit_.rows.clear();
         for (const Finding& f : compiled_.findings)
             audit_.rows.push_back({{{f.critical   ? "crítico"

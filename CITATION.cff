@@ -5,6 +5,6 @@ type: software
 authors:
   - family-names: "de Carvalho Pereira"
     given-names: Marcelo
-version: "1.0.0-rc.1"
+version: "1.0.0"
 license: GPL-3.0-or-later
 repository-code: "https://github.com/marcelo-carvalhop/studium"

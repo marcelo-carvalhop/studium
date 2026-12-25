@@ -304,6 +304,15 @@ TEST(ux_004_selecao_pela_chave) {
     t.clamp();
     CHECK(t.handle(Key::of(Key::Enter)).run.empty());
 
+    // Ambiguous identifiers cannot redirect an existing operation or receive a new one.
+    rows({"unique", "other"});
+    t.select("unique");
+    t.handle(Key::of(U'd'));
+    rows({"unique", "unique"});
+    CHECK(t.handle(Key::of(Key::Enter)).run.empty());
+    t.handle(Key::of(U'd'));
+    CHECK(t.handle(Key::of(Key::Enter)).run.empty());
+
     // In a panel: a card created before the one chosen does not move the cursor to another card.
     Space s;
     s.simple();

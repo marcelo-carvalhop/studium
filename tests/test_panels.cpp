@@ -164,6 +164,24 @@ TEST(agendamento_acompanha_o_assunto) {
     CHECK(s.shows("Relatório de 30/06: 12/04/2027"));
 }
 
+TEST(agenda_operacao_pendente_preserva_identidade) {
+    Space space;
+    space.simple();
+    const auto path = space.ws.project_path("tcc") + "/Agenda/agenda.org";
+    const std::string alpha = "* TODO Alfa\nSCHEDULED: <2027-03-25 qui>\n:PROPERTIES:\n:ID: alfa\n:END:\n";
+    const std::string beta = "* TODO Beta\nSCHEDULED: <2027-03-24 qua>\n:PROPERTIES:\n:ID: beta\n:END:\n";
+    files::write_atomic(path, alpha);
+    Screen s(space.ws, 100, 30, "tcc/agenda");
+    s.press({"tab", "d"});
+    CHECK(s.shows("operação pendente"));
+    files::write_atomic(path, beta + alpha);
+    s.app.refresh();
+    s.press({"enter"});
+    Agenda agenda(space.ws.project_path("tcc"));
+    agenda.load();
+    CHECK(!agenda.find("alfa") && agenda.find("beta"));
+}
+
 TEST(leitura_rapida) {
     Space space;
     space.complete();

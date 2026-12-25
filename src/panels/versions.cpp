@@ -246,7 +246,7 @@ public:
         if (!found_) throw Error("Versão não encontrada: " + id_ + ".");
         for (const FileChange& f : version_.files) {
             table_.rows.push_back(
-                {{{f.path, Ink::Link}, {f.binary ? "binário" : change_text(f.added, f.removed), Ink::Record}}});
+                {{{f.path, Ink::Link}, {f.binary ? "binário" : change_text(f.added, f.removed), Ink::Record}}, f.path});
         }
         load();
     }

@@ -134,19 +134,48 @@ Antes da publicação estável:
 - [x] Verificações automatizadas da RC.1 na branch de campo.
 - [x] Interação real, escala, preservação em FAT/exFAT, recuperação e ENOSPC.
 - [x] Instalação e remoção em Mint e migração de dados 0.19.0.
-- [ ] Aprovação expressa do mantenedor do escopo de liberação e das
+- [x] Aprovação expressa do mantenedor do escopo de liberação e das
   limitações: requisitos críticos não integralmente reavaliados,
   upgrade APT legado não ensaiado, dimensões/versões de acessibilidade
   não registradas, AppStream com rede e cobertura de outras distros.
-- [ ] Revisão específica de requisitos P0 cuja aceitação ainda não tenha
-  evidência atual; corrigir defeitos críticos antes do anúncio estável
-  ou justificar documentalmente qualquer restrição de escopo.
-- [ ] Decisão sobre código de conduta, mantendo GPL-3.0-or-later.
-- [ ] Alterar metadados da versão, produzir notas definitivas, conferir
-  referências/snapshots, rebuild e reexecutar a CI no commit final.
+  Autorizada a preparação, não a publicação.
+- [x] Revisão dirigida de P0 e correção dos defeitos reproduzidos. Ver
+  [REVISAO_P0_1.0.md](REVISAO_P0_1.0.md) para os recortes e lacunas.
+- [x] Decisão: código próprio, institucional e conciso; GPL-3.0-or-later.
+- [ ] Revisão do [código de conduta](../CODE_OF_CONDUCT.md) pelo mantenedor.
+- [x] Preparar metadados 1.0.0, notas, capturas, snapshots e compilação local.
+- [ ] Reexecutar a CI no commit final.
 - [ ] Revalidar instalação e remoção do pacote final, gerar tarball e
   SHA-256 do novo commit; aprovação para tag e publicação.
 
-Até essa decisão e os gates posteriores, a versão é 1.0.0-rc.1.
+A versão ensaiada em campo neste documento foi 1.0.0-rc.1. A árvore
+de preparação passa a identificar-se como 1.0.0, ainda não publicada.
 Os hashes acima identificam exclusivamente os artefatos ensaiados da RC.1
 e não devem ser reutilizados para o pacote ou tarball estável.
+
+
+## 7. Preparação da versão estável — 25/12/2026
+
+Escopo aprovado pelo mantenedor para preparação: revisar P0, corrigir os
+bloqueadores identificados e registrar explicitamente as limitações
+remanescentes. Código de conduta próprio preparado para revisão.
+A CI da base main `961374c4` também ficou verde nos cinco jobs
+([execução 51726259596](https://github.com/marcelo-carvalhop/studium/actions/runs/51726259596)).
+
+Na árvore de preparação 1.0.0, quatro regressões de identidade de registros
+corrigidas, 22/22 grupos CTest passaram em 36,58 s e os dois grupos
+panels/design com NO_COLOR=1 em 12,99 s. C++20/GCC 14.2, Release,
+runtime dinâmico, binário despojado de 9.834.504 bytes. Não se trata de
+uma nova homologação física. O modo obrigatório de PDF foi ensaiado
+separadamente: 14/15 testes em editio passaram, mas o teste
+scr_002_glossario_siglas_e_indice acusou compilador LaTeX indisponível
+ou incompleto. Emacs, Vim e Neovim não estão instalados neste ambiente;
+a integração obrigatória e o PDF devem passar na CI final. A instalação
+em staging com CMake, XML, quatro PNGs e desktop-file-validate passaram.
+O pacote formal Debian não foi construído neste ambiente (banco dpkg
+indisponível); faltam também lintian e appstreamcli.
+Os resultados da seção 5 continuam válidos exclusivamente para a RC.1.
+
+O [roteiro final](LIBERACAO_1.0.md) separa a preparação da integração,
+homologação do pacote e publicação. A tag, o pacote estável e seus
+checksums públicos aguardam o commit definitivo e autorização de release.

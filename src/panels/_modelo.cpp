@@ -68,11 +68,11 @@ public:
         table_.rows.clear();
         for (const Document& d : rows_) {
             const int age = today - Moment::from_unix(d.modified).date;
-            table_.rows.push_back(
-                {{{d.title, Ink::Text},
-                  {d.path, Ink::Muted},
-                  {when(d.modified, today), Ink::Label},
-                  age > kInterval ? ui::Value{"revisar", Ink::Warn} : ui::Value{"em dia", Ink::Good}}});
+            table_.rows.push_back({{{d.title, Ink::Text},
+                                    {d.path, Ink::Muted},
+                                    {when(d.modified, today), Ink::Label},
+                                    age > kInterval ? ui::Value{"revisar", Ink::Warn} : ui::Value{"em dia", Ink::Good}},
+                                   d.path});
         }
         table_.clamp();
     }

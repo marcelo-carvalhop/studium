@@ -7,5 +7,6 @@ Proteja o diretório de pesquisa com permissões do sistema e mantenha backups v
 Para comunicar vulnerabilidades, prefira o contato privado do mantenedor
 (marcelocarvalho.p@gmail.com), com versão, impacto e reprodução em dados
 sintéticos. Não publique chaves, acervos privados nem detalhes exploráveis em issues.
-A candidata 1.0.0-rc.1 ainda não constitui uma versão estável com garantias formais
-de suporte.
+A linha 1.0 é a primeira linha estável planejada. A manutenção é voluntária;
+não há prazo de correção nem garantia formal de suporte. Informe a versão
+exata ao comunicar um problema.

@@ -36,7 +36,8 @@ struct Value {
 struct Row {
     std::vector<Value> values;
     // The identity of what the row shows (an identifier, a key, a path): when the rows are made again, the cursor
-    // and the pending operations follow it, not the position (UX-004). Empty: the position is all there is.
+    // and the pending operations follow it, not the position (UX-004). Keys must be unique.
+    // Empty: the position is all there is (only use this for immutable lists).
     std::string key = {};
 };
 

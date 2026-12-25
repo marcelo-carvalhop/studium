@@ -32,7 +32,7 @@
 <text x="212.00" y="168.60" textLength="252.00" fill="#fbf1c7">EXP01 · Medição com três nós</text>
 <text x="518.00" y="168.60" textLength="81.00" fill="#b8bb26">executado</text>
 <text x="653.00" y="168.60" textLength="99.00" fill="#a89984">12/03 20:10</text>
-<text x="770.00" y="168.60" textLength="63.00" fill="#a89984">isolado</text>
+<text x="770.00" y="168.60" textLength="45.00" fill="#a89984">local</text>
 <text x="860.00" y="168.60" textLength="135.00" fill="#a89984">tcc/EXP01/run01</text>
 <text x="32.00" y="668.60" textLength="612.00" fill="#928374">Terminou bem; os resultados estão no experimento. s abre o registro.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
@@ -50,7 +50,7 @@
 <text x="338.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="347.00" y="708.60" textLength="72.00" fill="#a89984">Resolver</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="126.00" fill="#ebdbb2" font-weight="600">Studium 0.19.0</text>
-<text x="185.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
+<text x="32.00" y="728.60" textLength="117.00" fill="#ebdbb2" font-weight="600">Studium 1.0.0</text>
+<text x="176.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="959.00" y="728.60" textLength="117.00" fill="#a89984">OPERAÇÕES 1/1</text>
 </svg>

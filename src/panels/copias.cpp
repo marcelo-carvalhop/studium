@@ -485,7 +485,8 @@ public:
                                     {date_of(e.deleted), Ink::Label},
                                     {e.by, Ink::Muted},
                                     {when.text, when.ink},
-                                    {text::size(e.bytes), Ink::Label}}});
+                                    {text::size(e.bytes), Ink::Label}},
+                                   e.name});
         }
         table_.empty = "Nenhum projeto na Lixeira. Na tela inicial, d leva um para cá.";
         table_.clamp();
@@ -511,13 +512,17 @@ public:
             return true;
         }
         const auto r = table_.handle(k);
-        for (const auto& [row, op] : r.run) {
-            if (row < 0 || row >= static_cast<int>(all_.size())) continue;
-            const std::string name = all_[static_cast<size_t>(row)].name;
+        // The command refreshes the catalogue. Resolve every confirmed row before the first mutation.
+        std::vector<std::pair<lixeira::Entry, char>> chosen;
+        for (const auto& [row, op] : r.run)
+            if (row >= 0 && row < static_cast<int>(all_.size()))
+                chosen.emplace_back(all_[static_cast<size_t>(row)], op);
+        for (const auto& [entry, op] : chosen) {
+            const std::string& name = entry.name;
             if (op == 'r') {
                 // The name taken: the command says how to bring it under another one, on the command line.
                 if (!run_command(app, "lixeira restaura", {name})) {
-                    const std::string id = all_[static_cast<size_t>(row)].project;
+                    const std::string& id = entry.project;
                     if (app.workspace().has_project(id)) app.ask("lixeira restaura " + name + " --como " + id + "-2");
                 }
                 break;

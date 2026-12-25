@@ -18,9 +18,13 @@ std::string Table::key_at(int row) const {
 
 int Table::index_of(const std::string& key) const {
     if (key.empty()) return -1;
-    for (size_t i = 0; i < rows.size(); ++i)
-        if (rows[i].key == key) return static_cast<int>(i);
-    return -1;
+    int found = -1;
+    for (size_t i = 0; i < rows.size(); ++i) {
+        if (rows[i].key != key) continue;
+        if (found >= 0) return -1;  // an ambiguous identity cannot select a target
+        found = static_cast<int>(i);
+    }
+    return found;
 }
 
 void Table::capture() {
@@ -57,7 +61,7 @@ void Table::clamp() {
             if (const int at = index_of(k); at >= 0) marks.insert(at);
         pending_ = std::move(pending);
         marks_ = std::move(marks);
-        if (gone) notice_ = "Uma operação pendente era de uma linha que saiu da lista: foi desfeita.";
+        if (gone) notice_ = "Uma operação pendente era de uma linha que saiu da lista ou ficou ambígua: foi desfeita.";
     }
     if (!rows.empty()) {
         const auto count = static_cast<int>(rows.size());
@@ -163,6 +167,14 @@ Table::Outcome Table::handle_key(const Key& key) {
             out.handled = true;
             std::vector<int> targets(marks_.begin(), marks_.end());
             if (targets.empty()) targets.push_back(cursor);
+            for (const int row : targets) {
+                const std::string id = key_at(row);
+                if (!id.empty() && index_of(id) < 0) {
+                    notice_ = "Operação recusada: identificador de linha ambíguo.";
+                    marks_.clear();
+                    return out;
+                }
+            }
             if (!op.confirm) {
                 for (const int row : targets) out.run.emplace_back(row, op.key);
                 marks_.clear();

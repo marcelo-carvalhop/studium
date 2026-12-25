@@ -1,3 +1,13 @@
+studium (1.0.0-1) unstable; urgency=medium
+
+  * Prepare the first stable release after consolidation
+    and field qualification.
+  * Align the version, release metadata, documentation and governance.
+  * Preserve confirmed catalogue targets across refreshes
+    and reject ambiguous identities.
+
+ -- Marcelo Carvalho <marcelocarvalho.p@gmail.com>  Fri, 25 Dec 2026 09:00:00 -0300
+
 studium (1.0.0~rc1-1) unstable; urgency=medium
 
   * Prepare the first consolidation candidate for local Linux distribution.

@@ -33,4 +33,4 @@
   tcc/@lamport1978  Proiecta/tcc/Bibliotheca/referencias.bib
   Comando ===> _______________________________________________________________________________________________________
   F1=Ajuda  F3=Voltar  s=Inserir
-  Studium 1.0.0-rc.1   /tmp/studium-teste-XXXXXX/Pesquisa                                              REFERÊNCIAS 1/1
+  Studium 1.0.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                   REFERÊNCIAS 1/1
