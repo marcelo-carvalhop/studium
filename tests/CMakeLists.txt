@@ -19,3 +19,11 @@ if(NOT STUDIUM_PYTHON3)
 endif()
 add_test(NAME embedding COMMAND ${STUDIUM_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/test_embedding.py
          ${CMAKE_SOURCE_DIR} ${CMAKE_CXX_COMPILER})
+
+# Field checks use only synthetic data. The removable-media test is opt-in.
+add_executable(studium_campo campo.cpp)
+target_link_libraries(studium_campo PRIVATE studium_core)
+add_test(NAME campo_recuperacao COMMAND studium_campo recuperacao)
+add_test(NAME campo_roteiro COMMAND ${STUDIUM_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/test_homologacao.py
+         ${CMAKE_SOURCE_DIR}/tools/homologacao.py $<TARGET_FILE:studium>)
+set_tests_properties(campo_recuperacao campo_roteiro PROPERTIES TIMEOUT 120)

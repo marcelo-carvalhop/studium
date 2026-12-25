@@ -1,5 +1,7 @@
 # Probatio — relatório de consolidação (1.0.0-rc.1)
 
+> **Atualização de 25/12/2026:** consulte os [resultados consolidados de campo](HOMOLOGACAO_RESULTADOS_1.0.md) e a [matriz R4](INTERFACE_CONFORMIDADE_R4.md). Os ensaios executados foram aprovados; os registros, pendências e comandos abaixo preservam o contexto histórico e o roteiro reprodutível. A liberação estável ainda depende dos gates finais.
+
 ## Escopo e base
 
 Base: `fb7aff0580a2d94f1aeb3ff77016c621d16710ca` (0.19.0, Editio),
@@ -80,7 +82,7 @@ Não são necessários scripts postinst/postrm específicos: o empacotador deve
 cuidar de arquivos do sistema, nunca apagar o diretório de pesquisa do usuário.
 O pipeline proposto ainda não foi executado pelo GitHub Actions.
 
-## Gate antes do 1.0 estável
+## Gate antes do 1.0 estável (registro da consolidação inicial)
 
 1. Validar instalação, upgrade de 0.19 e remoção em máquina virtual da série Linux Mint 22,
    na instalação Mint 27 (Adrien) relatada pelo mantenedor e em Debian/Ubuntu suportados, com pesquisa sintética e backup conferido.

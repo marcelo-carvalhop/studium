@@ -1,5 +1,7 @@
 # Homologação da candidata 1.0 — revisão de auditoria
 
+> **Atualização de 25/12/2026:** consulte os [resultados consolidados de campo](HOMOLOGACAO_RESULTADOS_1.0.md) e a [matriz R4](INTERFACE_CONFORMIDADE_R4.md). Os ensaios executados foram aprovados; os registros, pendências e comandos abaixo preservam o contexto histórico e o roteiro reprodutível. A liberação estável ainda depende dos gates finais.
+
 A versão continua `1.0.0-rc.1`. Trata-se de uma revisão da candidata, não
 de uma release estável nem de uma nova etiqueta. O mantenedor escolheu
 GPL-3.0-or-later, e essa identificação consta de README, CITATION, copyright
@@ -211,3 +213,18 @@ Não criar retroativamente etiquetas de versões históricas sem conferir seus
 commits e sem aprovação do mantenedor. As notas de release devem refletir
 somente testes e funcionalidades comprovados; aprovação do mantenedor é
 condição obrigatória antes de atribuir a versão estável 1.0.0.
+
+## Segunda etapa — instrumentos de homologação em campo
+
+Após a aprovação dos cinco jobs de CI informada pelo mantenedor, foram
+adicionados `tools/homologacao.py`, `studium_campo` e dois testes novos
+(`campo_roteiro`, `campo_recuperacao`). O roteiro detalhado está em
+[HOMOLOGACAO_CAMPO.md](HOMOLOGACAO_CAMPO.md). Ele usa dados sintéticos e
+mede p95/RSS no CLI, preserva evidências, compara a pesquisa e o backup,
+e separa o teste FAT/exFAT real de ENOSPC injetado e real.
+
+No encerramento de 25/12/2026, os cenários executados de campo, instalação
+e remoção na VM do Mint, migração de dados e leitor de tela foram aprovados.
+A atualização APT de um pacote histórico 0.19 não foi ensaiada. Consulte
+[HOMOLOGACAO_RESULTADOS_1.0.md](HOMOLOGACAO_RESULTADOS_1.0.md) para escopo,
+evidências e gates restantes. A versão permanece 1.0.0-rc.1.
