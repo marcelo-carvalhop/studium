@@ -7,7 +7,6 @@
 
   IDENTIFICAÇÃO ──────────────────────────────────────────────────────────────────────────────────
   Título  . . . . . . . : IoT sobre CAN FD: sincronização lógica em redes veiculares______________
-  Natureza  . . . . . . : Trabalho de conclusão de curso
   Área  . . . . . . . . : ________________________________________________
 
   VÍNCULO ────────────────────────────────────────────────────────────────────────────────────────
@@ -22,9 +21,10 @@
   Resumo  . . . . . . . : Protocolo de sincronização para sensores veiculares.____________________
   Palavras-chave  . . . : ____________________________________________________________
 
-  PRAZO E NORMA ──────────────────────────────────────────────────────────────────────────────────
+  PRAZO ──────────────────────────────────────────────────────────────────────────────────────────
   Entrega final . . . . : 30/06/2027______  30/06/2027, quarta-feira, 100 dias, 14 semanas
+
   O identificador e o diretório não mudam quando o título muda.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  Ctrl+S=Gravar  Esc=Cancelar
-  tcc   main   1 arquivo não registrado                                                 CAMPO 2/14
+  tcc   main   1 arquivo não registrado                                                 CAMPO 2/12

@@ -59,7 +59,7 @@ public:
                 {"c", "retomar sessão de transcrição"},
                 {"", "ORGANIZAR"},
                 {"S", "estado do texto: rascunho, revisao ou pronto"},
-                {"F", "formato do texto: capítulo, seção, ensaio, conto, poema, resumo"},
+                {"M", "papéis editoriais são definidos na composição da obra"},
                 {"d  Enter", "retirar a seção; restaurar com scriptorium restaurar"},
                 {"P", "abrir os demais arquivos e diretórios"},
                 {"", "COMPOR E EXPORTAR"},
@@ -150,9 +150,8 @@ public:
             app.ask("scriptorium novas ");
             return true;
         }
-        if ((k.is(U'S') || k.is(U'F')) && !docs.empty()) {
-            app.ask(std::string(k.is(U'S') ? "scriptorium estado " : "scriptorium formato ") +
-                    docs[static_cast<size_t>(table.cursor)].path + " ");
+        if (k.is(U'S') && !docs.empty()) {
+            app.ask(std::string("scriptorium estado ") + docs[static_cast<size_t>(table.cursor)].path + " ");
             return true;
         }
         if (k.is(U'x')) {
@@ -199,14 +198,10 @@ public:
             form.fields.push_back(std::move(f));
         };
         add("title", "Título", 54, "Título da seção do manuscrito.");
-        add("form", "Formato", 24, "Texto livre: nenhuma forma declarada: nada é exigido do texto.");
-        form.fields.back().kind = ui::FormField::Choice;
-        for (const genres::Genre& g : genres::all())
-            form.fields.back().options.push_back({std::string(g.key), std::string(g.label)});
         add("id", "Identificador", 36, "Em branco, deriva do título.");
         add("order", "Posição", 10, "Ordem numérica; 0 acrescenta ao fim.");
         form.set("order", "0");
-        for (int i : {0, 2})
+        for (int i : {0, 1})
             form.fields[i].echo = [](const ui::Form& f) {
                 return std::pair{f.value("title").empty() && f.value("id").empty()
                                      ? std::string{}
@@ -222,7 +217,7 @@ public:
         return {{"Tab", "próximo campo"},
                 {"Ctrl+S", "criar seção e registrar versão"},
                 {"F3", "cancelar criação"},
-                {"Setas", "escolher o formato: capítulo, seção, ensaio, conto, poema, resumo"},
+                {"Composição", "definir o papel editorial do texto na obra (STU143)"},
                 {"Posição", "ordem numérica; empates pelo nome do arquivo"}};
     }
     std::string status() const override { return "NOVA SEÇÃO"; }
@@ -233,9 +228,6 @@ public:
     }
     bool key(const Key& k) override {
         auto e = form.handle(k);
-        // The message line says how the chosen form is written.
-        if (const genres::Genre* g = genres::find(form.value("form")))
-            form.fields[1].help = std::string(g->label) + ": " + std::string(g->help);
         if (e == ui::Form::Event::Cancel) {
             app.back();
             return true;
@@ -246,7 +238,7 @@ public:
                 return true;
             }
             run_command(app, "scriptorium nova", {form.value("title")},
-                        {{"id", form.value("id")}, {"posicao", form.value("order")}, {"formato", form.value("form")}});
+                        {{"id", form.value("id")}, {"posicao", form.value("order")}});
             return true;
         }
         return e == ui::Form::Event::Handled;

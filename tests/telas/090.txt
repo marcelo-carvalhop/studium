@@ -6,8 +6,8 @@
   n  F2          cria um projeto                    projeto lista                   Lista os projetos
   e  F4          edita projeto.org                  projeto abre [projeto]          Abre o projeto na interface
   f              abre a ficha do projeto            projeto edita [projeto]         Abre projeto.org no editor
-  x              grava uma cópia do projeto         projeto ficha [projeto]         Altera a ficha: orientação,
-                 inteiro, para outra instância                                      natureza, pergunta, norma
+  x              grava uma cópia do projeto         projeto ficha [projeto]         Altera a ficha: área, orientação,
+                 inteiro, para outra instância                                      pergunta, prazo
                  (STU107)                           projeto exporta                 Grava uma cópia do projeto
   d              exclui o projeto: vai inteiro                                      inteiro, com o histórico e a
                  para a Lixeira, de onde volta                                      origem, num arquivo .studium

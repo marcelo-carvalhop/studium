@@ -3,9 +3,9 @@
   IoT sobre CAN FD: sincronização lógica em redes veiculares
   Qual é o menor desvio de relógio que uma rede CAN FD consegue garantir?
 
-  Natureza  . . . : TCC                             Entrega final . : ■ 30/06/2027, quarta-feira
+  Área  . . . . . : —                               Entrega final . : ■ 30/06/2027, quarta-feira
   Orientação  . . : Prof. Dr. Heitor Valadares      Prazo . . . . . : 100 dias, 14 semanas
-  Autoria . . . . : Marina Duarte                   Norma . . . . . : ABNT
+  Autoria . . . . : Marina Duarte                   Instituição . . : Universidade Federal
 
   fev 2027          mar                 abr                mai                 jun
   ├───┴────┴───┴────┼───┴─◆──┴─●─┴─●──┴─◆─┴────┴───┴────┴──┼┴──◆┴────┴───┴────◆┼──┴────◆───┴────┴■

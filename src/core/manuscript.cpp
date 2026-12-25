@@ -23,8 +23,15 @@
 #include <unistd.h>
 namespace studium::scriptorium {
 const std::vector<WorkKind>& work_kinds() {
-    static const std::vector<WorkKind> all = {
-        {"texto", "Obra livre", ""}, {"livro", "Livro", "capitulo"}, {"artigo", "Artigo", "secao"}};
+    static const std::vector<WorkKind> all = {{"texto", "Obra livre", ""},
+                                              {"livro", "Livro", "capitulo"},
+                                              {"artigo", "Artigo", "secao"},
+                                              {"tcc", "Trabalho de conclusão de curso", "secao"},
+                                              {"monografia", "Monografia", "capitulo"},
+                                              {"dissertacao", "Dissertação", "capitulo"},
+                                              {"tese", "Tese", "capitulo"},
+                                              {"relatorio", "Relatório técnico", "secao"},
+                                              {"capitulo", "Capítulo de livro", "secao"}};
     return all;
 }
 const WorkKind* find_work_kind(std::string_view word) {
@@ -46,7 +53,10 @@ Section element_section(const genres::Genre& g, bool included) {
 // The form of a section: a generated element has its own, with its place in the work.
 const genres::Genre* form_of(const Section& s) {
     if (element_path(s.path)) return genres::element(s.path.substr(kElement.size()));
-    return genres::find(s.genre);
+    return genres::find(s.editorial_role());
+}
+bool editorial_role_allowed(const genres::Genre* g) {
+    return g && g->key != "poema" && g->key != "conto" && g->key != "diario" && g->key != "ensaio";
 }
 // Where a section goes when it enters a work: its place, and inside the place the order of NBR 14724 for the
 // elements before and after the body. The body keeps the order the person gave it.
@@ -62,6 +72,28 @@ int rank_of(const Section& s) {
     const auto it = g ? order.find(g->key) : order.end();
     const int inside = it != order.end() ? it->second : (g && g->place == genres::Place::Postscript ? 5 : 0);
     return place * 1000 + inside;
+}
+// All included calls are a preorder forest. Opening and closing material stays at the root;
+// generated elements cannot become parents. An included subtree is always contiguous.
+std::string hierarchy_problem(const Work& work) {
+    std::vector<const Section*> ancestors;
+    for (const auto& s : work.sections) {
+        if (!s.included) continue;
+        if (s.level < 1 || s.level > 6 || size_t(s.level) > ancestors.size() + 1)
+            return "Nível editorial inválido: " + s.path;
+        ancestors.resize(size_t(s.level - 1));
+        const auto* g = form_of(s);
+        if (s.level > 1 && (element_path(s.path) || (g && g->place != genres::Place::Body)))
+            return "Elemento pré/pós-textual ou conclusão deve ficar na raiz: " + s.path;
+        if (!ancestors.empty()) {
+            const auto& parent = *ancestors.back();
+            const auto* pg = form_of(parent);
+            if (element_path(parent.path) || (pg && pg->place != genres::Place::Body))
+                return "A chamada não admite subseções: " + parent.path;
+        }
+        ancestors.push_back(&s);
+    }
+    return {};
 }
 }  // namespace
 std::string work_address(std::string_view slug) {
@@ -105,12 +137,16 @@ std::string call(const Section& s) {
         if (key == "referencias") out += "* Referências\n" + std::string(kUnnumbered) + "#+PRINT_BIBLIOGRAPHY:\n";
         return out;
     }
-    const genres::Genre* g = genres::find(s.genre);
-    std::string out = "* " + (s.title.empty() ? files::stem(s.path) : s.title) + "\n";
+    const genres::Genre* g = genres::find(s.editorial_role());
+    std::string out;
+    if (!s.role.empty()) out += "#+STUDIUM_PAPEL: " + s.role + "\n";
+    if (!s.editorial_title.empty()) out += "#+STUDIUM_TITULO: " + s.editorial_title + "\n";
+    out +=
+        text::repeat("*", s.level) + " " + (s.display_title().empty() ? files::stem(s.path) : s.display_title()) + "\n";
     if (g && (g->place == genres::Place::Opening || g->place == genres::Place::Postscript)) out += kUnnumbered;
     out += "#+INCLUDE: \"../" + files::name(s.path) + "\"";
     if (s.body_line > 1) out += " :lines \"" + std::to_string(s.body_line) + "-\"";
-    return out + " :minlevel 2\n";
+    return out + " :minlevel " + std::to_string(s.level + 1) + "\n";
 }
 // "../x.org", as the composition file writes it, is Scriptorium/x.org; any other target is not a text.
 std::string called(std::string_view target) {
@@ -127,7 +163,9 @@ Read read_work(const Workspace& w, const std::string& p, std::string_view slug =
     Work& out = r.work;
     out.slug = std::string(slug);
     out.file = work_file(slug);
-    out.title = w.project(p).title;
+    const Project project = w.project(p);
+    out.title = project.title;
+    out.citation = project.citation;
     out.authors = origem::names(origem::read(w, p));
     std::vector<Section> all;
     std::map<std::string, int> ordinal;
@@ -164,10 +202,19 @@ Read read_work(const Workspace& w, const std::string& p, std::string_view slug =
     const std::string& raw = loaded.bytes;
     out.composition_bytes = raw;
     std::set<std::string> used;
+    int line = 0, level = 1;
+    std::string role, title;
+    const auto invalid = [&](std::string detail) { out.problems.emplace_back(line, std::move(detail)); };
     for (auto& l : text::lines(raw)) {
+        ++line;
         const auto t = text::trim(l);
         const auto low = text::fold(t);
         std::string path;
+        const size_t stars = l.find_first_not_of('*');
+        if (stars != std::string::npos && stars > 0 && l[stars] == ' ') {
+            level = int(stars);
+            continue;
+        }
         if (low.starts_with("#+title:")) {
             const auto v = text::trim(t.substr(8));
             if (v == kLegacyTitle)
@@ -185,14 +232,37 @@ Read read_work(const Workspace& w, const std::string& p, std::string_view slug =
             continue;
         }
         if (low.starts_with("#+studium_obra:")) {
-            if (const WorkKind* k = find_work_kind(text::trim(t.substr(15))); k && k->key != "texto")
+            if (const WorkKind* k = find_work_kind(text::trim(t.substr(15))); k)
                 out.kind = std::string(k->key);
+            else
+                invalid("Tipo editorial desconhecido.");
+            continue;
+        }
+        if (low.starts_with("#+studium_norma:")) {
+            out.citation_explicit = true;
+            out.citation = text::trim(t.substr(16));
+            continue;
+        }
+        if (low.starts_with("#+studium_papel:")) {
+            role = text::trim(t.substr(16));
+            if (!editorial_role_allowed(genres::find(role))) invalid("Papel editorial desconhecido: " + role);
+            continue;
+        }
+        if (low.starts_with("#+studium_titulo:")) {
+            title = text::trim(t.substr(17));
+            continue;
+        }
+        if (low.starts_with("#+transcluir:") || t.find("{{notae:") != t.npos || t.starts_with("[[file:") ||
+            (t.starts_with("- [[file:") && !t.starts_with("- [[file:../"))) {
+            invalid("Transclusão direta na composição: inclua um texto do Scriptorium.");
             continue;
         }
         if (low.starts_with("#+studium_elemento:")) {
             const std::string key = text::trim(t.substr(19));
             if (const genres::Genre* g = genres::element(key); g && used.insert(std::string(kElement) + key).second)
                 out.sections.push_back(element_section(*g, true));
+            else
+                invalid("Elemento gerado desconhecido ou repetido: " + key);
             continue;
         }
         if (t.starts_with("- [[file:../") && t.ends_with("]]")) {
@@ -201,28 +271,55 @@ Read read_work(const Workspace& w, const std::string& p, std::string_view slug =
         } else if (low.starts_with("#+include:")) {
             const auto rest = text::trim(t.substr(10));
             const auto close = rest.size() > 1 && rest[0] == '"' ? rest.find('"', 1) : std::string::npos;
-            if (close == std::string::npos) continue;
+            if (close == std::string::npos) {
+                invalid("Chamada Org inválida.");
+                continue;
+            }
             path = called(rest.substr(1, close - 1));
         } else
             continue;
-        if (path.empty() || !manuscript_path(path) || !used.insert(path).second) continue;
+        if (path.empty() || !manuscript_path(path)) {
+            invalid("Chamada fora dos textos do Scriptorium: " + t);
+            continue;
+        }
+        if (!used.insert(path).second) {
+            invalid("Chamada repetida: " + path);
+            continue;
+        }
         auto it = std::find_if(all.begin(), all.end(), [&](auto& s) { return s.path == path; });
         if (it != all.end()) {
             auto s = *it;
             s.included = true;
+            s.level = level;
+            s.role = role;
+            s.editorial_title = title;
             out.sections.push_back(std::move(s));
-        } else if (!files::is_file(safe(w, p, "Scriptorium/Retiradas/" + files::name(path))))
-            out.sections.push_back({path, files::stem(path), true, true});
+        } else if (!files::is_file(safe(w, p, "Scriptorium/Retiradas/" + files::name(path)))) {
+            Section missing{path, files::stem(path), true, true};
+            missing.level = level;
+            missing.role = role;
+            missing.editorial_title = title;
+            out.sections.push_back(std::move(missing));
+        }
+        role.clear();
+        title.clear();
+        level = 1;
     }
+    if (!role.empty() || !title.empty()) invalid("Metadados editoriais sem chamada de texto.");
     for (auto& s : all)
         if (!used.count(s.path)) out.sections.push_back(s);
     bool cites = false;
     for (auto& s : out.sections) cites = cites || (s.included && r.citing.count(s.path));
-    out.current = !out.legacy && raw == work_text(out, origem::authorship_of(w, p), cites);
+    if (const auto problem = hierarchy_problem(out); !problem.empty()) out.problems.emplace_back(0, problem);
+    out.current = out.problems.empty() && !out.legacy && raw == work_text(out, origem::authorship_of(w, p), cites);
     return r;
 }
 void save_work(Context& c, Work& work, std::string_view why = "Scriptorium: composição final") {
     auto p = c.need_project();
+    if (!work.problems.empty())
+        throw Error("Composição inválida; corrija " + work.file + ":" + std::to_string(work.problems.front().first) +
+                    " antes de gravar. " + work.problems.front().second);
+    if (const auto problem = hierarchy_problem(work); !problem.empty()) throw Error(problem);
     std::set<std::string> citing;  // texts with org-cite citations, read once for every work
     for (auto& e : files::list(safe(c.workspace, p, "Scriptorium")))
         if (e.regular && !e.link && files::extension(e.name) == ".org" &&
@@ -283,6 +380,7 @@ std::string work_text(const Work& work, std::string_view author, bool cites) {
         out += "#+STUDIUM_COMPOSICAO: final\n";
     }
     if (!work.kind.empty()) out += "#+STUDIUM_OBRA: " + work.kind + "\n";
+    if (work.citation_explicit) out += "#+STUDIUM_NORMA: " + work.citation + "\n";
     if (cites) out += "#+BIBLIOGRAPHY: ../../Bibliotheca/referencias.bib\n";
     out += "# Composição final: cada texto entra por uma chamada e continua no seu arquivo.\n"
            "# Gravada pelo Studium em STU143; a ordem muda ali, com u e b, ou com scriptorium compoe.\n";
@@ -355,6 +453,7 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
         out.push_back(std::move(f));
     };
     if (const auto issue = author_problem(w, p, work); !issue.empty()) add(true, work.file, issue, "autoria");
+    for (const auto& [line, detail] : work.problems) add(true, work.file, detail, "composição inválida", line);
     std::vector<const Section*> in;
     for (auto& s : work.sections)
         if (s.included) in.push_back(&s);
@@ -370,7 +469,7 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
     else if (!work.current)
         add(false, work.file, "Chamadas desatualizadas: um título ou cabeçalho mudou. A regrava.", "composição");
     // An article states the length of an abstract of a journal; any other work, the project's.
-    const std::string nature = work.kind == "artigo" ? "artigo" : w.project(p).nature;
+    const std::string nature = work.kind.empty() ? w.project(p).nature : work.kind;
     const WorkKind* kind = work.kind.empty() ? nullptr : find_work_kind(work.kind);
     std::vector<std::string> drafts;
     bool body = false, closed = false, post = false, chapters = false, sections = false;
@@ -852,7 +951,8 @@ Result export_main(Context& c, const Arguments& a) {
             if (key == "folha-de-rosto") {
                 std::string nature;
                 for (const Nature& n : natures())
-                    if (n.key == project.nature) nature = std::string(n.label);
+                    if (n.key == (publication.kind.empty() ? project.nature : publication.kind))
+                        nature = std::string(n.label);
                 if (!nature.empty() && !project.programme.empty())
                     lines.push_back(nature + " apresentado ao " + project.programme +
                                     (project.institution.empty() ? "" : " da " + project.institution) +
@@ -1020,7 +1120,7 @@ Result export_main(Context& c, const Arguments& a) {
     // A formatting profile (SCR-009): its style, unless --norma names another, and its form of the page.
     std::optional<perfis::Profile> profile;
     if (a.has("perfil")) profile = perfis::profile(c.workspace, a.get("perfil"));
-    auto norm = a.get("norma", profile && !profile->csl.empty() ? profile->csl : c.workspace.project(p).citation);
+    auto norm = a.get("norma", profile && !profile->csl.empty() ? profile->csl : publication.citation);
     std::string csl;
     if (!norm.empty()) {
         std::string id = norm;
@@ -1295,10 +1395,11 @@ std::vector<Command> manuscript_commands() {
          "",
          "<arquivo>",
          "Altera a composição sem modificar os textos",
-         {{"acao", "", "<ação>", "incluir, excluir, subir ou descer"}, kWorkOption},
+         {{"acao", "", "<ação>", "incluir, excluir, subir, descer, promover ou rebaixar"}, kWorkOption},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              auto current = work(c.workspace, c.need_project(), chosen(c, a));
+             if (!current.problems.empty()) throw Error("Corrija as chamadas inválidas no arquivo da composição.");
              auto& v = current.sections;
              auto it = std::find_if(v.begin(), v.end(), [&](auto& s) { return s.path == a.word(0); });
              if (it == v.end()) throw Error("Arquivo não encontrado.");
@@ -1313,16 +1414,52 @@ std::vector<Command> manuscript_commands() {
                      v.erase(it);
                      const auto end = std::find_if(v.begin(), v.end(), [](auto& x) { return !x.included; });
                      auto at = end;
-                     at = std::find_if(v.begin(), end, [&](auto& x) { return rank_of(x) > rank_of(s); });
+                     at =
+                         std::find_if(v.begin(), end, [&](auto& x) { return x.level == 1 && rank_of(x) > rank_of(s); });
                      v.insert(at, std::move(s));
                  }
-             } else if (action == "excluir")
-                 it->included = false;
-             else if (action == "subir" || action == "descer") {
+             } else if (action == "excluir" || action == "subir" || action == "descer" || action == "promover" ||
+                        action == "rebaixar") {
                  if (!it->included) throw Error("Inclua o arquivo primeiro.");
-                 int i = it - v.begin(), step = action == "subir" ? -1 : 1, j = i + step;
-                 while (j >= 0 && j < int(v.size()) && !v[j].included) j += step;
-                 if (j >= 0 && j < int(v.size())) std::swap(v[i], v[j]);
+                 const auto n = std::find_if(v.begin(), v.end(), [](const auto& x) { return !x.included; });
+                 const auto last = std::find_if(it + 1, n, [&](const auto& x) { return x.level <= it->level; });
+                 if (action == "excluir") {
+                     if (last != it + 1) throw Error("Retire ou promova as subseções antes de excluir a chamada.");
+                     Section removed = *it;
+                     removed.included = false;
+                     removed.level = 1;
+                     v.erase(it);
+                     v.push_back(std::move(removed));
+                 } else if (action == "subir") {
+                     auto previous = it;
+                     if (previous != v.begin()) {
+                         --previous;
+                         while (previous != v.begin() && previous->level > it->level) --previous;
+                     }
+                     if (previous != it && previous->level == it->level) std::rotate(previous, it, last);
+                 } else if (action == "descer") {
+                     if (last != n && last->level == it->level) {
+                         const auto next =
+                             std::find_if(last + 1, n, [&](const auto& x) { return x.level <= it->level; });
+                         std::rotate(it, last, next);
+                     }
+                 } else if (action == "rebaixar") {
+                     auto previous = it;
+                     if (previous != v.begin()) {
+                         --previous;
+                         while (previous != v.begin() && previous->level > it->level) --previous;
+                     }
+                     if (previous == it || previous->level != it->level)
+                         throw Error("Rebaixar exige uma chamada irmã anterior.");
+                     for (auto child = it; child != last; ++child) ++child->level;
+                 } else {
+                     if (it->level == 1) throw Error("A chamada já está na raiz.");
+                     // Move after all remaining siblings of the old parent, so their own parent does not change.
+                     const int original = it->level;
+                     const auto after_parent = std::find_if(last, n, [&](const auto& x) { return x.level < original; });
+                     for (auto child = it; child != last; ++child) --child->level;
+                     std::rotate(it, last, after_parent);
+                 }
              } else
                  throw Error("Ação inválida.");
              save_work(c, current);
@@ -1350,8 +1487,8 @@ std::vector<Command> manuscript_commands() {
              // Where its kind belongs, as a text is included: before the first that comes after it.
              const Section element = element_section(*g, true);
              const auto end = std::find_if(v.begin(), v.end(), [](const Section& x) { return !x.included; });
-             const auto at =
-                 std::find_if(v.begin(), end, [&](const Section& x) { return rank_of(x) > rank_of(element); });
+             const auto at = std::find_if(
+                 v.begin(), end, [&](const Section& x) { return x.level == 1 && rank_of(x) > rank_of(element); });
              v.insert(at, element);
              save_work(c, current, "Scriptorium: " + text::fold(g->label) + " na obra");
              return changed(std::string(g->label) +
@@ -1380,6 +1517,107 @@ std::vector<Command> manuscript_commands() {
              current.title = single_line(a.rest(), "Título da obra");
              save_work(c, current, "Scriptorium: título da obra");
              return changed("Título da obra: " + current.title);
+         }},
+        {"scriptorium composicao migra",
+         "",
+         "",
+         "Adota tipo e norma legados na obra, sem modificar o projeto ou os textos",
+         {kWorkOption},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             const auto project = c.workspace.project(p);
+             auto wk = work(c.workspace, p, chosen(c, a));
+             if (!wk.kind.empty() && wk.citation_explicit) return changed("A obra já tem tipo e norma próprios.");
+             if (wk.kind.empty()) {
+                 if (project.nature.empty() || project.nature == "livre" || project.nature == "projeto")
+                     wk.kind = "texto";
+                 else if (const auto* k = find_work_kind(project.nature); k)
+                     wk.kind = std::string(k->key);
+                 else
+                     throw Error("Natureza de pesquisa sem tipo editorial equivalente. Defina o tipo antes de migrar.");
+             }
+             wk.citation_explicit = true;  // the effective legacy value is already read, including empty
+             save_work(c, wk, "Scriptorium: adoção explícita de metadados legados");
+             return changed("Tipo e norma da obra registrados; o projeto permanece intacto.");
+         }},
+        {"scriptorium composicao papeis",
+         "",
+         "",
+         "Lista os papéis editoriais permitidos nas chamadas de uma obra",
+         {},
+         Scope::Everywhere,
+         [](Context&, const Arguments&) {
+             Result r;
+             r.heads = {"Papel", "Nome"};
+             r.json = Json::array();
+             for (const auto& g : genres::all())
+                 if (editorial_role_allowed(&g)) {
+                     r.rows.push_back({std::string(g.key), std::string(g.label)});
+                     r.json.push(Json::object().set("id", std::string(g.key)).set("nome", std::string(g.label)));
+                 }
+             return r;
+         }},
+        {"scriptorium composicao papel",
+         "",
+         "<arquivo> <papel>",
+         "Define o papel do texto nesta obra; herdar restaura o formato legado",
+         {kWorkOption},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             auto wk = work(c.workspace, c.need_project(), chosen(c, a));
+             auto it = std::find_if(wk.sections.begin(), wk.sections.end(), [&](const Section& s) {
+                 return s.path == a.word(0) && s.included && !s.missing && !element_path(s.path);
+             });
+             if (it == wk.sections.end()) throw Error("Inclua um texto existente para definir seu papel.");
+             const auto key = a.word(1);
+             const auto* g = genres::find(key);
+             if (key != "herdar" && !editorial_role_allowed(g))
+                 throw Error("Papel editorial inválido; consulte scriptorium composicao papeis.");
+             it->role = key == "herdar" ? "" : std::string(g->key);
+             save_work(c, wk, "Scriptorium: papel editorial na obra");
+             return changed("Papel editorial gravado.");
+         }},
+        {"scriptorium composicao titulo-texto",
+         "",
+         "<arquivo> <título>",
+         "Define o título da chamada nesta obra, preservando o arquivo original",
+         {kWorkOption, {"herdar", "", "", "usar novamente o título original"}},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             auto wk = work(c.workspace, c.need_project(), chosen(c, a));
+             auto it = std::find_if(wk.sections.begin(), wk.sections.end(), [&](const Section& s) {
+                 return s.path == a.word(0) && s.included && !s.missing && !element_path(s.path);
+             });
+             if (it == wk.sections.end()) throw Error("Inclua um texto existente para definir seu título.");
+             it->editorial_title = a.has("herdar") ? "" : single_line(a.rest(1), "Título editorial");
+             save_work(c, wk, "Scriptorium: título editorial na obra");
+             return changed("Título editorial gravado.");
+         }},
+        {"scriptorium composicao norma",
+         "",
+         "<estilo>",
+         "Define o estilo CSL da obra; nenhuma remove o padrão; herdar recupera o legado",
+         {kWorkOption},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             auto wk = work(c.workspace, p, chosen(c, a));
+             const auto style = single_line(a.rest(), "Norma");
+             wk.citation_explicit = style != "herdar";
+             wk.citation = style == "herdar" ? c.workspace.project(p).citation : style == "nenhuma" ? "" : style;
+             if (wk.citation_explicit && !wk.citation.empty()) {
+                 bool valid = false;
+                 for (const auto& [label, id] : bib::installed_styles(c.workspace.project_path(p)))
+                     if (text::plain(label) == text::plain(style) || id == style) {
+                         wk.citation = label;
+                         valid = true;
+                         break;
+                     }
+                 if (!valid) throw Error("Estilo CSL desconhecido; consulte os estilos da Bibliotheca.");
+             }
+             save_work(c, wk, "Scriptorium: norma editorial da obra");
+             return changed("Norma editorial gravada.");
          }},
         {"scriptorium composicao audita",
          "",
@@ -1449,17 +1687,20 @@ std::vector<Command> manuscript_commands() {
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              Result r;
-             r.heads = {"Arquivo", "Formato", "Título", "Estado", "Inclusão"};
+             r.heads = {"Arquivo", "Papel", "Título", "Estado", "Inclusão"};
              r.json = Json::array();
              for (auto& s : work(c.workspace, c.need_project(), chosen(c, a)).sections) {
-                 const genres::Genre* g = genres::find(s.genre);
+                 const genres::Genre* g = genres::find(s.editorial_role());
                  const auto state = genres::parse_state(s.state).value_or(genres::State::Draft);
-                 r.rows.push_back({s.path, std::string(g ? g->brief : "texto"), s.title,
+                 r.rows.push_back({s.path, std::string(g ? g->brief : "texto"), s.display_title(),
                                    std::string(genres::state_label(state)), s.included ? "sim" : "não"});
                  r.json.push(Json::object()
                                  .set("arquivo", s.path)
                                  .set("formato", s.genre)
                                  .set("titulo", s.title)
+                                 .set("papel", s.editorial_role())
+                                 .set("nivel", s.level)
+                                 .set("titulo_editorial", s.display_title())
                                  .set("estado", s.state)
                                  .set("incluido", s.included)
                                  .set("ausente", s.missing));
@@ -1470,7 +1711,7 @@ std::vector<Command> manuscript_commands() {
          "scriptorium obra nova",
          "<título>",
          "Cria outra obra com os mesmos textos: um artigo ao lado do livro",
-         {{"tipo", "", "<tipo>", "livro, artigo ou texto"},
+         {{"tipo", "", "<tipo>", "texto, livro, artigo, capitulo, tcc, monografia, dissertacao, tese, relatorio"},
           {"de", "", "<obra>", "começa com as chamadas de outra obra"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
@@ -1487,7 +1728,7 @@ std::vector<Command> manuscript_commands() {
                   ++n)
                  slug = base + "-" + std::to_string(n);
              const WorkKind* kind = find_work_kind(a.get("tipo", "texto"));
-             if (!kind) throw Error("Tipo de obra: livro, artigo ou texto.");
+             if (!kind) throw Error("Tipo de obra desconhecido; consulte scriptorium composicoes.");
              Work fresh;
              if (a.has("de")) {
                  Arguments from = a;
@@ -1495,7 +1736,13 @@ std::vector<Command> manuscript_commands() {
                  fresh = work(c.workspace, p, chosen(c, from));
              } else {
                  fresh = work(c.workspace, p);
-                 for (Section& s : fresh.sections) s.included = false;  // a new work starts empty
+                 fresh.problems.clear();  // a new work is independent, not a rewrite of the main work
+                 for (Section& s : fresh.sections) {
+                     s.included = false;
+                     s.level = 1;
+                     s.role.clear();
+                     s.editorial_title.clear();
+                 }
              }
              fresh.slug = slug;
              fresh.written = false;
@@ -1505,7 +1752,11 @@ std::vector<Command> manuscript_commands() {
                  fresh.authors_explicit = true;
              }
              fresh.title = title;
-             fresh.kind = kind->key == "texto" ? "" : std::string(kind->key);
+             fresh.kind = std::string(kind->key);
+             if (!a.has("de")) {
+                 fresh.citation.clear();
+                 fresh.citation_explicit = true;
+             }
              save_work(c, fresh, "Scriptorium: nova obra, " + title);
              Result r = changed("Obra criada: " + title + " (" + work_file(slug) + ").");
              r.open = p + "/composicao/" + slug;
@@ -1519,9 +1770,9 @@ std::vector<Command> manuscript_commands() {
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              const WorkKind* kind = find_work_kind(a.rest());
-             if (!kind) throw Error("Tipo de obra: livro, artigo ou texto.");
+             if (!kind) throw Error("Tipo de obra desconhecido; consulte scriptorium composicoes.");
              auto current = work(c.workspace, c.need_project(), chosen(c, a));
-             current.kind = kind->key == "texto" ? "" : std::string(kind->key);
+             current.kind = std::string(kind->key);
              save_work(c, current, "Scriptorium: tipo da obra");
              return changed(current.title + ": " + text::fold(kind->label) + ".");
          }},

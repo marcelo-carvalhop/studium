@@ -55,7 +55,9 @@
 <text x="230.00" y="228.60" textLength="9.00" fill="#928374">:</text>
 <text x="248.00" y="228.60" textLength="522.00" fill="#fbf1c7">IoT sobre CAN FD: sincronização lógica em redes veiculares</text>
 <text x="770.00" y="228.60" textLength="126.00" fill="#665c54">______________</text>
-<text x="32.00" y="248.60" textLength="72.00" fill="#a89984">Natureza</text>
+<text x="32.00" y="248.60" textLength="36.00" fill="#a89984">Área</text>
+<text x="86.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
@@ -63,69 +65,68 @@
 <text x="194.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="248.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="248.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="248.60" textLength="270.00" fill="#ebdbb2">Trabalho de conclusão de curso</text>
-<text x="32.00" y="268.60" textLength="36.00" fill="#a89984">Área</text>
-<text x="86.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
-<text x="104.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="268.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="268.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="268.60" textLength="144.00" fill="#ebdbb2">Redes embarcadas</text>
-<text x="392.00" y="268.60" textLength="288.00" fill="#665c54">________________________________</text>
-<text x="32.00" y="308.60" textLength="63.00" fill="#a89984" font-weight="600">VÍNCULO</text>
-<rect x="104.00" y="303.50" width="972.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="328.60" textLength="99.00" fill="#a89984">Instituição</text>
-<text x="140.00" y="328.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="248.60" textLength="144.00" fill="#ebdbb2">Redes embarcadas</text>
+<text x="392.00" y="248.60" textLength="288.00" fill="#665c54">________________________________</text>
+<text x="32.00" y="288.60" textLength="63.00" fill="#a89984" font-weight="600">VÍNCULO</text>
+<rect x="104.00" y="283.50" width="972.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="308.60" textLength="99.00" fill="#a89984">Instituição</text>
+<text x="140.00" y="308.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="308.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="308.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="308.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="308.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="308.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="308.60" textLength="288.00" fill="#ebdbb2">Instituto de Engenharia Elétrica</text>
+<text x="536.00" y="308.60" textLength="252.00" fill="#665c54">____________________________</text>
+<text x="32.00" y="328.60" textLength="108.00" fill="#a89984">Departamento</text>
 <text x="158.00" y="328.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="328.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="328.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="328.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="328.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="328.60" textLength="288.00" fill="#ebdbb2">Instituto de Engenharia Elétrica</text>
-<text x="536.00" y="328.60" textLength="252.00" fill="#665c54">____________________________</text>
-<text x="32.00" y="348.60" textLength="108.00" fill="#a89984">Departamento</text>
+<text x="248.00" y="328.60" textLength="333.00" fill="#ebdbb2">Departamento de Eletrônica e Sistemas</text>
+<text x="581.00" y="328.60" textLength="207.00" fill="#665c54">_______________________</text>
+<text x="32.00" y="348.60" textLength="45.00" fill="#a89984">Curso</text>
+<text x="86.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="348.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="348.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="348.60" textLength="333.00" fill="#ebdbb2">Departamento de Eletrônica e Sistemas</text>
-<text x="581.00" y="348.60" textLength="207.00" fill="#665c54">_______________________</text>
-<text x="32.00" y="368.60" textLength="45.00" fill="#a89984">Curso</text>
-<text x="86.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
-<text x="104.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="348.60" textLength="189.00" fill="#ebdbb2">Engenharia Eletrônica</text>
+<text x="437.00" y="348.60" textLength="351.00" fill="#665c54">_______________________________________</text>
+<text x="32.00" y="368.60" textLength="90.00" fill="#a89984">Orientação</text>
 <text x="140.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="368.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="368.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="368.60" textLength="189.00" fill="#ebdbb2">Engenharia Eletrônica</text>
-<text x="437.00" y="368.60" textLength="351.00" fill="#665c54">_______________________________________</text>
-<text x="32.00" y="388.60" textLength="90.00" fill="#a89984">Orientação</text>
-<text x="140.00" y="388.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="368.60" textLength="234.00" fill="#ebdbb2">Prof. Dr. Heitor Valadares</text>
+<text x="482.00" y="368.60" textLength="198.00" fill="#665c54">______________________</text>
+<text x="32.00" y="388.60" textLength="108.00" fill="#a89984">Coorientação</text>
 <text x="158.00" y="388.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="388.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="388.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="388.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="388.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="388.60" textLength="234.00" fill="#ebdbb2">Prof. Dr. Heitor Valadares</text>
-<text x="482.00" y="388.60" textLength="198.00" fill="#665c54">______________________</text>
-<text x="32.00" y="408.60" textLength="108.00" fill="#a89984">Coorientação</text>
-<text x="158.00" y="408.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="408.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="408.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="408.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="408.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="408.60" textLength="432.00" fill="#665c54">________________________________________________</text>
-<text x="32.00" y="448.60" textLength="72.00" fill="#a89984" font-weight="600">PESQUISA</text>
-<rect x="113.00" y="443.50" width="963.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="468.60" textLength="72.00" fill="#a89984">Pergunta</text>
+<text x="248.00" y="388.60" textLength="432.00" fill="#665c54">________________________________________________</text>
+<text x="32.00" y="428.60" textLength="72.00" fill="#a89984" font-weight="600">PESQUISA</text>
+<rect x="113.00" y="423.50" width="963.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="448.60" textLength="72.00" fill="#a89984">Pergunta</text>
+<text x="122.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="448.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="448.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="448.60" textLength="648.00" fill="#ebdbb2">Qual é o menor desvio de relógio que uma rede CAN FD heterogênea conseg…</text>
+<text x="32.00" y="468.60" textLength="54.00" fill="#a89984">Resumo</text>
+<text x="104.00" y="468.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="468.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="468.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="468.60" textLength="9.00" fill="#665c54">.</text>
@@ -133,45 +134,25 @@
 <text x="194.00" y="468.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="468.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="468.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="468.60" textLength="648.00" fill="#ebdbb2">Qual é o menor desvio de relógio que uma rede CAN FD heterogênea conseg…</text>
-<text x="32.00" y="488.60" textLength="54.00" fill="#a89984">Resumo</text>
-<text x="104.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
+<text x="248.00" y="468.60" textLength="648.00" fill="#ebdbb2">Protocolo de sincronização para sensores veiculares de baixo custo, ava…</text>
+<text x="32.00" y="488.60" textLength="126.00" fill="#a89984">Palavras-chave</text>
 <text x="176.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="488.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="488.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="488.60" textLength="648.00" fill="#ebdbb2">Protocolo de sincronização para sensores veiculares de baixo custo, ava…</text>
-<text x="32.00" y="508.60" textLength="126.00" fill="#a89984">Palavras-chave</text>
-<text x="176.00" y="508.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="508.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="508.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="508.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="508.60" textLength="378.00" fill="#ebdbb2">CAN FD; sincronização; tolerância a falhas</text>
-<text x="626.00" y="508.60" textLength="162.00" fill="#665c54">__________________</text>
-<text x="32.00" y="548.60" textLength="117.00" fill="#a89984" font-weight="600">PRAZO E NORMA</text>
-<rect x="158.00" y="543.50" width="918.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="568.60" textLength="117.00" fill="#a89984">Entrega final</text>
-<text x="158.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="568.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="568.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="568.60" textLength="90.00" fill="#ebdbb2">30/06/2027</text>
-<text x="338.00" y="568.60" textLength="54.00" fill="#665c54">______</text>
-<text x="410.00" y="568.60" textLength="414.00" fill="#a89984">30/06/2027, quarta-feira, 100 dias, 14 semanas</text>
-<text x="32.00" y="588.60" textLength="63.00" fill="#a89984">Citação</text>
-<text x="104.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="588.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="588.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="588.60" textLength="36.00" fill="#ebdbb2">ABNT</text>
+<text x="248.00" y="488.60" textLength="378.00" fill="#ebdbb2">CAN FD; sincronização; tolerância a falhas</text>
+<text x="626.00" y="488.60" textLength="162.00" fill="#665c54">__________________</text>
+<text x="32.00" y="528.60" textLength="45.00" fill="#a89984" font-weight="600">PRAZO</text>
+<rect x="86.00" y="523.50" width="990.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="548.60" textLength="117.00" fill="#a89984">Entrega final</text>
+<text x="158.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="548.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="548.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="548.60" textLength="90.00" fill="#ebdbb2">30/06/2027</text>
+<text x="338.00" y="548.60" textLength="54.00" fill="#665c54">______</text>
+<text x="410.00" y="548.60" textLength="414.00" fill="#a89984">30/06/2027, quarta-feira, 100 dias, 14 semanas</text>
 <text x="32.00" y="668.60" textLength="549.00" fill="#928374">O identificador e o diretório não mudam quando o título muda.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
@@ -188,5 +169,5 @@
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
 <text x="149.00" y="728.60" textLength="135.00" fill="#928374">tudo registrado</text>
-<text x="986.00" y="728.60" textLength="90.00" fill="#a89984">CAMPO 2/14</text>
+<text x="986.00" y="728.60" textLength="90.00" fill="#a89984">CAMPO 2/12</text>
 </svg>

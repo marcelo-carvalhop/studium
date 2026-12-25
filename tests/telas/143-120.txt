@@ -1,4 +1,4 @@
-  STU143  tcc                                       COMPOSIÇÃO FINAL                             seg 22/03/2027  13:42
+  STU143  tcc                                COMPOSITIO — COMPOSIÇÃO FINAL                       seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Obra  . . . . . : TCC — CAN FD
@@ -6,7 +6,7 @@
   Autoria . . . . : Marina Duarte
 
   CHAMADAS ────────────────────────────────────────────────────────────────── 1 texto, 0 palavras, nenhum texto pronto
-  Op   Ordem  Arquivo                 Formato     Título                                         Palavras  Estado
+  Op   Ordem  Arquivo                 Papel       Título                                         Palavras  Estado
   __       1  resultados.org          texto       Resultados                                            —  em redação
 
   AUDITORIA ────────────────────────────────────────────────────────────────────────────────────────────────── 1 aviso
@@ -14,7 +14,7 @@
   __  aviso    manuscrito.org          1 texto ainda não está pronto: resultados.
 
   DISPONÍVEIS ──────────────────────────────────────────────────────────────────────────────────────────────── 1 texto
-  Op  Arquivo                 Formato     Título                                                 Palavras  Estado
+  Op  Arquivo                 Papel       Título                                                 Palavras  Estado
   __  introducao.org          texto       Introdução                                                    —  em redação
 
 

@@ -177,14 +177,14 @@ std::vector<Check> check(const Workspace& w, const std::string& project, const P
         std::vector<const scriptorium::Section*> out, titled;
         const auto named = titles(form);
         for (const scriptorium::Section* s : in)
-            if (s->genre == form)
+            if (s->editorial_role() == form)
                 out.push_back(s);
             else if (std::find(named.begin(), named.end(), text::plain(text::trim(s->title))) != named.end())
                 titled.push_back(s);
         return out.empty() ? titled : out;
     };
     const auto where = [&](const scriptorium::Section* s, const std::string& form) {
-        return s->path + (s->genre == form ? "" : ", pelo título");
+        return s->path + (s->editorial_role() == form ? "" : ", pelo título");
     };
     std::vector<Check> out;
     for (const Json& r : p.rules.items()) {

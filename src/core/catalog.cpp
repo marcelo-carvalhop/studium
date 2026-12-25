@@ -77,6 +77,17 @@ const std::vector<Nature>& natures() {
     return all;
 }
 
+const Nature& research_plan() {
+    static const Nature plan{"",
+                             "Pesquisa",
+                             "Entrega final",
+                             {{"Revisão bibliográfica", 25},
+                              {"Metodologia definida", 40},
+                              {"Resultados consolidados", 75},
+                              {"Revisão final", 90}}};
+    return plan;
+}
+
 std::string Nature::brief() const { return key == "tcc" ? "TCC" : std::string(label.substr(0, label.find(' '))); }
 
 const Nature* find_nature(std::string_view key) {

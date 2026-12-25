@@ -44,9 +44,10 @@ TEST(inicio_e_novo_projeto) {
     EQUAL(s.code(), 1);
     s.press({"ctrl+s"});
     CHECK(s.shows("Título: obrigatório."));
+    CHECK(!s.shows("Natureza") && !s.shows("Citação"));
     s.type("TCC — CAN FD");
     CHECK(s.shows("tcc-can-fd"));
-    for (int i = 0; i < 14; ++i) s.press({"tab"});  // to the delivery, past institution, department and course
+    for (int i = 0; i < 12; ++i) s.press({"tab"});  // to the delivery, past institution, department and course
     s.type("30 set");
     CHECK(s.shows("30/09/2027, quinta-feira"));
     CHECK(s.shows("CRONOGRAMA PROPOSTO"));
@@ -54,8 +55,9 @@ TEST(inicio_e_novo_projeto) {
     EQUAL(s.code(), 100);
     EQUAL(s.app.session().id(), std::string("tcc-can-fd"));
     CHECK(s.app.session().delivery() == Date::from(2027, 9, 30));
-    EQUAL(s.app.session().agenda.entries().size(), size_t{6});
+    EQUAL(s.app.session().agenda.entries().size(), size_t{5});
     CHECK(s.app.session().history.active());
+    CHECK(s.app.session().project.nature.empty() && s.app.session().project.citation.empty());
     s.press({"esc"});
     EQUAL(s.code(), 0);
     CHECK(!s.app.in_project());
@@ -298,17 +300,19 @@ TEST(ficha_com_departamento_e_curso) {
     Screen s(space.ws, 100, 30, "tcc");
     s.press({"f"});
     EQUAL(s.code(), 103);
-    for (int i = 0; i < 4; ++i) s.press({"tab"});  // from the title to the department
+    for (int i = 0; i < 3; ++i) s.press({"tab"});  // from the title to the department
     s.type("Departamento de Eletrônica").press({"ctrl+s"});
     EQUAL(s.code(), 100);
     EQUAL(space.ws.project("tcc").department, std::string("Departamento de Eletrônica"));
     CHECK(files::read(space.ws.project_path("tcc") + "/project.json").find("\"department\"") != std::string::npos);
     CHECK(!s.shows("Departamento de Eletrônica"));
-    CHECK(s.shows("Natureza") && s.shows("Prazo"));
+    CHECK(!s.shows("Natureza") && s.shows("Prazo"));
     s.press({"f"});
     EQUAL(s.code(), 103);
     CHECK(s.shows("Departamento de Eletrônica"));
     CHECK(s.shows("Curso"));
+    EQUAL(space.ws.project("tcc").nature, std::string("tcc"));
+    EQUAL(space.ws.project("tcc").citation, std::string("ABNT"));
 }
 
 // F6 opens the versions, over the screen where it was pressed; there, F6 registers a version. R, the documents
@@ -352,7 +356,7 @@ TEST(ficha_altera_a_entrega_na_agenda) {
     Screen s(space.ws, 120, 36, "tcc");
     s.press({"f"});
     EQUAL(s.code(), 103);
-    for (int i = 0; i < 11; ++i) s.press({"tab"});  // from the title to the delivery, past the department
+    for (int i = 0; i < 10; ++i) s.press({"tab"});  // from the title to the delivery, past the department
     s.press({"ctrl+u"}).type("15/07/2027").press({"ctrl+s"});
     CHECK(s.app.session().delivery() == Date::from(2027, 7, 15));
     CHECK(files::read(space.ws.project_path("tcc") + "/Agenda/agenda.org")

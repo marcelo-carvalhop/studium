@@ -18,3 +18,22 @@
 
 O projeto permanece local-first, para Linux, sem serviço de nuvem ou
 dependência de IA; consultas bibliográficas externas somente sob solicitação.
+
+## Evolução editorial 1.1–1.4
+
+As obras são produtos de uma pesquisa, não a sua definição. O conteúdo
+científico fica no Scriptorium, a composição na Compositio e a formatação
+em modelos de publicação. O projeto continua local; nenhuma etapa pressupõe
+IA, serviços de nuvem ou conexão para compor, ler e exportar uma obra.
+
+| Versão | Entrega | Critério de liberação |
+| --- | --- | --- |
+| 1.1.0 | Compositio: separar projeto, texto e obra; papéis, títulos, tipo e norma por obra; árvore de chamadas; auditoria de limites; migração | Duas obras dos mesmos textos, exportações independentes, nenhuma alteração do original; projetos 1.0 abrem sem perda. |
+| 1.2.0 | Compositio: composição avançada e edição verificável | Grupos e fragmentos, identificadores persistentes, índices e listas calculados, prévias estrutural/textual/PDF, edição congelada e normas por obra. |
+| 1.3.0 | Dicionário científico integrado a Emacs, Vim e Neovim | Completar e inserir citações, notas, figuras, tabelas, fórmulas, código e referências cruzadas no buffer; validar sem alterar o acervo. |
+| 1.4.0 | Exemplaria: biblioteca local de modelos de publicação | Importar e adaptar modelos LaTeX locais, validar em isolamento, exportar fontes editáveis e PDF; ODT/DOCX continuam suportados. |
+
+O detalhamento, as dependências, os limites e os critérios de aceitação
+encontram-se em [EVOLUCAO_EDITORIAL_1.1-1.4.md](docs/EVOLUCAO_EDITORIAL_1.1-1.4.md).
+A primeira entrega é incremental: não altera a versão publicada nem cria tags
+até o fechamento e a homologação de todos os requisitos da 1.1.

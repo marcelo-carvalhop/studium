@@ -6,9 +6,9 @@
 
   Protocolo de sincronização para sensores veiculares.
 
-  Natureza  . . . : Trabalho de conclusão de curso                                Entrega final . : ■ 30/06/2027, quarta-feira
+  Área  . . . . . : —                                                             Entrega final . : ■ 30/06/2027, quarta-feira
   Orientação  . . : Prof. Dr. Heitor Valadares                                    Prazo . . . . . : 100 dias, 14 semanas
-  Autoria . . . . : Marina Duarte                                                 Norma . . . . . : ABNT
+  Autoria . . . . : Marina Duarte                                                 Instituição . . : Universidade Federal
 
   fev 2027                     mar                             abr                             mai                             jun
   ├──────┴───────┴──────┴──────┼──────┴─◆─────┴───●──┴─●────┴──◆────┴──────┴──────┴──────┴─────┼─┴───◆──┴──────┴───────┴──────◆┼─────┴──────┴◆──────┴──────┴─■

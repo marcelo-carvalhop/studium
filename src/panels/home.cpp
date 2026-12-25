@@ -30,8 +30,8 @@ struct Upcoming {
 class Home : public Panel {
 public:
     explicit Home(App& a) : Panel(a) {
-        table_.columns = {{"Projeto", 18},           {"Título"},    {"Natureza", 12, false, 5},
-                          {"Entrega", 10, false, 1}, {"Prazo", 14}, {"Decorrido", 16, false, 4}};
+        table_.columns = {
+            {"Projeto", 18}, {"Título"}, {"Entrega", 10, false, 1}, {"Prazo", 14}, {"Decorrido", 16, false, 4}};
         table_.operations = {
             {'s', "abrir"}, {'e', "editar projeto.org"}, {'f', "ficha"}, {'x', "cópia"}, {'d', "excluir", true}};
         table_.empty = "Nenhum projeto. Tecle n para criar o primeiro.";
@@ -136,14 +136,12 @@ public:
             if (!s.project.problem.empty()) {
                 table_.rows.push_back({{{s.project.id, Ink::Link},
                                         {"ilegível: " + text::printable(s.project.problem), Ink::Alert},
-                                        {"", Ink::Label},
                                         {std::string(glyphs().dash), Ink::Faint},
                                         {"ilegível", Ink::Alert},
                                         {"", Ink::Label}}});
                 table_.rows.back().key = s.project.id;
                 continue;
             }
-            const Nature* n = find_nature(s.project.nature);
             const int left = s.delivery ? *s.delivery - today : 0;
             const Date start = s.project.start_date();
             ui::Value elapsed{"", Ink::Label};
@@ -154,7 +152,6 @@ public:
             table_.rows.push_back(
                 {{{s.project.id, Ink::Link},
                   {s.project.title, Ink::Text},
-                  {n ? n->brief() : "", Ink::Label},
                   {s.delivery ? s.delivery->br() : std::string(glyphs().dash), s.delivery ? Ink::Text : Ink::Faint},
                   {s.delivery ? left < 0    ? "vencido " + std::to_string(-left) + " d"
                                 : left == 0 ? "hoje"

@@ -13,23 +13,20 @@
 <text x="32.00" y="108.60" textLength="18.00" fill="#928374">Op</text>
 <text x="68.00" y="108.60" textLength="63.00" fill="#928374">Projeto</text>
 <text x="203.00" y="108.60" textLength="54.00" fill="#928374">Título</text>
-<text x="554.00" y="108.60" textLength="72.00" fill="#928374">Natureza</text>
 <text x="680.00" y="108.60" textLength="63.00" fill="#928374">Entrega</text>
 <text x="788.00" y="108.60" textLength="45.00" fill="#928374">Prazo</text>
 <text x="932.00" y="108.60" textLength="81.00" fill="#928374">Decorrido</text>
 <rect x="32.00" y="114.00" width="1044.00" height="20.00" fill="#3c3836"/>
 <text x="32.00" y="128.60" textLength="18.00" fill="#fabd2f">__</text>
 <text x="68.00" y="128.60" textLength="117.00" fill="#83a598">artigo-falhas</text>
-<text x="203.00" y="128.60" textLength="333.00" fill="#fbf1c7">Tolerância a falhas em barramentos d…</text>
-<text x="554.00" y="128.60" textLength="54.00" fill="#a89984">Artigo</text>
+<text x="203.00" y="128.60" textLength="387.00" fill="#fbf1c7">Tolerância a falhas em barramentos de campo</text>
 <text x="680.00" y="128.60" textLength="90.00" fill="#fbf1c7">16/04/2027</text>
 <text x="788.00" y="128.60" textLength="63.00" fill="#fe8019">25 dias</text>
 <rect x="932.00" y="122.70" width="81.00" height="2.60" fill="#a89984"/>
 <rect x="1013.00" y="123.50" width="63.00" height="1.00" fill="#504945"/>
 <text x="32.00" y="148.60" textLength="18.00" fill="#665c54">__</text>
 <text x="68.00" y="148.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="203.00" y="148.60" textLength="333.00" fill="#ebdbb2">IoT sobre CAN FD: sincronização lógi…</text>
-<text x="554.00" y="148.60" textLength="27.00" fill="#a89984">TCC</text>
+<text x="203.00" y="148.60" textLength="459.00" fill="#ebdbb2">IoT sobre CAN FD: sincronização lógica em redes ve…</text>
 <text x="680.00" y="148.60" textLength="90.00" fill="#ebdbb2">30/06/2027</text>
 <text x="788.00" y="148.60" textLength="72.00" fill="#ebdbb2">100 dias</text>
 <rect x="932.00" y="142.70" width="45.00" height="2.60" fill="#a89984"/>
@@ -37,7 +34,6 @@
 <text x="32.00" y="168.60" textLength="18.00" fill="#665c54">__</text>
 <text x="68.00" y="168.60" textLength="117.00" fill="#83a598">probabilidade</text>
 <text x="203.00" y="168.60" textLength="207.00" fill="#ebdbb2">Estudo de probabilidade</text>
-<text x="554.00" y="168.60" textLength="63.00" fill="#a89984">Projeto</text>
 <text x="680.00" y="168.60" textLength="9.00" fill="#665c54">—</text>
 <text x="788.00" y="168.60" textLength="81.00" fill="#928374">sem prazo</text>
 <text x="32.00" y="208.60" textLength="189.00" fill="#a89984" font-weight="600">PRÓXIMOS COMPROMISSOS</text>

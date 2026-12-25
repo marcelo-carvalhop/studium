@@ -725,7 +725,7 @@ Result cmd_project_new(Context& c, const Arguments& a) {
     d.advisor = a.get("orientacao");
     d.area = a.get("area");
     d.keywords = a.get("palavras");
-    d.citation = a.get("norma", "ABNT");
+    d.citation = a.get("norma");
     d.institution = a.get("instituicao", c.workspace.setting("institution"));
     d.department = a.get("departamento", c.workspace.setting("department"));
     d.programme = a.get("programa", c.workspace.setting("programme"));
@@ -755,12 +755,12 @@ Result cmd_project_new(Context& c, const Arguments& a) {
 
 Result cmd_project_list(Context& c, const Arguments&) {
     Result r;
-    r.heads = {"Projeto", "Título", "Estado", "Natureza", "Entrega"};
+    r.heads = {"Projeto", "Título", "Estado", "Área", "Entrega"};
     r.json = Json::array();
     for (const Project& p : c.workspace.projects()) {
         const Json j = project_json(c, p);
         const auto delivery = Date::parse(j.str("delivery"), Date{0});
-        r.rows.push_back({p.id, text::printable(p.title), p.status, p.nature, delivery ? delivery->br() : ""});
+        r.rows.push_back({p.id, text::printable(p.title), p.status, p.area, delivery ? delivery->br() : ""});
         r.json.push(j);
     }
     for (const Project& p : c.workspace.unreadable_projects()) {
@@ -1409,7 +1409,7 @@ const std::vector<Command>& commands() {
              "<título>",
              "Cria um projeto",
              {{"id", "", "<id>", "identificador; padrão: derivado do título"},
-              {"natureza", "", "<natureza>", "tcc, iniciacao, monografia, dissertacao, tese, artigo, relatorio, livre"},
+              {"natureza", "", "<natureza>", "legado: use scriptorium composicao tipo para novas obras"},
               {"inicio", "", "<data>", "início; padrão: hoje"},
               {"entrega", "", "<data>", "entrega final"},
               {"marcos", "", "", "propõe marcos intermediários até a entrega"},
@@ -1421,7 +1421,7 @@ const std::vector<Command>& commands() {
               {"pergunta", "", "<texto>", "pergunta de pesquisa"},
               {"resumo", "description", "<texto>", "resumo em uma linha"},
               {"palavras", "", "<lista>", "palavras-chave"},
-              {"norma", "", "<norma>", "ABNT, IEEE, APA, Vancouver, Chicago"},
+              {"norma", "", "<norma>", "legado: use scriptorium composicao norma para novas obras"},
               {"sem-versoes", "", "", "não inicia o histórico"}},
              Scope::Everywhere,
              cmd_project_new},
@@ -1456,7 +1456,7 @@ const std::vector<Command>& commands() {
             {"projeto ficha",
              "",
              "[projeto]",
-             "Altera a ficha: orientação, natureza, pergunta, norma",
+             "Altera a ficha: área, orientação, pergunta, prazo",
              {},
              Scope::Everywhere,
              cmd_project_record},

@@ -148,13 +148,13 @@ Dois pontos a saber:
 
 ### Criar um projeto
 
-Tecle `n` na tela inicial. O painel pergunta título, natureza, instituição, departamento, curso, orientação, pergunta de pesquisa, prazo e norma de citação. Só o título é obrigatório. Com a data de entrega, o Studium propõe marcos intermediários conforme a natureza do trabalho, e mostra o cronograma enquanto você digita.
+Tecle `n` na tela inicial. O painel pergunta título, área, instituição, departamento, curso, orientação, pergunta de pesquisa e prazo. Só o título é obrigatório. Com a data de entrega, o Studium propõe marcos intermediários independentes do tipo de publicação, e mostra o cronograma enquanto você digita.
 
 ![Novo projeto](docs/telas/stu001-novo-projeto.svg)
 
 ### A tela do projeto
 
-É uma tela de informação: ficha (natureza, entrega, orientação, prazo, autoria e norma; a instituição, o departamento e o curso ficam na ficha completa, `f`, STU103), régua do tempo, calendário, agenda e módulos (os diretórios do projeto). Em janelas altas entram também o resumo e mais compromissos na agenda. As versões ficam em `F6` (STU180), e os documentos alterados por último em `R` (STU186). O calendário mostra, à esquerda de cada dia, o que está planejado e, à direita, o volume do que foi feito. O dia da entrega fica em destaque.
+É uma tela de informação: ficha (área, entrega, orientação, prazo, autoria e instituição; o departamento e o curso ficam na ficha completa, `f`, STU103), régua do tempo, calendário, agenda e módulos (os diretórios do projeto). Em janelas altas entram também o resumo e mais compromissos na agenda. As versões ficam em `F6` (STU180), e os documentos alterados por último em `R` (STU186). O calendário mostra, à esquerda de cada dia, o que está planejado e, à direita, o volume do que foi feito. O dia da entrega fica em destaque.
 
 - `h j k l` ou as setas movem o dia; `[` e `]` mudam o mês; `t` volta para hoje.
 - `n` agenda no dia selecionado. Aceita tudo em uma linha: `Reunião de orientação 23/12 14h`.
@@ -454,18 +454,21 @@ Detalhes em [docs/PRAESENTATIO.md](docs/PRAESENTATIO.md).
 
 ![Composição final](docs/telas/stu143-composicao-final.svg)
 
-Cada texto declara o que é: capítulo de livro, seção de artigo, entrada de diário, ensaio, conto, poema, resumo, conclusão, ou um elemento pré ou pós-textual (dedicatória, epígrafe, agradecimentos, prefácio, resumo em outro idioma, lista de siglas, declarações, apêndice, anexo, glossário, posfácio). O formato dá o esqueleto do arquivo novo (o poema começa num bloco de versos, o resumo traz a linha das palavras-chave), conta o que importa (versos e estrofes, cenas) e diz onde o texto fica na obra. `S` marca o texto como em redação, em revisão ou pronto.
+Cada texto novo na interface é uma unidade Org neutra. O formato registrado em textos legados continua legível; sua função editorial, título e nível agora podem ser escolhidos em cada Compositio, sem mudar o original. `S` marca o texto como em redação, em revisão ou pronto.
 
-A composição final (STU143, `M` na estrutura) une os textos num arquivo único feito só de chamadas `#+INCLUDE:`, que o Emacs e o Pandoc exportam como está: nada é copiado. A auditoria avisa o que ainda não está pronto, o resumo fora da NBR 6028, o resumo depois do corpo e o texto depois da conclusão.
+A Compositio (STU143, `M` na estrutura) une os textos num arquivo único feito só de chamadas `#+INCLUDE:`, que o Emacs e o Pandoc exportam como está: nada é copiado. A auditoria avisa o que ainda não está pronto, o resumo fora da NBR 6028, o resumo depois do corpo e o texto depois da conclusão.
 
-Um projeto pode ter várias obras sobre os mesmos textos: o capítulo da tese e o artigo que sai dele, cada um com a sua composição e a sua exportação. `O` na composição abre as obras do projeto (STU147); a auditoria confere cada obra pelo que ela é (num artigo, seções; num livro, capítulos).
+Um projeto pode ter várias obras sobre os mesmos textos: o capítulo da tese e o artigo que sai dele, cada um com a sua composição e a sua exportação. `O` na composição abre as obras do projeto (STU147); a auditoria confere cada obra pelo que ela é (num artigo, seções; num livro, capítulos). Em STU143, F define o papel, L o título da chamada, K o tipo e J a norma da obra; < e > ajustam níveis, u e b movem subárvores entre irmãos. Em uma obra antiga, `scriptorium composicao migra` registra os valores editoriais herdados sem mudar a ficha de pesquisa.
 
 A auditoria diz cada achado no arquivo e na linha: chave que a Bibliotheca não tem, referência retirada, figura ausente, rótulo repetido, transclusão quebrada (críticos, que param a exportação); chave antiga, nota sem estado epistêmico, versão fixada com versão mais nova, `#+PENDENTE:` que você escreveu (avisos, que se aceitam com um motivo, menos a pendência). `--rigor`, para submeter, faz os avisos não aceitos pararem também. Figuras, tabelas, equações e códigos com rótulo são numerados pela obra (`[[fig:curva]]`, `[[tab:medidas]]`), o glossário dá a primeira chamada por extenso e as seguintes pela sigla, `#+INDEX:` faz o índice remissivo, e `G` põe na obra a capa, a folha de rosto, as listas, o sumário e as referências. Uma transclusão se fixa numa versão (`{{notae:id@v0002}}`); `scriptorium compara` compara versões; comentários de revisão ficam fora do texto; `scriptorium submissao` guarda as rodadas congeladas de uma submissão; `scriptorium perfil confere abnt` (ou APA, IEEE, Vancouver, Chicago, SBC, ACM, Abakós, ou um seu) é a ficha de pré-verificação, que nunca certifica.
 
 Cada obra tem a sua lista ordenada de autores, escolhida entre a autoria do projeto: `C` na composição abre a autoria editorial (STU148). A ordem e a retirada valem só para a obra; a origem do projeto não muda. Rodapés são os nomeados do Org (`[fn:rotulo]` e a definição em parágrafo próprio), numerados pela primeira chamada na obra; `scriptorium rodape insere` põe a chamada e a definição num arquivo salvo.
 
 ```bash
-studium scriptorium nova "Canção do exílio" --formato poema -p tcc
+studium scriptorium nova "Introdução" -p tcc
+studium scriptorium composicao grava -p tcc
+studium scriptorium composicao papel Scriptorium/introducao.org secao -p tcc
+studium scriptorium composicao norma ABNT -p tcc
 studium scriptorium estado Scriptorium/introducao.org pronto -p tcc
 studium scriptorium composicao intitula "Sincronização lógica em redes CAN FD" -p tcc
 studium scriptorium composicao audita -p tcc
@@ -477,7 +480,7 @@ studium scriptorium perfil confere abakos -p tcc
 studium scriptorium exportar-manuscrito --formato pdf --perfil abnt --rigor -p tcc
 ```
 
-Detalhes em [docs/SCRIPTORIUM.md](docs/SCRIPTORIUM.md).
+Detalhes em [docs/SCRIPTORIUM.md](docs/SCRIPTORIUM.md). A evolução editorial está em [ROADMAP.md](ROADMAP.md).
 
 
 ## Editores

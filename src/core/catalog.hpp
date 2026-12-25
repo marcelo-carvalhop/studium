@@ -71,6 +71,7 @@ struct Nature {
 
 const std::vector<Nature>& natures();
 const Nature* find_nature(std::string_view key);
+const Nature& research_plan();
 
 inline constexpr std::array<std::string_view, 7> kCitationStyles = {"ABNT",    "IEEE", "APA", "Vancouver",
                                                                     "Chicago", "SBC",  "ACM"};

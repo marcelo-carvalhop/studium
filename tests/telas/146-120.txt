@@ -4,7 +4,7 @@
   FORMATO E DESTINO ──────────────────────────────────────────────────────────────────────────────────────────────────
   Obra  . . . . . . . : TCC — CAN FD                              ← → 1/1
   Formato . . . . . . : Org
-  Norma CSL . . . . . : Padrão do projeto
+  Norma CSL . . . . . : Padrão da obra
   Modelo  . . . . . . : ________________________________________
   Sobrescrever  . . . : não
 

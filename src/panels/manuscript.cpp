@@ -12,6 +12,14 @@
 namespace studium::panels {
 namespace {
 using namespace scriptorium;
+std::string quoted_path(std::string_view path) {
+    std::string out = "\"";
+    for (char ch : path) {
+        if (ch == '\"' || ch == '\\') out += '\\';
+        out += ch;
+    }
+    return out + "\"";
+}
 class Library : public Panel {
     ui::Table table;
     std::vector<Material> all, items;
@@ -95,7 +103,7 @@ public:
 class Composition : public Panel {
 public:
     Composition(App& a, std::string work) : Panel(a), slug_(std::move(work)) {
-        calls_.columns = {{"Ordem", 6, true},          {"Arquivo", 22, false, 2}, {"Formato", 10, false, 1},
+        calls_.columns = {{"Ordem", 6, true},          {"Arquivo", 22, false, 2}, {"Papel", 10, false, 1},
                           {"Título", 0, false, 0, 18}, {"Palavras", 9, true, 3},  {"Estado", 11}};
         calls_.operations = {
             {'s', "ler"}, {'e', "editar"}, {'u', "subir"}, {'b', "descer"}, {'r', "excluir da composição", true}};
@@ -104,7 +112,7 @@ public:
         audit_.operations = {{'s', "ler"}, {'e', "editar"}};
         audit_.empty = "Nenhuma pendência registrada.";
         available_.columns = {{"Arquivo", 22, false, 2},
-                              {"Formato", 10, false, 1},
+                              {"Papel", 10, false, 1},
                               {"Título", 0, false, 0, 18},
                               {"Palavras", 9, true, 3},
                               {"Estado", 11}};
@@ -113,7 +121,7 @@ public:
         refresh();
     }
     int code() const override { return 143; }
-    std::string title() const override { return "Composição final"; }
+    std::string title() const override { return "Compositio — composição final"; }
     std::string status() const override {
         switch (zone_) {
             case Calls: return "CHAMADAS " + calls_.position();
@@ -153,11 +161,16 @@ public:
         return {{"Tab", "chamadas, auditoria, disponíveis"},
                 {"i", "nos disponíveis, inclui o texto ao fim da obra"},
                 {"r Enter", "retira a chamada; o texto continua no seu arquivo"},
-                {"u b", "sobe ou desce a chamada"},
+                {"u b", "sobe ou desce a chamada com suas subseções"},
+                {"< >", "promove ou rebaixa a chamada com suas subseções"},
                 {"s", "lê só o texto da linha"},
                 {"Enter", "lê a obra inteira, como será exportada"},
                 {"S", "estado do texto: rascunho, revisao ou pronto"},
-                {"F", "formato do texto: capítulo, seção, ensaio, conto, poema, resumo"},
+                {"F", "papel editorial da chamada, independente do texto original"},
+                {"L", "título editorial da chamada; --herdar restaura o original"},
+                {"K", "tipo editorial da obra"},
+                {"J", "norma CSL da obra"},
+                {"scriptorium composicao migra", "adotar tipo e norma legados nesta obra sem alterar o projeto"},
                 {"T", "título da obra"},
                 {"G", "põe um elemento gerado: capa, folha de rosto, sumário, listas, referências, glossário, índice"},
                 {"C", "autoria editorial da obra (STU148)"},
@@ -193,10 +206,14 @@ public:
         total_ = 0;
         ready_ = 0;
         calls_.rows.clear();
-        int rank = 0;
+        std::vector<int> ranks;
         for (const Section& s : in_) {
             auto row = cells(s);
-            row.values.insert(row.values.begin(), {std::to_string(++rank), Ink::Muted});
+            ranks.resize(size_t(std::clamp(s.level, 1, 6)), 0);
+            ++ranks.back();
+            std::vector<std::string> parts;
+            for (int n : ranks) parts.push_back(std::to_string(n));
+            row.values.insert(row.values.begin(), {text::join(parts, "."), Ink::Muted});
             calls_.rows.push_back(std::move(row));
             if (const auto it = words_.find(s.path); it != words_.end()) total_ += it->second.words;
             if (s.state == "pronto" && !s.missing) ++ready_;
@@ -233,6 +250,7 @@ public:
         const WorkKind* kind = work_.kind.empty() ? nullptr : find_work_kind(work_.kind);
         std::string obra = work_.title;
         if (kind) obra += " " + std::string(glyphs().dot) + " " + text::fold(kind->label);
+        if (!work_.citation.empty()) obra += " " + std::string(glyphs().dot) + " " + work_.citation;
         if (works_ > 1 && slug_ == kMainWork) obra += " " + std::string(glyphs().dot) + " principal";
         ui::field(a, 0, 0, label, a.w(), "Obra", obra, Ink::Strong);
         const bool fine = work_.written && work_.current && !work_.legacy;
@@ -308,9 +326,33 @@ public:
                     std::string(slug_ == kMainWork ? "" : "--obra " + slug_ + " "));
             return true;
         }
-        if (k.is(U'S') || k.is(U'F')) {
-            if (const Section* s = selected(); s && !s->missing)
-                app.ask(std::string(k.is(U'S') ? "scriptorium estado " : "scriptorium formato ") + s->path + " ");
+        const std::string option = slug_ == kMainWork ? "" : "--obra " + slug_ + " ";
+        if (k.is(U'K') || k.is(U'J')) {
+            app.ask(std::string(k.is(U'K') ? "scriptorium composicao tipo " : "scriptorium composicao norma ") +
+                    option);
+            return true;
+        }
+        if (k.is(U'S') || k.is(U'F') || k.is(U'L')) {
+            if (const Section* s = selected(); s && !s->missing && !element_path(s->path)) {
+                if (k.is(U'S'))
+                    app.ask("scriptorium estado " + s->path + " ");
+                else if (s->included)
+                    app.ask(std::string(k.is(U'F') ? "scriptorium composicao papel "
+                                                   : "scriptorium composicao titulo-texto ") +
+                            option + quoted_path(s->path) + " ");
+                else
+                    app.say(Tone::Info, "Inclua o texto na obra para definir o papel ou título editorial.");
+            }
+            return true;
+        }
+        if ((k.is(U'<') || k.is(U'>')) && zone_ == Calls) {
+            if (const Section* s = selected()) {
+                const std::string path = s->path;
+                if (run_command(app, "scriptorium compoe", {path},
+                                {{"acao", k.is(U'<') ? "promover" : "rebaixar"}, {"obra", slug_}}))
+                    for (size_t i = 0; i < in_.size(); ++i)
+                        if (in_[i].path == path) calls_.cursor = int(i);
+            }
             return true;
         }
         const Key key = k.is(Key::F4) ? Key::of(U'e') : k;
@@ -366,12 +408,12 @@ private:
             const genres::Genre* e = genres::element(s.path.substr(kElement.size()));
             return {{{"gerado", Ink::Muted},
                      {std::string(e ? e->brief : "elemento"), Ink::Label},
-                     {s.title, Ink::Text},
+                     {s.display_title(), Ink::Text},
                      {std::string(glyphs().dash), Ink::Muted},
                      {std::string(e ? e->help : ""), Ink::Muted}},
                     s.path};
         }
-        const genres::Genre* g = genres::find(s.genre);
+        const genres::Genre* g = genres::find(s.editorial_role());
         const auto it = words_.find(s.path);
         const bool error = it != words_.end() && it->second.error;
         const auto state = genres::parse_state(s.state).value_or(genres::State::Draft);
@@ -383,7 +425,7 @@ private:
                                                                                                             : Ink::Label};
         return {{{files::name(s.path), Ink::Link},
                  {std::string(g ? g->brief : "texto"), Ink::Label},
-                 {s.title, Ink::Text},
+                 {std::string(size_t(std::clamp(s.level - 1, 0, 5)) * 2, ' ') + s.display_title(), Ink::Text},
                  {it == words_.end() || !it->second.words ? std::string(glyphs().dash) : number(it->second.words),
                   Ink::Text},
                  st},
@@ -452,7 +494,7 @@ public:
                                       {"odt", "OpenDocument"}, {"docx", "DOCX"}, {"html", "HTML"}};
         field("style", "Norma CSL", "Estilo instalado na Bibliotheca; Org mantém as citações.");
         form.fields.back().kind = ui::FormField::Choice;
-        form.fields.back().options = {{"", "Padrão do projeto"}};
+        form.fields.back().options = {{"", "Padrão da obra"}};
         for (auto& [name, id] : bib::installed_styles(app.session().root))
             form.fields.back().options.push_back({id, name});
         field("model", "Modelo", "Modelo ODT/DOCX relativo ao projeto, opcional.");

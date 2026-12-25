@@ -4,7 +4,7 @@
 <rect width="1108" height="748" rx="6" fill="#1d2021"/>
 <text x="32.00" y="28.60" textLength="54.00" fill="#928374">STU143</text>
 <text x="104.00" y="28.60" textLength="27.00" fill="#83a598">tcc</text>
-<text x="482.00" y="28.60" textLength="144.00" fill="#fbf1c7" font-weight="600">COMPOSIÇÃO FINAL</text>
+<text x="419.00" y="28.60" textLength="261.00" fill="#fbf1c7" font-weight="600">COMPOSITIO — COMPOSIÇÃO FINAL</text>
 <text x="887.00" y="28.60" textLength="126.00" fill="#a89984">seg 22/03/2027</text>
 <text x="1031.00" y="28.60" textLength="45.00" fill="#a89984">13:42</text>
 <rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
@@ -15,7 +15,7 @@
 <text x="140.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="88.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="88.60" textLength="432.00" fill="#fbf1c7">Sincronização lógica em redes CAN FD · principal</text>
+<text x="194.00" y="88.60" textLength="495.00" fill="#fbf1c7">Sincronização lógica em redes CAN FD · ABNT · principal</text>
 <text x="32.00" y="108.60" textLength="117.00" fill="#a89984">Arquivo único</text>
 <text x="158.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="108.60" textLength="9.00" fill="#928374">:</text>
@@ -33,7 +33,7 @@
 <text x="32.00" y="188.60" textLength="18.00" fill="#928374">Op</text>
 <text x="77.00" y="188.60" textLength="45.00" fill="#928374">Ordem</text>
 <text x="140.00" y="188.60" textLength="63.00" fill="#928374">Arquivo</text>
-<text x="356.00" y="188.60" textLength="63.00" fill="#928374">Formato</text>
+<text x="356.00" y="188.60" textLength="45.00" fill="#928374">Papel</text>
 <text x="464.00" y="188.60" textLength="54.00" fill="#928374">Título</text>
 <text x="887.00" y="188.60" textLength="72.00" fill="#928374">Palavras</text>
 <text x="977.00" y="188.60" textLength="54.00" fill="#928374">Estado</text>
@@ -85,7 +85,7 @@
 <rect x="140.00" y="403.50" width="936.00" height="1.00" fill="#504945"/>
 <text x="32.00" y="428.60" textLength="18.00" fill="#928374">Op</text>
 <text x="68.00" y="428.60" textLength="63.00" fill="#928374">Arquivo</text>
-<text x="284.00" y="428.60" textLength="63.00" fill="#928374">Formato</text>
+<text x="284.00" y="428.60" textLength="45.00" fill="#928374">Papel</text>
 <text x="392.00" y="428.60" textLength="54.00" fill="#928374">Título</text>
 <text x="887.00" y="428.60" textLength="72.00" fill="#928374">Palavras</text>
 <text x="977.00" y="428.60" textLength="54.00" fill="#928374">Estado</text>

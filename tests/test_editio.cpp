@@ -638,7 +638,7 @@ TEST(scr_003_estrutura_academica) {
     }
     // The monograph: every text, the cover, the title page, the contents and the references before the appendix.
     cmd(s, "scriptorium composicao grava");
-    cmd(s, "scriptorium composicao tipo", {"livro"});
+    cmd(s, "scriptorium composicao tipo", {"monografia"});
     for (const char* e : {"sumario", "referencias", "folha-de-rosto", "capa"})
         cmd(s, "scriptorium composicao elemento", {e});
     const auto included = [&] {
@@ -677,7 +677,9 @@ TEST(scr_003_estrutura_academica) {
     cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}});
     cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}, {"obra", "artigo"}});
     const std::string book = files::read(root + "/Scriptorium/Exportacoes/manuscrito.org");
-    CHECK(book.find("UNIVERSIDADE FEDERAL DE EXEMPLO") < book.find("Trabalho"));
+    CHECK(book.find("Monografia de especialização") != std::string::npos);
+    CHECK(book.find("UNIVERSIDADE FEDERAL DE EXEMPLO") < book.find("Monografia de especialização"));
+    CHECK(book.find("Trabalho de conclusão de curso") == std::string::npos);
     CHECK(book.find("apresentado ao Curso de Engenharia Eletrônica da Universidade Federal de Exemplo") !=
           std::string::npos);
     CHECK(book.find("Orientação: Heitor Valadares") != std::string::npos);

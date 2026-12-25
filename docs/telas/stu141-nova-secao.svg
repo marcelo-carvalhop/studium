@@ -21,34 +21,24 @@
 <text x="212.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="108.60" textLength="9.00" fill="#928374">:</text>
 <text x="248.00" y="108.60" textLength="486.00" fill="#665c54">______________________________________________________</text>
-<text x="32.00" y="128.60" textLength="63.00" fill="#a89984">Formato</text>
-<text x="104.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="32.00" y="128.60" textLength="117.00" fill="#a89984">Identificador</text>
 <text x="158.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="128.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="128.60" textLength="99.00" fill="#ebdbb2">Texto livre</text>
-<text x="32.00" y="148.60" textLength="117.00" fill="#a89984">Identificador</text>
+<text x="248.00" y="128.60" textLength="324.00" fill="#665c54">____________________________________</text>
+<text x="32.00" y="148.60" textLength="63.00" fill="#a89984">Posição</text>
+<text x="104.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="194.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="148.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="148.60" textLength="324.00" fill="#665c54">____________________________________</text>
-<text x="32.00" y="168.60" textLength="63.00" fill="#a89984">Posição</text>
-<text x="104.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="122.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="140.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="158.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="176.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="194.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="212.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
-<text x="230.00" y="168.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="168.60" textLength="9.00" fill="#ebdbb2">0</text>
-<text x="257.00" y="168.60" textLength="81.00" fill="#665c54">_________</text>
+<text x="248.00" y="148.60" textLength="9.00" fill="#ebdbb2">0</text>
+<text x="257.00" y="148.60" textLength="81.00" fill="#665c54">_________</text>
 <text x="32.00" y="668.60" textLength="270.00" fill="#928374">Título da seção do manuscrito.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>

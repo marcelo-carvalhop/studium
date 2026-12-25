@@ -313,7 +313,7 @@ ui::section(a, 0, 2, a.w(), "FILA DE REVISÃO", text::count(n, "conceito", "conc
 ### 6.2 Campo: `ui::field`
 
 ```text
-Natureza  . . . : Trabalho de conclusão de curso
+Área  . . . . . : Engenharia Eletrônica
 Prazo . . . . . : 100 dias, 14 semanas
 Instituição . . : —
 ```
@@ -576,7 +576,7 @@ Cada módulo ocupa a sua dezena. O código sem identificador abre o mais natural
 | Bibliotheca | STU110 catálogo, STU111 cadastro, STU112 ficha, STU113 alteração, STU114 histórico, STU115 leitura da fonte, STU116 estilos CSL, STU117 auditoria, STU118 importar arquivo |
 | Notae | STU120 catálogo, STU121 nova nota, STU122 ficha, STU123 alteração, STU124 linha do tempo, STU125 leitura, STU126 agenda da nota, STU127 vínculos da nota |
 | Investigatio | STU130 painel geral, STU131 novo registro, STU132 ficha experimental, STU135 diário científico |
-| Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 composição final, STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto, STU148 autoria editorial |
+| Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 Compositio (composição final), STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto, STU148 autoria editorial |
 | Memoria | STU150 cartões, STU151 novo cartão, STU154 sessão de revisão, STU155 cartão |
 | Agenda | STU160 agenda, STU161 novo agendamento, STU162 um dia, STU163 alteração, STU164 cronograma, STU165 semana |
 | Praesentatio | STU170 pacotes, STU171 novo pacote, STU172 composição e auditoria, STU175 prévia |
@@ -614,8 +614,8 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU165 | `h l` semana anterior e seguinte; `t` esta semana |
 | STU127 | Enter abre o outro lado (ficha, texto, referência, dia); `x` prepara a correção de um vínculo quebrado; `o` mostra também as relações de outros projetos |
 | STU130, STU132 | `x` executa; `D` diário; `P` arquivos; `E` código; `l` leitura do protocolo. STU132 mostra a situação da última execução e, numa linha à parte, de qual execução são os resultados e se estão desatualizados; o p-valor só aparece com o teste que o produziu, dito na linha de mensagem |
-| STU140 | `S` estado do texto; `F` formato; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos. `v` e F6 são as versões do projeto, como em toda tela; a versão de uma só seção é `scriptorium versao` |
-| STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` formato; `T` título da obra; `G` elemento gerado (capa, folha de rosto, listas, sumário, referências, glossário, índice), na linha de comando; `C` autoria editorial (STU148); `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147). Na auditoria, cada achado diz arquivo e linha; Enter e `s` leem o texto, `e` e F4 abrem o editor na linha; um aviso aceito aparece como "aceito", com o motivo. Um elemento gerado aparece nas chamadas como "gerado", sem arquivo |
+| STU140 | `S` estado do texto; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos. `v` e F6 são as versões do projeto, como em toda tela; a versão de uma só seção é `scriptorium versao` |
+| STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` papel editorial por obra; `L` título da chamada; `K` tipo da obra; `J` norma CSL; `<` promove; `>` rebaixa; `u/b` move subárvores entre irmãos; `T` título da obra; `G` elemento gerado (capa, folha de rosto, listas, sumário, referências, glossário, índice), na linha de comando; `C` autoria editorial (STU148); `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147). Na auditoria, cada achado diz arquivo e linha; Enter e `s` leem o texto, `e` e F4 abrem o editor na linha; um aviso aceito aparece como "aceito", com o motivo. Um elemento gerado aparece nas chamadas como "gerado", sem arquivo |
 | STU148 | `i` inclui autor da obra; `u` e `b` ordenam; `r` retira da obra (Enter confirma), sem alterar a origem; `n` cadastra coautoria histórica; `H` propõe restabelecer a autoria herdada. |
 | STU147 | `n` (F2) nova obra; Enter abre a composição da obra; `s` composição; `e` exportação; `d` retira a obra (a principal não sai) |
 | STU144 | Espaço e `j` avançam; `k` recua; `v` conclui a folha; `[` `]` folhas; `m` A4 ou B5 |

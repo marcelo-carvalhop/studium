@@ -68,18 +68,6 @@ FormField action_of(std::string key, std::string label, std::string verb, std::s
     return f;
 }
 
-std::vector<std::pair<std::string, std::string>> nature_options() {
-    std::vector<std::pair<std::string, std::string>> out;
-    for (const Nature& n : natures()) out.emplace_back(n.key, n.label);
-    return out;
-}
-
-std::vector<std::pair<std::string, std::string>> citation_options() {
-    std::vector<std::pair<std::string, std::string>> out;
-    for (const std::string_view s : kCitationStyles) out.emplace_back(s, s);
-    return out;
-}
-
 // Shows how a typed date was understood, while it is typed.
 std::function<std::pair<std::string, Ink>(const Form&)> date_echo(App& app, std::string key, bool countdown,
                                                                   std::string when_empty) {
@@ -174,8 +162,6 @@ public:
             const std::string s = text::slug(form.value("title"));
             return {form.value("id").empty() && !s.empty() ? s : "", Ink::Muted};
         };
-        f.push_back(choice_field("nature", "Natureza", 32, nature_options(),
-                                 "Define o cronograma proposto e o nome da entrega final."));
         f.push_back(
             text_field("area", "Área", 48, "Área do conhecimento. Exemplo: Engenharia Eletrônica, redes veiculares."));
         f.push_back(text_field("institution", "Instituição", 60,
@@ -193,8 +179,6 @@ public:
         f.push_back(
             text_field("description", "Resumo", 72, "Uma frase que descreva o trabalho para quem não o conhece."));
         f.push_back(text_field("keywords", "Palavras-chave", 60, "Separadas por vírgula ou ponto e vírgula."));
-        f.push_back(
-            choice_field("citation", "Citação", 16, citation_options(), "Norma usada nas citações e referências."));
         f.push_back(text_field("start", "Início", 16, "Aceita 21/12/2026, 21 dez, hoje, segunda.", "PRAZO E REGISTRO"));
         f.back().edit.set(app.today().br());
         f.back().echo = date_echo(app, "start", false, "hoje");
@@ -202,7 +186,7 @@ public:
                                "Aceita 30/06/2027, 30 jun, +180d, +26s (semanas), +6m (meses)."));
         f.back().echo = date_echo(app, "delivery", true, "sem prazo definido");
         f.push_back(toggle_field("milestones", "Propor marcos", true,
-                                 "Distribui marcos até a entrega, conforme a natureza. As datas podem mudar."));
+                                 "Distribui marcos de pesquisa até a entrega. As datas podem mudar."));
         f.push_back(toggle_field("versioned", "Registrar versões", History::available(),
                                  "Guarda o histórico em um repositório Git local. Nada sai desta máquina."));
     }
@@ -220,7 +204,7 @@ public:
         m.start = *start;
         m.end = *delivery;
         m.today = app.today();
-        const Nature* nature = find_nature(form_.value("nature"));
+        const Nature* nature = &research_plan();
         if (nature && form_.value("milestones") == "sim") {
             for (const auto& [name, date] : suggested_milestones(*nature, *start, *delivery))
                 m.marks.push_back({date, EntryKind::Milestone, std::string(name)});
@@ -248,7 +232,6 @@ protected:
             form_.fail("delivery", "anterior ao início");
             return;
         }
-        d.nature = form_.value("nature");
         d.area = form_.value("area");
         d.institution = form_.value("institution");
         d.department = form_.value("department");
@@ -258,7 +241,6 @@ protected:
         d.question = form_.value("question");
         d.description = form_.value("description");
         d.keywords = form_.value("keywords");
-        d.citation = form_.value("citation");
         d.milestones = form_.value("milestones") == "sim";
         const Project p = app.workspace().create(d);
         if (form_.value("versioned") == "sim" && History::available()) {
@@ -296,7 +278,6 @@ public:
         roles_state(origin);
         f.push_back(text_field("title", "Título", 72, "O identificador e o diretório não mudam quando o título muda.",
                                "IDENTIFICAÇÃO"));
-        f.push_back(choice_field("nature", "Natureza", 32, nature_options(), "Tipo de trabalho."));
         f.push_back(text_field("area", "Área", 48, "Área do conhecimento."));
         f.push_back(text_field("institution", "Instituição", 60, "Universidade, instituto ou empresa.", "VÍNCULO"));
         f.push_back(text_field("department", "Departamento", 60, "Departamento, faculdade ou centro. Opcional."));
@@ -306,13 +287,9 @@ public:
         f.push_back(text_field("question", "Pergunta", 72, "O que esta pesquisa pretende responder?", "PESQUISA"));
         f.push_back(text_field("description", "Resumo", 72, "Uma frase que descreva o trabalho."));
         f.push_back(text_field("keywords", "Palavras-chave", 60, "Separadas por vírgula ou ponto e vírgula."));
-        f.push_back(
-            text_field("delivery", "Entrega final", 16, "A mesma data que aparece na agenda.", "PRAZO E NORMA"));
+        f.push_back(text_field("delivery", "Entrega final", 16, "A mesma data que aparece na agenda.", "PRAZO"));
         f.back().echo = date_echo(app, "delivery", true, "sem prazo definido");
-        f.push_back(
-            choice_field("citation", "Citação", 16, citation_options(), "Norma usada nas citações e referências."));
         for (const auto& [key, value] : {std::pair<const char*, const std::string&>{"title", p.title},
-                                         {"nature", p.nature},
                                          {"area", p.area},
                                          {"institution", p.institution},
                                          {"department", p.department},
@@ -321,8 +298,7 @@ public:
                                          {"co_advisor", p.co_advisor},
                                          {"question", p.question},
                                          {"description", p.description},
-                                         {"keywords", p.keywords},
-                                         {"citation", p.citation}}) {
+                                         {"keywords", p.keywords}}) {
             form_.set(key, value);
         }
         if (const auto d = app.session().delivery()) form_.set("delivery", d->br());
@@ -364,7 +340,6 @@ protected:
         if (!date("delivery", delivery)) return;
         Project p = app.session().project;
         p.title = form_.value("title");
-        p.nature = form_.value("nature");
         p.area = form_.value("area");
         p.institution = form_.value("institution");
         p.department = form_.value("department");
@@ -374,7 +349,6 @@ protected:
         p.question = form_.value("question");
         p.description = form_.value("description");
         p.keywords = form_.value("keywords");
-        p.citation = form_.value("citation");
         app.workspace().save(p);
         if (delivery && app.session().delivery() != delivery) {
             const Nature* n = find_nature(p.nature);

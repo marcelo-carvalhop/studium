@@ -21,7 +21,7 @@ if [[ -e "$STUDIUM_SSH/id_ed25519_studium" ]]; then s chave usa "$STUDIUM_SSH/id
 s config define instituicao "Instituto de Engenharia Elétrica"
 s config define departamento "Departamento de Eletrônica e Sistemas"
 s config define programa "Engenharia Eletrônica"
-s projeto novo "IoT sobre CAN FD: sincronização lógica em redes veiculares" --id tcc --natureza tcc --entrega 30/06/2027 --marcos \
+s projeto novo "IoT sobre CAN FD: sincronização lógica em redes veiculares" --id tcc --natureza tcc --norma ABNT --entrega 30/06/2027 --marcos \
   --orientacao "Prof. Dr. Heitor Valadares" --pergunta "Qual é o menor desvio de relógio que uma rede CAN FD heterogênea consegue garantir sob falha de um nó?" \
   --resumo "Protocolo de sincronização para sensores veiculares de baixo custo, avaliado em bancada com três nós CAN FD de fabricantes diferentes e injeção de falhas no mestre de tempo." --palavras "CAN FD; sincronização; tolerância a falhas" --area "Redes embarcadas"
 P=$root/Proiecta/tcc

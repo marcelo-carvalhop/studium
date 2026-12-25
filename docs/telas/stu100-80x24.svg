@@ -10,11 +10,13 @@
 <rect x="32.00" y="43.50" width="684.00" height="1.00" fill="#504945"/>
 <text x="32.00" y="68.60" textLength="522.00" fill="#fbf1c7" font-weight="600">IoT sobre CAN FD: sincronização lógica em redes veiculares</text>
 <text x="32.00" y="88.60" textLength="684.00" fill="#a89984" font-style="italic">Qual é o menor desvio de relógio que uma rede CAN FD heterogênea consegue g…</text>
-<text x="32.00" y="128.60" textLength="72.00" fill="#a89984">Natureza</text>
+<text x="32.00" y="128.60" textLength="36.00" fill="#a89984">Área</text>
+<text x="77.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
+<text x="95.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="113.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="131.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="149.00" y="128.60" textLength="9.00" fill="#928374">:</text>
-<text x="167.00" y="128.60" textLength="81.00" fill="#ebdbb2">TCC, ABNT</text>
+<text x="167.00" y="128.60" textLength="144.00" fill="#ebdbb2">Redes embarcadas</text>
 <text x="383.00" y="128.60" textLength="117.00" fill="#a89984">Entrega final</text>
 <text x="500.00" y="128.60" textLength="9.00" fill="#928374">:</text>
 <rect x="518.50" y="120.00" width="8.00" height="8.00" fill="#fb4934"/>

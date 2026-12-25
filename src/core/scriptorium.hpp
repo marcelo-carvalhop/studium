@@ -131,7 +131,11 @@ struct Section {
     bool included = false, missing = false;
     std::string genre = "texto", state = "rascunho";  // from the header of the text
     int title_line = 0;                               // 1-based line of its #+TITLE; 0 when it has none
-    int body_line = 1;                                // where its text starts, after the header
+    int level = 1;                                    // editorial call depth, not the source Org heading depth
+    std::string role = {}, editorial_title = {};      // optional overrides, local to a work
+    const std::string& editorial_role() const { return role.empty() ? genre : role; }
+    const std::string& display_title() const { return editorial_title.empty() ? title : editorial_title; }
+    int body_line = 1;  // where its text starts, after the header
 };
 // The final composition: one Org file made only of calls to the texts, which stay in their own files.
 // Emacs and Pandoc export it as it is; Studium reads and exports it the same way. A project may have several
@@ -142,17 +146,20 @@ inline constexpr std::string_view kMainWork = "manuscrito";
 inline constexpr std::string_view kElement = "elemento:";
 bool element_path(std::string_view path);
 struct Work {
-    std::string slug = std::string(kMainWork);  // the name of its file
-    std::string title;                          // of the work; the project's while the file has none
-    std::string kind;                           // livro, artigo, or "" for any text (#+STUDIUM_OBRA)
-    std::string file;                           // relative to the project
-    bool written = false;                       // the file exists
-    bool current = false;                       // the file holds exactly the calls Studium would write now
-    bool legacy = false;                        // written by version 0.7 or earlier: a list of links
-    std::vector<std::string> authors;           // names from the existing origin roster, in publication order
-    bool authors_explicit = false;              // legacy works inherit the project roster
-    std::string composition_bytes;              // snapshot used to detect concurrent editor saves
-    std::vector<Section> sections;              // the included ones first, in order; then the others
+    std::string slug = std::string(kMainWork);          // the name of its file
+    std::string title;                                  // of the work; the project's while the file has none
+    std::string kind;                                   // livro, artigo, or "" for any text (#+STUDIUM_OBRA)
+    std::string citation;                               // effective CSL style
+    bool citation_explicit = false;                     // old works inherit the legacy project field
+    std::vector<std::pair<int, std::string>> problems;  // invalid direct calls; never silently rewritten
+    std::string file;                                   // relative to the project
+    bool written = false;                               // the file exists
+    bool current = false;                               // the file holds exactly the calls Studium would write now
+    bool legacy = false;                                // written by version 0.7 or earlier: a list of links
+    std::vector<std::string> authors;                   // names from the existing origin roster, in publication order
+    bool authors_explicit = false;                      // legacy works inherit the project roster
+    std::string composition_bytes;                      // snapshot used to detect concurrent editor saves
+    std::vector<Section> sections;                      // the included ones first, in order; then the others
 };
 // The kinds of work: what each expects of its texts.
 struct WorkKind {

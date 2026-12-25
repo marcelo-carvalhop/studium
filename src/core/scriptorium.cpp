@@ -789,7 +789,8 @@ std::string call_line(const Call& c) {
     return "#+TRANSCLUIR: " + c.target + (c.pin.empty() ? "" : " :fixada " + c.pin);
 }
 bool manuscript_path(std::string_view p) {
-    return begins(p, "Scriptorium/") && p.find('/', 12) == p.npos && files::extension(p) == ".org";
+    return begins(p, "Scriptorium/") && p.find('/', 12) == p.npos && files::extension(p) == ".org" && p.size() > 16 &&
+           p.find_first_of("\\\"\r\n\t") == p.npos && p.find(char(0)) == p.npos && p[12] != '.';
 }
 Manuscript compile(const Workspace& w, const std::string& p, const std::string& path) {
     const bool whole = !path.empty() && path.front() == '@';  // a work: "@principal", "@artigo"
@@ -798,8 +799,11 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
     c.m.path = path;
     c.m.title = files::stem(path);
     c.m.citations = w.references(p);
+    bool book = false;
     if (whole) {
         const Work final_work = work(w, p, path == "@principal" ? kMainWork : std::string_view(path).substr(1));
+        book = final_work.kind == "livro";
+        for (const auto& [line, detail] : final_work.problems) c.fail(final_work.file, line, detail);
         for (auto& s : final_work.sections)
             if (s.included) {
                 if (s.missing) {
@@ -807,16 +811,16 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
                     continue;
                 }
                 if (element_path(s.path)) {  // made at the export (SCR-003): here only its place and its title
-                    c.add(Kind::Heading, s.path, 1, s.title);
+                    c.add(Kind::Heading, s.path, 1, s.display_title());
                     c.m.blocks.back().heading_level = 1;
                     c.m.blocks.back().unnumbered = true;
                     c.m.blocks.back().key = s.path;
                     continue;
                 }
-                c.add(Kind::Heading, s.path, 1, s.title);
-                c.section_title = s.title;
-                c.m.blocks.back().heading_level = 1;
-                const auto* genre = genres::find(s.genre);
+                c.add(Kind::Heading, s.path, 1, s.display_title());
+                c.section_title = s.display_title();
+                c.m.blocks.back().heading_level = s.level;
+                const auto* genre = genres::find(s.editorial_role());
                 c.m.blocks.back().unnumbered =
                     genre && (genre->place == genres::Place::Opening || genre->place == genres::Place::Postscript);
                 auto start = c.m.blocks.size();
@@ -825,8 +829,18 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
                 } catch (const std::exception& e) {
                     c.fail(s.path, 1, e.what());
                 }
+                // Match Org INCLUDE :minlevel semantics: the shallowest heading becomes a child of the call.
+                int min_level = 0;
                 for (size_t i = start; i < c.m.blocks.size(); ++i)
-                    if (c.m.blocks[i].kind == Kind::Heading) ++c.m.blocks[i].heading_level;
+                    if (c.m.blocks[i].kind == Kind::Heading && (!min_level || c.m.blocks[i].heading_level < min_level))
+                        min_level = c.m.blocks[i].heading_level;
+                bool too_deep = false;
+                for (size_t i = start; i < c.m.blocks.size(); ++i)
+                    if (c.m.blocks[i].kind == Kind::Heading) {
+                        c.m.blocks[i].heading_level += s.level + 1 - min_level;
+                        too_deep = too_deep || c.m.blocks[i].heading_level > 6;
+                    }
+                if (too_deep) c.fail(s.path, 1, "Hierarquia interna ultrapassa seis níveis editoriais.");
             }
         c.m.title = final_work.title;
         c.m.authors = final_work.authors;
@@ -840,8 +854,6 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
         }
     // The objects, numbered in the order of the work (SCR-001): chapter by chapter in a book. A label is one
     // object; a second one with it, and a call to none, are errors at their line.
-    const bool book =
-        whole && work(w, p, path == "@principal" ? kMainWork : std::string_view(path).substr(1)).kind == "livro";
     std::map<std::string, Source> ids;
     std::map<std::string, int> counters;
     int chapter = 0;

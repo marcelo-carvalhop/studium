@@ -5,20 +5,20 @@ A área 4 trabalha sobre seções Org na raiz de `Scriptorium/`. O conteúdo cie
 | Tela | Função |
 |---|---|
 | STU140 | Estrutura: formato, palavras, estimativa A4/B5, cópia e estado de cada texto |
-| STU141 | Criação: título, formato, identificador e posição |
+| STU141 | Criação: título, identificador e posição |
 | STU142 | Bibliotecas de redação: materiais para inserir |
-| STU143 | Composição final: as chamadas da obra, a auditoria e os textos de fora |
+| STU143 | Compositio: as chamadas da obra, a auditoria e os textos de fora |
 | STU145 | Leitura, foco entre blocos e acesso à origem |
 | STU144 | Cópia manual, folhas virtuais e retomada do cursor |
 | STU146 | Exportação da obra |
 | STU147 | Obras do projeto: cada composição sobre os mesmos textos |
 | STU148 | Autoria editorial: seleção e ordem dos autores de uma obra |
 
-Em STU140: s/Enter lê, c retoma a transcrição, e/F4 edita, v/F6 registra versão, d seguido de Enter retira sem apagar. `S` muda o estado do texto (rascunho, revisão, pronto) e `F` o formato. P abre a navegação de outros arquivos. x exporta o texto compilado. Para restaurar, use o comando `scriptorium restaurar Scriptorium/secao.org`.
+Em STU140: s/Enter lê, c retoma a transcrição, e/F4 edita, v/F6 registra versão, d seguido de Enter retira sem apagar. `S` muda o estado do texto (rascunho, revisão, pronto); o papel editorial é definido em STU143. P abre a navegação de outros arquivos. x exporta o texto compilado. Para restaurar, use o comando `scriptorium restaurar Scriptorium/secao.org`.
 
-## Formatos de texto
+## Formatos de texto legados
 
-O formato diz o que um texto é. Ele decide o esqueleto do arquivo novo, o que se conta além das palavras, como o leitor o mostra e onde ele fica na composição final. É uma linha do cabeçalho, que nenhum exportador publica:
+A interface cria textos Org neutros. Os comandos anteriores de formato e seus metadados permanecem disponíveis para compatibilidade. Historicamente, o formato diz o que um texto é. Ele decide o esqueleto do arquivo novo, o que se conta além das palavras, como o leitor o mostra e onde ele fica na composição final. É uma linha do cabeçalho, que nenhum exportador publica:
 
 ```org
 #+TITLE: Canção do exílio
@@ -38,7 +38,7 @@ O formato diz o que um texto é. Ele decide o esqueleto do arquivo novo, o que s
 | Resumo | `resumo` (também `abstract`) | Abre a obra. A auditoria confere a NBR 6028:2021: de 150 a 500 palavras em trabalhos acadêmicos e relatórios, de 100 a 250 em artigos de periódicos, de 50 a 100 nos demais; parágrafo único; palavras-chave logo abaixo, separadas por ponto e vírgula e terminadas em ponto. |
 | Conclusão | `conclusao` | Fecha a obra: a auditoria avisa quando um capítulo ou seção vem depois dela. |
 
-O nome "seção de artigo" segue a NBR 6022, que divide o artigo em seções; `capitulo-artigo` é aceito como sinônimo. A faixa do resumo vem da natureza do projeto (o artigo científico usa a de periódicos; o projeto de estudo livre, a dos demais documentos).
+O nome "seção de artigo" segue a NBR 6022, que divide o artigo em seções; `capitulo-artigo` é aceito como sinônimo. A faixa do resumo vem do tipo da obra; se não declarado, herda a natureza legada do projeto (o artigo científico usa a de periódicos; o projeto de estudo livre, a dos demais documentos).
 
 O formato também decide o lugar de um texto novo, quando a posição não é dada: o resumo entra no começo da estrutura, depois do que já a abre; a conclusão, antes dos elementos pós-textuais; os demais, antes da conclusão. Dedicatória, epígrafe, agradecimentos, prefácio, resumo em outro idioma e lista de siglas são pré-textuais; declarações, apêndice, anexo, glossário e posfácio são pós-textuais. Os tipos orientam a posição inicial, não substituem a conferência editorial. `--posicao` escolhe outro lugar.
 
@@ -188,9 +188,11 @@ Os mesmos textos servem a mais de uma obra: o capítulo da tese e o artigo que s
 
 | Tipo | Partes | O que a auditoria espera |
 |---|---|---|
-| `livro` | capítulos | capítulos de livro; o resumo pela natureza do projeto (num TCC, de 150 a 500 palavras) |
+| `livro` | capítulos | capítulos de livro; resumo conforme o tipo livro, não o projeto |
 | `artigo` | seções | seções de artigo; o resumo de 100 a 250 palavras, como em periódicos, qualquer que seja o projeto |
-| `texto` | livre | o que vale para qualquer obra; o resumo pela natureza do projeto |
+| `texto` | livre | o que vale para qualquer obra; resumo conforme obra livre |
+
+Também são aceitos `tcc`, `monografia`, `dissertacao`, `tese`, `relatorio` e `capitulo`.
 
 A obra principal é `manuscrito.org`, a de antes; as outras têm o nome do título. STU147 (`O` na composição) lista as obras com tipo, textos, palavras e quantos estão prontos: Enter abre a composição daquela obra, `e` a exporta, `n` cria outra e `d` a retira para `Estrutura/Retiradas/` (os textos ficam; a principal não sai). Todo comando de composição e a exportação aceitam `--obra`; sem ele, valem para a principal. A exportação de uma obra vai para `Scriptorium/Exportacoes/<obra>.<formato>`.
 
@@ -203,6 +205,28 @@ studium -p tcc scriptorium composicao retira --obra ressincronizacao-em-can-fd -
 ```
 
 `--de manuscrito` começa a obra nova com as chamadas da principal; sem ele, ela nasce vazia, e os textos entram pela lista de disponíveis de STU143.
+
+### Papéis, títulos, norma e níveis
+
+Em STU143, F muda o papel de uma chamada incluída; L muda o título da chamada;
+K muda o tipo da obra; J muda o estilo CSL. As teclas < e > promovem ou
+rebaixam chamadas com suas subseções; u/b movem subárvores entre irmãos.
+O nível da chamada está nos asteriscos Org; o nível dos cabeçalhos internos
+é deslocado durante a compilação. Não se reescreve o texto de origem.
+
+```sh
+studium -p tcc scriptorium composicao papel Scriptorium/metodo.org secao --obra artigo
+studium -p tcc scriptorium composicao titulo-texto Scriptorium/metodo.org "Protocolo experimental" --obra artigo
+studium -p tcc scriptorium composicao norma IEEE --obra artigo
+studium -p tcc scriptorium compoe Scriptorium/metodo.org --acao rebaixar --obra artigo
+studium -p tcc scriptorium composicao migra --obra artigo
+```
+
+A última operação só adota metadados da pesquisa se a obra ainda os herdar.
+`nenhuma` remove a norma por obra e `herdar` retoma o legado. O estilo precisa
+estar disponível localmente ao exportar citações. A lista de papéis é obtida
+com `scriptorium composicao papeis`. Uma chamada inválida bloqueia a
+gravação e a exportação; corrija a origem pela auditoria e E em STU143.
 
 ### Auditoria, rigor e aceites
 

@@ -904,7 +904,7 @@ TEST(papeis_credit_nas_telas) {
     Screen screen(s.ws, 100, 30, "tcc");
     screen.app.go("tcc/ficha");
     CHECK(screen.shows("Papéis (CRediT) . . . : nenhum registrado; opcional"));
-    EQUAL(screen.app.panel().status(), std::string("CAMPO 2/14"));  // the title, as it always opened
+    EQUAL(screen.app.panel().status(), std::string("CAMPO 2/12"));  // the title, as it always opened
     screen.press({"backtab"}).press({"enter"});
     EQUAL(screen.code(), 102);
     CHECK(screen.shows("Nenhum papel registrado. É opcional"));

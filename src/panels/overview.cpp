@@ -238,18 +238,12 @@ private:
         const int half = wide ? a.w() / 2 - 2 : a.w() / 2 - 1;
         const int second = a.w() - half;
 
-        // A composed value loses whole parts when it does not fit: "Trabalho de conclusão de curso, ABNT" becomes the
-        // brief name of the nature.
+        // Fit the deadline within the available half of the sheet.
         const int room = half - label - 2;
         const auto whole = [room](const std::string& composed) {
             const std::string fitted = text::fit(composed, room);
             return fitted.empty() ? composed : fitted;
         };
-        const Nature* nature = find_nature(p.nature);
-        std::string kind = !nature                             ? ""
-                           : text::width(nature->label) > room ? nature->brief()
-                                                               : std::string(nature->label);
-        if (rows < 3 && !p.citation.empty()) kind += (kind.empty() ? "" : ", ") + p.citation;
         std::string advice = p.advisor;
         if (!p.co_advisor.empty()) advice += "; " + p.co_advisor;
         const auto delivery = s.delivery();
@@ -259,7 +253,7 @@ private:
             if (row < rows) ui::field(a, x, top + row, label, half, name, value, ink, attr);
         };
         const std::string term = delivery ? whole(remaining(*delivery, today)) : "indefinido; tecle f";
-        put(0, 0, "Natureza", whole(kind));
+        put(0, 0, "Área", p.area);
         // The symbol of the delivery appears beside its name here: this line is the legend of the calendar.
         put(0, second, "Entrega final",
             delivery ? "  " + delivery->br() + (wide ? ", " + std::string(weekday_name(delivery->weekday())) : "") : "",
@@ -269,7 +263,7 @@ private:
         put(1, second, "Prazo", term, delivery ? ui::deadline_ink(*delivery - today) : Ink::Muted);
         // The complete institutional record remains in STU103.
         put(2, 0, "Autoria", authorship_);
-        put(2, second, "Norma", p.citation);
+        put(2, second, "Instituição", p.institution);
     }
 
     void draw_calendar(Area& a, int y, int height, int width, int months) {

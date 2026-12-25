@@ -10,12 +10,14 @@
 <rect x="32.00" y="43.50" width="1044.00" height="1.00" fill="#504945"/>
 <text x="32.00" y="88.60" textLength="522.00" fill="#fbf1c7" font-weight="600">IoT sobre CAN FD: sincronização lógica em redes veiculares</text>
 <text x="32.00" y="108.60" textLength="918.00" fill="#a89984" font-style="italic">Qual é o menor desvio de relógio que uma rede CAN FD heterogênea consegue garantir sob falha de um nó?</text>
-<text x="32.00" y="148.60" textLength="72.00" fill="#a89984">Natureza</text>
+<text x="32.00" y="148.60" textLength="36.00" fill="#a89984">Área</text>
+<text x="86.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="148.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="148.60" textLength="270.00" fill="#ebdbb2">Trabalho de conclusão de curso</text>
+<text x="194.00" y="148.60" textLength="144.00" fill="#ebdbb2">Redes embarcadas</text>
 <text x="572.00" y="148.60" textLength="117.00" fill="#a89984">Entrega final</text>
 <text x="698.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="716.00" y="148.60" textLength="9.00" fill="#928374">:</text>
@@ -41,14 +43,11 @@
 <text x="158.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="188.60" textLength="9.00" fill="#928374">:</text>
 <text x="194.00" y="188.60" textLength="342.00" fill="#ebdbb2">Marina Duarte e Prof. Dr. Heitor Vala…</text>
-<text x="572.00" y="188.60" textLength="45.00" fill="#a89984">Norma</text>
-<text x="626.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
-<text x="644.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
-<text x="662.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
+<text x="572.00" y="188.60" textLength="99.00" fill="#a89984">Instituição</text>
 <text x="680.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="698.00" y="188.60" textLength="9.00" fill="#665c54">.</text>
 <text x="716.00" y="188.60" textLength="9.00" fill="#928374">:</text>
-<text x="734.00" y="188.60" textLength="36.00" fill="#ebdbb2">ABNT</text>
+<text x="734.00" y="188.60" textLength="288.00" fill="#ebdbb2">Instituto de Engenharia Elétrica</text>
 <text x="32.00" y="228.60" textLength="72.00" fill="#928374">fev 2027</text>
 <text x="230.00" y="228.60" textLength="27.00" fill="#928374">mar</text>
 <text x="446.00" y="228.60" textLength="27.00" fill="#928374">abr</text>

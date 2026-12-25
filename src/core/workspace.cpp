@@ -344,7 +344,7 @@ Project Workspace::create(const Draft& draft) {
 
         if (draft.delivery) {
             Agenda agenda(folder);
-            const Nature* nature = find_nature(p.nature);
+            const Nature* nature = p.nature.empty() ? &research_plan() : find_nature(p.nature);
             if (draft.milestones && nature) {
                 for (const auto& [title, date] : suggested_milestones(*nature, start, *draft.delivery)) {
                     agenda.add({EntryKind::Milestone, std::string(title), date, {}, {}});
