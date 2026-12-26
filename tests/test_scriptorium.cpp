@@ -5,6 +5,7 @@
 #include "core/promocao.hpp"
 #include "core/edicoes.hpp"
 #include "core/notae.hpp"
+#include "core/bibliotheca.hpp"
 #include "base/sha256.hpp"
 #include "core/genres.hpp"
 #include "core/perfis.hpp"
@@ -12,6 +13,7 @@
 #include "base/process.hpp"
 using namespace studium;
 using namespace studium::scriptorium;
+using namespace std::string_literals;
 using fixture::Screen;
 using fixture::Space;
 namespace {
@@ -1637,4 +1639,177 @@ TEST(compositio_edicao_pandoc_real) {
     CHECK(html.find("Silva") != std::string::npos && html.find("2024") != std::string::npos);
     CHECK(html.find("Não publicada") == std::string::npos);
     CHECK(cmd(s, "scriptorium edicao confere", {"html-real"}).status == 0);
+}
+
+TEST(compositio_auditoria_obras_independentes) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    const std::string a = "Scriptorium/metodo.org", b = "Scriptorium/resultado.org";
+    const std::string original_a = "#+TITLE: Método\n\nMétodo @metodo24.\n\n* Medição\nDados.\n";
+    const std::string original_b = "#+TITLE: Resultado\n\nResultado @resultado24.\n";
+    files::write_new(root + "/" + a, original_a);
+    files::write_new(root + "/" + b, original_b);
+    files::write_new(s.path + "/fonte-a.txt", "Método original");
+    files::write_new(s.path + "/fonte-b.txt", "Resultado original");
+    cmd(s, "referencia nova", {"Fonte A"},
+        {{"chave", "metodo24"}, {"arquivo", s.path + "/fonte-a.txt"}, {"author", "Silva, Ana"}, {"date", "2024"}});
+    cmd(s, "referencia nova", {"Fonte B"},
+        {{"chave", "resultado24"},
+         {"arquivo", s.path + "/fonte-b.txt"},
+         {"author", "Duarte, Marina"},
+         {"date", "2024"}});
+    cmd(s, "projeto coautoria", {"Joana Lima"});
+    cmd(s, "scriptorium composicao tipo", {"monografia"});
+    cmd(s, "scriptorium composicao norma", {"APA"});
+    for (const auto& path : {a, b}) cmd(s, "scriptorium compoe", {path}, {{"acao", "incluir"}});
+    cmd(s, "scriptorium composicao nova", {"Artigo"}, {{"tipo", "artigo"}});
+    cmd(s, "scriptorium composicao norma", {"IEEE"}, {{"obra", "artigo"}});
+    cmd(s, "scriptorium autoria define", {"Joana Lima"}, {{"obra", "artigo"}});
+    for (const auto& path : {b, a}) cmd(s, "scriptorium compoe", {path}, {{"acao", "incluir"}, {"obra", "artigo"}});
+    for (const auto& obra : {"artigo", "manuscrito"}) {
+        EQUAL(cmd(s, "scriptorium composicao audita", {}, {{"obra", obra}}).status, 0);
+        cmd(s, "scriptorium exportar-manuscrito", {}, {{"obra", obra}, {"formato", "org"}});
+    }
+    const auto mono = files::read(root + "/Scriptorium/Exportacoes/manuscrito.org");
+    const auto article = files::read(root + "/Scriptorium/Exportacoes/artigo.org");
+    CHECK(mono.find("Método [cite:@metodo24]") < mono.find("Resultado [cite:@resultado24]"));
+    CHECK(article.find("Resultado [cite:@resultado24]") < article.find("Método [cite:@metodo24]"));
+    CHECK(article.find("#+AUTHOR: Joana Lima") != article.npos &&
+          article.find("#+AUTHOR: Marina Duarte") == article.npos);
+    EQUAL(work(s.ws, "tcc").citation, std::string("APA"));
+    EQUAL(work(s.ws, "tcc", "artigo").citation, std::string("IEEE"));
+    EQUAL(files::read(root + "/" + a), original_a);
+    EQUAL(files::read(root + "/" + b), original_b);
+    // A failing citation/source in a text no longer included in the article only stops the monograph.
+    cmd(s, "scriptorium compoe", {a}, {{"acao", "excluir"}, {"obra", "artigo"}});
+    const auto rec = bib::get(s.ws, "tcc", "metodo24");
+    files::write_atomic(root + "/" + rec.get("file"), "Fonte modificada");
+    auto findings = audit(s.ws, "tcc", work(s.ws, "tcc"));
+    CHECK(std::any_of(findings.begin(), findings.end(), [](const Finding& f) {
+        return f.critical && f.category == "integridade da fonte" && f.detail.find("@metodo24") != f.detail.npos;
+    }));
+    THROWS(cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}, {"confirmar", ""}}));
+    EQUAL(files::read(root + "/Scriptorium/Exportacoes/manuscrito.org"), mono);
+    EQUAL(cmd(s, "scriptorium composicao audita", {}, {{"obra", "artigo"}}).status, 0);
+    files::make_directories(root + "/Bibliotheca/Estilos");
+    files::write_new(root + "/Bibliotheca/Estilos/ieee.csl",
+                     "<style xmlns='http://purl.org/net/xbiblio/csl' version='1.0'><info><title>IEEE</title>"
+                     "<id>urn:studium:ieee-teste</id></info><citation><layout><text variable='title'/>"
+                     "</layout></citation></style>");
+    cmd(s, "scriptorium edicao congela", {"artigo-rev1"}, {{"obra", "artigo"}, {"formato", "org"}});
+    const auto frozen = root + "/.studium/edicoes/artigo/artigo-rev1";
+    const auto bib = files::read(frozen + "/referencias.bib");
+    CHECK(bib.find("resultado24") != bib.npos && bib.find("metodo24") == bib.npos);
+    EQUAL(cmd(s, "scriptorium edicao confere", {"artigo-rev1"}, {{"obra", "artigo"}}).status, 0);
+    files::write_atomic(root + "/" + rec.get("file"), "Método original");
+    CHECK(::unlink((root + "/" + rec.get("file")).c_str()) == 0);
+    EQUAL(cmd(s, "scriptorium composicao audita").status, 1);
+}
+
+TEST(compositio_auditoria_canais_publicos) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    const std::string path = "Scriptorium/estudo.org";
+    const std::string prefix = "#+TITLE: Estudo\n\n";
+    files::write_new(root + "/" + path, prefix + "Texto publicável.\n");
+    cmd(s, "scriptorium compoe", {path}, {{"acao", "incluir"}});
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}});
+    const auto target = root + "/Scriptorium/Exportacoes/manuscrito.org";
+    const auto previous = files::read(target);
+    for (const std::string& body :
+         {"Ver [[file:../Scriptorium/privado.org][anotações]].\n"s, "#+INCLUDE: /etc/passwd\n"s,
+          "#+BEGIN_QUOTE\n#+SETUPFILE: ../privado.org\n#+END_QUOTE\n"s,
+          "#+BEGIN_EXPORT latex\n\\input{segredo}\n#+END_EXPORT\n"s, "#+FILETAGS: :noexport:\nTexto reservado.\n"s,
+          "#+CAPTION: Dados de @ausente.\n| medida | valor |\n| a | 2 |\n"s}) {
+        files::write_atomic(root + "/" + path, prefix + body);
+        const auto found = audit(s.ws, "tcc", work(s.ws, "tcc"));
+        CHECK(std::any_of(found.begin(), found.end(),
+                          [&](const Finding& f) { return f.critical && f.path == path && f.line >= 3; }));
+        for (const auto& fmt : {"org", "html", "pdf"})
+            THROWS(cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", fmt}, {"confirmar", ""}}));
+        EQUAL(files::read(target), previous);
+    }
+    files::write_atomic(root + "/" + path, prefix + "Texto.\n\n#+BEGIN_COMMENT\nSEGREDO\n#+END_COMMENT\n"
+                                                    "#+BEGIN_SRC sh\ncat /tmp/exemplo\n# @nao-e-citacao\n"
+                                                    "#+END_SRC\n");
+    cmd(s, "scriptorium composicao ficha", {}, {{"resumo", "Resultado @chaveausente."}});
+    EQUAL(cmd(s, "scriptorium composicao audita").status, 1);
+    cmd(s, "scriptorium composicao ficha", {}, {{"resumo", "Resultado sem citação."}});
+    auto found = audit(s.ws, "tcc", work(s.ws, "tcc"));
+    CHECK(std::none_of(found.begin(), found.end(), [](const Finding& f) { return f.critical; }));
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}, {"confirmar", ""}});
+    const auto out = files::read(target);
+    CHECK(out.find("SEGREDO") == out.npos && out.find("cat /tmp/exemplo") != out.npos);
+    std::string many = prefix + "Texto.\n";
+    for (int i = 0; i < 2001; ++i) many += "#+PENDENTE: observação " + std::to_string(i) + "\n";
+    files::write_atomic(root + "/" + path, many);
+    found = audit(s.ws, "tcc", work(s.ws, "tcc"));
+    CHECK(found.size() <= 2001 && std::any_of(found.begin(), found.end(), [](const Finding& f) {
+              return f.critical && f.category == "auditoria incompleta";
+          }));
+    THROWS(cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}, {"confirmar", ""}}));
+    EQUAL(files::read(target), out);
+}
+
+TEST(compositio_publicacao_concorrente) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    files::write_new(root + "/Scriptorium/texto.org", "#+TITLE: Estudo\n\nResultado @silva24.\n");
+    files::write_atomic(root + "/Bibliotheca/referencias.bib",
+                        "@article{silva24,title={Fonte},author={Silva},year={2024},note={PRIVADO}}\n"
+                        "@article{oculta,title={NAO-CITADA},year={2024}}\n");
+    cmd(s, "scriptorium compoe", {"Scriptorium/texto.org"}, {{"acao", "incluir"}});
+    const auto target = root + "/Scriptorium/Exportacoes/manuscrito.html";
+    files::make_directories(files::parent(target));
+    files::write_new(target, "Anterior");
+    fixture::Programs programs(s.path);
+    const auto tool = s.path + "/programas/pandoc";
+    files::write_new(tool, "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'pandoc 3.1'; exit 0; fi\n"
+                           "for a in \"$@\"; do case \"$a\" in\n"
+                           "--bibliography=*) b=\"${a#--bibliography=}\";;\n"
+                           "--output=*) o=\"${a#--output=}\";; esac; done\n"
+                           "usada=nao\n"
+                           "while IFS= read -r line; do case \"$line\" in\n"
+                           "*PRIVADO*|*NAO-CITADA*) echo 'bibliografia não seletiva' >&2; exit 3;;\n"
+                           "*silva24*) usada=sim;; esac; done < \"$b\"\n"
+                           "[ \"$usada\" = sim ] || { echo 'chave ausente' >&2; exit 2; }\n"
+                           "printf '<html>nova</html>' > \"$o\"\n"
+                           "printf 'Outra publicação' > '" +
+                               target + "'\n");
+    ::chmod(tool.c_str(), 0755);
+    // An unrelated converter error is not evidence of a publication conflict.
+    std::string error;
+    try {
+        cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "html"}, {"confirmar", ""}, {"norma", ""}});
+    } catch (const Error& e) {
+        error = e.what();
+    }
+    if (error.find("O destino mudou durante a exportação") == std::string::npos)
+        check::fail(__FILE__, __LINE__, "Conflito não detectado; diagnóstico: " + error);
+    EQUAL(files::read(target), std::string("Outra publicação"));
+    // Duplicate keys are found even without invoking a converter.
+    files::write_atomic(root + "/Bibliotheca/referencias.bib",
+                        "@article{silva24,title={A}}\n@article{silva24,title={B}}\n");
+    EQUAL(cmd(s, "scriptorium composicao audita").status, 1);
+}
+
+TEST(compositio_auditoria_rigor_interface) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    files::write_new(root + "/Scriptorium/redacao.org",
+                     "#+TITLE: Redação\n\nTexto.\n#+PENDENTE: comprovar resultado\n");
+    cmd(s, "scriptorium compoe", {"Scriptorium/redacao.org"}, {{"acao", "incluir"}});
+    for (const auto& [width, height] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        Screen screen(s.ws, width, height, "tcc/composicao");
+        CHECK(screen.code() == 143);
+        screen.press({"tab", "R"});
+        CHECK(screen.code() == 143 && screen.shows("AUDITORIA RIGOROSA"));
+        CHECK(screen.shows("crítico"));
+        screen.press({"R"});
+        CHECK(screen.code() == 143 && !screen.shows("AUDITORIA RIGOROSA"));
+    }
 }

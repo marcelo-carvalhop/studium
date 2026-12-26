@@ -26,9 +26,10 @@ struct Limits {
 
 struct Job {
     std::vector<std::string> argv;
-    std::string work;                    // the folder of the run: read-write, at the same path inside
-    std::vector<std::string> read_only;  // files or folders, at the same path inside
-    process::Environment env;            // the only variables inside, besides PATH, HOME, LANG and TMPDIR
+    std::string work;                     // the folder of the run: read-write, at the same path inside
+    std::vector<std::string> read_only;   // files or folders, at the same path inside
+    std::vector<std::string> empty_dirs;  // directory names only, created in the sandbox, without host contents
+    process::Environment env;             // the only variables inside, besides PATH, HOME, LANG and TMPDIR
     Limits limits;
     const std::atomic<bool>* cancel = nullptr;
     std::size_t max_output = 1u << 20;

@@ -96,8 +96,10 @@ process::Output run(const Job& job) {
             cmd.insert(cmd.end(), {"--ro-bind", p, p});
         }
     }
-    cmd.insert(cmd.end(), {"--proc", "/proc", "--dev", "/dev", "--size", std::to_string(512u << 20), "--tmpfs", "/tmp",
-                           "--bind", job.work, job.work});
+    cmd.insert(cmd.end(),
+               {"--proc", "/proc", "--dev", "/dev", "--size", std::to_string(512u << 20), "--tmpfs", "/tmp"});
+    for (const std::string& p : job.empty_dirs) cmd.insert(cmd.end(), {"--dir", p});
+    cmd.insert(cmd.end(), {"--bind", job.work, job.work});
     for (const std::string& p : job.read_only)
         if (files::exists(p)) cmd.insert(cmd.end(), {"--ro-bind", p, p});
     cmd.insert(cmd.end(), {"--chdir", job.work, "--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin", "--setenv", "HOME",

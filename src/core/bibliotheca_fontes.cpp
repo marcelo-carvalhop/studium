@@ -25,7 +25,7 @@ namespace {
 // reading a file again to find the same sum.
 class Sums {
 public:
-    explicit Sums(const std::string& project) : root_(project) {
+    explicit Sums(const std::string& project, bool fresh = false) : root_(project), fresh_(fresh) {
         file_ = files::join(files::cache_root(), "fontes/" + sha256(files::absolute(project)).substr(0, 16) + ".tsv");
         const files::Loaded l = files::load(file_, 32u << 20);
         if (!l.ok()) return;
@@ -64,15 +64,20 @@ public:
             return {};
         }
         const auto it = known_.find(rel);
-        if (it != known_.end() && it->second.size == st->size && it->second.modified == st->modified_ns &&
+        if (!fresh_ && it != known_.end() && it->second.size == st->size && it->second.modified == st->modified_ns &&
             it->second.inode == st->inode)
             return it->second.sha;
-        const files::Loaded l = files::load(full, detail::limit);
-        if (!l.ok()) {
+        std::string sha;
+        try {
+            const auto before = files::stamp(full);
+            sha = files::sha256_of(full);
+            if (!before || files::stamp(full) != before || before->inode != st->inode ||
+                before->modified != st->modified_ns || before->size != st->size)
+                throw Error("Fonte modificada durante a conferência.");
+        } catch (const Error&) {
             *why = "ilegível";
             return {};
         }
-        const std::string sha = sha256(l.bytes);
         known_[rel] = {st->size, st->modified_ns, st->inode, sha};
         dirty_ = true;
         return sha;
@@ -87,7 +92,7 @@ private:
     };
     std::string root_, file_;
     std::map<std::string, Known> known_;
-    bool dirty_ = false;
+    bool dirty_ = false, fresh_ = false;
 };
 
 std::vector<SourceState> states_with(Sums& sums, const Record& rec) {
@@ -130,8 +135,8 @@ std::vector<SourceState> source_states(const Workspace& w, const std::string& p,
 }
 
 std::map<std::string, std::vector<SourceState>> all_source_states(const Workspace& w, const std::string& p,
-                                                                  const std::vector<Record>& records) {
-    Sums sums(w.project_path(p));
+                                                                  const std::vector<Record>& records, bool fresh) {
+    Sums sums(w.project_path(p), fresh);
     std::map<std::string, std::vector<SourceState>> out;
     for (const Record& rec : records) out[rec.key] = states_with(sums, rec);
     return out;

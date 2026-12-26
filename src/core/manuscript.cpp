@@ -914,17 +914,67 @@ std::string finding_id(const Finding& f) { return sha256(f.category + "\n" + f.p
 // What rigor turns into a stop, unless the person accepted it with a reason.
 bool rigorous(std::string_view category) {
     return category == "pendência de fundamentação" || category == "estado epistêmico" || category == "chave antiga" ||
-           category == "fonte ausente" || category == "editorial" || category == "resultado";
+           category == "fonte ausente" || category == "editorial" || category == "resultado" ||
+           category == "transclusão fixada" || category == "integridade da fonte";
 }
-}  // namespace
-std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work& work) {
-    return audit(w, p, work, false);
+// Public fields must not acquire directives or implicit file attachments during export.
+// This is an editorial check, not a sanitizer for arbitrary executable TeX/HTML.
+std::string publication_problem(std::string_view line) {
+    const std::string t = text::fold(text::trim(line));
+    for (const char* directive : {"#+include:", "#+setupfile:"})
+        if (t.find(directive) != t.npos)
+            return "O texto pede a inclusão de outro arquivo. Use uma transclusão revisada.";
+    for (const char* directive :
+         {"#+bibliography:", "#+cite_export:", "#+latex_header:", "#+html_head:", "#+call:", "#+bind:", "#+property:",
+          "#+begin_export", "#+latex:", "#+html:", "#+attr_latex:", "#+attr_html:"})
+        if (t.find(directive) != t.npos)
+            return "Diretiva de publicação externa: use a ficha editorial ou um objeto do manuscrito.";
+    for (const char* marker : {"[[file:", "[[attachment:", "[[elisp:", "[[shell:", "[[id:", "file://", "/home/",
+                               "/root/", "/tmp/", "/run/user/", ".studium/", "diarium/"})
+        if (t.find(marker) != t.npos)
+            return "Vínculo local ou dado privado no texto publicável. Declare a figura ou revise o trecho.";
+    for (const char* marker : {"\\input", "\\include", "\\openin", "\\openout", "\\write18", "\\read", "\\usepackage",
+                               "\\documentclass", "<iframe", "<script", "<img"})
+        if (t.find(marker) != t.npos) return "Comando externo no texto publicável. Revise o trecho.";
+    for (size_t at = t.find("[[http"); at != t.npos; at = t.find("[[http", at + 2)) {
+        const size_t end = t.find(']', at);
+        const auto url = t.substr(at + 2, end == t.npos ? end : end - at - 2);
+        const auto extension = files::extension(url.substr(0, url.find_first_of("?#")));
+        if (extension == ".png" || extension == ".jpeg" || extension == ".jpg" || extension == ".svg" ||
+            extension == ".gif" || extension == ".webp")
+            return "Imagem remota na obra: incorpore o arquivo como figura local.";
+    }
+    return {};
 }
-std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work& work, bool rigor) {
+bool literal_code(const Block& b) {
+    if (b.kind != Kind::Code) return false;
+    const auto t = text::fold(text::trim(b.content));
+    return text::starts_with(t, "#+begin_src") || text::starts_with(t, "#+begin_example");
+}
+bool public_figure_path(std::string_view path) {
+    for (const auto& part : text::split(path, '/'))
+        if (part.empty() || part.front() == '.') return false;
+    return text::starts_with(path, "Scriptorium/") || text::starts_with(path, "Notae/") ||
+           text::starts_with(path, "Bibliotheca/") || text::starts_with(path, "Investigatio/");
+}
+std::vector<Finding> audit_compiled(const Workspace& w, const std::string& p, const Work& work,
+                                    const Manuscript& compiled, bool rigor, std::set<std::string>* used_keys = nullptr,
+                                    std::string* selected_bibliography = nullptr) {
     std::vector<Finding> out;
     const auto add = [&](bool critical, const std::string& path, std::string detail, std::string category,
                          int line = 0) {
-        if (out.size() >= 2000) return;
+        if (out.size() >= 2000) {
+            if (out.size() == 2000)
+                out.push_back({true,
+                               work.file,
+                               "Limite de achados excedido: revise a obra antes de publicar.",
+                               0,
+                               "auditoria incompleta",
+                               {},
+                               false,
+                               {}});
+            return;
+        }
         Finding f;
         f.critical = critical;
         f.path = path;
@@ -956,7 +1006,7 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
     for (auto& s : work.sections)
         if (s.included) in.push_back(&s);
     if (in.empty()) {
-        add(false, work.file, "Nenhum texto incluído: Tab leva aos disponíveis; i inclui.", "composição");
+        add(true, work.file, "Nenhum texto incluído: Tab leva aos disponíveis; i inclui.", "composição");
         for (Finding& f : out) f.id = finding_id(f);
         return out;
     }
@@ -976,10 +1026,11 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
     bool body = false, closed = false, post = false, chapters = false, sections = false;
     for (const Section* s : in) {
         if (s->missing) {
-            add(true, source_path(s->path),
-                s->source_problem.empty() ? "Arquivo ausente: retire a chamada ou restaure o texto."
-                                          : s->source_problem,
-                "texto ausente", s->title_line);
+            add(true, work.file,
+                source_path(s->path) + ": " +
+                    (s->source_problem.empty() ? "Arquivo ausente: retire a chamada ou restaure o texto."
+                                               : s->source_problem),
+                "texto ausente", s->composition_line);
             continue;
         }
         const auto loc = group_path(s->path) ? work.file : source_path(s->path);
@@ -1026,7 +1077,6 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
             for (const std::string& d : genres::abstract_findings(section_bytes(w, p, *s), nature))
                 add(false, loc, d, "resumo");
     }
-    const auto compiled = compile(w, p, work_address(work.slug));
     for (const auto& block : compiled.blocks)
         if (block.kind == Kind::Error)
             add(true, block.origin.path, block.content, "compilação", block.origin.line);
@@ -1041,15 +1091,22 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
     std::map<std::string, bib::Record> refs;
     try {
         for (bib::Record& r : bib::list(w, p)) refs[r.key] = std::move(r);
-    } catch (const Error&) {}
-    std::set<std::string> said;
+    } catch (const Error&) {
+        add(true, "Bibliotheca/referencias.bib", "Não foi possível ler o acervo.", "bibliografia");
+    }
+    std::set<std::string> said, keys;
     const auto cite = [&](const std::string& key, const Source& where) {
         const auto it = refs.find(key);
         if (it == refs.end()) {
             add(true, where.path, "@" + key + " não está na Bibliotheca.", "chave ausente", where.line);
             return;
         }
+        keys.insert(key);
         const bib::Record& r = it->second;
+        if (!r.problem.empty()) {
+            add(true, where.path, "Registro ilegível: @" + key + ".", "bibliografia", where.line);
+            return;
+        }
         if (r.retired()) {
             add(true, where.path, "@" + key + " foi retirada da Bibliotheca.", "referência retirada", where.line);
             return;
@@ -1058,7 +1115,9 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
             add(false, where.path, "@" + key + " foi incorporada em @" + into + "; cite @" + into + ".", "chave antiga",
                 where.line);
         if (!said.insert(key).second) return;  // once per reference: these are about the work, not the place
-        if (r.missing) add(false, work.file, "@" + key + ": o arquivo da fonte falta na Bibliotheca.", "fonte ausente");
+        if (r.missing)
+            add(!r.legacy && !r.get("file").empty(), where.path,
+                "@" + key + ": o arquivo da fonte falta na Bibliotheca.", "fonte ausente", where.line);
         const Json* e = r.data.find("editorial");
         if (e && e->is_object() && !e->str("situacao").empty() && e->str("situacao") != "sem-informacao")
             add(false, work.file,
@@ -1066,7 +1125,16 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
                     ". Diga-o ao citar.",
                 "editorial");
     };
+    const auto privacy = [&](const std::string& content, const Source& origin) {
+        int line = origin.line;
+        for (const auto& text_line : text::lines(content)) {
+            if (const auto problem = publication_problem(text_line); !problem.empty())
+                add(true, origin.path, problem, "privacidade editorial", line);
+            if (line > 0) ++line;
+        }
+    };
     const auto scan = [&](const std::string& content, const Source& origin) {
+        privacy(content, origin);
         for (const markup::Token& t : markup::citation_groups(content)) {
             const Source where{origin.path,
                                origin.line + int(std::count(content.begin(), content.begin() + long(t.at), '\n'))};
@@ -1077,12 +1145,96 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
                     cite(key, where);
         }
     };
+    int ficha_line = 0;
+    const auto composition_lines = text::lines(work.composition_bytes);
+    for (size_t i = 0; i < composition_lines.size(); ++i)
+        if (text::fold(text::trim(composition_lines[i])).starts_with("#+studium_ficha:")) {
+            ficha_line = int(i + 1);
+            break;
+        }
+    const Source ficha{work.file, ficha_line};
+    privacy(compiled.title, ficha);
+    const bool cover = std::any_of(work.sections.begin(), work.sections.end(), [](const Section& s) {
+        return s.included && (s.path == "elemento:capa" || s.path == "elemento:folha-de-rosto");
+    });
+    if (cover) {
+        const auto project = w.project(p);
+        for (const auto& field :
+             {project.institution, project.department, project.programme, project.advisor, project.co_advisor})
+            privacy(field, ficha);
+    }
+    for (const auto& author : compiled.authors) privacy(author, ficha);
+    scan(work.editorial.abstract, ficha);
+    scan(work.editorial.keywords, ficha);
+    for (const auto& [name, affiliation] : work.editorial.affiliations)
+        if (std::find(compiled.authors.begin(), compiled.authors.end(), name) != compiled.authors.end())
+            scan(affiliation, ficha);
     for (const auto& b : compiled.blocks) {
         if (b.kind == Kind::Text || b.kind == Kind::Heading || b.kind == Kind::Verse || b.kind == Kind::Quote ||
             b.kind == Kind::Table)
             scan(b.content, b.origin);
-        if (b.kind == Kind::Figure) scan(b.figure.caption + " " + b.figure.source, b.origin);
+        if (b.kind == Kind::Figure) {
+            scan(b.figure.caption, b.origin);
+            scan(b.figure.source, b.origin);
+            if (!b.figure.missing) {
+                if (!public_figure_path(b.figure.path) ||
+                    (b.figure.format != "PNG" && b.figure.format != "JPEG" && b.figure.format != "SVG"))
+                    add(true, b.origin.path, "Figura fora da área ou formato publicável (PNG, JPEG ou SVG).",
+                        "privacidade editorial", b.origin.line);
+                else if (b.figure.format == "SVG") {
+                    try {
+                        const auto svg = files::load_beneath(w.project_path(p), b.figure.path, 128u << 20);
+                        if (!svg.ok()) throw Error("SVG ilegível ou acima do limite.");
+                        edicoes::validate_svg(svg.bytes);
+                    } catch (const Error& e) {
+                        add(true, b.origin.path, e.what(), "privacidade editorial", b.origin.line);
+                    }
+                } else if (!b.figure.width || !b.figure.height)
+                    add(true, b.origin.path, "Cabeçalho da figura inválido.", "figura inválida", b.origin.line);
+            }
+        } else {
+            scan(b.caption, b.origin);
+            if ((b.kind == Kind::Formula || b.kind == Kind::Code) && !literal_code(b)) privacy(b.content, b.origin);
+        }
+        privacy(b.label, b.origin);
+        for (const auto& mark : b.index_marks) privacy(mark, b.origin);
     }
+    for (const Term& t : compiled.glossary)
+        if (t.uses || t.include) {
+            const Source where{std::string(kGlossary), t.line};
+            scan(t.definition, where);
+            scan(t.source, where);
+            privacy(t.term, where);
+            privacy(t.abbreviation, where);
+        }
+    // Validate exactly the cited subset; this also detects duplicate, stale or ambiguous BibTeX keys.
+    if (!keys.empty()) {
+        try {
+            const auto bib = files::load_beneath(w.project_path(p), "Bibliotheca/referencias.bib", 32u << 20);
+            if (!bib.ok()) throw Error("Bibliografia não disponível: " + bib.reason());
+            auto selected = edicoes::bibliography(bib.bytes, keys);
+            if (const auto problem = publication_problem(selected); !problem.empty())
+                add(true, "Bibliotheca/referencias.bib", problem, "privacidade editorial");
+            if (selected_bibliography) *selected_bibliography = std::move(selected);
+        } catch (const Error& e) {
+            add(true, "Bibliotheca/referencias.bib", e.what(), "bibliografia");
+        }
+        std::vector<bib::Record> cited;
+        for (const auto& key : keys)
+            if (!refs.at(key).retired()) cited.push_back(refs.at(key));
+        try {
+            for (const auto& [key, states] :
+                 bib::all_source_states(w, p, cited, rigor || selected_bibliography != nullptr))
+                for (const auto& state : states)
+                    if (state.current && state.state != "íntegra" && state.state != "ausente")
+                        add(state.state != "sem SHA-256 registrado", "Bibliotheca/referencias.bib",
+                            "@" + key + ": " + bib::source_sentence(state), "integridade da fonte");
+        } catch (const Error&) {
+            add(true, "Bibliotheca/referencias.bib", "Não foi possível conferir a integridade das fontes citadas.",
+                "integridade da fonte");
+        }
+    }
+    if (used_keys) *used_keys = keys;
     // What the texts bring from elsewhere (SCR-005): a note not classified, a pinned version with a newer one, and a
     // result whose experiment did not run or changed since.
     std::vector<investigatio::Experiment> experiments;
@@ -1092,10 +1244,12 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
     for (const Transclusion& x : compiled.transclusions) {
         if (!x.problem.empty()) continue;  // already said by the compilation, at its line
         const std::string call = x.note.empty() ? x.target : x.note;
-        if (!x.note.empty() && x.epistemic == "nao-classificada")
+        if (!x.note.empty() && x.epistemic != "confirmado")
             add(false, x.from,
-                "Nota " + x.note + " sem estado epistêmico: confirme-a (notae estado " + x.note +
-                    " confirmado) antes de submeter.",
+                x.epistemic == "nao-classificada" || x.epistemic.empty()
+                    ? "Nota " + x.note + " sem estado epistêmico: confirme-a (notae estado " + x.note +
+                          " confirmado) antes de submeter."
+                    : "Nota " + x.note + " com estado " + x.epistemic + ": revise a fundamentação antes de submeter.",
                 "estado epistêmico", x.line);
         if (!x.version.empty() && !x.newer.empty())
             add(false, x.from,
@@ -1160,11 +1314,16 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
     if (const files::Loaded l = files::load(safe(w, p, acceptances_file(work)), 1u << 20); !l.missing()) {
         bool read = false;
         if (l.ok()) try {
-                const Json j = Json::parse(l.bytes);
+                const Json j = Json::parse_strict(l.bytes);
                 if (const Json* list = j.find("aceites");
                     j.str("formato") == kAcceptances && list && list->kind() == Json::Kind::Array) {
-                    for (const Json& x : list->items()) accepted[x.str("id")] = x.str("motivo");
-                    read = true;
+                    read = j.num("versao_formato", 0) <= 1;
+                    for (const Json& x : list->items()) {
+                        const auto id = x.str("id");
+                        const auto reason = text::trim(x.str("motivo"));
+                        if (id.size() != 8 || reason.empty() || !accepted.emplace(id, reason).second) read = false;
+                    }
+                    if (!read) accepted.clear();
                 }
             } catch (const std::exception&) {}
         if (!read)
@@ -1187,16 +1346,24 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
     std::stable_sort(out.begin(), out.end(), [&](const Finding& x, const Finding& y) { return rank(x) < rank(y); });
     return out;
 }
+}  // namespace
+std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work& work) {
+    return audit(w, p, work, false);
+}
+std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work& work, bool rigor) {
+    return audit_compiled(w, p, work, compile(w, p, work_address(work.slug)), rigor);
+}
 void accept(const Workspace& w, const std::string& p, const Work& work, const Finding& f, const std::string& reason,
             const std::string& author) {
     if (f.critical) throw Error("Um crítico não se aceita: resolva-o. " + f.detail);
+    if (text::trim(reason).empty()) throw Error("Informe o motivo do aceite.");
     if (f.category == "pendência de fundamentação")
         throw Error(
             "Uma pendência de fundamentação se resolve no texto: tire a linha #+PENDENTE quando houver a fonte.");
     const std::string file = safe(w, p, acceptances_file(work));
     const files::Loaded before = files::load_for_change(file);
     Json top = before.missing() ? Json::object().set("formato", std::string(kAcceptances)).set("aceites", Json::array())
-                                : Json::parse(before.bytes);
+                                : Json::parse_strict(before.bytes);
     const Json* list = top.find("aceites");
     if (top.str("formato") != kAcceptances || !list || list->kind() != Json::Kind::Array)
         throw Error("Aceites da auditoria ilegíveis: " + acceptances_file(work) + ".");
@@ -1332,7 +1499,7 @@ std::string latex_index(std::string_view term) {
     return out;
 }
 // "" when the file is what the format is; otherwise what is wrong. Never an empty or broken file as a success.
-std::string invalid_output(const std::string& path, const std::string& fmt) {
+std::string invalid_output(const std::string& path, const std::string& fmt, bool figures) {
     const files::Loaded l = files::load(path, 512u << 20);
     if (!l.ok() || l.bytes.empty()) return "o arquivo saiu vazio";
     const std::string& b = l.bytes;
@@ -1346,6 +1513,9 @@ std::string invalid_output(const std::string& path, const std::string& fmt) {
     if (fmt == "docx" && (!b.starts_with("PK\x03\x04") || b.find("word/document.xml") == std::string::npos ||
                           b.find("[Content_Types].xml") == std::string::npos))
         return "o DOCX não é um documento do Word";
+    if (figures && ((fmt == "docx" && b.find("word/media/") == std::string::npos) ||
+                    (fmt == "odt" && b.find("Pictures/") == std::string::npos)))
+        return "o documento não contém as figuras esperadas";
     if (fmt == "html" && b.find("<html") == std::string::npos) return "o HTML não tem documento";
     if (fmt == "tex" &&
         (b.find("\\begin{document}") == std::string::npos || b.find("\\end{document}") == std::string::npos))
@@ -1362,14 +1532,19 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     auto m = compile(c.workspace, p, work_address(slug));
     const auto after_compile = work(c.workspace, p, slug);
     if (after_compile.composition_bytes != publication.composition_bytes ||
-        after_compile.editorial != publication.editorial)
+        after_compile.editorial != publication.editorial || after_compile.title != publication.title ||
+        after_compile.kind != publication.kind || after_compile.citation != publication.citation ||
+        after_compile.toc_depth != publication.toc_depth || after_compile.authors != publication.authors)
         throw Error("A ficha ou composição mudou durante a compilação. Repita a exportação.");
     if (m.authors != publication.authors) throw Error("A autoria mudou durante a compilação. Repita a exportação.");
-    // The audit decides what stops (SCR-004): what is critical, and under rigor what was not accepted.
+    // Audit the exact compiled content and hold the selected bibliography for the converter.
+    std::set<std::string> audited_keys;
+    std::string audited_bibliography;
     {
         int stops = 0;
         std::string first;
-        for (const Finding& f : audit(c.workspace, p, publication, a.has("rigor")))
+        for (const Finding& f :
+             audit_compiled(c.workspace, p, publication, m, a.has("rigor"), &audited_keys, &audited_bibliography))
             if (f.critical && stops++ == 0)
                 first = f.path + (f.line ? ":" + std::to_string(f.line) : "") + ", " + f.detail;
         if (stops)
@@ -1389,7 +1564,17 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     const auto preview_dir = preview ? files::safe(c.workspace.root(), ".studium/previas/" + p) : std::string();
     const auto dest = preview ? files::safe(preview_dir, slug + ".pdf") : "Scriptorium/Exportacoes/" + slug + "." + fmt;
     const auto target = frozen ? dir + "/manuscrito." + fmt : preview ? dest : safe(c.workspace, p, dest);
-    if (!preview && files::exists(target) && !a.has("confirmar")) throw Error("Exportação já existe. Use --confirmar.");
+    const auto target_before = files::stamp(target);
+    if (!preview && target_before && !a.has("confirmar")) throw Error("Exportação já existe. Use --confirmar.");
+    const auto publish = [&](const std::string& staged) {
+        files::WriteLock lock(target);
+        if (files::stamp(target) != target_before)
+            throw Error("O destino mudou durante a exportação. A versão concorrente foi preservada.");
+        if (target_before)
+            files::rename(staged, target);
+        else
+            files::rename_new(staged, target);
+    };
     files::make_directories(dir);
     if (preview) files::make_directories(preview_dir);
     std::optional<perfis::Profile> profile;
@@ -1428,11 +1613,13 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     // The terms, in the order of their first call: the first call says the whole term (SCR-002).
     std::vector<const Term*> used;
     for (const Block& b : m.blocks)
-        for (const markup::Token& t : markup::manuscript_tokens(b.content))
-            if (t.kind == markup::Token::Term)
-                for (const Term& term : m.glossary)
-                    if (term.id == t.key && std::find(used.begin(), used.end(), &term) == used.end())
-                        used.push_back(&term);
+        if (b.kind == Kind::Text || b.kind == Kind::Heading || b.kind == Kind::Verse || b.kind == Kind::Quote ||
+            b.kind == Kind::Table)
+            for (const markup::Token& t : markup::manuscript_tokens(b.content))
+                if (t.kind == markup::Token::Term)
+                    for (const Term& term : m.glossary)
+                        if (term.id == t.key && std::find(used.begin(), used.end(), &term) == used.end())
+                            used.push_back(&term);
     std::vector<const Term*> listed = used;
     for (const Term& term : m.glossary)
         if (term.include && std::find(listed.begin(), listed.end(), &term) == listed.end()) listed.push_back(&term);
@@ -1570,7 +1757,7 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
                  ed.abstract + "\n\n";
     if (!ed.keywords.empty())
         front += local("Palavras-chave", "Keywords", "Palabras clave", "Mots-clés") + ": " + ed.keywords + "\n\n";
-    if (frozen) front = normalize_citations(front);
+    front = normalize_citations(front);
     bool front_written = false;
     for (auto& b : m.blocks) {
         if (!front_written && b.key != "elemento:capa" && b.key != "elemento:folha-de-rosto") {
@@ -1597,7 +1784,7 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
         auto content = b.content;
         if (b.kind == Kind::Text || b.kind == Kind::Heading || b.kind == Kind::Verse || b.kind == Kind::Quote ||
             b.kind == Kind::Table) {
-            if (frozen || b.kind != Kind::Table) content = normalize_citations(content);
+            content = normalize_citations(content);
             // Every call to an object becomes its number (SCR-001): "Figura 03", "Tabela 2", "Equação (1)".
             std::string called;
             size_t last = 0;
@@ -1621,7 +1808,7 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
             if (fmt == "org") out += "#+INDEX: " + mark + "\n";
         }
         // A table or a code with a caption carries it, and its label, to the converter.
-        if ((b.kind == Kind::Table || b.kind == Kind::Code) && !b.caption.empty())
+        if ((b.kind == Kind::Table || b.kind == Kind::Code || b.kind == Kind::Formula) && !b.caption.empty())
             out += "#+CAPTION: " + normalize_citations(b.caption) + "\n";
         if ((b.kind == Kind::Table || b.kind == Kind::Code || b.kind == Kind::Formula) && !b.label.empty())
             out += "#+LABEL: " + b.label + "\n";
@@ -1699,22 +1886,8 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
         record_change(c, "Scriptorium: exportar manuscrito", {dest});
         return changed(report);
     };
-    if (fmt == "org" && !frozen) {
-        files::write_atomic(target, out);
-        return done("Exportação: " + dest + ".");
-    }
     // The text that goes to Pandoc reads no other file: a directive that would include one stops here.
     // Nor a file outside the project: a link to one would be read and carried into a DOCX or an ODT.
-    for (size_t at = out.find("[[file:"); at != std::string::npos; at = out.find("[[file:", at + 7)) {
-        const size_t end = out.find_first_of("]\n", at + 7);
-        const std::string link = out.substr(at + 7, (end == std::string::npos ? out.size() : end) - at - 7);
-        const std::string full = files::normalize(files::join(dir, link));
-        if (frozen && std::none_of(frozen->figures.begin(), frozen->figures.end(),
-                                   [&](const auto& f) { return f.second == link; }))
-            throw Error("Vínculo não preservado: " + text::clip(link, 60) + ". Declare-o como figura no manuscrito.");
-        if (link.empty() || link[0] == '/' || link[0] == '~' || !text::starts_with(full, base + "/"))
-            throw Error("O texto aponta um arquivo fora do projeto: " + text::clip(link, 60) + ".");
-    }
     std::string literal;  // inside a source or example block, a directive is only text
     for (const std::string& line : text::lines(out)) {
         const std::string t = text::fold(text::trim(line));
@@ -1722,13 +1895,34 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
             if (t.starts_with(literal)) literal.clear();
             continue;
         }
-        if (t.starts_with("#+begin_src") || t.starts_with("#+begin_example"))
+        if (t.starts_with("#+begin_src") || t.starts_with("#+begin_example")) {
             literal = t.starts_with("#+begin_src") ? "#+end_src" : "#+end_example";
-        else if (frozen && (t.starts_with("#+bibliography:") || t.starts_with("#+cite_export:")))
-            throw Error("Declare a bibliografia e o CSL pela ficha editorial, não por um caminho de arquivo.");
-        else if (t.starts_with("#+include:") || t.starts_with("#+setupfile:"))
-            throw Error("O texto compilado pede a inclusão de outro arquivo (" + text::clip(text::trim(line), 60) +
-                        "); o conversor não a segue. Use #+TRANSCLUIR no texto.");
+            continue;
+        }
+        for (size_t at = line.find("[[file:"); at != std::string::npos; at = line.find("[[file:", at + 7)) {
+            const size_t end = line.find(']', at + 7);
+            const std::string link = line.substr(at + 7, end == std::string::npos ? end : end - at - 7);
+            const std::string full = files::normalize(files::join(dir, link));
+            const bool declared = frozen
+                                      ? std::any_of(frozen->figures.begin(), frozen->figures.end(),
+                                                    [&](const auto& f) { return f.second == link; })
+                                      : std::any_of(m.blocks.begin(), m.blocks.end(), [&](const Block& b) {
+                                            return b.kind == Kind::Figure && files::join(base, b.figure.path) == full;
+                                        });
+            if (!declared || link.empty() || link[0] == '/' || link[0] == '~')
+                throw Error("Vínculo não declarado como figura. Revise a composição.");
+        }
+        if (t.starts_with("#+include:") || t.starts_with("#+setupfile:"))
+            throw Error("O texto pede a inclusão de outro arquivo. Use #+TRANSCLUIR no texto.");
+    }
+    if (citation_keys != audited_keys)
+        throw Error("As citações do texto exportado divergem da auditoria. Revise os campos editoriais.");
+    if (fmt == "org" && !frozen) {
+        const files::Temporary staging(dir);
+        const auto file = staging.path() + "/manuscrito.org";
+        files::write_new(file, out);
+        publish(file);
+        return done("Exportação: " + dest + ".");
     }
     std::string csl;
     if (!norm.empty()) {
@@ -1746,9 +1940,7 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     if (frozen) {
         if (cite) {
             if (citation_keys.empty()) throw Error("Não foi possível identificar as chaves citadas.");
-            const auto bib = files::load_beneath(base, "Bibliotheca/referencias.bib", 32u << 20);
-            if (!bib.ok()) throw Error("Bibliografia não disponível: " + bib.reason());
-            frozen->put("referencias.bib", edicoes::bibliography(bib.bytes, citation_keys));
+            frozen->put("referencias.bib", audited_bibliography);
             frozen_bib = dir + "/referencias.bib";
         }
         if (!csl.empty()) {
@@ -1840,8 +2032,8 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
         cmd.push_back("--include-in-header=" + (frozen ? dir : work) + "/indice.tex");
     }
     if (cite) {
-        auto bibfile = frozen ? frozen_bib : safe(c.workspace, p, "Bibliotheca/referencias.bib");
-        if (!files::is_file(bibfile)) throw Error("Bibliografia ausente.");
+        auto bibfile = frozen ? frozen_bib : work + "/referencias.bib";
+        if (!frozen) files::write_new(bibfile, audited_bibliography);
         if (placed.count("referencias") && fmt != "org") {  // the list goes where the work placed it
             const std::string filter =
                 "function Div(el)\n  if el.classes:includes('refs') then el.identifier = 'refs' end\n"
@@ -1918,9 +2110,9 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     }
     // The TeX programs that latexmk calls by name are beside it (a TeX Live in /usr/local/texlive included).
     const std::string tex_bin = files::parent(files::resolved(latexmk.empty() ? engine : latexmk));
+    if ((frozen || a.has("rigor")) && !why.empty() && !a.has("sem-isolamento"))
+        throw Error("Conversor sem isolamento: " + why + ". Use --sem-isolamento somente para conteúdo confiável.");
     if (frozen) {
-        if (!why.empty() && !a.has("sem-isolamento"))
-            throw Error("Conversor sem isolamento: " + why + ". Use --sem-isolamento somente para conteúdo confiável.");
         frozen->info.set("isolado", why.empty());
         Json versions = Json::object(), recipe = Json::array();
         for (const auto& tool : tools) {
@@ -1948,13 +2140,6 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
         if (c.stopped()) throw Error("Congelamento cancelado.");
     }
     const auto run_tool = [&](const std::vector<std::string>& argv) {
-        if (!why.empty() && !frozen) {
-            process::Options opt;
-            opt.directory = work;
-            opt.max_output = 600000;
-            opt.cancel = c.stop;
-            return process::run(argv, opt);
-        }
         isolamento::Job job;
         job.argv = argv;
         job.work = work;
@@ -1962,16 +2147,24 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
         if (frozen) {
             job.read_only.push_back(dir);
             job.env.emplace_back("TEXINPUTS", dir + "//:");
-        } else
-            for (const char* folder : {"Scriptorium", "Bibliotheca", "Notae", "Investigatio"})
-                job.read_only.push_back(files::join(base, folder));
+        } else {
+            // Pandoc resolves ../figuras against Exportacoes. On Linux the intermediate directory must
+            // exist even when the following component is "..". Create it without exposing prior exports.
+            job.empty_dirs.push_back(dir);
+            for (const auto& block : m.blocks)
+                if (block.kind == Kind::Figure) job.read_only.push_back(safe(c.workspace, p, block.figure.path));
+            if (!csl.empty()) job.read_only.push_back(csl);
+            for (const auto& arg : cmd)
+                if (text::starts_with(arg, "--reference-doc=")) job.read_only.push_back(arg.substr(16));
+        }
         job.cancel = c.stop;
         for (const char* tex : {"/var/lib/texmf", "/etc/texmf", "/usr/share/texmf"}) job.read_only.emplace_back(tex);
         job.limits.wall = std::chrono::seconds(600);
         job.limits.cpu_seconds = 600;
         job.limits.memory = 4ull << 30;
         job.limits.file = 512ull << 20;
-        job.limits.processes = 256;
+        // RLIMIT_NPROC is not a per-job process quota. Use the standard Studium ceiling:
+        // a tighter limit can prevent even ordinary subprocesses in a busy desktop session.
         job.limits.outputs = 1ull << 30;
         job.max_output = 1u << 20;
         return why.empty() ? isolamento::run(job) : isolamento::run_local(job);
@@ -2008,14 +2201,30 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     if (res.code != 0 || !files::is_file(output))
         throw failed("Falha na exportação Pandoc: " + text::clip(res.err.empty() ? res.out : res.err, 300) + "." +
                      (svg_left ? svg_hint : ""));
-    const std::string invalid = invalid_output(output, fmt);
-    if (!invalid.empty()) throw failed("O conversor terminou, mas " + invalid + ".");
+    const bool figures =
+        std::any_of(m.blocks.begin(), m.blocks.end(), [](const Block& b) { return b.kind == Kind::Figure; });
+    const bool svg = std::any_of(m.blocks.begin(), m.blocks.end(),
+                                 [](const Block& b) { return b.kind == Kind::Figure && b.figure.format == "SVG"; });
+    // Pandoc versions vary: some preserve SVG, some replace an unresolvable figure with a textual
+    // description and still exit successfully. Do not publish a document with that known loss.
+    const std::string diagnostic = text::fold(res.err);
+    const bool missing_image = figures && (fmt == "docx" || fmt == "odt" || fmt == "pdf") &&
+                               (diagnostic.find("could not fetch resource") != std::string::npos ||
+                                diagnostic.find("replacing image with description") != std::string::npos ||
+                                diagnostic.find("could not load image") != std::string::npos);
+    const bool svg_converter_missing = svg && process::which("rsvg-convert").empty();
+    const std::string invalid =
+        missing_image ? "o conversor não conseguiu incorporar uma figura" : invalid_output(output, fmt, figures);
+    if (!invalid.empty())
+        throw failed("O conversor terminou, mas " + invalid + "." +
+                     (svg_left || svg_converter_missing ? svg_hint : ""));
+
     // A warning of the converter does not lose the export, now that the audit stops at a citation it would not
     // find (before 0.19.0 every warning failed it): it is said, and the file is the one the converter made.
-    if (svg_left)
+    if (svg_left || (svg_converter_missing && (fmt == "docx" || fmt == "odt")))
         losses.push_back(
-            "figuras SVG sem a versão em PNG, porque falta o rsvg-convert (no Mint, Ubuntu ou Debian: sudo apt "
-            "install librsvg2-bin)");
+            "confira a compatibilidade das figuras SVG: rsvg-convert ausente ou não utilizado (no Mint, Ubuntu ou "
+            "Debian: sudo apt install librsvg2-bin)");
     std::vector<std::string> warnings;
     for (const std::string& line : text::lines(res.err))
         if (text::starts_with(line, "[WARNING]") && line.find("rsvg-convert") == std::string::npos &&
@@ -2024,7 +2233,7 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     if (!warnings.empty())
         losses.push_back("o Pandoc avisou: " + text::clip(text::trim(warnings.front().substr(9)), 160) +
                          (warnings.size() > 1 ? " (e mais " + std::to_string(warnings.size() - 1) + ")" : ""));
-    files::rename(output, target);
+    publish(output);
     return done(std::string(preview ? "Prévia PDF: " : "Exportação: ") + dest + "." + isolation);
 }
 }  // namespace
@@ -3059,6 +3268,7 @@ std::vector<Command> manuscript_commands() {
           {"norma", "", "<estilo>", "estilo CSL instalado"},
           {"modelo", "", "<arquivo>", "modelo ODT/DOCX local"},
           {"confirmar", "", "", "confirma sobrescrita"},
+          {"sem-isolamento", "", "", "permite conversor local sem isolamento sob rigor"},
           {"rigor", "", "", "para submeter: pendências, notas não classificadas e chaves antigas param"},
           {"perfil", "", "<perfil>", "forma de um perfil de formatação: scriptorium perfis"},
           kWorkOption},
@@ -3071,6 +3281,7 @@ std::vector<Command> manuscript_commands() {
          {{"norma", "", "<estilo>", "estilo CSL instalado"},
           {"perfil", "", "<perfil>", "perfil de formatação"},
           {"rigor", "", "", "aplica a auditoria de submissão"},
+          {"sem-isolamento", "", "", "permite conversor local sem isolamento sob rigor"},
           {"abrir", "", "", "abre a prévia no visualizador externo"},
           kWorkOption},
          Scope::Everywhere,

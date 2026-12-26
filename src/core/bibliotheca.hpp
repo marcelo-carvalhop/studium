@@ -64,7 +64,7 @@ struct SourceState {
 std::vector<SourceState> source_states(const Workspace&, const std::string& project, const Record&);
 // The same for many records, with one cache of the sums: what the audit and the curation use.
 std::map<std::string, std::vector<SourceState>> all_source_states(const Workspace&, const std::string& project,
-                                                                  const std::vector<Record>&);
+                                                                  const std::vector<Record>&, bool fresh = false);
 std::string source_sentence(const SourceState&);  // "Fonte 0002.pdf alterada desde a incorporação: ..."
 // The notes anchored to a version of a source that is no longer that version.
 struct BrokenAnchor {

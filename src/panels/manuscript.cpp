@@ -129,7 +129,7 @@ public:
     std::string status() const override {
         switch (zone_) {
             case Calls: return "CHAMADAS " + calls_.position();
-            case Audit: return "AUDITORIA " + audit_.position();
+            case Audit: return std::string(rigor_ ? "AUDITORIA RIGOROSA " : "AUDITORIA ") + audit_.position();
             default: return "DISPONÍVEIS " + available_.position();
         }
     }
@@ -139,7 +139,7 @@ public:
             if (const std::string pending = t->pending_text(); !pending.empty()) return pending;
         if (zone_ == Audit && !findings_.empty()) {
             const Finding& f = findings_[static_cast<size_t>(audit_.cursor)];
-            return f.path + "  " + f.detail;
+            return f.path + (f.line ? ":" + std::to_string(f.line) : "") + "  " + f.detail;
         }
         if (const Section* s = selected()) return s->path;
         return work_.file;
@@ -152,6 +152,8 @@ public:
             h.push_back({"i", "", "Incluir"});
         else if (zone_ == Calls)
             h.push_back({"u/b", "", "Ordenar"});
+        else
+            h.push_back({"R", "", rigor_ ? "Auditoria comum" : "Auditoria rigorosa"});
         if (!work_.written || !work_.current || work_.legacy) h.push_back({"A", "", "Gravar chamadas"});
         h.push_back({"x", "", "Exportar"});
         h.push_back({"V", "", "Prévia PDF"});
@@ -166,6 +168,8 @@ public:
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"Tab", "chamadas, auditoria, disponíveis"},
+                {"R", "na auditoria, alterna a conferência comum e rigorosa; para exportar sob rigor, use --rigor"},
+                {"a", "na auditoria, prepara o aceite motivado do achado selecionado"},
                 {"i", "inclui ou restaura a chamada e suas subseções disponíveis"},
                 {"r Enter", "retira a subárvore, preservando configuração e textos originais"},
                 {"H", "cria grupo editorial sem arquivo; --papel e --pai definem sua posição"},
@@ -214,7 +218,7 @@ public:
             return;
         }
         works_ = scriptorium::work_slugs(app.workspace(), p).size();
-        findings_ = scriptorium::audit(app.workspace(), p, work_);
+        findings_ = scriptorium::audit(app.workspace(), p, work_, rigor_);
         words_.clear();
         for (const Manuscript& m : scriptorium::list(app.workspace(), p)) words_[m.path] = m;
         in_.clear();
@@ -329,7 +333,7 @@ public:
             y += height;
         };
         zone(Calls, "CHAMADAS", volume, calls_, heights[0]);
-        zone(Audit, "AUDITORIA", audit_count(), audit_, heights[1]);
+        zone(Audit, rigor_ ? "AUDITORIA RIGOROSA" : "AUDITORIA", audit_count(), audit_, heights[1]);
         const bool groups_out =
             std::any_of(out_.begin(), out_.end(), [](const Section& s) { return group_path(s.path); });
         zone(Available, anchor_catalog_.empty() ? "DISPONÍVEIS" : "FRAGMENTOS",
@@ -456,6 +460,19 @@ public:
         }
         const Key key = k.is(Key::F4) ? Key::of(U'e') : k;
         if (zone_ == Audit) {
+            if (k.is(U'R')) {
+                rigor_ = !rigor_;
+                audit_.clear_pending();
+                audit_.cursor = 0;
+                refresh();
+                return true;
+            }
+            if (k.is(U'a')) {
+                if (!findings_.empty())
+                    app.ask("scriptorium composicao aceita " + option +
+                            findings_[static_cast<size_t>(audit_.cursor)].id + " --motivo ");
+                return true;
+            }
             const auto r = audit_.handle(key);
             std::vector<std::pair<size_t, char>> ops;
             for (auto [i, o] : r.run)
@@ -610,6 +627,7 @@ private:
     }
 
     Zone zone_ = Calls;
+    bool rigor_ = false;
     Work work_;
     std::vector<Section> in_, out_;
     std::vector<Finding> findings_;

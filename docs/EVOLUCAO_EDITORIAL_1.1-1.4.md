@@ -324,3 +324,35 @@ nunca substitui uma edição. A reprodução é limitada ao conjunto preservado
 e às ferramentas disponíveis; não se promete reconstrução byte a byte.
 C12-08 (consolidação da auditoria e homologação editorial integrada)
 é a próxima etapa. A numeração de distribuição permanece inalterada.
+
+### Implementação 1.2 — etapa 7
+
+C12-08: a composição, a prévia e a edição congelada usam a auditoria do
+mesmo manuscrito compilado que será publicado. A bibliografia do conversor
+é a seleção conferida, sem campos de uso interno. Fontes incorporadas
+alteradas, ausentes ou ilegíveis impedem a publicação; uma referência
+importada sem original continua identificada por aviso, que sob rigor
+impede a submissão sem aceite motivado. Uma auditoria que excede seu limite
+de achados não autoriza exportação. Diretivas externas e vínculos locais
+indevidos são achados críticos; código de exemplo permanece literal.
+A substituição do destino compara a identidade inicial do arquivo sob o
+bloqueio de escrita; um conflito não anula o resultado concorrente.
+
+O escopo é uma conferência editorial local, não validação da veracidade
+científica nem detecção universal de dados pessoais. A conversão isolada
+recebe somente as figuras e insumos necessários. A exportação não rigorosa
+mantém o fallback local informado das versões anteriores; sob rigor e nas
+edições congeladas, o fallback exige autorização explícita. Modelos LaTeX
+arbitrários permanecem no escopo de 1.3. A versão de distribuição não muda
+até a homologação e aprovação do conjunto.
+
+#### Correção de homologação da etapa 7
+
+Em conversão isolada, o diretório de referência das figuras existe no
+sandbox, sem montar a árvore das exportações. A validação de DOCX/ODT
+com figuras recusa ausência total de mídia e diagnósticos conhecidos
+de imagem descartada, mantendo a publicação anterior. Os testes de
+concorrência verificam a causa da recusa, não apenas a exceção. A
+conversão mantém o teto de processos padrão do Studium (RLIMIT_NPROC
+também contabiliza a sessão do usuário). Acrescentados testes de PNG
+real, perda de mídia e resolução relativa de caminhos sob Bubblewrap.

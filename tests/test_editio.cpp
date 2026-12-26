@@ -388,11 +388,20 @@ TEST(scr_010_exportacao_robusta) {
         CHECK(files::read(out + "tex").find("\\begin{document}") != std::string::npos);
         cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "odt"}});
         CHECK(files::read(out + "odt").find("mimetypeapplication/vnd.oasis.opendocument.text") != std::string::npos);
-        const Result word = cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "docx"}});
-        const std::string docx = files::read(out + "docx");
-        // Without rsvg-convert the figure goes as SVG, and the message says how to have the PNG beside it.
-        if (process::which("rsvg-convert").empty()) CHECK(word.message.find("rsvg-convert") != std::string::npos);
-        CHECK(docx.find("word/document.xml") != std::string::npos && docx.find("word/media/") != std::string::npos);
+        CHECK(files::read(out + "odt").find("Pictures/") != std::string::npos);
+        const bool has_rsvg = !process::which("rsvg-convert").empty();
+        try {
+            const Result word = cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "docx"}});
+            const std::string docx = files::read(out + "docx");
+            if (!has_rsvg) CHECK(word.message.find("rsvg-convert") != std::string::npos);
+            CHECK(docx.find("word/document.xml") != std::string::npos && docx.find("word/media/") != std::string::npos);
+        } catch (const Error& e) {
+            // Pandoc versions differ without the SVG converter: either retain the media or refuse explicitly.
+            // With the dependency installed, a failure is a regression, not an optional test.
+            if (has_rsvg) throw;
+            CHECK(std::string(e.what()).find("librsvg2-bin") != std::string::npos);
+            CHECK(!files::exists(out + "docx"));
+        }
         if (!process::which("pdflatex").empty() && !process::which("rsvg-convert").empty()) {
             cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "pdf"}});
             CHECK(text::starts_with(files::read(out + "pdf"), "%PDF-"));
@@ -456,6 +465,71 @@ TEST(scr_010_exportacao_robusta) {
         CHECK(refused([&] {
                   cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "html"}, {"confirmar", ""}});
               }).find("inclusão de outro arquivo") != std::string::npos);
+}
+
+// Native PNG must work even on a machine that lacks the SVG rasterizer.
+TEST(scr_010_exportacao_png_real) {
+    if (process::which("pandoc").empty()) return;
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    files::make_directories(root + "/Scriptorium/figuras");
+    const std::string png("\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52"
+                          "\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90\x77\x53"
+                          "\xde\x00\x00\x00\x0c\x49\x44\x41\x54\x78\x9c\x63\x98\xe5\x62\x0c"
+                          "\x00\x02\x8d\x01\x12\xf9\xf7\x9b\x20\x00\x00\x00\x00\x49\x45\x4e"
+                          "\x44\xae\x42\x60\x82",
+                          69);
+    files::write_new(root + "/Scriptorium/figuras/pixel.png", png);
+    files::write_new(root + "/Scriptorium/texto.org",
+                     "#+TITLE: Estudo\n\nTexto.\n\n#+CAPTION: Pixel\n[[file:figuras/pixel.png]]\n");
+    cmd(s, "scriptorium compoe", {"Scriptorium/texto.org"}, {{"acao", "incluir"}});
+    for (const auto& [fmt, media] : {std::pair{"docx", "word/media/"}, std::pair{"odt", "Pictures/"}}) {
+        const auto result = cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", fmt}});
+        const auto output = files::read(root + "/Scriptorium/Exportacoes/manuscrito." + fmt);
+        CHECK(output.find(media) != std::string::npos);
+        if (isolamento::missing().empty() && text::starts_with(files::resolved(process::which("pandoc")), "/usr/"))
+            CHECK(result.message.find("Sem isolamento") == std::string::npos);
+    }
+}
+
+// A converter can return zero and discard an image. A previous publication must never be replaced by that output.
+TEST(scr_010_exportacao_sem_figuras_recusada) {
+    Space s;
+    s.simple();
+    const std::string root = s.ws.project_path("tcc");
+    files::make_directories(root + "/Scriptorium/figuras");
+    files::write_new(root + "/Scriptorium/figuras/curva.svg",
+                     "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'/>");
+    files::write_new(root + "/Scriptorium/texto.org",
+                     "#+TITLE: Estudo\n\nTexto.\n\n#+CAPTION: Curva\n[[file:figuras/curva.svg]]\n");
+    cmd(s, "scriptorium compoe", {"Scriptorium/texto.org"}, {{"acao", "incluir"}});
+    const auto target = root + "/Scriptorium/Exportacoes/manuscrito.docx";
+    files::make_directories(files::parent(target));
+    files::write_new(target, "Publicação anterior");
+    fixture::Programs programs(s.path);
+    const auto tool = s.path + "/programas/pandoc";
+    const auto stand_in = [&](bool partial) {
+        files::write_atomic(
+            tool,
+            "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'pandoc 3.7'; exit 0; fi\n"
+            "for a in \"$@\"; do case \"$a\" in --output=*) o=${a#--output=};; esac; done\n"
+            "printf 'PK\\003\\004word/document.xml[Content_Types].xml" +
+                std::string(partial ? "word/media/figura.png" : "") + "' > \"$o\"\n" +
+                (partial ? "echo '[WARNING] Could not fetch resource curva.svg: replacing image with description' >&2\n"
+                         : "") +
+                "exit 0\n");
+        ::chmod(tool.c_str(), 0755);
+    };
+    for (const bool partial : {false, true}) {
+        stand_in(partial);
+        const auto reason =
+            refused([&] { cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "docx"}, {"confirmar", ""}}); });
+        CHECK(reason.find(partial ? "não conseguiu incorporar uma figura" : "não contém as figuras esperadas") !=
+              std::string::npos);
+        CHECK(reason.find("librsvg2-bin") != std::string::npos);
+        EQUAL(files::read(target), std::string("Publicação anterior"));
+    }
 }
 
 // SCR-001: objects in two texts, numbered in the order of the work; a call to a figure of a later text, the order

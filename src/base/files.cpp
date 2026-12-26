@@ -306,6 +306,8 @@ std::optional<Entry> stat(const std::string& path) {
     e.regular = S_ISREG(st.st_mode);
     e.size = static_cast<uintmax_t>(st.st_size);
     e.modified = static_cast<long long>(st.st_mtime);
+    e.modified_ns = static_cast<long long>(st.st_mtim.tv_sec) * 1'000'000'000LL + st.st_mtim.tv_nsec;
+    e.inode = static_cast<uintmax_t>(st.st_ino);
     return e;
 }
 

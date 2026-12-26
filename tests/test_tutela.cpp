@@ -371,6 +371,40 @@ TEST(tut_002_execucao_isolada) {
               .find("Perfil: local, sem isolamento") != std::string::npos);
 }
 
+// Empty path components are needed to resolve ".." without mounting an entire export directory.
+TEST(tut_002_diretorio_de_referencia_sem_conteudo) {
+    const auto why = isolamento::missing();
+    if (!why.empty()) {
+        std::printf("        Bubblewrap real não verificado: %s\n", why.c_str());
+        if (const char* required = std::getenv("STUDIUM_REQUIRE_BWRAP"); required && std::string_view(required) == "1")
+            CHECK(why.empty());
+        return;
+    }
+    Scratch s;
+    const auto work = s.path + "/trabalho";
+    const auto exports = s.path + "/Scriptorium/Exportacoes";
+    const auto figure = s.path + "/Scriptorium/figuras/curva.svg";
+    files::make_directories(work);
+    files::make_directories(exports);
+    files::make_directories(files::parent(figure));
+    files::write_new(exports + "/reservado.org", "Privado");
+    files::write_new(figure, "Figura");
+    isolamento::Job job;
+    job.work = work;
+    job.empty_dirs.push_back(exports);
+    job.read_only.push_back(figure);
+    job.argv = {"/bin/sh", "-ec",
+                "test -d \"$1\"; test ! -e \"$1/reservado.org\"; "
+                "test -f \"$1/../figuras/curva.svg\"; "
+                "test \"$(cat \"$1/../figuras/curva.svg\")\" = Figura; "
+                "! (printf inválido > \"$1/../figuras/curva.svg\")",
+                "prova", exports};
+    const auto result = isolamento::run(job);
+    if (!result.ok()) check::fail(__FILE__, __LINE__, result.err);
+    EQUAL(files::read(figure), std::string("Figura"));
+    EQUAL(files::read(exports + "/reservado.org"), std::string("Privado"));
+}
+
 // TUT-003: a run past its outputs' limit is failed and publishes nothing: the last good result stays.
 // TUT-004: a reservation whose process is gone is an orphan, never "em execução", and is settled.
 TEST(tut_003_004_limites_e_execucoes_orfas) {

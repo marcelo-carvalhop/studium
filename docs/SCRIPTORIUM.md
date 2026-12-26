@@ -453,7 +453,7 @@ STU140 contém os arquivos de redação. N abre `scriptorium novas "Título A" "
 
 STU142 (B a partir da redação) alterna entre Citações, Figuras, Tabelas, Fórmulas, Código e Textos com Tab. Enter insere ao fim do arquivo selecionado no acervo, ou na linha do bloco em foco no leitor. A biblioteca inclui referências não retiradas, materiais Notae aptos à reutilização, figuras da redação e artefatos experimentais. Para selecionar no cursor **real**, use `:StudiumBiblioteca` (Vim/Neovim, também LocalLeader sl) ou `M-x studium-insert-material` (Emacs, também prefixo Studium + l). A inserção é no buffer e permanece editável/desfazível até a gravação.
 
-STU146 (x na redação/composição) exporta a obra: o arquivo único, com cada chamada resolvida, num arquivo só de `Scriptorium/Exportacoes/`. Poemas saem em blocos `VERSE`, citações longas em `QUOTE`. Org é nativo; LaTeX, PDF, TXT, ODT, DOCX e HTML utilizam Pandoc, com LaTeX para PDF. O Pandoc roda isolado pelo Bubblewrap quando o sistema permite (os textos só para leitura, sem pasta pessoal nem rede), numa pasta de trabalho à parte; sem o Bubblewrap, roda como a pessoa, e a mensagem diz. Um texto que peça a inclusão de outro arquivo (`#+INCLUDE`) ou aponte um arquivo fora do projeto é recusado antes do conversor. A saída é conferida (um PDF completo, um ODT e um DOCX com o que os define, um LaTeX com o documento inteiro, nada vazio) e só então substitui a anterior; numa falha, a anterior fica, e o que o conversor recebeu e disse fica em `Scriptorium/Exportacoes/falhas/`. O que o formato não carrega é dito: figuras só com a legenda em TXT, fórmulas em texto, o índice sem páginas. As citações pedem o Pandoc 2.11 ou o `pandoc-citeproc`. Um aviso do conversor não perde a exportação: sai na mensagem. Uma figura SVG vira PNG (DOCX, ODT) ou PDF (LaTeX) pelo `rsvg-convert`; sem ele, o DOCX e o ODT levam o SVG, o PDF não sai, e a mensagem diz como instalá-lo (no Mint: `sudo apt install librsvg2-bin`). Instale previamente o CSL correspondente na Bibliotheca. Para ODT/DOCX, um documento de referência local pode definir formatos de página; o estilo CSL determina citações e bibliografia, não garante conformidade integral do projeto gráfico. Os perfis ABNT e APA em LaTeX/PDF estabelecem margens, corpo e entrelinhas aproximados e devem ser conferidos conforme o regulamento institucional.
+STU146 (x na redação/composição) exporta a obra: o arquivo único, com cada chamada resolvida, num arquivo só de `Scriptorium/Exportacoes/`. Poemas saem em blocos `VERSE`, citações longas em `QUOTE`. Org é nativo; LaTeX, PDF, TXT, ODT, DOCX e HTML utilizam Pandoc, com LaTeX para PDF. O Pandoc roda isolado pelo Bubblewrap quando o sistema permite (os textos só para leitura, sem pasta pessoal nem rede), numa pasta de trabalho à parte; sem o Bubblewrap, roda como a pessoa, e a mensagem diz. Um texto que peça a inclusão de outro arquivo (`#+INCLUDE`) ou aponte um arquivo fora do projeto é recusado antes do conversor. A saída é conferida (um PDF completo, um ODT e um DOCX com o que os define, um LaTeX com o documento inteiro, nada vazio) e só então substitui a anterior; numa falha, a anterior fica, e o que o conversor recebeu e disse fica em `Scriptorium/Exportacoes/falhas/`. O que o formato não carrega é dito: figuras só com a legenda em TXT, fórmulas em texto, o índice sem páginas. As citações pedem o Pandoc 2.11 ou o `pandoc-citeproc`. Um aviso do conversor não perde a exportação: sai na mensagem. Uma figura SVG vira PNG (DOCX, ODT) ou PDF (LaTeX) pelo `rsvg-convert`; sem ele, versões do Pandoc podem preservar SVG no DOCX/ODT; se o conversor indicar perda de imagem ou não incorporar nenhuma mídia esperada, a publicação é recusada e a anterior permanece. O PDF pode exigir o conversor, e a mensagem diz como instalá-lo (no Mint: `sudo apt install librsvg2-bin`). Instale previamente o CSL correspondente na Bibliotheca. Para ODT/DOCX, um documento de referência local pode definir formatos de página; o estilo CSL determina citações e bibliografia, não garante conformidade integral do projeto gráfico. Os perfis ABNT e APA em LaTeX/PDF estabelecem margens, corpo e entrelinhas aproximados e devem ser conferidos conforme o regulamento institucional.
 
 ```sh
 studium -p tcc scriptorium novas "Introdução" "Método" "Resultados"
@@ -612,3 +612,43 @@ executam com `--sem-isolamento` explicitamente informado para conteúdo
 confiável. A receita e os insumos preservados permitem reconstrução
 manual; não há ainda reconstrução automatizada nem garantia de identidade
 bit a bit entre versões de Pandoc/TeX, fontes, templates e ambientes.
+
+### Conferência editorial antes de publicar
+
+Na STU143, Tab alcança a auditoria da obra; R alterna entre conferência
+comum e rigorosa, e a prepara o comando de aceite motivado da linha.
+F4 abre o arquivo na linha indicada, quando disponível. R altera somente
+a conferência da tela; para exigir rigor na exportação, use o respectivo
+comando com `--rigor`. Pelo shell:
+
+```bash
+studium -p tcc scriptorium composicao audita --obra artigo --rigor
+studium -p tcc scriptorium exportar-manuscrito --obra artigo --formato pdf --rigor
+```
+
+Os erros de estrutura, chave bibliográfica, fonte incorporada ausente
+ou adulterada e privacidade impedem inclusive a exportação Org. Referências
+importadas sem original geram aviso; sob rigor, exigem resolução ou aceite
+motivado. Uma pendência de fundamentação nunca é aceita. A conferência
+reutiliza os SHA-256 registrados na Bibliotheca; não os substitui.
+O conversor recebe uma bibliografia com apenas as chaves auditadas.
+A exportação Org comum mantém as chamadas de citação; a edição congelada
+preserva também o BibTeX e os materiais necessários. Links de arquivos
+publicáveis devem ser figuras declaradas; não use inclusões externas
+ou blocos de exportação arbitrários. Exemplos de código permanecem literais.
+Nenhum desses controles substitui a revisão humana de informações sensíveis.
+
+Se a conversão falhar ou o destino mudar durante a operação, a publicação
+anterior ou concorrente é preservada. Sob `--rigor`, conversores sem
+Bubblewrap exigem `--sem-isolamento`, somente para insumos confiáveis.
+A conversão comum ainda permite o fallback local informado, por
+compatibilidade. A execução local não é uma barreira de segurança.
+
+Na execução isolada, o caminho de referência de `Exportacoes/` é criado
+vazio dentro do sandbox somente para resolver os vínculos relativos.
+Apenas as figuras declaradas são montadas para leitura, sem expor as
+exportações anteriores. A conversão DOCX/ODT com figuras verifica a
+presença de mídia no documento e recusa diagnósticos conhecidos de perda
+de imagem (mesmo quando o Pandoc retorna sucesso). Essa conferência
+não substitui a inspeção visual de todas as figuras. Para compatibilidade
+de SVG e PDF no Mint, instale `librsvg2-bin` conforme necessário.

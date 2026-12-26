@@ -398,6 +398,23 @@ struct Compiler {
         if (bytes > 8 * files::kMaxText) throw Error("Limite de transclusões excedido.");
         const auto raw = files::read(full);
         auto ls = text::lines(raw);
+        std::string header_block;
+        for (size_t i = 0; i < ls.size(); ++i) {
+            const auto low = text::fold(text::trim(ls[i]));
+            if (!header_block.empty()) {
+                if (low == header_block) header_block.clear();
+                continue;
+            }
+            if (heading(low)) break;
+            if (const auto close = block_end(low); !close.empty()) {
+                header_block = close;
+                continue;
+            }
+            if (begins(low, "#+filetags:") && private_heading(low)) {
+                fail(path, int(i + 1), "Documento marcado como privado; retire sua chamada da obra.");
+                return;
+            }
+        }
         size_t start = 0, end = ls.size();
         if (editorial) {
             const auto f = find_fragment(raw, fragment);
@@ -699,6 +716,17 @@ struct Compiler {
                 take_object(pending);
                 continue;
             }
+            if (begins(low, "#+filetags:") && private_heading(low)) {
+                flush();
+                fail(path, lineno, "Documento marcado como privado; retire sua chamada da obra.");
+                break;
+            }
+            if (begins(low, "#+include:") || begins(low, "#+setupfile:") || begins(low, "#+latex_header:") ||
+                begins(low, "#+html_head:") || begins(low, "#+call:") || begins(low, "#+bind:")) {
+                flush();
+                fail(path, lineno, "Diretiva de inclusão de outro arquivo ou execução externa: revise o texto.");
+                continue;
+            }
             if (begins(low, "#+") || begins(t, "# ") || t == "#" || begins(low, ":studium_")) continue;
             if (h) {
                 flush();
@@ -964,7 +992,7 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
         for (auto& s : final_work.sections)
             if (s.included) {
                 if (s.missing) {
-                    c.fail(source_path(s.path), std::max(1, s.title_line),
+                    c.fail(final_work.file, std::max(1, s.composition_line),
                            s.source_problem.empty() ? "Seção ausente: " + s.path : s.source_problem);
                     continue;
                 }

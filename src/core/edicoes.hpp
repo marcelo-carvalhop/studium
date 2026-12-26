@@ -18,6 +18,8 @@ struct Edition {
     std::string id, date, format, revision, problem;
 };
 std::vector<Edition> list(const Workspace&, const std::string& project, const std::string& work);
+// Reject known external resources and active content in a standalone SVG.
+void validate_svg(std::string_view bytes);
 std::string bibliography(std::string_view raw, const std::set<std::string>& keys);
 std::vector<Command> commands();
 }  // namespace studium::edicoes

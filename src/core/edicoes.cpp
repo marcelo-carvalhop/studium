@@ -116,36 +116,37 @@ void Capture::put(const std::string& name, std::string_view bytes) {
 void Capture::copy(const std::string& base, const std::string& path, const std::string& name) {
     put(name, load(base, path, kFileLimit));
 }
+void validate_svg(std::string_view bytes) {
+    // Refuse external resource mechanisms conservatively. This is not an SVG sanitizer.
+    auto lower = text::fold(bytes);
+    if (lower.find("<!doctype") != std::string::npos || lower.find("<!entity") != std::string::npos ||
+        lower.find("<script") != std::string::npos || lower.find("foreignobject") != std::string::npos ||
+        lower.find("@import") != std::string::npos || lower.find("xml:base") != std::string::npos)
+        throw Error("SVG com dependências ou conteúdo ativo: use uma figura autônoma ou PNG.");
+    const auto skip_space = [&](size_t pos) {
+        while (pos < lower.size() && std::isspace(static_cast<unsigned char>(lower[pos]))) ++pos;
+        return pos;
+    };
+    for (size_t at = lower.find("href"); at != std::string::npos; at = lower.find("href", at + 4)) {
+        auto pos = skip_space(at + 4);
+        if (pos == lower.size() || lower[pos] != '=') continue;
+        pos = skip_space(pos + 1);
+        if (pos == lower.size() || (lower[pos] != '"' && lower[pos] != '\'') || lower.substr(pos + 1, 1) != "#")
+            throw Error("SVG com recurso externo.");
+    }
+    for (size_t at = lower.find("url("); at != std::string::npos; at = lower.find("url(", at + 4)) {
+        auto pos = skip_space(at + 4);
+        if (pos < lower.size() && (lower[pos] == '"' || lower[pos] == '\'')) ++pos;
+        if (lower.substr(pos, 1) != "#") throw Error("SVG com recurso externo.");
+    }
+}
 std::string Capture::figure(const std::string& base, const std::string& path) {
     if (const auto it = figures.find(path); it != figures.end()) return it->second;
     const auto ext = files::extension(path);
     if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".svg")
         throw Error("Formato de figura não suportado na edição: " + path);
     auto bytes = load(base, path, kFileLimit);
-    if (ext == ".svg") {
-        // Refuse external resource mechanisms conservatively. This is not an SVG sanitizer.
-        auto lower = text::fold(bytes);
-        if (lower.find("<!doctype") != std::string::npos || lower.find("<!entity") != std::string::npos ||
-            lower.find("<script") != std::string::npos || lower.find("foreignobject") != std::string::npos ||
-            lower.find("@import") != std::string::npos || lower.find("xml:base") != std::string::npos)
-            throw Error("SVG com dependências ou conteúdo ativo: use uma figura autônoma ou PNG.");
-        const auto skip_space = [&](size_t pos) {
-            while (pos < lower.size() && std::isspace(static_cast<unsigned char>(lower[pos]))) ++pos;
-            return pos;
-        };
-        for (size_t at = lower.find("href"); at != std::string::npos; at = lower.find("href", at + 4)) {
-            auto pos = skip_space(at + 4);
-            if (pos == lower.size() || lower[pos] != '=') continue;
-            pos = skip_space(pos + 1);
-            if (pos == lower.size() || (lower[pos] != '"' && lower[pos] != '\'') || lower.substr(pos + 1, 1) != "#")
-                throw Error("SVG com recurso externo.");
-        }
-        for (size_t at = lower.find("url("); at != std::string::npos; at = lower.find("url(", at + 4)) {
-            auto pos = skip_space(at + 4);
-            if (pos < lower.size() && (lower[pos] == '"' || lower[pos] == '\'')) ++pos;
-            if (lower.substr(pos, 1) != "#") throw Error("SVG com recurso externo.");
-        }
-    }
+    if (ext == ".svg") validate_svg(bytes);
     const auto name = "materiais/figura-" + std::to_string(figures.size() + 1) + ext;
     put(name, bytes);
     figures.emplace(path, name);
