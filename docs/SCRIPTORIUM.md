@@ -491,3 +491,35 @@ comando atualiza somente a prévia se houver sucesso. Uma falha na
 conversão mantém o PDF anterior e conserva diagnóstico local quando
 possível. Os avisos do exportador, inclusive limitações de isolamento
 e de paginação de índices, também se aplicam à prévia.
+
+
+### Ficha editorial por obra (STU149)
+
+Na composição (STU143), `D` abre a ficha da obra corrente. Salvar com
+Ctrl+S ou cancelar com F3. A autoria e suas afiliações ficam no STU148
+(`C` na composição, `a` para definir afiliação e `A` para retirá-la).
+Não há alteração da autoria histórica do projeto.
+
+Exemplos (substituir o identificador da obra e o autor pelos reais):
+
+```sh
+studium -p tcc scriptorium composicao ficha --obra artigo
+studium -p tcc scriptorium composicao ficha --obra artigo   --idioma pt-BR --resumo "Síntese do estudo."   --palavras-chave "CAN FD; sistemas distribuídos" --meta 5000
+studium -p tcc scriptorium perfis
+studium -p tcc scriptorium composicao afiliacao "Marina Duarte"   --obra artigo --valor "Universidade, Departamento de Engenharia"
+studium -p tcc agenda nova "Submeter artigo" 2027-04-15 --marco
+studium -p tcc agenda lista --json
+studium -p tcc agenda identifica "<ID da entrada>"
+studium -p tcc scriptorium composicao ficha --obra artigo --prazo "<ID persistente>"
+```
+
+A data é resolvida na Agenda, nunca copiada. O resumo é uma linha de texto
+simples (até 4000 caracteres conforme o limite do núcleo); use uma seção
+Org para resumo complexo. Palavras-chave separadas por ponto e vírgula.
+Não inclua simultaneamente o resumo da ficha e um texto de resumo do
+mesmo idioma. Para resumos estrangeiros, indique explicitamente o idioma
+da ficha, inclusive quando o perfil tiver seu próprio idioma. O perfil e
+a norma podem ser substituídos na exportação. Objetivo, prazo e meta são
+dados privados de planejamento. A meta conta palavras do manuscrito
+compilado, sem os campos da ficha. Um valor vazio remove um campo opcional
+(`--meta 0` também retira a meta).

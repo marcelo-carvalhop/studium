@@ -59,6 +59,7 @@ Made investigatio_diary(App& app);
 Made scriptorium_library(App& app, std::string path = {}, int line = 0);
 Made scriptorium_composition(App& app, std::string work = "manuscrito");
 Made scriptorium_works(App& app);
+Made scriptorium_editorial(App& app, std::string work = "manuscrito");
 Made scriptorium_authors(App& app, std::string work = "manuscrito");
 Made scriptorium_export(App& app, std::string work = "manuscrito");
 Made scriptorium_catalogue(App& app);

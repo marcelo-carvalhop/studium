@@ -9,6 +9,7 @@
 #include "core/genres.hpp"
 #include "core/origem.hpp"
 #include "core/perfis.hpp"
+#include "core/agenda.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
 #include "base/transaction.hpp"
@@ -136,6 +137,138 @@ int integer(std::string_view s, int def = 0) {
     auto r = std::from_chars(s.data(), s.data() + s.size(), n);
     return r.ec == std::errc{} && r.ptr == s.data() + s.size() ? n : def;
 }
+// A ficha carries plain text, never executable Org/LaTeX markup. Longer or richly
+// formatted abstracts belong to an ordinary manuscript text.
+std::string editorial_text(std::string_view value, std::string_view label, size_t limit) {
+    if (text::has_control(value)) throw Error(std::string(label) + ": use uma única linha.");
+    const auto clean = single_line(value, label, limit, true);
+    for (const auto* forbidden : {"#+", "[[", "@@", "[cite:", "\\"})
+        if (clean.find(forbidden) != std::string::npos)
+            throw Error(std::string(label) + ": use texto simples; referências e comandos ficam no manuscrito.");
+    return clean;
+}
+bool language_tag(std::string_view tag) {
+    if (tag.empty()) return true;
+    if (tag.front() == '-' || tag.back() == '-' || tag.find("--") != std::string_view::npos) return false;
+    const auto parts = text::split(tag, '-');
+    if (parts.empty() || tag.size() > 35 || parts[0].size() < 2 || parts[0].size() > 3) return false;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        if (parts[i].empty() || parts[i].size() > 8) return false;
+        for (char ch : parts[i]) {
+            const bool letter = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+            if (!letter && !(i > 0 && ch >= '0' && ch <= '9')) return false;
+        }
+    }
+    return true;
+}
+std::string abstract_role(const Editorial& e) {
+    return e.language.empty() || text::fold(e.language.substr(0, e.language.find('-'))) == "pt" ? "resumo"
+                                                                                                : "resumo-estrangeiro";
+}
+bool abstract_collision(const Work& w) {
+    if (w.editorial.abstract.empty()) return false;
+    const auto role = abstract_role(w.editorial);
+    for (const auto& section : w.sections) {
+        if (!section.included || section.missing) continue;
+        const auto title = text::plain(section.display_title());
+        if (section.editorial_role() == role ||
+            (role == "resumo" ? title == "resumo"
+                              : title == "abstract" || title == "resumen" || title == "resume" ||
+                                    title == "riassunto" || title == "zusammenfassung"))
+            return true;
+    }
+    return false;
+}
+void validate_editorial(const Editorial& e) {
+    if (!language_tag(e.language)) throw Error("Idioma inválido; use, por exemplo, pt-BR ou en-US.");
+    const auto abstract = editorial_text(e.abstract, "Resumo", 4000);
+    if (abstract != e.abstract ||
+        (!abstract.empty() && std::string_view("*#:|[-+").find(abstract.front()) != std::string_view::npos))
+        throw Error("Resumo: inicie com texto corrido, não com uma marcação Org.");
+    editorial_text(e.keywords, "Palavras-chave", 600);
+    editorial_text(e.objective, "Objetivo editorial", 1000);
+    if (e.profile.size() > 100 || (!e.profile.empty() && text::slug(e.profile) != e.profile))
+        throw Error("Identificador de perfil inválido.");
+    if (text::has_control(e.deadline_id) || e.deadline_id.size() > 128) throw Error("Identificador de prazo inválido.");
+    if (e.word_goal < 0 || e.word_goal > 10'000'000) throw Error("Meta de palavras: use de 0 a 10000000 (0 sem meta).");
+    if (e.affiliations.size() > 100) throw Error("Até 100 afiliações por obra.");
+    for (const auto& [author, affiliation] : e.affiliations) {
+        if (author.empty() || text::has_control(author) || author.size() > 640 || affiliation.empty())
+            throw Error("Afiliação inválida.");
+        editorial_text(author, "Autor", 640);
+        editorial_text(affiliation, "Afiliação", 400);
+    }
+}
+Json editorial_json(const Editorial& e) {
+    Json j = Json::object();
+    for (const auto& [key, value] : {std::pair{"idioma", e.language},
+                                     {"resumo", e.abstract},
+                                     {"palavras_chave", e.keywords},
+                                     {"objetivo", e.objective},
+                                     {"perfil", e.profile},
+                                     {"prazo_id", e.deadline_id}})
+        if (!value.empty()) j.set(key, value);
+    if (e.word_goal) j.set("meta_palavras", e.word_goal);
+    if (!e.affiliations.empty()) {
+        Json affiliations = Json::object();
+        for (const auto& [author, affiliation] : e.affiliations) affiliations.set(author, affiliation);
+        j.set("afiliacoes", std::move(affiliations));
+    }
+    return j;
+}
+Editorial parse_editorial(std::string_view raw) {
+    if (raw.size() > 100'000) throw Error("Ficha editorial excede o limite.");
+    const auto j = Json::parse_strict(raw, 256);
+    if (!j.is_object()) throw Error("Ficha editorial: objeto esperado.");
+    Editorial e;
+    for (const auto& [key, value] : j.members()) {
+        if (key == "meta_palavras") {
+            if (value.kind() != Json::Kind::Number || (e.word_goal = integer(value.text(), -1)) < 0)
+                throw Error("Meta de palavras: inteiro esperado.");
+        } else if (key == "afiliacoes") {
+            if (!value.is_object()) throw Error("Afiliações: objeto esperado.");
+            for (const auto& [author, affiliation] : value.members()) {
+                if (affiliation.kind() != Json::Kind::String) throw Error("Afiliação: texto esperado.");
+                e.affiliations.emplace(author, affiliation.text());
+            }
+        } else {
+            if (value.kind() != Json::Kind::String) throw Error("Ficha editorial: valor textual esperado.");
+            if (key == "idioma")
+                e.language = value.text();
+            else if (key == "resumo")
+                e.abstract = value.text();
+            else if (key == "palavras_chave")
+                e.keywords = value.text();
+            else if (key == "objetivo")
+                e.objective = value.text();
+            else if (key == "perfil")
+                e.profile = value.text();
+            else if (key == "prazo_id")
+                e.deadline_id = value.text();
+            else
+                throw Error("Campo editorial desconhecido: " + key);
+        }
+    }
+    validate_editorial(e);
+    return e;
+}
+// Resolve an exact, persistent, unambiguous Agenda ID. It is deliberately not a copy of a date.
+std::optional<Entry> editorial_deadline(const Workspace& w, const std::string& p, std::string_view id) {
+    if (id.empty()) return {};
+    Agenda agenda(w.project_path(p));
+    agenda.load();
+    std::optional<Entry> found;
+    for (const auto& entry : agenda.entries())
+        if (entry.id != id && entry.prop("ID") == id)
+            return {};
+        else if (entry.id == id) {
+            if (found || !entry.written_id || !entry.repeat.empty() ||
+                (entry.kind != EntryKind::Task && entry.kind != EntryKind::Milestone))
+                return {};
+            found = entry;
+        }
+    return found;
+}
 Result changed(std::string s) {
     Result r;
     r.message = std::move(s);
@@ -203,7 +336,8 @@ void identify(Work& work) {
         if (group_path(s.path))
             work.schema = std::max(work.schema, 3);
         else if (fragment_address(s.path) && (s.included || !s.id.empty()))
-            work.schema = 4;
+            work.schema = std::max(work.schema, 4);
+    if (work.editorial != Editorial{}) work.schema = std::max(work.schema, 5);
 }
 Section anchored(const Workspace& w, const std::string& p, const std::string& address) {
     const auto path = source_path(address);
@@ -345,7 +479,8 @@ Read read_work(const Workspace& w, const std::string& p, std::string_view slug =
         if (low.starts_with("#+title:") || low.starts_with("#+author:") || low.starts_with("#+studium_composicao:") ||
             low.starts_with("#+studium_esquema:") || low.starts_with("#+studium_autor:") ||
             low.starts_with("#+studium_obra:") || low.starts_with("#+studium_norma:") ||
-            low.starts_with("#+studium_sumario_nivel:") || low.starts_with("#+bibliography:")) {
+            low.starts_with("#+studium_sumario_nivel:") || low.starts_with("#+studium_ficha:") ||
+            low.starts_with("#+bibliography:")) {
             if (body || pending()) invalid("Metadado da obra fora do cabeçalho.");
             const auto key = low.substr(0, low.find(':') + 1);
             const auto v = value(t);
@@ -360,10 +495,16 @@ Read read_work(const Workspace& w, const std::string& p, std::string_view slug =
             } else if (key == "#+studium_composicao:") {
                 if (v != "final") invalid("Tipo de composição desconhecido.");
             } else if (key == "#+studium_esquema:") {
-                if (v == "2" || v == "3" || v == "4")
+                if (v == "2" || v == "3" || v == "4" || v == "5")
                     out.schema = integer(v);
                 else
                     invalid("Esquema editorial não suportado: " + v);
+            } else if (key == "#+studium_ficha:") {
+                try {
+                    out.editorial = parse_editorial(v);
+                } catch (const Error& e) {
+                    invalid(e.what());
+                }
             } else if (key == "#+studium_sumario_nivel:") {
                 const int n = integer(v);
                 if (n < 1 || n > 6 || std::to_string(n) != v)
@@ -564,6 +705,7 @@ Read read_work(const Workspace& w, const std::string& p, std::string_view slug =
         clear();
     }
     if (pending() || drawer) invalid("Metadados ou cabeçalho sem chamada de texto.");
+    if (singleton.count("#+studium_ficha:") && out.schema < 5) invalid("Ficha editorial requer esquema 5.");
     if (singleton.count("#+studium_sumario_nivel:") && out.schema < 3)
         invalid("Profundidade do sumário exige esquema editorial 3.");
     if (out.schema >= 2 && !singleton.count("#+title:")) invalid("Título da obra ausente.");
@@ -615,6 +757,7 @@ PreparedWork prepare_work(Context& c, Work& work, bool retiring = false) {
         for (const auto& s : work.sections)
             if (s.included && fragment_address(s.path) && s.missing) throw Error(s.source_problem);
     }
+    validate_editorial(work.editorial);
     identify(work);
     if (work.toc_depth < 1 || work.toc_depth > 6) throw Error("Profundidade do sumário inválida.");
     if (work.title.empty() || text::has_control(work.title) || text::has_control(work.citation))
@@ -703,6 +846,7 @@ std::string work_text(const Work& work, std::string_view author, bool cites) {
     if (work.toc_depth != 2) out += "#+STUDIUM_SUMARIO_NIVEL: " + std::to_string(work.toc_depth) + "\n";
     if (!work.kind.empty()) out += "#+STUDIUM_OBRA: " + work.kind + "\n";
     if (work.citation_explicit) out += "#+STUDIUM_NORMA: " + work.citation + "\n";
+    if (work.editorial != Editorial{}) out += "#+STUDIUM_FICHA: " + editorial_json(work.editorial).dump(0) + "\n";
     if (cites) out += "#+BIBLIOGRAPHY: ../../Bibliotheca/referencias.bib\n";
     out += "# Composição final: cada texto entra por uma chamada e continua no seu arquivo.\n"
            "# Gravada pelo Studium em STU143; a ordem muda ali, com u e b, ou com scriptorium compoe.\n";
@@ -787,6 +931,23 @@ std::vector<Finding> audit(const Workspace& w, const std::string& p, const Work&
     };
     if (const auto issue = author_problem(w, p, work); !issue.empty()) add(true, work.file, issue, "autoria");
     for (const auto& [line, detail] : work.problems) add(true, work.file, detail, "composição inválida", line);
+    if (!work.editorial.profile.empty()) {
+        try {
+            perfis::profile(w, work.editorial.profile);
+        } catch (const Error& e) {
+            add(true, work.file, e.what(), "perfil editorial");
+        }
+    }
+    if (abstract_collision(work))
+        add(true, work.file, "Resumo duplicado: escolha o da ficha ou o texto com o mesmo papel editorial.",
+            "ficha editorial");
+    if (!work.editorial.deadline_id.empty() && !editorial_deadline(w, p, work.editorial.deadline_id))
+        add(false, work.file, "Vínculo de prazo ausente, repetido ou inválido. Confira a Agenda.",
+            "planejamento editorial");
+    const auto roster = origem::names(origem::read(w, p));
+    for (const auto& [name, affiliation] : work.editorial.affiliations)
+        if (std::find(roster.begin(), roster.end(), name) == roster.end())
+            add(true, work.file, "Afiliação de pessoa fora da autoria histórica: " + name, "autoria");
     std::vector<const Section*> in;
     for (auto& s : work.sections)
         if (s.included) in.push_back(&s);
@@ -1183,6 +1344,10 @@ Result export_main(Context& c, const Arguments& a, bool preview = false) {
     const Work publication = work(c.workspace, p, slug);
     if (const auto issue = author_problem(c.workspace, p, publication); !issue.empty()) throw Error(issue);
     auto m = compile(c.workspace, p, work_address(slug));
+    const auto after_compile = work(c.workspace, p, slug);
+    if (after_compile.composition_bytes != publication.composition_bytes ||
+        after_compile.editorial != publication.editorial)
+        throw Error("A ficha ou composição mudou durante a compilação. Repita a exportação.");
     if (m.authors != publication.authors) throw Error("A autoria mudou durante a compilação. Repita a exportação.");
     // The audit decides what stops (SCR-004): what is critical, and under rigor what was not accepted.
     {
@@ -1210,7 +1375,18 @@ Result export_main(Context& c, const Arguments& a, bool preview = false) {
     if (!preview && files::exists(target) && !a.has("confirmar")) throw Error("Exportação já existe. Use --confirmar.");
     files::make_directories(dir);
     if (preview) files::make_directories(preview_dir);
+    std::optional<perfis::Profile> profile;
+    const auto profile_id = a.get("perfil", publication.editorial.profile);
+    if (!profile_id.empty()) profile = perfis::profile(c.workspace, profile_id);
+    const auto language =
+        publication.editorial.language.empty() && profile ? profile->language : publication.editorial.language;
+    if (!language_tag(language)) throw Error("Idioma inválido no perfil editorial.");
+    if (profile && !language.empty()) profile->language = language;
+    const auto norm = a.get("norma", publication.citation_explicit      ? publication.citation
+                                     : profile && !profile->csl.empty() ? profile->csl
+                                                                        : publication.citation);
     std::string out = "#+TITLE: " + m.title + "\n";
+    if (!language.empty()) out += "#+LANGUAGE: " + language + "\n";
     if (fmt == "org")
         for (const auto& name : m.authors) out += "#+AUTHOR: " + name + "\n";
     // The index (SCR-002): Emacs pages an Org export through LaTeX, as the LaTeX and the PDF do here.
@@ -1342,7 +1518,28 @@ Result export_main(Context& c, const Arguments& a, bool preview = false) {
         }
         return {};
     };
+    // Public front matter remains visible in every format, after initial cover pages.
+    std::string front;
+    const auto& ed = publication.editorial;
+    const auto lang = text::fold(ed.language.substr(0, ed.language.find('-')));
+    const auto local = [&](std::string_view pt, std::string_view en, std::string_view es, std::string_view fr) {
+        return std::string(lang == "en" ? en : lang == "es" ? es : lang == "fr" ? fr : pt);
+    };
+    for (const auto& author : m.authors)
+        if (const auto it = ed.affiliations.find(author); it != ed.affiliations.end())
+            front += local("Afiliação", "Affiliation", "Afiliación", "Affiliation") + " (" + author +
+                     "): " + it->second + "\n\n";
+    if (!ed.abstract.empty())
+        front += "* " + local("Resumo", "Abstract", "Resumen", "Résumé") + "\n" + std::string(kUnnumbered) +
+                 ed.abstract + "\n\n";
+    if (!ed.keywords.empty())
+        front += local("Palavras-chave", "Keywords", "Palabras clave", "Mots-clés") + ": " + ed.keywords + "\n\n";
+    bool front_written = false;
     for (auto& b : m.blocks) {
+        if (!front_written && b.key != "elemento:capa" && b.key != "elemento:folha-de-rosto") {
+            out += front;
+            front_written = true;
+        }
         if (b.kind == Kind::Heading && element_path(b.key)) {
             const std::string key = b.key.substr(kElement.size());
             if (key == "glossario" || key == "indice")
@@ -1393,6 +1590,7 @@ Result export_main(Context& c, const Arguments& a, bool preview = false) {
         if (b.kind == Kind::Heading && b.unnumbered) out += kUnnumbered;
         out += "\n";
     }
+    if (!front_written) out += front;
     // The glossary and the index close the work, or go where the work placed them.
     std::string glossary_text, index_text;
     if (!listed.empty()) {
@@ -1483,10 +1681,6 @@ Result export_main(Context& c, const Arguments& a, bool preview = false) {
     auto pandoc = process::which("pandoc");
     if (pandoc.empty()) throw Error("Instale pandoc para exportar neste formato.");
     const Version version = pandoc_version(pandoc);
-    // A formatting profile (SCR-009): its style, unless --norma names another, and its form of the page.
-    std::optional<perfis::Profile> profile;
-    if (a.has("perfil")) profile = perfis::profile(c.workspace, a.get("perfil"));
-    auto norm = a.get("norma", profile && !profile->csl.empty() ? profile->csl : publication.citation);
     std::string csl;
     if (!norm.empty()) {
         std::string id = norm;
@@ -1518,7 +1712,15 @@ Result export_main(Context& c, const Arguments& a, bool preview = false) {
     Json names = Json::array();
     for (const auto& name : m.authors) names.push(name);
     const auto metadata_file = work + "/autoria.json";
-    files::write_new(metadata_file, Json::object().set("author", std::move(names)).dump());
+    Json pandoc_metadata = Json::object().set("author", std::move(names));
+    if (!language.empty()) pandoc_metadata.set("lang", language);
+    if (!publication.editorial.keywords.empty()) {
+        Json keywords = Json::array();
+        for (const auto& keyword : text::split(publication.editorial.keywords, ';'))
+            if (const auto clean = text::trim(keyword); !clean.empty()) keywords.push(clean);
+        pandoc_metadata.set("keywords", std::move(keywords));
+    }
+    files::write_new(metadata_file, pandoc_metadata.dump());
     // An index with pages (SCR-002): makeidx in the preamble; a PDF then goes through LaTeX by latexmk, which runs
     // makeindex between the passes. Without latexmk the PDF has no index, and the message says so.
     const bool paged_index = !m.index.empty() && (fmt == "tex" || fmt == "pdf");
@@ -1679,6 +1881,108 @@ Result export_main(Context& c, const Arguments& a, bool preview = false) {
 }  // namespace
 std::vector<Command> manuscript_commands() {
     return {
+        {"scriptorium composicao ficha",
+         "",
+         "",
+         "Consulta ou altera a ficha editorial da obra",
+         {{"idioma", "", "<código>", "idioma da obra; vazio usa o perfil/conversor"},
+          {"resumo", "", "<texto>", "resumo publicável em texto simples; vazio retira"},
+          {"palavras-chave", "", "<texto>", "palavras-chave separadas por ponto e vírgula"},
+          {"objetivo", "", "<texto>", "objetivo editorial privado"},
+          {"perfil", "", "<id>", "perfil local de formatação; vazio retira"},
+          {"prazo", "", "<id>", "ID persistente de tarefa/marco da Agenda; vazio desvincula"},
+          {"meta", "", "<n>", "meta de palavras do manuscrito; 0 ou vazio retira"},
+          {"revisao", "", "<sha256>", "conferência da composição antes de gravar"},
+          kWorkOption},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             auto wk = work(c.workspace, p, chosen(c, a));
+             auto& e = wk.editorial;
+             const auto before = e;
+             if (a.has("revisao") && a.get("revisao") != sha256(wk.composition_bytes))
+                 throw Error("A composição mudou desde a abertura da ficha. Reabra e confira.");
+             if (a.has("idioma")) e.language = text::trim(a.get("idioma"));
+             if (a.has("resumo")) e.abstract = editorial_text(a.get("resumo"), "Resumo", 4000);
+             if (a.has("palavras-chave")) e.keywords = editorial_text(a.get("palavras-chave"), "Palavras-chave", 600);
+             if (a.has("objetivo")) e.objective = editorial_text(a.get("objetivo"), "Objetivo", 1000);
+             if (a.has("perfil")) {
+                 const auto profile = text::trim(a.get("perfil"));
+                 e.profile = profile.empty() ? "" : perfis::profile(c.workspace, profile).id;
+             }
+             if (a.has("prazo")) {
+                 e.deadline_id = text::trim(a.get("prazo"));
+                 if (!e.deadline_id.empty() && e.deadline_id != before.deadline_id &&
+                     !editorial_deadline(c.workspace, p, e.deadline_id))
+                     throw Error("Prazo: informe o ID completo de uma tarefa ou marco não recorrente da Agenda.");
+             }
+             if (a.has("meta")) {
+                 const auto goal = text::trim(a.get("meta"));
+                 e.word_goal = goal.empty() ? 0 : integer(goal, -1);
+             }
+             validate_editorial(e);
+             if (e != before) {
+                 if (abstract_collision(wk))
+                     throw Error("Já há um resumo incluído com o mesmo papel; use somente uma das fontes.");
+                 save_work(c, wk, "Scriptorium: ficha editorial");
+                 return changed("Ficha editorial gravada.");
+             }
+             const auto deadline = editorial_deadline(c.workspace, p, e.deadline_id);
+             const auto m = compile(c.workspace, p, work_address(wk.slug));
+             Result r;
+             r.heads = {"Campo", "Valor"};
+             r.rows = {{"Obra", wk.title},
+                       {"Idioma", e.language},
+                       {"Resumo", e.abstract},
+                       {"Palavras-chave", e.keywords},
+                       {"Objetivo editorial", e.objective},
+                       {"Perfil", e.profile},
+                       {"Prazo", deadline                ? deadline->date.br() + " · " + deadline->title
+                                 : e.deadline_id.empty() ? ""
+                                                         : "vínculo inválido"},
+                       {"ID do prazo", e.deadline_id},
+                       {"Palavras", std::to_string(m.words)},
+                       {"Meta de palavras", e.word_goal ? std::to_string(e.word_goal) : ""}};
+             for (const auto& [author, affiliation] : e.affiliations)
+                 r.rows.push_back({"Afiliação: " + author, affiliation});
+             r.json = Json::object()
+                          .set("obra", wk.slug)
+                          .set("titulo", wk.title)
+                          .set("ficha", editorial_json(e))
+                          .set("palavras", m.words)
+                          .set("prazo", deadline ? deadline->date.iso() : "")
+                          .set("prazo_valido", e.deadline_id.empty() || deadline.has_value());
+             return r;
+         }},
+        {"scriptorium composicao afiliacao",
+         "",
+         "<autor>",
+         "Define ou retira uma afiliação pública de um autor da obra",
+         {{"valor", "", "<texto>", "afiliação pública; pode conter várias instituições"},
+          {"retirar", "", "", "retira a afiliação, não o autor"},
+          kWorkOption},
+         Scope::Everywhere,
+         [](Context& c, const Arguments& a) {
+             const auto p = c.need_project();
+             auto wk = work(c.workspace, p, chosen(c, a));
+             const auto name = single_line(a.rest(), "Autor");
+             if (a.has("valor") == a.has("retirar")) throw UsageError("Informe --valor ou --retirar.");
+             if (a.has("retirar")) {
+                 if (!wk.editorial.affiliations.erase(name)) {
+                     Result r;
+                     r.message = "Nenhuma afiliação registrada para este autor.";
+                     return r;
+                 }
+             } else {
+                 if (std::find(wk.authors.begin(), wk.authors.end(), name) == wk.authors.end())
+                     throw Error("Inclua o autor na obra antes de definir sua afiliação.");
+                 const auto value = editorial_text(a.get("valor"), "Afiliação", 400);
+                 if (value.empty()) throw Error("Informe a afiliação ou use --retirar.");
+                 wk.editorial.affiliations[name] = value;
+             }
+             save_work(c, wk, "Scriptorium: afiliação editorial");
+             return changed("Afiliação editorial atualizada.");
+         }},
         {"scriptorium autoria lista",
          "",
          "",
@@ -2383,6 +2687,7 @@ std::vector<Command> manuscript_commands() {
                      return s.missing || element_path(s.path) || group_path(s.path) || fragment_address(s.path);
                  });
                  fresh.schema = 2;
+                 fresh.editorial = {};
                  fresh.toc_depth = 2;
                  for (Section& s : fresh.sections) {
                      s.id.clear();
@@ -2394,6 +2699,7 @@ std::vector<Command> manuscript_commands() {
                  }
              }
              fresh.slug = slug;
+             fresh.editorial.deadline_id.clear();
              // A clone owns distinct IDs, including those of excluded calls and their saved parents.
              if (a.has("de")) {
                  std::map<std::string, std::string> remap;

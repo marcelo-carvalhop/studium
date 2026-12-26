@@ -4,6 +4,8 @@
 #include "core/genres.hpp"
 #include "core/origem.hpp"
 #include "core/bibliotheca.hpp"
+#include "core/perfis.hpp"
+#include "base/sha256.hpp"
 #include "base/text.hpp"
 #include "base/files.hpp"
 #include "ui/form.hpp"
@@ -153,6 +155,7 @@ public:
         h.push_back({"x", "", "Exportar"});
         h.push_back({"V", "", "Prévia PDF"});
         h.push_back({"C", "", "Autoria"});
+        h.push_back({"D", "", "Ficha editorial"});
         h.push_back({"F4", "e", "Editar"});
         h.push_back({"O", "", "Obras"});
         h.push_back({"Tab", "", "Zona"});
@@ -182,6 +185,7 @@ public:
                 {"G", "põe um elemento gerado: capa, folha de rosto, sumário, listas, referências, glossário, índice"},
                 {"scriptorium composicao sumario <níveis>", "profundidade do sumário de 1 a 6 nesta obra"},
                 {"C", "autoria editorial da obra (STU148)"},
+                {"D", "ficha editorial da obra (STU149)"},
                 {"scriptorium autoria lista", "consultar autoria da obra"},
                 {"scriptorium autoria herda", "voltar à autoria do projeto"},
                 {"scriptorium rodape insere", "inserir rodapé em linha e coluna; --nota confere trecho publicável"},
@@ -355,6 +359,10 @@ public:
         }
         if (k.is(U'T')) {
             app.ask("scriptorium composicao intitula --obra " + slug_ + " ");
+            return true;
+        }
+        if (k.is(U'D')) {
+            app.open(scriptorium_editorial(app, slug_));
             return true;
         }
         if (k.is(U'C')) {
@@ -672,6 +680,100 @@ public:
         return e == ui::Form::Event::Handled;
     }
 };
+// STU149: public metadata and private planning, bound to exactly one work.
+class EditorialForm : public Panel {
+    std::string slug_, issue_, revision_;
+    std::map<std::string, std::string, std::less<>> initial_;
+    ui::Form form;
+
+public:
+    EditorialForm(App& a, std::string slug) : Panel(a), slug_(std::move(slug)) {
+        try {
+            const auto p = app.session().id();
+            const auto wk = scriptorium::work(app.workspace(), p, slug_);
+            revision_ = sha256(wk.composition_bytes);
+            if (!wk.problems.empty()) throw Error("Confira as pendências da composição antes de modificar a ficha.");
+            const auto& e = wk.editorial;
+            auto field = [&](std::string key, std::string label, std::string value, std::string help,
+                             ui::FormField::Kind kind = ui::FormField::Text) {
+                ui::FormField f;
+                f.key = key;
+                f.label = label;
+                f.kind = kind;
+                f.help = help;
+                f.width = 76;
+                form.fields.push_back(std::move(f));
+                form.set(key, value);
+                if (kind == ui::FormField::Text) initial_[key] = value;
+            };
+            field("obra", "Obra", wk.title, "", ui::FormField::Fixed);
+            field("idioma", "Idioma", e.language, "Código de idioma, por exemplo pt-BR ou en-US.");
+            field("resumo", "Resumo", e.abstract, "Texto simples; para resumos longos, use uma seção de redação.");
+            field("palavras-chave", "Palavras-chave", e.keywords, "Separar por ponto e vírgula.");
+            field("perfil", "Perfil", e.profile, "Identificador do perfil local; vazio usa o padrão.");
+            field("objetivo", "Objetivo editorial", e.objective, "Planejamento privado; não aparece na publicação.");
+            field("prazo", "ID do prazo", e.deadline_id,
+                  "ID persistente de tarefa ou marco da Agenda; vazio desvincula.");
+            if (!e.deadline_id.empty()) {
+                std::string deadline = "vínculo inválido";
+                int matches = 0;
+                for (const auto& entry : app.session().agenda.entries()) {
+                    if (entry.id == e.deadline_id || entry.prop("ID") == e.deadline_id) {
+                        ++matches;
+                        if (entry.written_id && entry.repeat.empty() &&
+                            (entry.kind == EntryKind::Task || entry.kind == EntryKind::Milestone))
+                            deadline = entry.date.br() + " · " + entry.title;
+                    }
+                }
+                field("data", "Prazo atual", matches == 1 ? deadline : "vínculo inválido", "", ui::FormField::Fixed);
+            }
+            field("meta", "Meta de palavras", e.word_goal ? std::to_string(e.word_goal) : "",
+                  "Estimativa de palavras do texto; 0 ou vazio retira a meta.");
+            const auto words = compile(app.workspace(), p, work_address(slug_)).words;
+            field("palavras", "Texto atual", text::count(words, "palavra", "palavras"), "", ui::FormField::Fixed);
+            form.fields[5].section = "PLANEJAMENTO PRIVADO";
+            form.focus("idioma");
+        } catch (const Error& e) {
+            issue_ = e.what();
+        }
+    }
+    int code() const override { return 149; }
+    std::string title() const override { return "Compositio — ficha editorial"; }
+    bool typing() const override { return true; }
+    std::string status() const override { return "FICHA EDITORIAL"; }
+    std::string help() const override { return !issue_.empty() ? issue_ : form.help(); }
+    std::vector<KeyHint> hints() const override { return form_hints("Gravar"); }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"Tab", "avança ao próximo campo"},
+                {"Ctrl+S", "grava apenas os campos modificados"},
+                {"Perfil", "consultar identificadores em scriptorium perfis"},
+                {"Prazo", "agenda lista --json; agenda identifica <id> atribui ID persistente"},
+                {"F3", "voltar sem gravar"}};
+    }
+    void draw(Area a) override {
+        ui::section(a, 0, 0, a.w(), "DADOS DA PUBLICAÇÃO", {}, true);
+        if (issue_.empty())
+            form.draw(a.sub(0, 1, a.w(), a.h() - 1));
+        else
+            ui::field(a, 0, 1, 15, a.w(), "Situação", issue_, Ink::Alert);
+    }
+    bool key(const Key& k) override {
+        if (!issue_.empty()) return false;
+        const auto event = form.handle(k);
+        if (event == ui::Form::Event::Cancel) {
+            app.back();
+            return true;
+        }
+        if (event == ui::Form::Event::Submit) {
+            std::map<std::string, std::string, std::less<>> opts{{"obra", slug_}, {"revisao", revision_}};
+            for (const auto& [id, value] : initial_)
+                if (form.value(id) != value) opts[id] = form.value(id);
+            if (opts.size() == 2 || run_command(app, "scriptorium composicao ficha", {}, opts)) app.back();
+            return true;
+        }
+        return event == ui::Form::Event::Handled;
+    }
+};
 // STU148: publication order is separate from the project's historical authorship.
 class Authors : public Panel {
     std::string slug_, issue_;
@@ -693,7 +795,11 @@ public:
     bool restore(std::string_view key) override { return table_.select(key); }
     std::string help() const override {
         if (const auto pending = table_.pending_text(); !pending.empty()) return pending;
-        return issue_.empty() ? "A ordem é da obra. A autoria histórica do projeto permanece." : issue_;
+        if (!issue_.empty()) return issue_;
+        if (const auto it = work_.editorial.affiliations.find(table_.selected_key());
+            it != work_.editorial.affiliations.end())
+            return "Afiliação: " + it->second;
+        return "A ordem é da obra. A autoria histórica do projeto permanece.";
     }
     std::vector<KeyHint> hints() const override {
         if (!issue_.empty()) return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}};
@@ -704,6 +810,8 @@ public:
                 {"u b", "altera a ordem de publicação"},
                 {"r Enter", "retira da obra, sem retirar da autoria histórica"},
                 {"n", "cadastra nova coautoria histórica no projeto"},
+                {"a", "define a afiliação pública do autor selecionado"},
+                {"A", "prepara a retirada da afiliação; Enter confirma"},
                 {"H", "volta a herdar a autoria do projeto; Enter confirma o comando"},
                 {"F3 q", "volta à composição"}};
     }
@@ -752,6 +860,13 @@ public:
         if (!issue_.empty()) return false;
         if (k.is(U'n') || k.is(Key::F2)) {
             app.ask("projeto coautoria ");
+            return true;
+        }
+        if (k.is(U'a') || k.is(U'A')) {
+            const auto name = table_.selected_key();
+            if (!name.empty())
+                app.ask("scriptorium composicao afiliacao --obra " + slug_ + " " + quoted_path(name) +
+                        (k.is(U'a') ? " --valor " : " --retirar"));
             return true;
         }
         if (k.is(U'H')) {
@@ -893,6 +1008,7 @@ private:
 Made scriptorium_library(App& a, std::string p, int l) { return std::make_unique<Library>(a, std::move(p), l); }
 Made scriptorium_composition(App& a, std::string work) { return std::make_unique<Composition>(a, std::move(work)); }
 Made scriptorium_export(App& a, std::string work) { return std::make_unique<Export>(a, std::move(work)); }
+Made scriptorium_editorial(App& a, std::string work) { return std::make_unique<EditorialForm>(a, std::move(work)); }
 Made scriptorium_authors(App& a, std::string work) { return std::make_unique<Authors>(a, std::move(work)); }
 Made scriptorium_works(App& a) { return std::make_unique<Works>(a); }
 }  // namespace studium::panels

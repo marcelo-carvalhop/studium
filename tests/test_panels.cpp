@@ -696,6 +696,16 @@ TEST(referencia_investigatio_scriptorium) {
         ::unsetenv("NO_COLOR");
         reference("148-" + std::to_string(w), shown, space.path);
     }
+    run("scriptorium composicao ficha", {{},
+                                         {{"idioma", "pt-BR"},
+                                          {"resumo", "Estudo de redes distribuídas."},
+                                          {"palavras-chave", "CAN FD; sincronização"},
+                                          {"objetivo", "Preparar artigo"},
+                                          {"meta", "4200"}}});
+    for (auto [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        Screen s(space.ws, w, h, "tcc/ficha-editorial");
+        reference("149-" + std::to_string(w), s.text(), space.path);
+    }
 }
 
 // Memoria and Praesentatio, as the person meets them: cards waiting, a session, a package with its audit.

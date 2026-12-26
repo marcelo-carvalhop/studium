@@ -1,3 +1,4 @@
+#include "base/sha256.hpp"
 #include "app/commands.hpp"
 #include "core/bibliotheca.hpp"
 #include "core/copia.hpp"
@@ -195,6 +196,7 @@ const std::vector<PanelName>& panel_names() {
         {146, "exportacao-manuscrito", "Exportação do manuscrito", true, 140},
         {147, "obras", "Obras do projeto", true, 140},
         {148, "autoria-editorial", "Autoria editorial", true, 143},
+        {149, "ficha-editorial", "Ficha editorial", true, 143},
         {150, "memoria", "Memoria", true},
         {151, "cartao-novo", "Novo cartão de revisão", true, 150},
         {154, "revisao", "Sessão de revisão", true, 150},
@@ -1533,6 +1535,38 @@ const std::vector<Command>& commands() {
              {{"todas", "", "", "inclui as concluídas"}},
              Scope::Everywhere,
              cmd_agenda_list},
+            {"agenda identifica",
+             "",
+             "<id>",
+             "Atribui um identificador Org persistente a um compromisso",
+             {},
+             Scope::Everywhere,
+             [](Context& c, const Arguments& a) {
+                 c.project = c.need_project();
+                 auto agenda = open_agenda(c);
+                 const auto id = a.word(0);
+                 const auto e = need_entry(agenda, id);
+                 if (e.id != id) throw Error("Informe o ID completo da entrada.");
+                 if (!e.prop("ID").empty() &&
+                     std::count_if(agenda.entries().begin(), agenda.entries().end(),
+                                   [&](const Entry& x) { return x.prop("ID") == e.prop("ID"); }) > 1)
+                     throw Error("ID Org repetido; confira os registros antes de atribuir o vínculo.");
+                 std::string persistent = e.id;
+                 if (!e.written_id) {
+                     persistent =
+                         "ag-" + sha256(e.path + "\n" + e.heading + "\n" + e.date.iso() + "\n" + std::to_string(e.line))
+                                     .substr(0, 32);
+                     if (std::any_of(agenda.entries().begin(), agenda.entries().end(),
+                                     [&](const Entry& x) { return x.id == persistent || x.prop("ID") == persistent; }))
+                         throw Error("Identificador já usado; confira a Agenda.");
+                     agenda.set_properties(e, {{"ID", persistent}});
+                     record_change(c, "Agenda: identificador persistente", {e.path});
+                 }
+                 Result r = say("ID persistente: " + persistent);
+                 r.changed = !e.written_id;
+                 r.json = Json::object().set("id", persistent);
+                 return r;
+             }},
             {"agenda conclui",
              "agenda concluir;agenda done",
              "<id>",

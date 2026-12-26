@@ -152,6 +152,13 @@ bool element_path(std::string_view path);
 // An editorial group has a heading but no source file.
 inline constexpr std::string_view kGroup = "grupo:";
 bool group_path(std::string_view path);
+// Editorial data belongs to one work, not to the historical project roster.
+struct Editorial {
+    std::string language, abstract, keywords, objective, profile, deadline_id;
+    int word_goal = 0;                                // zero: no target
+    std::map<std::string, std::string> affiliations;  // publication name -> public affiliation(s)
+    bool operator==(const Editorial&) const = default;
+};
 struct Work {
     std::string slug = std::string(kMainWork);          // the name of its file
     std::string title;                                  // of the work; the project's while the file has none
@@ -163,12 +170,14 @@ struct Work {
     bool written = false;                               // the file exists
     bool current = false;                               // the file holds exactly the calls Studium would write now
     int toc_depth = 2;                                  // maximum heading level included in the sumário
-    int schema = 0;                    // 0: legacy; 2: identified calls; 3: structural groups; 4: anchored fragments
+    int schema =
+        0;  // 0: legacy; 2: identified calls; 3: structural groups; 4: anchored fragments; 5: editorial metadata
     bool legacy = false;               // written by version 0.7 or earlier: a list of links
     std::vector<std::string> authors;  // names from the existing origin roster, in publication order
     bool authors_explicit = false;     // legacy works inherit the project roster
-    std::string composition_bytes;     // snapshot used to detect concurrent editor saves
-    std::vector<Section> sections;     // the included ones first, in order; then the others
+    Editorial editorial;
+    std::string composition_bytes;  // snapshot used to detect concurrent editor saves
+    std::vector<Section> sections;  // the included ones first, in order; then the others
 };
 // The kinds of work: what each expects of its texts.
 struct WorkKind {

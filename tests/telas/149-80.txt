@@ -1,0 +1,24 @@
+  STU149  tcc             COMPOSITIO — FICHA EDITORIAL            22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  DADOS DA PUBLICAÇÃO ────────────────────────────────────────────────────────
+  Obra  . . . . . . . : TCC — CAN FD
+  Idioma  . . . . . . : pt-BR_________________________________________________
+  Resumo  . . . . . . : Estudo de redes distribuídas._________________________
+  Palavras-chave  . . : CAN FD; sincronização_________________________________
+  Perfil  . . . . . . : ______________________________________________________
+
+  PLANEJAMENTO PRIVADO ───────────────────────────────────────────────────────
+  Objetivo editorial  : Preparar artigo_______________________________________
+  ID do prazo . . . . : ______________________________________________________
+  Meta de palavras  . : 4200__________________________________________________
+  Texto atual . . . . : 1 palavra
+
+
+
+
+
+
+  Código de idioma, por exemplo pt-BR ou en-US.
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  Ctrl+S=Gravar  Esc=Cancelar
+  tcc   sem histórico                                          FICHA EDITORIAL

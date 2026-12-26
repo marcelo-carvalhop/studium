@@ -699,6 +699,7 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
         case 143: return panels::scriptorium_composition(*this, rest.empty() ? "manuscrito" : rest);
         case 147: return panels::scriptorium_works(*this);
         case 148: return panels::scriptorium_authors(*this, rest.empty() ? "manuscrito" : rest);
+        case 149: return panels::scriptorium_editorial(*this, rest.empty() ? "manuscrito" : rest);
         case 144:
         case 145: {
             const std::string path = rest.empty() || rest == "principal" ? "@principal" : rest;

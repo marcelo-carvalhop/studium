@@ -183,6 +183,11 @@ std::vector<Check> check(const Workspace& w, const std::string& project, const P
                 titled.push_back(s);
         return out.empty() ? titled : out;
     };
+    const auto& ed = work.editorial;
+    const auto lang = text::fold(ed.language.substr(0, ed.language.find('-')));
+    const auto from_ficha = [&](const std::string& form) {
+        return !ed.abstract.empty() && form == (lang.empty() || lang == "pt" ? "resumo" : "resumo-estrangeiro");
+    };
     const auto where = [&](const scriptorium::Section* s, const std::string& form) {
         return s->path + (s->editorial_role() == form ? "" : ", pelo título");
     };
@@ -201,7 +206,10 @@ std::vector<Check> check(const Workspace& w, const std::string& project, const P
             c.detail = "a regra é para " + r.str("obra") + "s";
         } else if (type == "secao") {
             const auto found = of_form(form);
-            if (!found.empty()) {
+            if (from_ficha(form)) {
+                c.result = "cumpre";
+                c.detail = "ficha editorial";
+            } else if (!found.empty()) {
                 c.result = "cumpre";
                 c.detail = where(found.front(), form);
             } else {
@@ -212,7 +220,13 @@ std::vector<Check> check(const Workspace& w, const std::string& project, const P
             }
         } else if (type == "palavras-secao") {
             const auto found = of_form(form);
-            if (found.empty()) {
+            if (from_ficha(form)) {
+                const long words = count_words(ed.abstract);
+                const auto wrong = bounds(words);
+                c.result = wrong.empty() ? "cumpre" : "viola";
+                c.detail = "ficha editorial: " + text::count(words, "palavra", "palavras") +
+                           (wrong.empty() ? "" : "; " + wrong);
+            } else if (found.empty()) {
                 c.result = "não se aplica";
                 c.detail = "a obra não tem " + text::fold(label_of(form));
             } else {
@@ -234,7 +248,14 @@ std::vector<Check> check(const Workspace& w, const std::string& project, const P
             c.detail = text::count(m.words, "palavra", "palavras") + (wrong.empty() ? "" : "; " + wrong);
         } else if (type == "palavras-chave") {
             const auto found = of_form(form);
-            if (found.empty()) {
+            if (from_ficha(form)) {
+                long count = 0;
+                for (const auto& keyword : text::split(ed.keywords, ';')) count += !text::trim(keyword).empty();
+                const auto wrong = bounds(count);
+                c.result = count > 0 && wrong.empty() ? "cumpre" : "viola";
+                c.detail = "ficha editorial: " + text::count(count, "palavra-chave", "palavras-chave") +
+                           (wrong.empty() ? "" : "; " + wrong);
+            } else if (found.empty()) {
                 c.result = "não se aplica";
                 c.detail = "a obra não tem " + text::fold(label_of(form));
             } else {

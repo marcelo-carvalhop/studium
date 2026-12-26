@@ -3,6 +3,7 @@
 #include "fixture.hpp"
 #include "core/scriptorium.hpp"
 #include "core/genres.hpp"
+#include "core/perfis.hpp"
 #include "core/origem.hpp"
 #include "base/process.hpp"
 using namespace studium;
@@ -813,7 +814,8 @@ TEST(compositio_esquema_recusa_conteudo_nao_previsto) {
     replace(":minlevel 2", ":minlevel 2 :foo bar");
     replace(":minlevel 2", ":minlevel 7");
     replace("#+TOC: headlines 2", "#+TOC: headlines 99");
-    replace("#+STUDIUM_ESQUEMA: 2", "#+STUDIUM_ESQUEMA: 5");
+    replace("#+STUDIUM_ESQUEMA: 2", "#+STUDIUM_ESQUEMA: 6");
+    blocked(original + "#+STUDIUM_FICHA: {\"idioma\":\"pt-BR\"}\n");
     const auto first = original.find("#+STUDIUM_CHAMADA: ");
     const auto second = original.find("#+STUDIUM_CHAMADA: ", first + 1);
     CHECK(first != original.npos && second != original.npos);
@@ -1309,4 +1311,83 @@ TEST(compositio_leitura_por_chamada) {
     }
     s.ws.configure({{"simbolos", "auto"}});
     use_ascii_glyphs(false);
+}
+TEST(compositio_ficha_editorial_por_obra) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    files::write_new(root + "/Scriptorium/texto.org", "#+TITLE: Texto\n\nPesquisa experimental.\n");
+    cmd(s, "scriptorium compoe", {"Scriptorium/texto.org"}, {{"acao", "incluir"}});
+    cmd(s, "scriptorium composicao nova", {"Artigo"});
+    cmd(s, "scriptorium compoe", {"Scriptorium/texto.org"}, {{"obra", "artigo"}, {"acao", "incluir"}});
+    cmd(s, "agenda nova", {"Entregar artigo", "2027-04-15"}, {{"marco", ""}});
+    Agenda agenda(root);
+    agenda.load();
+    std::string id;
+    for (const auto& item : agenda.entries())
+        if (item.title == "Entregar artigo") id = item.id;
+    CHECK(!id.empty());
+    id = cmd(s, "agenda identifica", {id}).json.str("id");
+    CHECK(!id.empty());
+    cmd(s, "scriptorium composicao ficha", {},
+        {{"obra", "artigo"},
+         {"idioma", "en-US"},
+         {"resumo", "A study of distributed systems."},
+         {"palavras-chave", "CAN; networks"},
+         {"objetivo", "SEGREDO-OBJETIVO"},
+         {"meta", "2500"},
+         {"prazo", id}});
+    auto wk = work(s.ws, "tcc", "artigo");
+    EQUAL(wk.schema, 5);
+    EQUAL(wk.editorial.word_goal, 2500);
+    EQUAL(wk.editorial.deadline_id, id);
+    cmd(s, "scriptorium composicao nova", {"Derivada"}, {{"de", "artigo"}});
+    const auto cloned = work(s.ws, "tcc", "derivada");
+    CHECK(cloned.editorial.deadline_id.empty());
+    EQUAL(cloned.editorial.abstract, wk.editorial.abstract);
+    perfis::Profile profile;
+    profile.rules = Json::parse(R"([{"id":"A","tipo":"secao","formato":"resumo-estrangeiro","obrigatoria":true},
+                                   {"id":"B","tipo":"palavras-secao","formato":"resumo-estrangeiro","min":3,"max":20},
+                                   {"id":"C","tipo":"palavras-chave","formato":"resumo-estrangeiro","min":2,"max":3}])");
+    for (const auto& check : perfis::check(s.ws, "tcc", profile, "artigo")) EQUAL(check.result, "cumpre");
+    CHECK(work(s.ws, "tcc").editorial.abstract.empty());
+    cmd(s, "scriptorium composicao afiliacao", {"Marina Duarte"}, {{"obra", "artigo"}, {"valor", "Instituto QA"}});
+    const auto read = cmd(s, "scriptorium composicao ficha", {}, {{"obra", "artigo"}});
+    EQUAL(read.json.str("prazo"), "2027-04-15");
+    cmd(s, "agenda adia", {id, "2027-04-20"});
+    EQUAL(cmd(s, "scriptorium composicao ficha", {}, {{"obra", "artigo"}}).json.str("prazo"), "2027-04-20");
+    const auto before = work(s.ws, "tcc", "artigo").composition_bytes;
+    THROWS(cmd(s, "scriptorium composicao ficha", {}, {{"obra", "artigo"}, {"idioma", "en--US"}}));
+    THROWS(cmd(s, "scriptorium composicao ficha", {}, {{"obra", "artigo"}, {"resumo", "#+INCLUDE: arquivo"}}));
+    THROWS(cmd(s, "scriptorium composicao ficha", {}, {{"obra", "artigo"}, {"meta", "-2"}}));
+    THROWS(cmd(s, "scriptorium composicao ficha", {}, {{"obra", "artigo"}, {"prazo", "inexistente"}}));
+    THROWS(cmd(s, "scriptorium composicao ficha", {}, {{"obra", "artigo"}, {"meta", "5"}, {"revisao", "stale"}}));
+    EQUAL(work(s.ws, "tcc", "artigo").composition_bytes, before);
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"obra", "artigo"}, {"formato", "org"}});
+    const auto out = files::read(root + "/Scriptorium/Exportacoes/artigo.org");
+    CHECK(out.find("#+LANGUAGE: en-US") != std::string::npos);
+    CHECK(out.find("A study of distributed systems.") != std::string::npos);
+    CHECK(out.find("Keywords: CAN; networks") != std::string::npos);
+    CHECK(out.find("Instituto QA") != std::string::npos);
+    CHECK(out.find("SEGREDO-OBJETIVO") == std::string::npos);
+    CHECK(out.find(id) == std::string::npos);
+    CHECK(out.find("2500") == std::string::npos);
+    CHECK(out.find("STUDIUM_FICHA") == std::string::npos);
+    const auto work_path = root + "/Scriptorium/Estrutura/artigo.org";
+    auto raw = files::read(work_path);
+    const auto at = raw.find("#+STUDIUM_FICHA: ");
+    CHECK(at != raw.npos);
+    auto malformed = raw;
+    malformed.replace(at, raw.find('\n', at) - at, "#+STUDIUM_FICHA: {\"meta_palavras\":-1}");
+    files::write_atomic(work_path, malformed);
+    CHECK(!work(s.ws, "tcc", "artigo").problems.empty());
+    THROWS(cmd(s, "scriptorium composicao ficha", {}, {{"obra", "artigo"}, {"meta", "3000"}}));
+    EQUAL(files::read(work_path), malformed);
+    files::write_atomic(work_path, raw);
+    Screen sc(s.ws, 100, 30, "tcc/composicao/artigo");
+    sc.press({"D"});
+    EQUAL(sc.code(), 149);
+    CHECK(sc.shows("en-US"));
+    sc.press({"F3"});
+    EQUAL(sc.code(), 143);
 }

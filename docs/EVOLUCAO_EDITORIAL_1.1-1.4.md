@@ -200,6 +200,27 @@ Ainda pendentes: metadados editoriais adicionais, promoção de material e
 edições congeladas, além da homologação dos formatos e requisitos que
 permanecem parciais. Não se declara concluída a versão 1.2.
 
+### Incremento 4 — ficha editorial da obra
+
+C12-05: ficha própria por composição (esquema 5, leitura dos esquemas
+anteriores preservada), idioma, resumo e palavras-chave publicáveis,
+afiliações por autor, perfil local, objetivo privado, meta de palavras do
+manuscrito e vínculo por ID persistente de tarefa ou marco da Agenda.
+Replanejamento da Agenda repercute na consulta, sem duplicar datas; cópia
+de obra não herda o compromisso. STU143: D abre STU149; STU148: a/A
+administra afiliações. A gravação confere a revisão lida pela ficha.
+A exportação aplica o perfil cadastrado, salvo substituição explícita e mantém
+a bibliografia de citações efetivamente utilizadas no citeproc; não cria
+um novo acervo BibTeX por obra. As regras de resumo e palavras-chave dos
+perfis reconhecem os dados editoriais. O objetivo, a meta e o prazo não
+são exportados. Afiliações são exibidas em texto de abertura, não em
+blocos específicos de classe LaTeX. O resumo da ficha em texto simples
+não substitui a estrutura de uma seção Org complexa ou bilíngue.
+
+Continuam pendentes promoção de material, edição congelada, mapeamento
+tipográfico por modelos externos e a homologação integral da 1.2.
+Não há alteração do número de versão neste incremento.
+
 ## 1.3.0 — Dicionário de redação
 
 - D13-01: catálogo derivado dos registros da Bibliotheca, materiais
