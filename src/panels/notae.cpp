@@ -3,6 +3,8 @@
 #include "base/text.hpp"
 #include "core/diarium.hpp"
 #include "core/notae.hpp"
+#include "core/promocao.hpp"
+#include "core/genres.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
 #include "ui/form.hpp"
@@ -58,9 +60,10 @@ public:
     int code() const override { return 120; }
     std::string title() const override { return "Notae"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"F2", "n", "Nova"},     {"F4", "e", "Editar"},
-                {"Enter", "", "Ler"}, {"f", "", "Ficha"},    {"b", "", "Filtrar"},    {"H", "", "Histórico"},
-                {"T", "", "Tarefas"}, {"D", "", "Diário"},   {"h", "", "Arquivadas"}, {"P", "", "Arquivos"}};
+        return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"}, {"F2", "n", "Nova"},  {"F4", "e", "Editar"},
+                {"Enter", "", "Ler"},  {"f", "", "Ficha"},    {"b", "", "Filtrar"}, {"H", "", "Histórico"},
+                {"U", "", "Promover"}, {"T", "", "Tarefas"},  {"D", "", "Diário"},  {"h", "", "Arquivadas"},
+                {"P", "", "Arquivos"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {
@@ -78,6 +81,7 @@ public:
             {"Alt+n", "captura rápida de nota ou tarefa sem sair da tela"},
             {"I", "prepara novo índice vivo; filtro por tipo, estado, etiqueta e período"},
             {"J", "registra decisão metodológica com motivo e data"},
+            {"U", "confere a promoção editorial da nota selecionada (STU128)"},
             {"P", "abre navegador de arquivos original"},
             {"u", "volta à visão anterior"},
             {"Comando", "notae chamada ID mostra a chamada; notae compila expande em cópia do manuscrito"}};
@@ -187,6 +191,10 @@ public:
         }
         if (k.is(U'J')) {
             app.ask("notae decisao --escolha ");
+            return true;
+        }
+        if (k.is(U'U') && !rows_.empty()) {
+            app.attempt([&] { app.open(note_promotion(app, rows_[table_.cursor].id)); });
             return true;
         }
         if (k.is(U'P')) {
@@ -401,7 +409,7 @@ public:
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"s", "", "Ler"},       {"F4", "e", "Editar"},
                 {"M", "", "Ficha"},   {"T", "", "Tarefas"},  {"H", "", "Histórico"}, {"L", "", "Vincular"},
-                {"A", "", "Agenda"},  {"C", "", "Chamada"}};
+                {"A", "", "Agenda"},  {"C", "", "Chamada"},  {"U", "", "Promover"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"s Enter", "lê o conteúdo"},
@@ -417,6 +425,7 @@ public:
                 {"D", "abre a entrada do Diarium de onde a nota veio, quando veio de lá"},
                 {"V", "abre uma nota vinculada, informando seu ID na linha de comando"},
                 {"G", "os vínculos da nota nos dois sentidos, com a situação de cada um (STU127)"},
+                {"U", "confere a promoção editorial em rascunho independente (STU128)"},
                 {"S", "registra estado epistêmico; confirmado vale para a versão avaliada"},
                 {"B", "ancora página, parágrafo ou timestamp da fonte"},
                 {"E", "abre evidência na versão ancorada"},
@@ -513,6 +522,10 @@ public:
         }
         if (k.is(U'G')) {
             app.attempt([&] { app.open(note_links(app, id_)); });
+            return true;
+        }
+        if (k.is(U'U')) {
+            app.open(note_promotion(app, id_));
             return true;
         }
         if (k.is(U'S')) {
@@ -671,6 +684,101 @@ private:
     ui::Pager pager_;
 };
 
+// The reviewed snapshot remains fixed across watcher refreshes. Confirmation
+// checks the revision again in the core, and R deliberately renews the preview.
+class PromotionPanel : public Panel {
+public:
+    PromotionPanel(App& a, std::string id) : Panel(a), id_(std::move(id)) { refresh(); }
+    int code() const override { return 128; }
+    std::string title() const override { return "Notae — promoção editorial"; }
+    std::string status() const override { return "PROMOÇÃO " + pager_.position(); }
+    std::vector<KeyHint> hints() const override {
+        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"F2", "", "Gravar"}, {"R", "", "Renovar"}};
+    }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"F2", "grava a cópia conferida como rascunho independente; não inclui na obra"},
+                {"R", "renova a prévia a partir da nota atual"},
+                {"PgUp PgDn", "percorre todo o texto da prévia"},
+                {"Shell", "scriptorium promove ID --titulo TÍTULO --id ID --formato FORMATO personaliza o destino"},
+                {"Proveniência", "scriptorium promocoes confere as fontes e as cópias"}};
+    }
+    std::string help() const override {
+        return preview_ ? "Conferir o texto antes de gravar. A nota de origem fica intacta."
+                        : "R renova a prévia; F1 mostra os requisitos.";
+    }
+    void refresh() override {
+        if (!reviewed_) {
+            reviewed_ = true;
+            try {
+                preview_ = scriptorium::promotion(app.workspace(), app.session().id(), args(id_));
+                problem_.clear();
+            } catch (const Error& e) {
+                preview_.reset();
+                problem_ = e.what();
+            }
+            width_ = 0;
+            pager_.offset = 0;
+        }
+        const int width = std::max(1, std::min(app.width() - 4, ui::kReadingWidth));
+        if (width_ != width) {
+            width_ = width;
+            compose();
+        }
+    }
+    void draw(Area a) override {
+        ui::section(a, 0, 0, a.w(), "RASCUNHO INDEPENDENTE", "", true);
+        pager_.draw(a.sub(0, 1, a.w(), a.h() - 1));
+    }
+    bool key(const Key& k) override {
+        if (k.is(U'R')) {
+            reviewed_ = false;
+            refresh();
+            return true;
+        }
+        if (k.is(Key::F2)) {
+            if (preview_) {
+                auto a = args(id_);
+                a.options = {{"confirmar", ""}, {"revisao", preview_->revision}};
+                invoke(app, "scriptorium promove", a);
+            }
+            return true;
+        }
+        return pager_.handle(k);
+    }
+
+private:
+    void compose() {
+        pager_.lines.clear();
+        const int width = std::max(1, std::min(width_, ui::kReadingWidth));
+        auto append = [&](const std::vector<ui::Line>& lines) {
+            pager_.lines.insert(pager_.lines.end(), lines.begin(), lines.end());
+        };
+        auto field = [&](std::string_view label, std::string_view value) {
+            append(ui::field_lines(label, value, width));
+        };
+        field("Nota de origem", id_);
+        if (!preview_) {
+            append(ui::wrap_spans({{problem_, {Ink::Alert}}}, width));
+            return;
+        }
+        const auto& p = *preview_;
+        field("Título", p.title);
+        field("Destino", p.path);
+        field("Formato", genres::find(p.genre)->label);
+        field("Estado da fonte", notae::state_label(p.record.state));
+        field("Referência", p.reference.empty() ? "nenhuma" : p.reference + " (não inserida)");
+        field("Na obra", "não incluído");
+        pager_.lines.push_back({});
+        pager_.lines.push_back(ui::section_line("TEXTO A COPIAR", "", width));
+        for (const auto& line : text::lines(p.body)) append(ui::wrap_spans({{line, {Ink::Text}}}, width));
+    }
+    std::string id_, problem_;
+    std::optional<scriptorium::Promotion> preview_;
+    bool reviewed_ = false;
+    int width_ = 0;
+    ui::Pager pager_;
+};
+
 class Timeline : public Panel {
 public:
     Timeline(App& a, std::string id) : Panel(a), id_(std::move(id)) {
@@ -823,6 +931,7 @@ Made notae_catalogue(App& a, const Arguments& f) { return std::make_unique<Catal
 Made note_form(App& a, std::string id, std::string ref, std::string entry) {
     return std::make_unique<NoteForm>(a, std::move(id), std::move(ref), std::move(entry));
 }
+Made note_promotion(App& a, std::string id) { return std::make_unique<PromotionPanel>(a, std::move(id)); }
 Made note_detail(App& a, std::string id) { return std::make_unique<Detail>(a, std::move(id)); }
 Made note_history(App& a, std::string id) { return std::make_unique<Timeline>(a, std::move(id)); }
 Made note_tasks(App& a, std::string id) { return std::make_unique<Tasks>(a, std::move(id)); }

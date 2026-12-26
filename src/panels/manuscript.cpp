@@ -1,6 +1,7 @@
 #include "panels/panels.hpp"
 #include "panels/common.hpp"
 #include "core/scriptorium.hpp"
+#include "core/edicoes.hpp"
 #include "core/genres.hpp"
 #include "core/origem.hpp"
 #include "core/bibliotheca.hpp"
@@ -154,6 +155,7 @@ public:
         if (!work_.written || !work_.current || work_.legacy) h.push_back({"A", "", "Gravar chamadas"});
         h.push_back({"x", "", "Exportar"});
         h.push_back({"V", "", "Prévia PDF"});
+        h.push_back({"Z", "", "Edições"});
         h.push_back({"C", "", "Autoria"});
         h.push_back({"D", "", "Ficha editorial"});
         h.push_back({"F4", "e", "Editar"});
@@ -173,6 +175,7 @@ public:
                 {"s", "lê só o texto da linha"},
                 {"Enter", "lê a obra inteira a partir da chamada selecionada"},
                 {"V", "gera prévia PDF local e abre o visualizador; não substitui exportações"},
+                {"Z", "edições congeladas desta obra (STU184)"},
                 {"S", "estado do texto: rascunho, revisao ou pronto"},
                 {"F", "papel editorial da chamada, independente do texto original"},
                 {"L", "título editorial da chamada; --herdar restaura o original"},
@@ -347,6 +350,10 @@ public:
         }
         if (k.is(U'x')) {
             app.open(scriptorium_export(app, slug_));
+            return true;
+        }
+        if (k.is(U'Z')) {
+            app.open(scriptorium_editions(app, slug_));
             return true;
         }
         if (k.is(U'V')) {
@@ -899,6 +906,84 @@ public:
         return true;
     }
 };
+// STU184: retained editions, never edited or deleted here.
+class Editions : public Panel {
+public:
+    Editions(App& a, std::string slug) : Panel(a), slug_(check_id(slug)) {
+        table_.columns = {{"Edição", 0, false, 0, 16},
+                          {"Criada", 16},
+                          {"Formato", 7},
+                          {"Revisão", 12, false, 2},
+                          {"Manifesto", 10, false, 1}};
+        table_.operations = {{'o', "abrir"}, {'c', "conferir"}};
+        table_.empty = "Nenhuma edição. Tecle n para congelar.";
+        refresh();
+    }
+    int code() const override { return 184; }
+    std::string title() const override { return "Scriptorium — edições congeladas"; }
+    std::string status() const override { return "EDIÇÕES " + table_.position(); }
+    std::string help() const override {
+        if (entries_.empty()) return {};
+        const auto& e = entries_[static_cast<size_t>(table_.cursor)];
+        return e.problem.empty() ? "Revisão: " + e.revision : e.problem;
+    }
+    std::vector<KeyHint> hints() const override {
+        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"F2", "n", "Congelar"}, {"Enter", "", "Abrir"}};
+    }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"n F2", "congela a composição atual; informe identificador e formato no comando"},
+                {"c", "confere SHA-256 de todos os materiais e do manifesto"},
+                {"o Enter", "confere e abre a edição no visualizador externo"},
+                {"Edição", "preserva a saída e os insumos usados; não altera o manuscrito atual"},
+                {"Manifesto", "legível não significa conferido; use c para verificar os arquivos"},
+                {"Comando", "scriptorium edicao congela --obra " + slug_ + " <id> --formato org"}};
+    }
+    void refresh() override {
+        entries_ = edicoes::list(app.workspace(), app.session().id(), slug_);
+        table_.rows.clear();
+        for (const auto& e : entries_) {
+            auto date = e.date.substr(0, 16);
+            if (date.size() == 16) date[10] = ' ';
+            table_.rows.push_back(
+                {{{e.id, Ink::Text},
+                  {date, Ink::Muted},
+                  {e.format, Ink::Label},
+                  {e.revision.substr(0, 12), Ink::Record},
+                  {e.problem.empty() ? "Legível" : "Inválido", e.problem.empty() ? Ink::Label : Ink::Alert}},
+                 e.id});
+        }
+        table_.clamp();
+    }
+    void draw(Area a) override {
+        ui::section(a, 0, 0, a.w(), "EDIÇÕES CONGELADAS", text::count(entries_.size(), "edição", "edições"), true);
+        ui::field(a, 0, 1, 12, a.w(), "Obra", slug_);
+        table_.draw(a.sub(0, 3, a.w(), a.h() - 3), true, [this](int row) { table_.cursor = row; });
+    }
+    bool key(const Key& k) override {
+        if (k.is(Key::F2) || k.is(U'n')) {
+            app.ask("scriptorium edicao congela --obra " + slug_ + " --formato org ");
+            return true;
+        }
+        const auto r = table_.handle(k);
+        if (r.activated && !entries_.empty()) {
+            run_command(app, "scriptorium edicao abre", {entries_[static_cast<size_t>(table_.cursor)].id},
+                        {{"obra", slug_}});
+            return true;
+        }
+        if (!r.run.empty()) {
+            const auto [i, op] = r.run.front();
+            if (i >= 0 && i < static_cast<int>(entries_.size()))
+                run_command(app, op == 'c' ? "scriptorium edicao confere" : "scriptorium edicao abre",
+                            {entries_[static_cast<size_t>(i)].id}, {{"obra", slug_}});
+        }
+        return r.handled;
+    }
+
+private:
+    std::string slug_;
+    std::vector<edicoes::Edition> entries_;
+    ui::Table table_;
+};
 // STU147: the works of the project, made of the same texts.
 class Works : public Panel {
 public:
@@ -1010,5 +1095,6 @@ Made scriptorium_composition(App& a, std::string work) { return std::make_unique
 Made scriptorium_export(App& a, std::string work) { return std::make_unique<Export>(a, std::move(work)); }
 Made scriptorium_editorial(App& a, std::string work) { return std::make_unique<EditorialForm>(a, std::move(work)); }
 Made scriptorium_authors(App& a, std::string work) { return std::make_unique<Authors>(a, std::move(work)); }
+Made scriptorium_editions(App& a, std::string work) { return std::make_unique<Editions>(a, std::move(work)); }
 Made scriptorium_works(App& a) { return std::make_unique<Works>(a); }
 }  // namespace studium::panels

@@ -225,7 +225,8 @@ void App::resume() {
 void App::resize(int width, int height) {
     canvas_.resize(width, height);
     last_click_time_ = 0;
-    if (!stack_.empty() && (panel().code() == 144 || panel().code() == 145)) attempt([&] { panel().refresh(); });
+    if (!stack_.empty() && (panel().code() == 128 || panel().code() == 144 || panel().code() == 145))
+        attempt([&] { panel().refresh(); });
 }
 
 void App::press(const Key& key) {
@@ -678,7 +679,8 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
         }
         case 124: return panels::note_history(*this, rest);
         case 126: return panels::note_tasks(*this, rest);
-        case 127: {
+        case 127:
+        case 128: {
             std::string id = rest;
             if (id.empty())
                 for (auto& n : notae::list(workspace_, project))
@@ -687,7 +689,7 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
                         break;
                     }
             if (id.empty()) throw Error("Crie ou incorpore uma nota primeiro.");
-            return panels::note_links(*this, id);
+            return code == 127 ? panels::note_links(*this, id) : panels::note_promotion(*this, id);
         }
         case 130: return panels::investigatio_catalogue(*this);
         case 131: return panels::investigatio_new(*this);
@@ -740,6 +742,7 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
                                : panels::praesentatio_preview(*this, chosen);
         }
         case 180: return rest.empty() ? panels::versions(*this) : panels::version(*this, rest);
+        case 184: return panels::scriptorium_editions(*this, rest.empty() ? "manuscrito" : rest);
         case 186: return panels::recent(*this);
         case 190: return panels::search(*this, rest);
         default: break;
@@ -921,7 +924,9 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             command.name == "referencia importa-pdf" || command.name == "referencia importa" ||
             (command.name == "referencia estilo instala" && !arguments.has("arquivo")) ||
             (command.name == "referencia exporta" && arguments.word(0) == "csl") ||
-            command.name == "scriptorium exportar-manuscrito" || command.name == "scriptorium composicao previa" ||
+            command.name == "scriptorium edicao congela" || command.name == "scriptorium edicao confere" ||
+            command.name == "scriptorium edicao abre" || command.name == "scriptorium exportar-manuscrito" ||
+            command.name == "scriptorium composicao previa" ||
             (command.name == "investigatio experimento roda" && arguments.has("aguardar")) ||
             ((command.name == "praesentatio publica" || command.name == "praesentatio promove" ||
               command.name == "praesentatio prepara") &&

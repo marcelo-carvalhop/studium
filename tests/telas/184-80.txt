@@ -1,0 +1,24 @@
+  STU184  tcc           SCRIPTORIUM — EDIÇÕES CONGELADAS          22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  EDIÇÕES CONGELADAS ──────────────────────────────────────────────── 1 edição
+  Obra  . . . : manuscrito
+
+  Op  Edição               Criada            Formato  Revisão       Manifesto
+  __  entrega-01           2027-03-22 13:42  org      54ed82337ad9  Legível
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Revisão: 54ed82337ad925b1ffc709789e2a46c8e01a685d1fb9bffb2a69859a971bbc13
+  Comando ===> _______________________________________________________________
+  F1=Ajuda  F2=Congelar  F3=Voltar
+  tcc   sem histórico                                              EDIÇÕES 1/1

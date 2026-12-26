@@ -523,3 +523,92 @@ a norma podem ser substituídos na exportação. Objetivo, prazo e meta são
 dados privados de planejamento. A meta conta palavras do manuscrito
 compilado, sem os campos da ficha. Um valor vazio remove um campo opcional
 (`--meta 0` também retira a meta).
+
+### Promoção editorial de notas (STU128, 1.2 etapa 5)
+
+A incorporação de um texto de pesquisa não é uma transclusão. Na ficha ou no
+catálogo do Notae, `U` abre a prévia de promoção editorial. Conferir o texto,
+`F2` grava um novo arquivo Org em Scriptorium, no estado de rascunho. O texto
+não integra nenhuma obra automaticamente, inclusive em projetos legados.
+A nota de origem permanece intacta. `R` renova a prévia; se a nota ou seus
+metadados mudarem depois da conferência, a gravação é recusada.
+
+No shell:
+
+```sh
+studium -p can scriptorium promove metodo
+# Copiar a revisão SHA-256 exibida na prévia, substituindo REVISAO:
+studium -p can scriptorium promove metodo --confirmar --revisao REVISAO
+studium -p can scriptorium promocoes --json
+```
+
+O destino padrão é `Scriptorium/nota-metodo.org`. Opcionalmente, no shell,
+`--id`, `--titulo` e `--formato` personalizam o destino: repetir as mesmas
+opções na confirmação. Um arquivo existente nunca é substituído. O ensaio
+ou poema mantém seu gênero; os demais textos assumem o gênero texto. A
+referência bibliográfica vinculada à ficha não vira uma citação automática.
+
+Só notas de prosa Org gerenciadas, ativas, confirmadas (com o mesmo hash)
+ou não classificadas podem ser promovidas. A cópia preserva a prosa, listas,
+citações explícitas, títulos sem etiquetas, tabelas simples e blocos de
+citação/verso. Metadados da ficha, comentários, gavetas e subárvores privadas
+são retirados. Vínculos locais com descrição tornam-se texto; vínculos
+locais sem descrição, inclusões, código, fórmulas, figuras, marcação
+incompatível e regiões Org malformadas são recusados. Objetos de pesquisa
+devem ser incluídos pelos mecanismos editoriais de citação e transclusão,
+não por cópia indiscriminada.
+
+Um comentário Org no cabeçalho registra o ID da nota, os hashes da fonte
+e do texto copiado, o estado epistêmico e a data. Não é emitido na publicação
+compilada. O STU127 mostra o vínculo de proveniência; o comando
+`scriptorium promocoes` informa se a fonte ou a cópia mudou. Alterações
+posteriores da nota não modificam a redação independente. A auditoria da
+obra sinaliza fonte ausente, alterada ou não confirmada; no rigor são
+impeditivos. O comentário é editável como o restante do Org e não é uma
+assinatura criptográfica. Não há sincronização nem conversão geral de Org.
+
+### Edições congeladas (STU184)
+
+Em STU143, `Z` abre o catálogo de edições da obra selecionada. `n` ou
+F2 prepara o comando de congelamento; informar um identificador novo. `c`
+confere os hashes; Enter ou `o` só abre o resultado se a conferência passar.
+O atalho direto é `=184` (obra principal).
+
+```sh
+studium -p can scriptorium edicao congela defesa-01 --obra manuscrito --formato org
+studium -p can scriptorium edicao congela submissao-01 --obra artigo --formato pdf
+studium -p can scriptorium edicoes --obra artigo --json
+studium -p can scriptorium edicao confere submissao-01 --obra artigo
+studium -p can scriptorium edicao abre submissao-01 --obra artigo
+```
+
+Diferente da prévia e da exportação corrente, a edição não pode ser
+substituída pelo Studium. O diretório privado do projeto
+`.studium/edicoes/<obra>/<id>/` guarda o manuscrito no formato escolhido,
+a fonte compilada `fonte.org`, figuras copiadas com nomes locais, bibliografia
+restrita às chaves usadas, CSL quando aplicado, metadados do conversor e
+modelo ODT/DOCX quando usados. A operação é publicada por renomeação no
+mesmo sistema de arquivos após conferir os materiais. Uma falha ou
+cancelamento antes da publicação não cria uma edição.
+
+A bibliografia retém os campos bibliográficos das entradas selecionadas,
+omitindo anexos locais e campos comuns de anotação interna. Entradas
+selecionadas com macros ou dependência de outras entradas exigem
+normalização prévia; SVGs com referências externas ou construções ativas
+exigem uma figura autônoma ou PNG. O limite é 128 MiB por arquivo e
+512 MiB por edição. Não há cópia do acervo de fontes ou das notas de pesquisa.
+A saída continua sujeita à revisão humana de dados pessoais e de conteúdo.
+
+`manifesto.json` registra revisão SHA-256 dos insumos e opções, formato,
+identificadores, ferramentas e argumentos de conversão, avisos de
+representação e hashes individuais; `SHA256SUMS` inclui o próprio manifesto.
+A conferência detecta arquivos alterados, ausentes ou adicionais. O selo
+não é uma assinatura digital nem torna os arquivos imutáveis para quem
+possui acesso ao sistema de arquivos. A edição é preservada na cópia
+integral do projeto; não tratar o histórico Git como backup de binários.
+
+Conversões requerem isolamento pelo Bubblewrap; caso indisponível, só
+executam com `--sem-isolamento` explicitamente informado para conteúdo
+confiável. A receita e os insumos preservados permitem reconstrução
+manual; não há ainda reconstrução automatizada nem garantia de identidade
+bit a bit entre versões de Pandoc/TeX, fontes, templates e ambientes.

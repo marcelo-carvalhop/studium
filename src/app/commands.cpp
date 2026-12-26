@@ -20,6 +20,8 @@
 #include "core/perfis.hpp"
 #include "core/revisao.hpp"
 #include "core/scriptorium.hpp"
+#include "core/edicoes.hpp"
+#include "core/promocao.hpp"
 #include "core/submissoes.hpp"
 #include "core/investigatio.hpp"
 #include "core/memoria.hpp"
@@ -183,6 +185,7 @@ const std::vector<PanelName>& panel_names() {
         {124, "nota-historico", "Histórico do Notae", true, 120},
         {126, "nota-tarefas", "Agenda do Notae", true, 120},
         {127, "nota-vinculos", "Vínculos da nota", true, 120},
+        {128, "nota-promocao", "Promoção editorial", true, 120},
         {130, "investigatio", "Investigatio", true},
         {131, "experimento-novo", "Novo registro científico", true, 130},
         {132, "experimento", "Ficha experimental", true, 130},
@@ -211,6 +214,7 @@ const std::vector<PanelName>& panel_names() {
         {172, "pacote", "Composição do pacote", true, 170},
         {175, "previa", "Prévia da publicação", true, 170},
         {180, "versoes", "Versões", true},
+        {184, "edicoes-editoriais", "Edições congeladas", true, 143},
         {186, "recentes", "Recentes", true, 180},
         {190, "busca", "Busca", true},
     };
@@ -556,6 +560,7 @@ std::vector<std::string_view> command_groups(int code) {
     if (code >= 150 && code < 160) return {"memoria"};
     if (code >= 160 && code < 170) return {"agenda"};
     if (code >= 170 && code < 180) return {"praesentatio"};
+    if (code == 184) return {"scriptorium"};
     if (code >= 180 && code < 190) return {"versao"};
     if (code >= 100 && code < 110) return {"projeto", "agenda", "versao"};
     if (code >= 30 && code < 40) return {"diario"};
@@ -1761,6 +1766,10 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), inv.begin(), inv.end());
         auto manuscript = scriptorium::manuscript_commands();
         registered.insert(registered.end(), manuscript.begin(), manuscript.end());
+        auto editions = edicoes::commands();
+        registered.insert(registered.end(), editions.begin(), editions.end());
+        auto promotions = scriptorium::promotion_commands();
+        registered.insert(registered.end(), promotions.begin(), promotions.end());
         auto scr = scriptorium::commands();
         registered.insert(registered.end(), scr.begin(), scr.end());
         auto review = revisao::commands();

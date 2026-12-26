@@ -51,7 +51,8 @@ Made note_form(App& app, std::string id = {}, std::string reference = {}, std::s
 Made note_detail(App& app, std::string id);
 Made note_history(App& app, std::string id = {});
 Made note_tasks(App& app, std::string id = {});
-Made note_links(App& app, std::string id);  // STU127
+Made note_promotion(App& app, std::string id);  // STU128
+Made note_links(App& app, std::string id);      // STU127
 Made investigatio_catalogue(App& app);
 Made investigatio_new(App& app);
 Made investigatio_detail(App& app, std::string id = {});
@@ -59,6 +60,7 @@ Made investigatio_diary(App& app);
 Made scriptorium_library(App& app, std::string path = {}, int line = 0);
 Made scriptorium_composition(App& app, std::string work = "manuscrito");
 Made scriptorium_works(App& app);
+Made scriptorium_editions(App& app, std::string work = "manuscrito");
 Made scriptorium_editorial(App& app, std::string work = "manuscrito");
 Made scriptorium_authors(App& app, std::string work = "manuscrito");
 Made scriptorium_export(App& app, std::string work = "manuscrito");

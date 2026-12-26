@@ -2,6 +2,10 @@
 #include "check.hpp"
 #include "fixture.hpp"
 #include "core/scriptorium.hpp"
+#include "core/promocao.hpp"
+#include "core/edicoes.hpp"
+#include "core/notae.hpp"
+#include "base/sha256.hpp"
 #include "core/genres.hpp"
 #include "core/perfis.hpp"
 #include "core/origem.hpp"
@@ -1278,6 +1282,12 @@ TEST(compositio_previa_pdf_real) {
     cmd(s, "scriptorium compoe", {"Scriptorium/texto.org"}, {{"acao", "incluir"}});
     const auto r = cmd(s, "scriptorium composicao previa");
     CHECK(text::starts_with(files::read(r.json.str("arquivo")), "%PDF-"));
+    const auto edition = root + "/.studium/edicoes/manuscrito/pdf-real";
+    const auto frozen =
+        cmd(s, "scriptorium edicao congela", {"pdf-real"}, {{"formato", "pdf"}, {"norma", ""}, {"sem-isolamento", ""}});
+    CHECK(text::starts_with(files::read(edition + "/manuscrito.pdf"), "%PDF-"));
+    CHECK(frozen.json.find("ferramentas") != nullptr);
+    CHECK(cmd(s, "scriptorium edicao confere", {"pdf-real"}).status == 0);
 }
 
 TEST(compositio_leitura_por_chamada) {
@@ -1390,4 +1400,241 @@ TEST(compositio_ficha_editorial_por_obra) {
     CHECK(sc.shows("en-US"));
     sc.press({"F3"});
     EQUAL(sc.code(), 143);
+}
+
+TEST(compositio_promocao_editorial) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    cmd(s, "notae nova", {"Ensaio do método"}, {{"id", "metodo"}, {"tipo", "ensaio"}});
+    const auto n = notae::get(s.ws, "tcc", "metodo");
+    const auto source = root + "/" + n.path;
+    const std::string raw = "#+TITLE: Ensaio do método\n#+TAGS: INTERNAS\n#+STUDIUM_VISIBILITY: private\n\n"
+                            "* Método :can:\n:PROPERTIES:\n:ID: PRIVADO1\n:END:\n"
+                            "A calibração precede as medidas. [[id:privado][Conferir método]].\n"
+                            "# PRIVADO2\n#+BEGIN_COMMENT\nPRIVADO3\n#+END_COMMENT\n"
+                            "* Revisão :noexport:\nPRIVADO4\n** Comentário :private:\nPRIVADO5\n"
+                            "** Ainda privado\nPRIVADO6\n"
+                            "* Resultado\nConclusão do ensaio.\n"
+                            "#+BEGIN_QUOTE\nTexto de conferência.\n#+END_QUOTE\n";
+    files::write_atomic(source, raw);
+    const auto preview = cmd(s, "scriptorium promove", {"metodo"});
+    const auto path = preview.json.str("arquivo");
+    EQUAL(path, "Scriptorium/nota-metodo.org");
+    EQUAL(preview.json.str("genero"), "ensaio");
+    const auto body = preview.json.str("texto"), rev = preview.json.str("revisao");
+    CHECK(body.find("A calibração") != body.npos);
+    CHECK(body.find("Conclusão do ensaio") != body.npos);
+    CHECK(body.find("Conferir método") != body.npos);
+    CHECK(body.find("PRIVADO") == body.npos && body.find("INTERNAS") == body.npos);
+    CHECK(body.find("id:privado") == body.npos && body.find(":can:") == body.npos);
+    CHECK(!files::exists(root + "/" + path));
+    THROWS(cmd(s, "scriptorium promove", {"metodo"}, {{"confirmar", ""}}));
+    files::write_atomic(source, raw + "\nNovo texto.\n");
+    THROWS(cmd(s, "scriptorium promove", {"metodo"}, {{"confirmar", ""}, {"revisao", rev}}));
+    files::write_atomic(source, raw);
+    cmd(s, "notae estado", {"metodo", "confirmado"});
+    const auto confirmed = cmd(s, "scriptorium promove", {"metodo"}).json.str("revisao");
+    auto r = cmd(s, "scriptorium promove", {"metodo"}, {{"confirmar", ""}, {"revisao", confirmed}});
+    CHECK(r.changed);
+    EQUAL(files::read(source), raw);
+    const auto copy = files::read(root + "/" + path);
+    const auto record = promotion_record(copy);
+    CHECK(record.has_value());
+    if (record) {
+        EQUAL(record->note, "metodo");
+        EQUAL(record->state, "confirmado");
+        EQUAL(record->source_sha256, sha256(raw));
+        EQUAL(record->body_sha256, sha256(body));
+    }
+    const auto listed = cmd(s, "scriptorium promocoes", {}, {{"nota", "metodo"}});
+    CHECK(listed.json.items().size() == 1);
+    EQUAL(listed.json.items().front().str("situacao"), "conferida");
+    CHECK(!listed.json.items().front().flag("texto_editado"));
+    const auto links = notae::link_table(s.ws, "tcc", notae::get(s.ws, "tcc", "metodo"));
+    CHECK(std::any_of(links.begin(), links.end(),
+                      [&](const auto& l) { return l.kind == "promoção editorial" && l.open == "arquivo:" + path; }));
+    const auto w = work(s.ws, "tcc");
+    CHECK(std::any_of(w.sections.begin(), w.sections.end(),
+                      [&](const auto& sec) { return sec.path == path && !sec.included && sec.state == "rascunho"; }));
+    cmd(s, "scriptorium compoe", {path}, {{"acao", "incluir"}});
+    const auto compiled = compile(s.ws, "tcc", path);
+    CHECK(!compiled.error);
+    for (const auto& b : compiled.blocks) CHECK(b.content.find("STUDIUM_PROMOCAO") == b.content.npos);
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}});
+    const auto exported = files::read(root + "/Scriptorium/Exportacoes/manuscrito.org");
+    CHECK(exported.find("Conclusão do ensaio") != exported.npos);
+    CHECK(exported.find("STUDIUM_PROMOCAO") == exported.npos && exported.find("PRIVADO") == exported.npos);
+    files::write_atomic(source, raw + "\nFonte alterada.\n");
+    EQUAL(files::read(root + "/" + path), copy);
+    const auto findings = audit(s.ws, "tcc", work(s.ws, "tcc"), true);
+    CHECK(std::any_of(findings.begin(), findings.end(),
+                      [](const auto& f) { return f.category == "promoção editorial" && f.critical; }));
+    files::write_atomic(root + "/" + path, copy + "\nRevisão independente.\n");
+    CHECK(cmd(s, "scriptorium promocoes").json.items().front().flag("texto_editado"));
+    THROWS(cmd(s, "scriptorium promove", {"metodo"}));
+}
+
+TEST(compositio_promocao_recusas_e_previa) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    cmd(s, "notae nova", {"Nota de método"}, {{"id", "metodo"}});
+    const auto n = notae::get(s.ws, "tcc", "metodo");
+    const auto source = root + "/" + n.path;
+    for (const auto* body :
+         {"#+INCLUDE: /etc/passwd\n", "[[file:privado.org]]\n", "#+BEGIN_SRC sh\nwhoami\n#+END_SRC\n",
+          "#+BEGIN_COMMENT\nSem fechamento\n", "#+FILETAGS: :noexport:\nTexto\n", "* Revisão :noexport:\nTexto\n",
+          "#+TRANSCLUIR: Notae/codigo.org#id\n"}) {
+        files::write_atomic(source, std::string("#+TITLE: Nota\n\n") + body);
+        THROWS(cmd(s, "scriptorium promove", {"metodo"}));
+    }
+    files::write_atomic(source, "#+TITLE: Nota\n\nProsa para revisão.\n");
+    THROWS(cmd(s, "scriptorium promove", {"metodo"}, {{"id", "../fora"}}));
+    cmd(s, "notae estado", {"metodo", "hipotese"});
+    THROWS(cmd(s, "scriptorium promove", {"metodo"}));
+    cmd(s, "notae estado", {"metodo", "nao-classificada"});
+    const auto target = root + "/Scriptorium/nota-metodo.org";
+    Screen screen(s.ws, 100, 30, "tcc/nota-ficha/metodo");
+    screen.press({"U"});
+    EQUAL(screen.code(), 128);
+    CHECK(screen.shows("Prosa para revisão."));
+    files::write_atomic(source, "#+TITLE: Nota\n\nTexto revisto.\n");
+    screen.app.panel().refresh();
+    CHECK(screen.shows("Prosa para revisão."));
+    screen.press({"F2"});
+    CHECK(!files::exists(target));
+    EQUAL(screen.code(), 128);
+    screen.press({"R"});
+    CHECK(screen.shows("Texto revisto."));
+    screen.press({"F2"});
+    CHECK(files::exists(target));
+    CHECK(files::read(target).find("Texto revisto.") != std::string::npos);
+    THROWS(cmd(s, "scriptorium promove", {"metodo"}));
+    cmd(s, "notae arquiva", {"metodo"});
+    THROWS(cmd(s, "scriptorium promove", {"metodo"}, {{"id", "outra"}}));
+}
+
+TEST(compositio_edicao_congelada) {
+    Space s;
+    s.simple();
+    auto root = s.ws.project_path("tcc");
+    const std::string path = "Scriptorium/texto.org";
+    files::make_directories(root + "/Scriptorium/figuras");
+    files::write_new(root + "/Scriptorium/figuras/rede.svg", "<svg viewBox='0 0 100 100'></svg>");
+    files::write_new(
+        root + "/" + path,
+        "#+TITLE: Pesquisa\n\nResultados iniciais [cite:@silva2024].\n\n#+LABEL: fig:rede\n[[file:figuras/rede.svg]]\n\n* Privado :noexport:\nSEGREDO\n");
+    files::write_atomic(
+        root + "/Bibliotheca/referencias.bib",
+        "@article{silva2024, author={Silva, Ana}, title={Rede}, year={2024}, journal={Revista}, note={PRIVADO}, file={/home/segredo.pdf}}\n"
+        "@book{naousada, title={EXCLUIR}, author={Outra}, year={2020}}\n");
+    cmd(s, "scriptorium compoe", {path}, {{"acao", "incluir"}});
+    const auto options = std::map<std::string, std::string, std::less<>>{{"norma", ""}};
+    const auto edition = root + "/.studium/edicoes/manuscrito/entrega-01";
+    const auto r = cmd(s, "scriptorium edicao congela", {"entrega-01"}, options);
+    CHECK(r.changed);
+    EQUAL(r.json.str("arquivo"), std::string("manuscrito.org"));
+    CHECK(r.json.str("revisao").size() == 64);
+    const auto content = files::read(edition + "/manuscrito.org");
+    CHECK(content.find("Resultados iniciais") != std::string::npos);
+    CHECK(content.find("SEGREDO") == std::string::npos);
+    CHECK(content.find("materiais/figura-1.svg") != std::string::npos);
+    const auto bib = files::read(edition + "/referencias.bib");
+    CHECK(bib.find("silva2024") != std::string::npos);
+    CHECK(bib.find("journal") != std::string::npos);
+    CHECK(bib.find("PRIVADO") == std::string::npos && bib.find("EXCLUIR") == std::string::npos &&
+          bib.find("/home/") == std::string::npos);
+    CHECK(cmd(s, "scriptorium edicao confere", {"entrega-01"}).status == 0);
+    EQUAL(cmd(s, "scriptorium edicao abre", {"entrega-01"}).view, edition + "/manuscrito.org");
+    CHECK(cmd(s, "scriptorium edicoes").rows.size() == 1);
+    files::write_atomic(root + "/" + path, "#+TITLE: Pesquisa\n\nResultados corrigidos.\n");
+    files::write_atomic(root + "/Scriptorium/figuras/rede.svg", "alterado");
+    THROWS(cmd(s, "scriptorium edicao congela", {"entrega-01"}, options));
+    EQUAL(files::read(edition + "/manuscrito.org"), content);
+    CHECK(cmd(s, "scriptorium edicao confere", {"entrega-01"}).status == 0);
+    auto next = cmd(s, "scriptorium edicao congela", {"entrega-02"}, options);
+    CHECK(next.json.str("revisao") != r.json.str("revisao"));
+    files::write_new(edition + "/extra.txt", "extra");
+    CHECK(cmd(s, "scriptorium edicao confere", {"entrega-01"}).findings);
+    THROWS(cmd(s, "scriptorium edicao abre", {"entrega-01"}));
+    files::remove_file(edition + "/extra.txt");
+    files::rename(edition + "/materiais/figura-1.svg", edition + "/figura.svg");
+    CHECK(cmd(s, "scriptorium edicao confere", {"entrega-01"}).findings);
+    files::rename(edition + "/figura.svg", edition + "/materiais/figura-1.svg");
+    const auto before = files::read(edition + "/manifesto.json");
+    files::write_atomic(edition + "/manifesto.json", before + " ");
+    CHECK(cmd(s, "scriptorium edicao confere", {"entrega-01"}).findings);
+    files::write_atomic(edition + "/manifesto.json", before);
+    CHECK(cmd(s, "scriptorium edicao confere", {"entrega-01"}).status == 0);
+    files::write_atomic(edition + "/manuscrito.org", "adulterado");
+    CHECK(cmd(s, "scriptorium edicao confere", {"entrega-01"}).findings);
+    CHECK(cmd(s, "scriptorium edicao confere", {"entrega-02"}).status == 0);
+    THROWS(cmd(s, "scriptorium edicao congela", {"../fora"}, options));
+}
+TEST(compositio_edicao_conversor) {
+    Space s;
+    s.simple();
+    auto root = s.ws.project_path("tcc");
+    const std::string path = "Scriptorium/texto.org";
+    files::write_new(root + "/" + path, "#+TITLE: Pesquisa\n\nResultados.\n");
+    cmd(s, "scriptorium compoe", {path}, {{"acao", "incluir"}});
+    fixture::Programs programs(s.path);
+    const auto bin = s.path + "/programas/pandoc";
+    files::write_new(
+        bin,
+        "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'pandoc 3.1'; exit 0; fi\n"
+        "for a in \"$@\"; do case \"$a\" in --output=*) printf '%s\\n' 'Resultado' > \"${a#--output=}\";; esac; done\n");
+    ::chmod(bin.c_str(), 0755);
+    THROWS(cmd(s, "scriptorium edicao congela", {"sem-isolamento"}, {{"formato", "txt"}}));
+    auto r = cmd(s, "scriptorium edicao congela", {"texto-final"}, {{"formato", "txt"}, {"sem-isolamento", ""}});
+    CHECK(r.json.find("conversao") != nullptr && r.json.find("ferramentas") != nullptr);
+    auto edition = root + "/.studium/edicoes/manuscrito/texto-final";
+    EQUAL(files::read(edition + "/manuscrito.txt"), std::string("Resultado\n"));
+    CHECK(files::is_file(edition + "/autoria.json"));
+    CHECK(cmd(s, "scriptorium edicao confere", {"texto-final"}).status == 0);
+    files::write_atomic(bin, "#!/bin/sh\nexit 1\n");
+    THROWS(cmd(s, "scriptorium edicao congela", {"falha"}, {{"formato", "txt"}, {"sem-isolamento", ""}}));
+    CHECK(!files::exists(root + "/.studium/edicoes/manuscrito/falha"));
+}
+
+TEST(compositio_edicao_bibtex_restrito) {
+    using edicoes::bibliography;
+    const std::string raw = "% @article{usada, junk={ignorar}}\n@string{revista={Revista}}\n"
+                            "@article(usada, title={Um {Título}}, author=\"Silva, Ana\", year=2024,"
+                            " note={PRIVADO}, keywords={PRIVADO}, journal={Revista})\n"
+                            "@book{outra, title={Não usada}, publisher=revista}";
+    const auto clean = bibliography(raw, {"usada"});
+    CHECK(clean.find("Um {Título}") != std::string::npos);
+    CHECK(clean.find("Silva, Ana") != std::string::npos);
+    CHECK(clean.find("PRIVADO") == std::string::npos && clean.find("Não usada") == std::string::npos);
+    THROWS(bibliography(raw, {"outra"}));
+    THROWS(bibliography(raw, {"inexistente"}));
+    THROWS(bibliography(raw + "\n@article{usada,title={Duplicada}}", {"usada"}));
+    THROWS(bibliography("@article{usada,title={Incompleta}", {"usada"}));
+    THROWS(bibliography("@article{usada,crossref={pai}}", {"usada"}));
+    THROWS(bibliography("@article{usada,url={file:///home/arquivo}}", {"usada"}));
+}
+TEST(compositio_edicao_pandoc_real) {
+    if (process::which("pandoc").empty()) return;
+    const auto probe = process::capture({"pandoc", "--print-default-data-file", "default.csl"});
+    if (!probe.ok() || probe.out.find("<style") == std::string::npos) return;
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    files::write_new(root + "/Scriptorium/texto.org", "#+TITLE: Pesquisa\n\nResultado de @silva2024.\n");
+    files::write_atomic(
+        root + "/Bibliotheca/referencias.bib",
+        "@article{silva2024, title={Medição da rede}, author={Silva, Ana}, year={2024}, journal={Revista}}\n"
+        "@article{oculta, title={Não publicada}, author={Outra}, year={2025}}\n");
+    cmd(s, "scriptorium compoe", {"Scriptorium/texto.org"}, {{"acao", "incluir"}});
+    auto r = cmd(s, "scriptorium edicao congela", {"html-real"},
+                 {{"formato", "html"}, {"norma", ""}, {"sem-isolamento", ""}});
+    const auto folder = root + "/.studium/edicoes/manuscrito/html-real";
+    CHECK(r.changed);
+    EQUAL(files::read(folder + "/estilo.csl"), probe.out);
+    const auto html = files::read(folder + "/manuscrito.html");
+    CHECK(html.find("Silva") != std::string::npos && html.find("2024") != std::string::npos);
+    CHECK(html.find("Não publicada") == std::string::npos);
+    CHECK(cmd(s, "scriptorium edicao confere", {"html-real"}).status == 0);
 }

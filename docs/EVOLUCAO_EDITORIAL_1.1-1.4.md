@@ -303,3 +303,24 @@ de draw e não introduzir dependências C++ de terceiros. Testar migração em
 cópia e recuperação de falhas. Atualizar a versão, documentação, pacote,
 AppStream, manual e notas de release somente após o fechamento e aprovação
 do mantenedor; tags públicas exigem aprovação.
+
+### Implementação 1.2 — etapa 5
+
+C12-06: promoção editorial de prosa autoral do Notae, com prévia STU128,
+cópia Org independente e rascunho fora de todas as obras. A gravação exige
+identidade SHA-256 da revisão conferida, preserva a fonte e recusa destino
+existente. O STU127 e a auditoria editorial conferem a proveniência;
+o leitor e exportador não publicam o comentário técnico. O escopo é um
+subconjunto deliberadamente restrito de Org; objetos de pesquisa preexistentes
+continuam sujeitos aos mecanismos de chamada e citação. C12-07 e o fechamento
+de C12-08 permanecem para as próximas etapas.
+
+### Implementação 1.2 — etapa 6
+
+C12-07: edições identificadas por obra, STU184 e comandos de congelamento,
+conferência e abertura. A fonte compilada e os insumos usados na exportação
+são preservados com revisão, manifesto e SHA-256. A publicação é aditiva,
+nunca substitui uma edição. A reprodução é limitada ao conjunto preservado
+e às ferramentas disponíveis; não se promete reconstrução byte a byte.
+C12-08 (consolidação da auditoria e homologação editorial integrada)
+é a próxima etapa. A numeração de distribuição permanece inalterada.

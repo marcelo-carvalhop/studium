@@ -643,6 +643,40 @@ TEST(referencia_notae) {
         Screen screen(space.ws, 100, 30, address);
         reference(name, screen.text(), space.path);
     }
+    files::write_atomic(space.ws.project_path("tcc") + "/Notae/Acervo/metodo.org",
+                        "#+TITLE: Nota de método\n\nA calibração precede as medidas.\n");
+    for (int width : {80, 100, 120}) {
+        Screen screen(space.ws, width, width == 80 ? 24 : width == 100 ? 30 : 36, "tcc/nota-promocao/metodo");
+        reference("128-" + std::to_string(width), screen.text(), space.path);
+    }
+}
+
+TEST(referencia_edicoes_congeladas) {
+    Space space;
+    space.simple();
+    const auto root = space.ws.project_path("tcc");
+    files::write_new(root + "/Scriptorium/introducao.org", "#+TITLE: Introdução\n\nTexto conferido.\n");
+    Context c{space.ws, "tcc", false};
+    for (const auto& cmd : commands()) {
+        if (cmd.name == "scriptorium compoe")
+            cmd.run(c, Arguments{{"Scriptorium/introducao.org"}, {{"acao", "incluir"}}});
+    }
+    for (const auto& cmd : commands()) {
+        if (cmd.name == "scriptorium edicao congela") {
+            cmd.run(c, Arguments{{"entrega-01"}, {{"formato", "org"}}});
+            break;
+        }
+    }
+    for (int width : {80, 100, 120}) {
+        Screen screen(space.ws, width, width == 80 ? 24 : width == 100 ? 30 : 36, "tcc/composicao");
+        screen.press({"Z"});
+        EQUAL(screen.code(), 184);
+        CHECK(screen.shows("entrega-01"));
+        reference("184-" + std::to_string(width), screen.text(), space.path);
+        screen.press({"n"});
+        CHECK(screen.shows("scriptorium edicao congela"));
+        screen.press({"esc"});
+    }
 }
 
 TEST(referencia_investigatio_scriptorium) {

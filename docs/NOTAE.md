@@ -297,3 +297,12 @@ Desde a 0.15.0, o código e as fórmulas rodam pelo mesmo executor isolado dos e
 
 - `#+MEMORIA: pergunta :: resposta`, ou `#+MEMORIA: pergunta` seguida da resposta no parágrafo de baixo, cria um cartão de revisão sem copiar a nota. O cartão se altera na nota; a sessão de revisão abre a nota com `o`. Notas em `Notae/Versoes` e `Notae/Resultados` não são lidas.
 - Notas são privadas. Na Praesentatio, uma nota incluída, ou mencionada pelo caminho no texto publicado, é um achado crítico da auditoria; uma nota em especulação também. O caminho é levar o conteúdo para um texto do Scriptorium.
+
+### Promoção para a redação
+
+`U` no STU120 ou STU122 abre a conferência (STU128) de uma cópia da
+prosa autoral. `F2` grava um rascunho no Scriptorium; `R` renova a
+conferência. O original, inclusive sua ficha e seu histórico, permanece no
+Notae. A cópia fica fora das obras até inclusão deliberada. O STU127
+apresenta sua proveniência. Ver *Promoção editorial de notas* em
+[SCRIPTORIUM.md](SCRIPTORIUM.md) para os limites e os comandos do shell.

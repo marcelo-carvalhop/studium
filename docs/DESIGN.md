@@ -561,7 +561,7 @@ STU 1 6 2
 | STU027 | Diagnóstico e integridade do espaço | | |
 | STU030 | Diarium | STU031, STU032, STU033 | Nova entrada, materiais dos projetos, levar ao projeto |
 | STU035 | Entrada do diário | STU036 | Agenda pessoal |
-| STU090 | Ajuda | STU180, STU182, STU186 | Versões, uma versão, recentes |
+| STU090 | Ajuda | STU180, STU182, STU184, STU186 | Versões, uma versão, edições congeladas, recentes |
 | STU100 | Visão geral | STU190 | Busca |
 | STU102 | Contribuições (papéis CRediT) | STU103 | Ficha do projeto |
 | STU105 | Leitura de projeto.org | STU107 | Cópia do projeto |
@@ -574,9 +574,9 @@ Cada módulo ocupa a sua dezena. O código sem identificador abre o mais natural
 | Módulo | Painéis |
 |---|---|
 | Bibliotheca | STU110 catálogo, STU111 cadastro, STU112 ficha, STU113 alteração, STU114 histórico, STU115 leitura da fonte, STU116 estilos CSL, STU117 auditoria, STU118 importar arquivo |
-| Notae | STU120 catálogo, STU121 nova nota, STU122 ficha, STU123 alteração, STU124 linha do tempo, STU125 leitura, STU126 agenda da nota, STU127 vínculos da nota |
+| Notae | STU120 catálogo, STU121 nova nota, STU122 ficha, STU123 alteração, STU124 linha do tempo, STU125 leitura, STU126 agenda da nota, STU127 vínculos da nota, STU128 conferência da promoção editorial |
 | Investigatio | STU130 painel geral, STU131 novo registro, STU132 ficha experimental, STU135 diário científico |
-| Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 Compositio (composição final), STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto, STU148 autoria editorial, STU149 ficha editorial |
+| Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 Compositio (composição final), STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto, STU148 autoria editorial, STU149 ficha editorial; STU184 edições congeladas por obra |
 | Memoria | STU150 cartões, STU151 novo cartão, STU154 sessão de revisão, STU155 cartão |
 | Agenda | STU160 agenda, STU161 novo agendamento, STU162 um dia, STU163 alteração, STU164 cronograma, STU165 semana |
 | Praesentatio | STU170 pacotes, STU171 novo pacote, STU172 composição e auditoria, STU175 prévia |
@@ -608,14 +608,15 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU110 | `b` filtro; `i` e `p` importam um arquivo de Downloads (STU118); `D` importa por DOI; `I` identificador exato; `L` leitura; `A` auditoria (STU117); `h` mostra retiradas |
 | STU112 | `u` nova fonte, de Downloads (STU118), ou de novo a página numa captura web; `D` completa campos; `p` extrai do PDF; `O`, `U` acesso aberto; `V` notas; `n` nota; `a` ensaio; `o` pasta da referência; `M` cartões dos fichamentos. A ficha mostra cada versão das fontes com a sua situação (íntegra, alterada, ausente), a situação editorial e a origem dos campos; abrir uma fonte que mudou deixa o aviso na linha de mensagem |
 | STU118 | `i` e Enter trazem o arquivo da linha (numa pasta, entram nela); `u` e Backspace sobem; `~` pasta pessoal; `D` volta à de downloads |
-| STU120, STU122 | `S` estado; `B`, `E` âncora e evidência; `K`, `W` versão; `J` decisão; `X`, `O` execução e resultado; `I` índice vivo; `P` arquivos; `D` (STU122) a entrada do Diarium de onde a nota veio; `G` (STU122) os vínculos da nota; Alt+n captura em qualquer painel, com a referência escolhida na STU110 e o texto escolhido na STU140 |
+| STU120, STU122 | `S` estado; `B`, `E` âncora e evidência; `K`, `W` versão; `J` decisão; `X`, `O` execução e resultado; `I` índice vivo; `P` arquivos; `D` (STU122) a entrada do Diarium de onde a nota veio; `G` (STU122) os vínculos da nota; `U` confere a promoção editorial; Alt+n captura em qualquer painel, com a referência escolhida na STU110 e o texto escolhido na STU140 |
 | STU160 | `G` cronograma (STU164); `S` semana (STU165) |
 | STU164 | `j k` atividade; `h l` tempo; `z` dias ou semanas; `t` hoje; Enter abre o dia |
 | STU165 | `h l` semana anterior e seguinte; `t` esta semana |
+| STU128 | F2 grava o rascunho independente após conferência; `R` renova a prévia; F3 volta |
 | STU127 | Enter abre o outro lado (ficha, texto, referência, dia); `x` prepara a correção de um vínculo quebrado; `o` mostra também as relações de outros projetos |
 | STU130, STU132 | `x` executa; `D` diário; `P` arquivos; `E` código; `l` leitura do protocolo. STU132 mostra a situação da última execução e, numa linha à parte, de qual execução são os resultados e se estão desatualizados; o p-valor só aparece com o teste que o produziu, dito na linha de mensagem |
 | STU140 | `S` estado do texto; `M` composição final; `B` bibliotecas de redação; `N` vários arquivos. `v` e F6 são as versões do projeto, como em toda tela; a versão de uma só seção é `scriptorium versao` |
-| STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` papel editorial por obra; `L` título da chamada; `K` tipo da obra; `J` norma CSL; `<` promove; `>` rebaixa; `u/b` move subárvores entre irmãos; `H` cria grupo editorial; `P` alterna entre textos disponíveis e âncoras CUSTOM_ID públicas do texto selecionado; `I` prepara inclusão por comando; `M` move a subárvore para um pai ou raiz; `r` confirma retirada da subárvore; `i` restaura suas chamadas; `T` título da obra; `G` elemento gerado (capa, folha de rosto, listas, sumário, referências, glossário, índice), na linha de comando; `C` autoria editorial (STU148); `D` ficha editorial (STU149); `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147); `V` gera prévia PDF em área privada, sem alterar a exportação; Enter lê a obra na chamada selecionada. Na auditoria, cada achado diz arquivo e linha; Enter e `s` leem o texto, `e` e F4 abrem o editor na linha; um aviso aceito aparece como "aceito", com o motivo. Um elemento gerado aparece como "gerado"; um grupo editorial como "grupo", com estado "estrutura", ambos sem arquivo |
+| STU143 | Tab alterna chamadas, auditoria e disponíveis; `S` estado; `F` papel editorial por obra; `L` título da chamada; `K` tipo da obra; `J` norma CSL; `<` promove; `>` rebaixa; `u/b` move subárvores entre irmãos; `H` cria grupo editorial; `P` alterna entre textos disponíveis e âncoras CUSTOM_ID públicas do texto selecionado; `I` prepara inclusão por comando; `M` move a subárvore para um pai ou raiz; `r` confirma retirada da subárvore; `i` restaura suas chamadas; `T` título da obra; `G` elemento gerado (capa, folha de rosto, listas, sumário, referências, glossário, índice), na linha de comando; `C` autoria editorial (STU148); `D` ficha editorial (STU149); `A` grava as chamadas; `E` edita o arquivo único; `O` obras do projeto (STU147); `V` gera prévia PDF em área privada, sem alterar a exportação; `Z` abre edições congeladas (STU184); Enter lê a obra na chamada selecionada. Na auditoria, cada achado diz arquivo e linha; Enter e `s` leem o texto, `e` e F4 abrem o editor na linha; um aviso aceito aparece como "aceito", com o motivo. Um elemento gerado aparece como "gerado"; um grupo editorial como "grupo", com estado "estrutura", ambos sem arquivo |
 | STU148 | `i` inclui autor da obra; `u` e `b` ordenam; `r` retira da obra (Enter confirma), sem alterar a origem; `n` cadastra coautoria histórica; `H` propõe restabelecer a autoria herdada; `a` define afiliação pública e `A` prepara sua retirada. |
 | STU149 | Ficha por obra: Tab percorre campos; Ctrl+S grava somente alterações; F3 cancela. Dados públicos e planejamento privado em seções distintas; revisão da composição evita sobrescrita concorrente. |
 | STU147 | `n` (F2) nova obra; Enter abre a composição da obra; `s` composição; `e` exportação; `d` retira a obra (a principal não sai) |
@@ -626,6 +627,7 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU155 | `r` revisa o cartão agora; `o` abre a origem |
 | STU172 | Tab alterna itens, auditoria e disponíveis; `p` prévia; `c` promove: de privado a revisão; em revisão, prepara a prévia em `Praesentatio/previas/`; com a prévia pronta, põe na linha de comando a publicação dela (`praesentatio publica … --confirmar`), que Enter confirma; F4 edita a pauta |
 | STU180 | F6, `v` e `n` registram uma versão (a linha de comando mostra `versao registra`); Enter mostra a versão; `R` recentes (STU186); `i` inicia o histórico |
+| STU184 | `n` ou F2 prepara congelamento na linha de comando; `c` confere SHA-256; `o` ou Enter confere e abre a edição; não há operação de editar ou retirar |
 | STU186 | `s` e Enter leem o documento; `e` e F4 editam |
 | STU175 | `c` promove, como em STU172 |
 

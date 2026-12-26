@@ -21,6 +21,8 @@
 #include "core/markup.hpp"
 #include "core/memoria.hpp"
 #include "core/notae.hpp"
+#include "core/promocao.hpp"
+#include "core/scriptorium.hpp"
 #include "core/notae_interno.hpp"
 
 namespace studium::notae {
@@ -342,6 +344,13 @@ Graph graph(const Workspace& w, const std::string& project) {
             continue;
         const files::Loaded l = files::load(files::join(root, d.path));
         if (!l.ok()) continue;
+        if (scriptorium::manuscript_path(d.path)) try {
+                if (const auto record = scriptorium::promotion_record(l.bytes); record && g.note(record->note))
+                    g.in[record->note].push_back(link("entrada", "promoção editorial", d.title, d.path,
+                                                      "cópia independente", "arquivo:" + d.path));
+            } catch (const Error&) {
+                // The editorial provenance audit reports malformed records.
+            }
         for (const std::string& id : calls(l.bytes)) {
             if (g.note(id))
                 g.in[id].push_back(link("entrada", "chamada", d.title, d.path, "ativa", "arquivo:" + d.path));
