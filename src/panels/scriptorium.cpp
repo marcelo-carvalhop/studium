@@ -283,8 +283,8 @@ ui::Line decorated(const Manuscript& m, const std::string& raw, Ink ink, bool ex
 }
 class ManuscriptPanel : public Panel {
 public:
-    ManuscriptPanel(App& a, std::string p, bool transcribe, int line)
-        : Panel(a), path(std::move(p)), trans(transcribe), initial_line(line) {
+    ManuscriptPanel(App& a, std::string p, bool transcribe, int line, std::string call)
+        : Panel(a), path(std::move(p)), initial_call(std::move(call)), trans(transcribe), initial_line(line) {
         refresh();
     }
     int code() const override { return trans ? 144 : 145; }
@@ -308,6 +308,7 @@ public:
                     {"F7  F8", "rolar conteúdo da folha"},
                     {"F3", "voltar"}};
         return {{"j  k", "mover foco entre blocos"},
+                {"[  ]", "cabeçalho anterior ou seguinte"},
                 {"F7  F8", "rolar leitura"},
                 {"c", "transcrever a partir do bloco ativo"},
                 {"F4  e", "editar arquivo e linha do bloco"},
@@ -344,9 +345,19 @@ public:
                         focus = int(i);
                         break;
                     }
+            if (!initial_call.empty()) {
+                for (size_t i = 0; i < model.blocks.size(); ++i) {
+                    const auto& b = model.blocks[i];
+                    if (b.kind == Kind::Heading && (b.key == initial_call || b.origin.path == initial_call)) {
+                        focus = int(i);
+                        break;
+                    }
+                }
+                initial_call.clear();
+            }
             if (initial_line > 0) {
                 for (size_t i = 0; i < model.blocks.size(); ++i)
-                    if (model.blocks[i].origin.path == path && model.blocks[i].origin.line <= initial_line)
+                    if (model.blocks[i].origin.path == source_path(path) && model.blocks[i].origin.line <= initial_line)
                         focus = int(i);
                 initial_line = 0;
             }
@@ -373,7 +384,7 @@ public:
             if (auto s = source())
                 app.edit(s->path, s->line);
             else if (!path.empty() && path.front() != '@')  // a text with nothing in it yet: the file itself
-                app.edit(path, 1);
+                app.edit(source_path(path), 1);
             else
                 app.say(Tone::Info, "A obra ainda não tem textos. Tecle M no Scriptorium para compô-la.");
             return true;
@@ -424,6 +435,17 @@ public:
             if (run_command(app, "scriptorium transcricao", {path},
                             {{"bloco", std::to_string(focus)}, {"acao", "posicionar"}}))
                 app.open(scriptorium_reader(app, path, true));
+            return true;
+        }
+        if (k.is(U'[') || k.is(U']')) {
+            const int step = k.is(U']') ? 1 : -1;
+            for (int i = focus + step; i >= 0 && i < int(model.blocks.size()); i += step)
+                if (model.blocks[i].kind == Kind::Heading) {
+                    focus = i;
+                    prepare();
+                    return true;
+                }
+            app.say(Tone::Info, "Não há outro cabeçalho nesta direção.");
             return true;
         }
         if (k.is(U'j') || k.is(Key::Down) || k.is(U'k') || k.is(Key::Up)) {
@@ -598,7 +620,7 @@ private:
         else
             message = path;
     }
-    std::string path, message, leaf_status;
+    std::string path, message, leaf_status, initial_call;
     bool trans, leaf_done = false;
     int initial_line = 0, focus = 0, page = 0, local = 0;
     Manuscript model;
@@ -611,7 +633,7 @@ private:
 }  // namespace
 Made scriptorium_catalogue(App& app) { return std::make_unique<Catalogue>(app); }
 Made scriptorium_new(App& app) { return std::make_unique<NewSection>(app); }
-Made scriptorium_reader(App& app, std::string path, bool transcribe, int line) {
-    return std::make_unique<ManuscriptPanel>(app, std::move(path), transcribe, line);
+Made scriptorium_reader(App& app, std::string path, bool transcribe, int line, std::string call) {
+    return std::make_unique<ManuscriptPanel>(app, std::move(path), transcribe, line, std::move(call));
 }
 }  // namespace studium::panels

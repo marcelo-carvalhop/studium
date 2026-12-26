@@ -462,10 +462,17 @@ Parsed parse_plain(const std::string& content, int width, std::string_view exten
                 b.add({{line, style}}, source);
             continue;
         }
-        if (line.empty())
+        if (line.empty()) {
             b.add({}, source);
+            continue;
+        }
+        // Keep an owning line alive until wrapping has copied its spans.
+        ui::Line spans;
+        if (extension == ".md")
+            spans = inline_spans(line, {Ink::Text});
         else
-            b.paragraph(extension == ".md" ? inline_spans(line, {Ink::Text}) : ui::Line{{line, {Ink::Text}}}, source);
+            spans.push_back({line, {Ink::Text}});
+        b.paragraph(spans, source);
     }
     return std::move(b.out);
 }

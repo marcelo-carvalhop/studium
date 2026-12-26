@@ -762,7 +762,7 @@ TEST(bib_002_fusao_e_reversao) {
 // BIB-008: a retraction recorded with its source is said wherever the reference is cited, and changes nothing else.
 TEST(bib_008_situacao_editorial) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     FakeCurl curl(s, R"SH(case "$*" in
  *works/10.1234/retratado*) printf '%s\n200' '{"message":{"DOI":"10.1234/retratado","title":["Artigo"],"type":"journal-article","updated-by":[{"type":"correction","DOI":"10.1234/corr","updated":{"date-time":"2026-01-02T00:00:00Z"},"source":"publisher"},{"type":"retraction","DOI":"10.1234/ret","updated":{"date-time":"2026-05-02T00:00:00Z"},"source":"retraction-watch"}]}}';;
  *) printf '%s\n404' '{}';;
@@ -831,6 +831,19 @@ TEST(bib_007_exportacao_seletiva) {
             {{"etiqueta", "can"}, {"saida", "Bibliotheca/Exportacoes/etiqueta.bib"}});
     CHECK(files::read(root_of(s) + "/Bibliotheca/Exportacoes/etiqueta.bib").find("acao2026") != std::string::npos);
     CHECK(exported.find(s.path) == std::string::npos && exported.find("Fontes/") == std::string::npos);
+    // An editorial fragment exports only the citations in its compiled public subtree.
+    const std::string fragments = "Scriptorium/fragmentos.org";
+    files::write_new(root_of(s) + "/" + fragments,
+                     "#+TITLE: Fragmentos\n[cite:@acao2026]\n* Seleção\n:PROPERTIES:\n:CUSTOM_ID: secao\n:END:\n"
+                     "[cite:@inst2027]\n** Privado :noexport:\n[cite:@acao2026]\n* Outro\n[cite:@acao2026]\n");
+    cmd(s, "scriptorium composicao nova", {"Recorte"});
+    cmd(s, "scriptorium composicao fragmento", {fragments, "secao"}, {{"obra", "recorte"}});
+    cmd(s, "referencia exporta", {"bibtex"}, {{"obra", "recorte"}, {"saida", "Bibliotheca/Exportacoes/recorte.bib"}});
+    const auto recorte = files::read(root_of(s) + "/Bibliotheca/Exportacoes/recorte.bib");
+    CHECK(recorte.find("inst2027") != recorte.npos);
+    CHECK(recorte.find("acao2026") == recorte.npos);
+    // Avoid changing the original whole-project citation-export test below.
+    files::remove_file(root_of(s) + "/" + fragments);
     // Read back into another project: the cited one comes in with its essential fields. CSL JSON is read by the
     // Studium itself; BibTeX would need Pandoc, which a machine may not have.
     cmd(s, "referencia exporta", {"csl-json"}, {{"citadas", "sim"}, {"saida", "Bibliotheca/Exportacoes/citadas.json"}});

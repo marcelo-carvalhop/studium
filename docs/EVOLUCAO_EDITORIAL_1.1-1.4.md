@@ -18,19 +18,19 @@
 
 ## 1.1.0 — Fundamentos da Compositio
 
-| Requisito | Critério | Estado no primeiro incremento |
+| Requisito | Critério | Estado no segundo incremento |
 | --- | --- | --- |
 | C11-01 | STU000, STU001, STU100 e STU103 não exigem natureza editorial ou estilo de citações; prazo de pesquisa independente | Implementado; metadados e parâmetros CLI antigos preservados para compatibilidade. |
 | C11-02 | STU141 cria um texto Org neutro; papel e título escolhidos em STU143 | Implementado; comandos e formatos legados continuam legíveis. |
 | C11-03 | Tipo e norma CSL independentes por obra; distinguir herança e ausência de norma | Implementado; catálogo CSL é local, exportação com citações exige estilo instalado quando selecionado. |
 | C11-04 | Chamada tem papel, título e nível próprio; mesmo texto em obras distintas não altera origem | Implementado para arquivos inteiros. |
 | C11-05 | Árvore editável em pré-ordem; mover uma chamada move seus descendentes; promover/rebaixar não produz saltos de nível | Implementado para chamadas de arquivos inteiros. |
-| C11-06 | Incluir diretamente apenas textos Org da raiz do Scriptorium e elementos gerados; invalidar chamadas repetidas ou externas | Implementado para as diretivas reconhecidas; revisão completa do esquema e de diretivas desconhecidas ainda necessária. |
-| C11-07 | Abrir o legado sem migração destrutiva; comando explícito de adoção dos valores legados e plano de reversão | Implementado por obra: adoção explícita com composicao migra; migração em lote ainda pendente. |
-| C11-08 | Identificador persistente de chamada; preservar configuração ao retirar/reincluir; novos projetos começam sem composição implícita | Pendente. A primeira entrega mantém o comportamento da obra principal da 1.0 quando ainda não gravada. |
-| C11-09 | Auditorias e testes automatizados para cada invariante; validar três dimensões TUI, monocromático, ASCII, regressão e CI | Testes locais; homologação da versão ainda pendente. |
+| C11-06 | Incluir diretamente apenas textos Org da raiz do Scriptorium e elementos gerados; invalidar chamadas repetidas ou externas | Implementado: leitor estrutural por esquema, cabeçalhos e chamadas validados, projeções Org conhecidas; achados críticos impedem gravação e publicação. |
+| C11-07 | Abrir o legado sem migração destrutiva; comando explícito de adoção dos valores legados e plano de reversão | Implementado por obra e em lote, com plano sem gravação, conferência de todas as obras e transação recuperável. |
+| C11-08 | Identificador persistente de chamada; preservar configuração ao retirar/reincluir; novos projetos começam sem composição implícita | Implementado: ID persistente, pai anterior e configuração editorial das retiradas; projetos novos começam sem chamadas. |
+| C11-09 | Auditorias e testes automatizados para cada invariante; validar três dimensões TUI, monocromático, ASCII, regressão e CI | Regressão local e testes de identidade, esquema, legado e migração; homologação da entrega no THEO e CI ainda pendentes. |
 
-### Contrato inicial do arquivo de composição
+### Contrato do esquema editorial 2
 
 O arquivo Org disponível em `Scriptorium/Estrutura/<obra>.org` é a fonte
 da estrutura. As palavras-chave `#+STUDIUM_OBRA:` e
@@ -47,16 +47,51 @@ A primeira chamada tem nível 1 e as demais não saltam níveis. Um arquivo
 não pode aparecer duas vezes na mesma obra neste incremento; fragmentos
 com IDs independentes pertencem à 1.2.
 
+Cada chamada registrada recebe `#+STUDIUM_CHAMADA: ch-<24 hex>` antes
+dos metadados e do cabeçalho (ou de `#+STUDIUM_ELEMENTO:`). O arquivo
+declara `#+STUDIUM_ESQUEMA: 2`. O identificador é cunhado na primeira
+gravação e permanece ao editar título, papel, posição ou corrigir o
+caminho do texto no Org. Clonar uma obra gera IDs distintos. A API
+`composicao lista --json` devolve `id`, `registrada` e `pai_anterior`;
+`compoe`, `composicao papel` e `composicao titulo-texto` aceitam o ID
+ou caminho. Textos nunca chamados não têm ID.
+
+Uma retirada da composição não é uma retirada do arquivo da pesquisa.
+O registro fica no fim do mesmo arquivo Org como uma palavra-chave
+`#+STUDIUM_RETIRADA:`, cujo valor JSON compacto contém exatamente
+`id`, `arquivo`, `papel`, `titulo`, `nivel` e `pai`.
+Não contém um INCLUDE ativo e não entra na compilação da obra.
+Ao reincluir um filho, ele volta ao fim da subárvore do pai identificado,
+com o nível adequado à posição atual desse pai. Se o pai não estiver
+incluído, reinclua-o primeiro ou use `--raiz`. As chamadas-raiz retornam
+à posição editorial ordinária, e não necessariamente à posição anterior
+entre irmãs. Remover fisicamente um texto do Scriptorium não remove a
+chamada de uma obra: a auditoria acusa ausência e a exportação é
+bloqueada até retirar a chamada ou restaurar o arquivo.
+
+Novos projetos têm `composition_explicit: true` em `project.json`:
+a obra principal começa vazia e a norma ausente. Projetos anteriores
+que ainda não possuem arquivo de composição mantêm a inclusão
+implícita histórica, até a primeira gravação. A migração não modifica
+o arquivo de projeto, a origem, nem os textos.
+
 Um editor externo pode corrigir a estrutura, mas o Studium gera chamadas
 canônicas. Se o leitor detectar chamada direta inválida, metadados
 editoriais inválidos ou estrutura inválida, não deve normalizar em silêncio,
-nem exportar a composição. Consulte a auditoria em STU143 e edite
+nem exportar a composição. O leitor rejeita conteúdo fora das chamadas,
+projeções executáveis arbitrárias, diretivas desconhecidas, IDs repetidos,
+cabeçalhos órfãos e esquemas futuros. Comentários Org simples são aceitos
+mas a gravação canônica não conserva comentários livres. Consulte a auditoria em STU143 e edite
 externamente com E. Uma chamada não se confunde com uma cópia do texto.
 
 Comandos (também no lançador):
 - `scriptorium composicao tipo <tipo> [--obra <id>]`
 - `scriptorium composicao papeis`
-- `scriptorium composicao migra [--obra <id>]` (adotar tipo e norma legados)
+- `scriptorium composicao migra [--obra <id>]` (adotar tipo e norma legados e identificar chamadas)
+- `scriptorium composicao migra --todas` (plano, sem gravação)
+- `scriptorium composicao migra --todas --confirmar` (uma transação para
+  as obras ativas da pesquisa; a conferência precede a escrita)
+- `scriptorium compoe <id> --acao incluir [--raiz] [--obra <id>]`
 - `scriptorium composicao papel <arquivo> <papel> [--obra <id>]`
 - `scriptorium composicao titulo-texto <arquivo> "<título>" [--obra <id>]`
 - `scriptorium composicao norma <estilo> [--obra <id>]` (nenhuma/herdar)
@@ -67,6 +102,15 @@ STU143: F papel; L título da chamada; K tipo da obra; J norma; < promove;
 > rebaixa; u/b move subárvore entre irmãos. Para excluir uma chamada
 que tem descendentes, reestruture primeiro. Escolha de tipo e papel não
 modifica a autoria, dados de pesquisa nem gênero legado do arquivo.
+
+Antes de migrar um projeto real, faça uma cópia de segurança do projeto
+e, se o histórico Git estiver ativo, registre a versão anterior com
+`versao registra`. O plano não muda arquivos. A confirmação revalida
+todas as obras e conserva os originais da pesquisa. Se houver falha
+de escrita durante a aplicação, use o procedimento de recuperação de
+transações do Studium. Para desfazer uma migração bem-sucedida, restaure
+as composições da cópia ou da versão anterior (sem sobrescrever outras
+alterações de pesquisa). O lote não inclui obras já retiradas.
 
 ## 1.2.0 — Composição avançada
 
@@ -101,6 +145,60 @@ Aceitação: uma pesquisa sustenta, simultaneamente, artigo e monografia,
 com ordens, autores, referências e normas diferentes; capítulos internos
 compostos e exportados sem alterar arquivos de redação; nenhum índice
 desatualizado na edição exportada.
+
+### Incremento 1 — estrutura e sumário
+
+Implementado neste incremento: grupos sem arquivo (esquema editorial 3,
+mantendo leitura dos esquemas 0 e 2), quatro papéis estruturais, movimento
+por pai ou raiz, retirada e reinclusão de subárvores com IDs preservados,
+navegação no STU143, numeração de objetos por capítulo explícito em livros,
+e profundidade do sumário por obra. C12-01, C12-02 e C12-04 ficam
+parcialmente atendidos. A versão declarada do aplicativo não é alterada durante a
+implementação incremental da 1.2. Na conclusão do primeiro incremento,
+permaneciam os fragmentos por ID Org, prévia de PDF, mapeamento tipográfico completo,
+outros metadados, promoção de notas, edição congelada e fechamento das
+auditorias/exportações. Ver exemplos em [SCRIPTORIUM.md](SCRIPTORIUM.md).
+
+
+### Incremento 2 — fragmentos editoriais
+
+A seleção persistente de subárvores Org por `:CUSTOM_ID:` completa a parte
+de seleção por âncora de C12-01. O esquema 4 é usado por obras com chamadas
+de fragmento registradas; os esquemas anteriores continuam legíveis.
+A mesma obra não pode incluir duas ocorrências da mesma âncora, uma âncora e
+sua ancestral, ou um arquivo integral e uma de suas âncoras. O leitor e a
+exportação do Studium resolvem a âncora atual; referências inválidas ou
+sobrepostas por alterações externas impedem a exportação. A retirada preserva
+o ID editorial. O STU143 alterna a zona de disponíveis para os fragmentos do
+texto selecionado; a linha da origem é usada ao abrir o editor. Ver
+[SCRIPTORIUM.md](SCRIPTORIUM.md).
+
+Continuam pendentes os demais requisitos de composição avançada, inclusive
+prévia PDF, metadados editoriais adicionais, promoção de notas e edição
+congelada. A projeção de inclusão Org usa busca por CUSTOM_ID; a equivalência
+com toda configuração de exportador externo não é garantida (o fluxo de
+publicação validado é o compilador do Studium). Não há migração obrigatória
+nem alteração da versão declarada do aplicativo neste incremento.
+
+### Incremento 3 — prévia e leitura navegável
+
+C12-03: Enter sobre uma chamada do STU143 abre o leitor da obra no
+cabeçalho correspondente, identificado pelo ID editorial persistente
+(ou pelo caminho em composições legadas). No STU145, `[` e `]` saltam
+entre cabeçalhos, inclusive os internos aos textos. `V` no STU143
+gera a prévia PDF em segundo plano, usando a mesma auditoria e conversão
+da exportação; o visualizador externo abre depois da conversão.
+A prévia fica no cache privado do espaço, em
+`.studium/previas/<projeto>/<obra>.pdf`, e não integra o histórico da
+pesquisa nem substitui a publicação em Exportacoes. Uma falha preserva
+a última prévia. CLI: `scriptorium composicao previa --obra <id>`
+(opções `--perfil`, `--norma`, `--rigor`, `--abrir` e `--json`).
+Aplicam-se os limites e avisos de representação e isolamento do
+exportador PDF. O visualizador e o sistema de paginação continuam externos.
+
+Ainda pendentes: metadados editoriais adicionais, promoção de material e
+edições congeladas, além da homologação dos formatos e requisitos que
+permanecem parciais. Não se declara concluída a versão 1.2.
 
 ## 1.3.0 — Dicionário de redação
 

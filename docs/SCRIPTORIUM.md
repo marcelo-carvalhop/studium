@@ -141,14 +141,17 @@ A obra é um arquivo único feito só de chamadas aos textos, que continuam nos 
 #+TITLE: Sincronização lógica em redes CAN FD
 #+AUTHOR: Marina Duarte
 #+STUDIUM_COMPOSICAO: final
+#+STUDIUM_ESQUEMA: 2
 #+BIBLIOGRAPHY: ../../Bibliotheca/referencias.bib
 
+#+STUDIUM_CHAMADA: ch-0123456789abcdef01234567
 * Resumo
 :PROPERTIES:
 :UNNUMBERED: t
 :END:
 #+INCLUDE: "../resumo.org" :lines "4-" :minlevel 2
 
+#+STUDIUM_CHAMADA: ch-abcdef0123456789abcdef01
 * Introdução
 #+INCLUDE: "../introducao.org" :lines "4-" :minlevel 2
 
@@ -163,17 +166,23 @@ Cada texto entra pelo seu título, como título de primeiro nível da obra; `:li
 
 STU143 (M em STU140) tem três zonas, como a composição de um pacote em STU172:
 
-- **Chamadas**: os textos da obra, na ordem, com formato, palavras e estado. `u` e `b` mudam a ordem; `r` e Enter retiram a chamada (o texto fica); `s` lê só o texto; Enter lê a obra inteira.
+- **Chamadas**: textos, grupos e elementos gerados, na ordem. `u` e `b` mudam a ordem; `r` e Enter retiram a chamada e sua subárvore (os textos ficam); `s` lê o texto ou, para um grupo, a obra; Enter lê a obra inteira.
 - **Auditoria**: cada achado no arquivo e na linha (Enter lê, `e` abre o editor ali). Críticos, que impedem a exportação: chamada para arquivo ausente, erro de compilação, citação de chave que a Bibliotheca não tem ou retirada, figura ausente ou duplicada, rótulo repetido, chamada a objeto ou termo que não existe, transclusão quebrada, circular ou fora do projeto, nota cujo estado não permite reutilizar. Avisos: chave antiga de uma referência incorporada, fonte ausente, situação editorial, nota sem estado epistêmico, versão fixada com versão mais nova, resultado de experimento não executado ou desatualizado, pendência de fundamentação, definição de glossário não usada, sigla ambígua, texto que ainda não está pronto, ordem dos elementos, mistura de capítulos e seções, resumo fora da NBR 6028, texto sem `#+TITLE` e chamadas desatualizadas.
-- **Disponíveis**: os textos fora da obra. `i` (ou Enter) inclui no lugar do formato: o resumo depois do que abre a obra, a conclusão no fim, os demais antes da conclusão.
+- **Disponíveis**: textos fora da obra e chamadas retiradas. `i` (ou Enter) inclui ou restaura a subárvore. O resumo vai depois do que abre a obra, a conclusão no fim, os demais antes da conclusão.
 
-`T` dá título à obra (o do projeto, até lá); `G` põe um elemento gerado; `S` e `F` mudam estado e formato do texto da linha; `A` grava ou regrava o arquivo de chamadas quando um cabeçalho mudou; `E` abre o arquivo único no editor; `x` exporta. A composição de uma versão anterior (uma lista de links) continua sendo lida e é regravada como chamadas na primeira mudança. Enquanto o arquivo não existe, todos os textos fazem parte da obra, na ordem de `#+ORDEM:`.
+`T` dá título à obra (o do projeto, até lá); `G` põe um elemento gerado; `S` e `F` mudam estado e formato do texto da linha; `A` grava ou regrava o arquivo de chamadas quando um cabeçalho mudou; `E` abre o arquivo único no editor; `x` exporta. A composição de uma versão anterior (uma lista de links) continua sendo lida e é regravada como chamadas na primeira mudança. Projetos novos começam com a composição vazia. Projetos legados que ainda não têm arquivo de composição mantêm a inclusão implícita histórica, na ordem de `#+ORDEM:`; a primeira gravação fixa as chamadas.
+Cada chamada possui ID persistente a partir do esquema editorial 2. O esquema 3 acrescenta grupos e profundidade do sumário; o esquema 4 acrescenta fragmentos editoriais. Uma retirada mantém o ID, o título, o papel e, quando houver, a identificação do pai anterior no próprio Org como `#+STUDIUM_RETIRADA:`. Reincluir restaura essa configuração; um filho retorna ao fim da subárvore do pai. Se o pai não estiver incluído, é preciso reincluí-lo ou usar `--raiz`. A posição exata entre irmãos não é prometida. Uma chamada para texto fisicamente retirado do Scriptorium permanece e impede a exportação até ser retirada da composição ou o arquivo ser restaurado.
+As chamadas não podem conter texto científico avulso, transclusões diretas da Bibliotheca ou Notae, diretivas arbitrárias, IDs repetidos ou caminhos externos. O Studium acusa a linha inválida e não regrava nem exporta a obra. A edição de um caminho no Org deve preservar o ID da chamada.
 
 ```sh
 studium -p tcc scriptorium compoe Scriptorium/resumo.org --acao subir
 studium -p tcc scriptorium composicao intitula "Sincronização lógica em redes CAN FD"
 studium -p tcc scriptorium composicao audita
 studium -p tcc scriptorium composicao grava
+studium -p tcc scriptorium composicao lista --json
+studium -p tcc scriptorium composicao migra --todas
+# Após conferir o plano e registrar uma versão/cópia de segurança:
+studium -p tcc scriptorium composicao migra --todas --confirmar
 ```
 
 ### Várias obras
@@ -227,6 +236,59 @@ A última operação só adota metadados da pesquisa se a obra ainda os herdar.
 estar disponível localmente ao exportar citações. A lista de papéis é obtida
 com `scriptorium composicao papeis`. Uma chamada inválida bloqueia a
 gravação e a exportação; corrija a origem pela auditoria e E em STU143.
+
+### Grupos editoriais e organização de subárvores (1.2, etapa 1)
+
+Um grupo é um cabeçalho estrutural sem arquivo de redação. Permite reunir textos
+sob uma parte, capítulo, seção ou subseção. É registrado apenas na obra, em
+`Scriptorium/Estrutura/<obra>.org`, usando o esquema 3. As composições legadas
+continuam legíveis; não há migração global automática.
+
+```sh
+studium -p tcc scriptorium composicao grupo "Parte experimental" --id parte --papel parte
+studium -p tcc scriptorium composicao grupo "Métodos" --id metodo --papel capitulo --pai grupo:parte
+studium -p tcc scriptorium composicao grupo "Amostragem" --papel subsecao --pai grupo:metodo
+studium -p tcc scriptorium compoe Scriptorium/amostras.org --acao incluir --pai grupo:amostragem
+# Se o texto já estiver incluído, usar mover em vez de incluir.
+studium -p tcc scriptorium compoe grupo:metodo --acao mover --raiz
+studium -p tcc scriptorium compoe grupo:metodo --acao mover --pai grupo:parte
+studium -p tcc scriptorium compoe grupo:metodo --acao excluir --subarvore
+studium -p tcc scriptorium compoe grupo:metodo --acao incluir --subarvore
+studium -p tcc scriptorium composicao elemento sumario
+studium -p tcc scriptorium composicao sumario 3
+```
+
+Em STU143, `H` inicia a criação, `M` prepara a movimentação com
+`--pai` ou `--raiz`, `F` muda o papel e `L` o título. `r` exige
+confirmação na coluna Op e retira toda a subárvore; `i` restaura as
+chamadas retiradas com seus descendentes ainda retirados. Nenhum arquivo
+de redação é excluído. No shell, a retirada de uma chamada com filhos
+exige `--subarvore` explicitamente. A restauração conserva IDs e a
+ordem interna, mas a chamada retorna ao fim dos irmãos adequados,
+não necessariamente à posição anterior. A ausência de um descendente
+impede a restauração integral.
+
+Grupos admitem os papéis `parte`, `capitulo`, `secao` e `subsecao`.
+Uma parte permanece na raiz, uma subseção deve possuir pai, e a árvore
+admite até seis níveis. Os cabeçalhos internos dos textos são deslocados
+na compilação, sem modificá-los. Elementos pré/pós-textuais e conclusão
+continuam fora de grupos. Em livros com capítulos explicitamente
+identificados, a numeração de objetos acompanha os capítulos, inclusive
+quando estes estão dentro de partes. O papel estrutural ainda não equivale
+a uma macro LaTeX específica (por exemplo, `\part`); essa adaptação
+pertence à consolidação dos modelos de publicação.
+
+O sumário tem profundidade por obra de 1 a 6 (padrão 2). A configuração
+não insere o sumário por si só; use `G` ou o comando de elemento.
+Org conserva a diretiva, TEX/PDF usam o contador LaTeX (limite usual de
+cinco níveis, com aviso se configurado em seis) e os demais formatos
+recebem uma lista de títulos na profundidade escolhida, sem páginas
+inventadas.
+
+`composicao lista --json` distingue `tipo_chamada`, `chave` e
+`id`; para grupos, `arquivo` é vazio. Uma obra clonada recebe novos
+IDs; uma obra independente não herda os grupos da principal. Fragmentos
+por ID Org ainda não fazem parte deste incremento.
 
 ### Auditoria, rigor e aceites
 
@@ -300,6 +362,70 @@ Um perfil separa o estilo bibliográfico (CSL) da forma do documento: papel, mar
 
 `scriptorium perfil confere <perfil>` é a ficha de pré-verificação: cada regra com o que é (conferida pelo Studium, aplicada na exportação, ou à mão), o resultado (cumpre, viola, conferir à mão, não se aplica) e, numa violação, o lugar e o número exatos ("Scriptorium/resumo.org: 312 palavras; o máximo é 250"). Uma parte que o perfil pede é o texto do formato dela ou, se a obra não tem nenhum, um texto cujo título a nomeia (uma "Introdução" escrita como capítulo, um "Abstract" como seção), e a ficha diz "pelo título". A ficha não certifica conformidade nem substitui a avaliação editorial.
 
+
+### Fragmentos de um texto
+
+Um arquivo de redação pode conter várias subárvores reutilizáveis. Defina
+um `CUSTOM_ID` único na gaveta de propriedades imediatamente após o
+cabeçalho (ou após sua linha de planejamento). Exemplo:
+
+```org
+#+TITLE: Caderno de redação
+* Metodologia
+:PROPERTIES:
+:CUSTOM_ID: metodologia
+:END:
+Descrição do método.
+** Amostras
+Amostras e parâmetros.
+* Discussão
+:PROPERTIES:
+:CUSTOM_ID: discussao
+:END:
+Discussão dos resultados.
+```
+
+O fragmento inclui o corpo e seus descendentes públicos até o próximo
+cabeçalho de nível igual ou superior. A chamada tem um cabeçalho editorial
+próprio: não se repete o título da âncora no corpo. O identificador aceita
+até 128 caracteres ASCII (letras, números, ponto, hífen e sublinhado),
+distingue maiúsculas de minúsculas e deve permanecer estável; não se usa a
+posição em linhas como identidade. Neste incremento, não se aceitam IDs
+globais `:ID:`, blocos nomeados ou faixas de linhas como chamadas de
+Compositio. Isso não altera a sintaxe de transclusões de materiais existente.
+
+```sh
+studium -p can scriptorium composicao nova "Artigo de pesquisa" --tipo artigo
+studium -p can scriptorium composicao fragmentos Scriptorium/caderno.org --json
+studium -p can scriptorium composicao fragmento Scriptorium/caderno.org metodologia --obra artigo-de-pesquisa --papel secao
+studium -p can scriptorium composicao fragmento Scriptorium/caderno.org discussao --obra artigo-de-pesquisa
+studium -p can scriptorium composicao lista --obra artigo-de-pesquisa --json
+studium -p can scriptorium composicao audita --obra artigo-de-pesquisa
+studium -p can scriptorium exportar-manuscrito --obra artigo-de-pesquisa --formato org
+```
+
+No STU143, selecione um texto e pressione `P` para listar seus fragmentos
+públicos na zona de disponíveis; use `i` ou Enter para incluir e `P` para
+voltar à lista de textos. `I` prepara a inclusão por comando, inclusive para
+definir um pai editorial com `--pai`. Se o arquivo integral já está na obra,
+retire sua chamada primeiro (isso não altera o arquivo). As operações de
+reordenação, retirada e reinclusão funcionam com o ID da chamada ou a chave
+`Scriptorium/caderno.org::#metodologia`. O leitor abre apenas o fragmento e
+F4/e edita a origem na linha atual. O estado de escrita é o do documento de
+origem. A comparação de versões de uma obra considera o arquivo de origem
+inteiro, uma vez por arquivo, não apenas as subárvores.
+
+Não são elegíveis âncoras privadas, ambíguas, inexistentes ou detectadas
+dentro de blocos literais. Se uma edição externa tornar âncoras sobrepostas
+ou inválidas, a auditoria acusa o erro; não se seleciona silenciosamente
+outra região. Corrija a origem ou retire a chamada. O esquema editorial 4
+registra a chave da âncora no Org com `#+INCLUDE: "../caderno.org::#metodologia"
+:only-contents t :minlevel N` (em uma única linha). O arquivo da pesquisa
+não é modificado. O separador `::#` é reservado e não deve ocorrer no nome
+físico dos arquivos de redação. Use a exportação compilada do Studium para
+publicação e limpeza dos andaimes; a exportação direta por terceiros pode
+interpretar metadados privados ou inclusões de outra forma.
+
 ## Autoria editorial
 
 Em STU143, `C` abre STU148 (`=148` abre a obra principal). `i` inclui uma pessoa cadastrada,
@@ -341,3 +467,27 @@ studium -p tcc scriptorium exportar-manuscrito --formato pdf --norma ABNT
 ## Com a Praesentatio
 
 Um texto inteiro (`Scriptorium/metodo.org`) ou uma seção (`Scriptorium/metodo.org::Medição`) pode entrar num pacote da Praesentatio. Passa pela mesma limpeza da exportação e pela auditoria: caminhos da máquina, `#+ANOMALIA:`, marcas `FIXME` e citações sem referência bloqueiam a publicação.
+
+### Prévia paginada da composição
+
+Em STU143, Enter lê a obra a partir da chamada selecionada; no leitor
+STU145, `[` e `]` percorrem os cabeçalhos do texto compilado. A estrutura
+original do texto continua intacta. Pressione `V` em STU143 para compilar
+uma prévia e abrir o visualizador PDF externo. A prévia usa o mesmo
+compilador, auditoria, norma e opções de representação da publicação
+definitiva; exige Pandoc e LaTeX locais. O terminal permanece disponível
+durante a conversão. A prévia não é a publicação final.
+
+```sh
+studium -p pesquisa scriptorium composicao previa --obra artigo
+studium -p pesquisa scriptorium composicao previa --obra artigo --abrir
+studium -p pesquisa scriptorium composicao previa --obra artigo --json
+```
+
+A saída fica em `.studium/previas/pesquisa/artigo.pdf` na raiz do espaço
+de trabalho (não dentro da pesquisa), sem sobrescrever o PDF em
+`Scriptorium/Exportacoes/` nem registrar versão de pesquisa. Repetir o
+comando atualiza somente a prévia se houver sucesso. Uma falha na
+conversão mantém o PDF anterior e conserva diagnóstico local quando
+possível. Os avisos do exportador, inclusive limitações de isolamento
+e de paginação de índices, também se aplicam à prévia.

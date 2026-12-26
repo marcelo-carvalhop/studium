@@ -702,7 +702,7 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
         case 144:
         case 145: {
             const std::string path = rest.empty() || rest == "principal" ? "@principal" : rest;
-            if (path.front() != '@') workspace_.document_path(project, path);
+            if (path.front() != '@') workspace_.document_path(project, scriptorium::source_path(path));
             return panels::scriptorium_reader(*this, path, code == 144);
         }
         case 146: return panels::scriptorium_export(*this);
@@ -920,7 +920,7 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             command.name == "referencia importa-pdf" || command.name == "referencia importa" ||
             (command.name == "referencia estilo instala" && !arguments.has("arquivo")) ||
             (command.name == "referencia exporta" && arguments.word(0) == "csl") ||
-            command.name == "scriptorium exportar-manuscrito" ||
+            command.name == "scriptorium exportar-manuscrito" || command.name == "scriptorium composicao previa" ||
             (command.name == "investigatio experimento roda" && arguments.has("aguardar")) ||
             ((command.name == "praesentatio publica" || command.name == "praesentatio promove" ||
               command.name == "praesentatio prepara") &&

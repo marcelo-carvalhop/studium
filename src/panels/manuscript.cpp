@@ -9,6 +9,7 @@
 #include "ui/form.hpp"
 #include <algorithm>
 #include <map>
+#include <set>
 namespace studium::panels {
 namespace {
 using namespace scriptorium;
@@ -106,7 +107,7 @@ public:
         calls_.columns = {{"Ordem", 6, true},          {"Arquivo", 22, false, 2}, {"Papel", 10, false, 1},
                           {"Título", 0, false, 0, 18}, {"Palavras", 9, true, 3},  {"Estado", 11}};
         calls_.operations = {
-            {'s', "ler"}, {'e', "editar"}, {'u', "subir"}, {'b', "descer"}, {'r', "excluir da composição", true}};
+            {'s', "ler"}, {'e', "editar"}, {'u', "subir"}, {'b', "descer"}, {'r', "retirar chamada e subseções", true}};
         calls_.empty = "Nenhuma chamada. Tab leva aos disponíveis; i inclui.";
         audit_.columns = {{"Nível", 7}, {"Arquivo", 22, false, 1}, {"Detalhe", 0, false, 0, 30}};
         audit_.operations = {{'s', "ler"}, {'e', "editar"}};
@@ -150,6 +151,7 @@ public:
             h.push_back({"u/b", "", "Ordenar"});
         if (!work_.written || !work_.current || work_.legacy) h.push_back({"A", "", "Gravar chamadas"});
         h.push_back({"x", "", "Exportar"});
+        h.push_back({"V", "", "Prévia PDF"});
         h.push_back({"C", "", "Autoria"});
         h.push_back({"F4", "e", "Editar"});
         h.push_back({"O", "", "Obras"});
@@ -159,20 +161,26 @@ public:
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"Tab", "chamadas, auditoria, disponíveis"},
-                {"i", "nos disponíveis, inclui o texto ao fim da obra"},
-                {"r Enter", "retira a chamada; o texto continua no seu arquivo"},
+                {"i", "inclui ou restaura a chamada e suas subseções disponíveis"},
+                {"r Enter", "retira a subárvore, preservando configuração e textos originais"},
+                {"H", "cria grupo editorial sem arquivo; --papel e --pai definem sua posição"},
                 {"u b", "sobe ou desce a chamada com suas subseções"},
                 {"< >", "promove ou rebaixa a chamada com suas subseções"},
+                {"M", "move a chamada e suas subseções para outro pai ou para a raiz"},
                 {"s", "lê só o texto da linha"},
-                {"Enter", "lê a obra inteira, como será exportada"},
+                {"Enter", "lê a obra inteira a partir da chamada selecionada"},
+                {"V", "gera prévia PDF local e abre o visualizador; não substitui exportações"},
                 {"S", "estado do texto: rascunho, revisao ou pronto"},
                 {"F", "papel editorial da chamada, independente do texto original"},
                 {"L", "título editorial da chamada; --herdar restaura o original"},
                 {"K", "tipo editorial da obra"},
                 {"J", "norma CSL da obra"},
-                {"scriptorium composicao migra", "adotar tipo e norma legados nesta obra sem alterar o projeto"},
+                {"scriptorium composicao migra", "adotar metadados legados e identificar chamadas"},
+                {"scriptorium composicao migra --todas", "conferir plano para todas as obras; --confirmar aplica"},
+                {"scriptorium compoe <id> --acao incluir --raiz", "reincluir sem o pai anterior"},
                 {"T", "título da obra"},
                 {"G", "põe um elemento gerado: capa, folha de rosto, sumário, listas, referências, glossário, índice"},
+                {"scriptorium composicao sumario <níveis>", "profundidade do sumário de 1 a 6 nesta obra"},
                 {"C", "autoria editorial da obra (STU148)"},
                 {"scriptorium autoria lista", "consultar autoria da obra"},
                 {"scriptorium autoria herda", "voltar à autoria do projeto"},
@@ -180,6 +188,8 @@ public:
                 {"O", "as obras do projeto: um livro e um artigo dos mesmos textos (STU147)"},
                 {"A", "grava ou regrava o arquivo único de chamadas"},
                 {"E", "edita o arquivo único; Emacs e Pandoc o exportam como está"},
+                {"P", "abre ou fecha os fragmentos do texto selecionado na zona de disponíveis"},
+                {"I", "inclui fragmento por CUSTOM_ID; retire antes a chamada integral"},
                 {"F4 e", "edita o texto da linha"},
                 {"n", "cria um texto"},
                 {"x", "exporta a obra: Org, LaTeX, PDF, ODT, DOCX, HTML"}};
@@ -202,7 +212,33 @@ public:
         for (const Manuscript& m : scriptorium::list(app.workspace(), p)) words_[m.path] = m;
         in_.clear();
         out_.clear();
-        for (const Section& s : work_.sections) (s.included ? in_ : out_).push_back(s);
+        for (const Section& s : work_.sections) {
+            (s.included ? in_ : out_).push_back(s);
+            if (fragment_address(s.path) && !s.missing) words_[s.path] = compile(app.workspace(), p, s.path);
+        }
+        if (!anchor_catalog_.empty()) {
+            std::erase_if(out_, [&](const Section& s) {
+                return !fragment_address(s.path) || source_path(s.path) != anchor_catalog_;
+            });
+            const auto full = files::safe(app.workspace().project_path(p), anchor_catalog_);
+            const auto raw = files::load(full);
+            if (raw.ok()) {
+                std::set<std::string> registered;
+                for (const auto& s : work_.sections) registered.insert(s.path);
+                const auto state = std::string(genres::state_key(genres::state_of(genres::read_header(raw.bytes))));
+                for (const auto& f : fragments(raw.bytes)) {
+                    if (!f.problem.empty()) continue;
+                    const auto address = anchor_catalog_ + "::#" + f.id;
+                    if (!fragment_address(address) || registered.count(address)) continue;
+                    Section s{address, f.title, false, false};
+                    s.title_line = f.line;
+                    s.body_line = f.body;
+                    s.fragment_end = f.end;
+                    s.state = state;
+                    out_.push_back(std::move(s));
+                }
+            }
+        }
         total_ = 0;
         ready_ = 0;
         calls_.rows.clear();
@@ -216,7 +252,7 @@ public:
             row.values.insert(row.values.begin(), {text::join(parts, "."), Ink::Muted});
             calls_.rows.push_back(std::move(row));
             if (const auto it = words_.find(s.path); it != words_.end()) total_ += it->second.words;
-            if (s.state == "pronto" && !s.missing) ++ready_;
+            if (s.state == "pronto" && !s.missing && !group_path(s.path)) ++ready_;
         }
         available_.rows.clear();
         for (const Section& s : out_) available_.rows.push_back(cells(s));
@@ -260,9 +296,11 @@ public:
         ui::field(a, 0, 1, label, a.w(), "Arquivo único",
                   work_.file + (fine ? "" : " " + std::string(glyphs().dot) + " " + state),
                   fine ? Ink::Text : Ink::Warn);
-        const std::string ready = ready_ == 0                 ? "nenhum texto pronto"
-                                  : ready_ == int(in_.size()) ? "todos os textos prontos"
-                                                              : text::count(ready_, "texto pronto", "textos prontos");
+        const int texts =
+            int(std::count_if(in_.begin(), in_.end(), [](const Section& s) { return !group_path(s.path); }));
+        const std::string ready = ready_ == 0       ? "nenhum texto pronto"
+                                  : ready_ == texts ? "todos os textos prontos"
+                                                    : text::count(ready_, "texto pronto", "textos prontos");
         ui::field(a, 0, 2, label, a.w(), "Autoria", text::join(work_.authors, "; "),
                   work_.authors.empty() ? Ink::Alert : Ink::Text);
         const std::string volume = n_words_label(ready);
@@ -285,7 +323,13 @@ public:
         };
         zone(Calls, "CHAMADAS", volume, calls_, heights[0]);
         zone(Audit, "AUDITORIA", audit_count(), audit_, heights[1]);
-        zone(Available, "DISPONÍVEIS", n_out ? text::count(n_out, "texto", "textos") : "", available_, heights[2]);
+        const bool groups_out =
+            std::any_of(out_.begin(), out_.end(), [](const Section& s) { return group_path(s.path); });
+        zone(Available, anchor_catalog_.empty() ? "DISPONÍVEIS" : "FRAGMENTOS",
+             !anchor_catalog_.empty() ? text::count(n_out, "fragmento", "fragmentos")
+             : n_out ? (groups_out ? text::count(n_out, "chamada", "chamadas") : text::count(n_out, "texto", "textos"))
+                     : "",
+             available_, heights[2]);
     }
     bool key(const Key& k) override {
         if (!issue_.empty()) return false;
@@ -299,6 +343,10 @@ public:
         }
         if (k.is(U'x')) {
             app.open(scriptorium_export(app, slug_));
+            return true;
+        }
+        if (k.is(U'V')) {
+            run_command(app, "scriptorium composicao previa", {}, {{"obra", slug_}});
             return true;
         }
         if (k.is(U'A')) {
@@ -327,6 +375,33 @@ public:
             return true;
         }
         const std::string option = slug_ == kMainWork ? "" : "--obra " + slug_ + " ";
+        if (k.is(U'P')) {
+            if (!anchor_catalog_.empty()) {
+                anchor_catalog_.clear();
+            } else if (const Section* s = selected(); s && manuscript_path(source_path(s->path))) {
+                anchor_catalog_ = source_path(s->path);
+            } else {
+                app.say(Tone::Info, "Selecione um texto de redação.");
+                return true;
+            }
+            zone_ = Available;
+            available_.cursor = 0;
+            refresh();
+            if (!anchor_catalog_.empty() && out_.empty())
+                app.say(Tone::Info, "Nenhum fragmento disponível. Defina CUSTOM_ID no texto; P volta aos textos.");
+            return true;
+        }
+        if (k.is(U'I')) {
+            if (const Section* s = selected(); s && manuscript_path(source_path(s->path)))
+                app.ask("scriptorium composicao fragmento " + option + quoted_path(source_path(s->path)) + " ");
+            else
+                app.say(Tone::Info, "Selecione um texto de redação.");
+            return true;
+        }
+        if (k.is(U'H')) {
+            app.ask("scriptorium composicao grupo " + option);
+            return true;
+        }
         if (k.is(U'K') || k.is(U'J')) {
             app.ask(std::string(k.is(U'K') ? "scriptorium composicao tipo " : "scriptorium composicao norma ") +
                     option);
@@ -334,15 +409,24 @@ public:
         }
         if (k.is(U'S') || k.is(U'F') || k.is(U'L')) {
             if (const Section* s = selected(); s && !s->missing && !element_path(s->path)) {
-                if (k.is(U'S'))
-                    app.ask("scriptorium estado " + s->path + " ");
-                else if (s->included)
+                if (k.is(U'S')) {
+                    if (group_path(s->path))
+                        app.say(Tone::Info, "Grupo editorial sem estado de escrita.");
+                    else
+                        app.ask("scriptorium estado " + quoted_path(source_path(s->path)) + " ");
+                } else if (s->included)
                     app.ask(std::string(k.is(U'F') ? "scriptorium composicao papel "
                                                    : "scriptorium composicao titulo-texto ") +
                             option + quoted_path(s->path) + " ");
                 else
                     app.say(Tone::Info, "Inclua o texto na obra para definir o papel ou título editorial.");
             }
+            return true;
+        }
+        if (k.is(U'M') && zone_ == Calls) {
+            if (const Section* s = selected())
+                app.ask("scriptorium compoe " + option + quoted_path(s->id.empty() ? s->path : s->id) +
+                        " --acao mover ");
             return true;
         }
         if ((k.is(U'<') || k.is(U'>')) && zone_ == Calls) {
@@ -377,7 +461,10 @@ public:
         const std::vector<Section>& rows = zone_ == Calls ? in_ : out_;
         const auto r = table.handle(key);
         if (r.activated && zone_ == Calls) {
-            app.open(scriptorium_reader(app, work_address(slug_)));
+            const Section* call = selected();
+            app.open(scriptorium_reader(app, work_address(slug_), false, 0,
+                                        call ? (element_path(call->path) || call->id.empty() ? call->path : call->id)
+                                             : std::string()));
             return true;
         }
         std::vector<std::pair<std::string, char>> ops;  // paths first: a command refreshes the rows
@@ -389,8 +476,17 @@ public:
                 open_text(path, o == 'e');
                 break;
             }
+            if (o == 'i' && fragment_address(path) &&
+                std::none_of(work_.sections.begin(), work_.sections.end(),
+                             [&](const Section& s) { return s.path == path; })) {
+                run_command(app, "scriptorium composicao fragmento", {source_path(path), anchor_id(path)},
+                            {{"obra", slug_}});
+                break;
+            }
             const std::string action = o == 'i' ? "incluir" : o == 'r' ? "excluir" : o == 'u' ? "subir" : "descer";
-            if (!run_command(app, "scriptorium compoe", {path}, {{"acao", action}, {"obra", slug_}})) break;
+            std::map<std::string, std::string, std::less<>> opts{{"acao", action}, {"obra", slug_}};
+            if (o == 'r' || o == 'i') opts["subarvore"] = "";
+            if (!run_command(app, "scriptorium compoe", {path}, opts)) break;
             if (o == 'u' || o == 'b')
                 for (size_t i = 0; i < in_.size(); ++i)
                     if (in_[i].path == path) calls_.cursor = int(i);
@@ -400,7 +496,7 @@ public:
 
 private:
     enum Zone { Calls, Audit, Available };
-    std::string slug_, issue_;
+    std::string slug_, issue_, anchor_catalog_;
     size_t works_ = 1;
 
     ui::Row cells(const Section& s) const {
@@ -410,20 +506,32 @@ private:
                      {std::string(e ? e->brief : "elemento"), Ink::Label},
                      {s.display_title(), Ink::Text},
                      {std::string(glyphs().dash), Ink::Muted},
-                     {std::string(e ? e->help : ""), Ink::Muted}},
+                     {!s.included && !s.id.empty() ? "retirada" : std::string(e ? e->help : ""), Ink::Muted}},
                     s.path};
         }
+        if (group_path(s.path))
+            return {{{"grupo", Ink::Muted},
+                     {s.role == "capitulo"   ? "capítulo"
+                      : s.role == "secao"    ? "seção"
+                      : s.role == "subsecao" ? "subseção"
+                                             : s.role,
+                      Ink::Label},
+                     {std::string(size_t(std::clamp(s.level - 1, 0, 5)) * 2, ' ') + s.display_title(), Ink::Text},
+                     {std::string(glyphs().dash), Ink::Muted},
+                     {s.included ? "estrutura" : "retirada", Ink::Muted}},
+                    s.path};
         const genres::Genre* g = genres::find(s.editorial_role());
         const auto it = words_.find(s.path);
         const bool error = it != words_.end() && it->second.error;
         const auto state = genres::parse_state(s.state).value_or(genres::State::Draft);
         ui::Value st =
-            s.missing ? ui::Value{"ausente", Ink::Alert}
-            : error   ? ui::Value{"revisar", Ink::Alert}
-                      : ui::Value{std::string(genres::state_label(state)), state == genres::State::Ready    ? Ink::Good
-                                                                           : state == genres::State::Review ? Ink::Text
-                                                                                                            : Ink::Label};
-        return {{{files::name(s.path), Ink::Link},
+            s.missing                      ? ui::Value{"ausente", Ink::Alert}
+            : !s.included && !s.id.empty() ? ui::Value{"retirada", Ink::Muted}
+            : error                        ? ui::Value{"revisar", Ink::Alert}
+                    : ui::Value{std::string(genres::state_label(state)), state == genres::State::Ready    ? Ink::Good
+                                                                         : state == genres::State::Review ? Ink::Text
+                                                                                                          : Ink::Label};
+        return {{{fragment_address(s.path) ? "#" + anchor_id(s.path) : files::name(s.path), Ink::Link},
                  {std::string(g ? g->brief : "texto"), Ink::Label},
                  {std::string(size_t(std::clamp(s.level - 1, 0, 5)) * 2, ' ') + s.display_title(), Ink::Text},
                  {it == words_.end() || !it->second.words ? std::string(glyphs().dash) : number(it->second.words),
@@ -438,8 +546,10 @@ private:
     }
     std::string n_words_label(const std::string& ready) const {
         if (in_.empty()) return {};
-        return text::count(in_.size(), "texto", "textos") + ", " + text::count(total_, "palavra", "palavras") + ", " +
-               ready;
+        const long groups = std::count_if(in_.begin(), in_.end(), [](const Section& s) { return group_path(s.path); });
+        return text::count(long(in_.size()) - groups, "texto", "textos") +
+               (groups ? ", " + text::count(groups, "grupo", "grupos") : "") + ", " +
+               text::count(total_, "palavra", "palavras") + ", " + ready;
     }
     std::string audit_count() const {
         long critical = 0, warning = 0, accepted = 0;
@@ -448,8 +558,33 @@ private:
             {{critical, "crítico", "críticos"}, {warning, "aviso", "avisos"}, {accepted, "aceito", "aceitos"}});
     }
     void open_text(const std::string& path, bool edit) {
+        if (group_path(path)) {
+            if (!edit) {
+                const auto row = std::find_if(in_.begin(), in_.end(), [&](const Section& s) { return s.path == path; });
+                app.open(
+                    scriptorium_reader(app, work_address(slug_), false, 0, row == in_.end() ? std::string() : row->id));
+            } else {
+                const auto row = std::find_if(in_.begin(), in_.end(), [&](const Section& s) { return s.path == path; });
+                if (row == in_.end())
+                    app.say(Tone::Info, "Reinclua o grupo para editar seu cabeçalho.");
+                else
+                    app.edit(work_.file, row->composition_line);
+            }
+            return;
+        }
         if (element_path(path)) {
             app.say(Tone::Info, "Elemento gerado na exportação, da ficha e da obra: não tem texto para abrir.");
+            return;
+        }
+        if (fragment_address(path)) {
+            if (edit) {
+                const auto is = [&](const Section& s) { return s.path == path; };
+                const auto in = std::find_if(in_.begin(), in_.end(), is);
+                const auto out = std::find_if(out_.begin(), out_.end(), is);
+                const int line = in != in_.end() ? in->title_line : out != out_.end() ? out->title_line : 1;
+                app.edit(source_path(path), std::max(1, line));
+            } else
+                app.open(scriptorium_reader(app, path));
             return;
         }
         if (edit || !manuscript_path(path)) {
@@ -693,9 +828,11 @@ public:
             if (!app.attempt([&] { w = scriptorium::work(app.workspace(), p, slug); })) continue;
             long in = 0, total = 0, ready = 0;
             for (const Section& s : w.sections)
-                if (s.included) {
+                if (s.included && !group_path(s.path)) {
                     ++in;
-                    total += words.count(s.path) ? words[s.path] : 0;
+                    total += fragment_address(s.path) && !s.missing ? compile(app.workspace(), p, s.path).words
+                             : words.count(s.path)                  ? words[s.path]
+                                                                    : 0;
                     ready += s.state == "pronto";
                 }
             const WorkKind* kind = find_work_kind(w.kind.empty() ? "texto" : w.kind);

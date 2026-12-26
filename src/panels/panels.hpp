@@ -63,7 +63,7 @@ Made scriptorium_authors(App& app, std::string work = "manuscrito");
 Made scriptorium_export(App& app, std::string work = "manuscrito");
 Made scriptorium_catalogue(App& app);
 Made scriptorium_new(App& app);
-Made scriptorium_reader(App& app, std::string path, bool transcribe = false, int line = 0);
+Made scriptorium_reader(App& app, std::string path, bool transcribe = false, int line = 0, std::string call = {});
 Made memoria_catalogue(App& app);                           // STU150
 Made memoria_card_form(App& app);                           // STU151
 Made memoria_review(App& app, std::string first = {});      // STU154: today's cards, `first` before them

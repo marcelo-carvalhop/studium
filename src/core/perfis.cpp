@@ -157,10 +157,10 @@ std::vector<std::string> latex_variables(const Profile& p) {
 std::vector<Check> check(const Workspace& w, const std::string& project, const Profile& p, std::string_view slug) {
     const scriptorium::Work work = scriptorium::work(w, project, slug);
     const scriptorium::Manuscript m = scriptorium::compile(w, project, scriptorium::work_address(slug));
-    const std::string root = w.project_path(project);
     std::vector<const scriptorium::Section*> in;
     for (const scriptorium::Section& s : work.sections)
-        if (s.included && !scriptorium::element_path(s.path)) in.push_back(&s);
+        if (s.included && !s.missing && (scriptorium::manuscript_path(s.path) || scriptorium::fragment_address(s.path)))
+            in.push_back(&s);
     // A part is the text of its format or, where the work has none, a text whose title names it: most works have
     // the introduction as a chapter called "Introdução" and the abstract as a section called "Abstract".
     const auto titles = [](const std::string& form) -> std::vector<std::string_view> {
@@ -219,7 +219,7 @@ std::vector<Check> check(const Workspace& w, const std::string& project, const P
                 c.result = "cumpre";
                 for (const scriptorium::Section* s : found) {
                     // The words of the text, without its line of keywords: what a limit of an abstract counts.
-                    const std::string raw = files::read(files::safe(root, s->path));
+                    const std::string raw = scriptorium::section_bytes(w, project, *s);
                     long words = scriptorium::compile(w, project, s->path).words;
                     if (const int k = keywords_line(raw)) words -= count_words(text::lines(raw)[size_t(k - 1)]);
                     const std::string wrong = bounds(words);
@@ -240,7 +240,7 @@ std::vector<Check> check(const Workspace& w, const std::string& project, const P
             } else {
                 c.result = "cumpre";
                 for (const scriptorium::Section* s : found) {
-                    const auto [count, line] = keywords_in(files::read(files::safe(root, s->path)));
+                    const auto [count, line] = keywords_in(scriptorium::section_bytes(w, project, *s));
                     if (count < 0) {
                         c.result = "viola";
                         c.detail += (c.detail.empty() ? "" : "; ") + s->path + ": sem a linha de palavras-chave";

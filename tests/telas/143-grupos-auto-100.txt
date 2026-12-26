@@ -1,0 +1,30 @@
+  STU143  tcc                      COMPOSITIO — COMPOSIÇÃO FINAL             seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  Obra  . . . . . : TCC — CAN FD · monografia
+  Arquivo único . : Scriptorium/Estrutura/manuscrito.org · desatualizado
+  Autoria . . . . : Marina Duarte
+
+  CHAMADAS ───────────────────────────────── 1 texto, 1 grupo, 3 palavras, todos os textos prontos
+  Op   Ordem  Arquivo                 Papel       Título                     Palavras  Estado
+  __       1  grupo                   capítulo    Método experimental               —  estrutura
+  __     1.1  estimativa.org          texto         Estimativa de latência          3  pronto
+
+  AUDITORIA ────────────────────────────────────────────────────────────────────────────── 1 aviso
+  Op  Nível    Arquivo                 Detalhe
+  __  aviso    manuscrito.org          Chamadas desatualizadas: um título ou cabeçalho mudou. A r…
+
+  DISPONÍVEIS ──────────────────────────────────────────────────────────────────────────── 1 texto
+  Op  Arquivo                 Papel       Título                             Palavras  Estado
+  __  limites.org             texto       Limites experimentais                     3  em redação
+
+
+
+
+
+
+
+
+  grupo:metodo
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F3=Voltar  u/b=Ordenar  A=Gravar chamadas
+  tcc   sem histórico                                                                 CHAMADAS 1/2

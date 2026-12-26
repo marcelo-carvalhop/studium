@@ -139,6 +139,14 @@ struct Space : Temporary {
         return ws.create(d);
     }
 
+    // Projects before 1.1 had no explicit-composition marker. Exercise that compatibility deliberately.
+    Project simple_legacy() {
+        auto p = simple();
+        p.raw.erase("composition_explicit");
+        ws.save(p);
+        return p;
+    }
+
     void touch(const std::string& relative, const std::string& moment) {
         ::setenv("STUDIUM_AGORA", moment.c_str(), 1);
         const Moment m = Moment::now();
@@ -163,7 +171,9 @@ struct Space : Temporary {
         d.citation = "ABNT";
         d.delivery = Date::from(2027, 6, 30);
         d.milestones = true;
-        ws.create(d);
+        auto legacy = ws.create(d);
+        legacy.raw.erase("composition_explicit");  // the reference project predates 1.1
+        ws.save(legacy);
         const std::string root = ws.project_path("tcc");
         History history(root);
         history.start("Marina Duarte");

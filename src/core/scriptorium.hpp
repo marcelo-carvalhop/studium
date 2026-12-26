@@ -130,21 +130,28 @@ struct Section {
     std::string path, title;
     bool included = false, missing = false;
     std::string genre = "texto", state = "rascunho";  // from the header of the text
-    int title_line = 0;                               // 1-based line of its #+TITLE; 0 when it has none
+    int title_line = 0;                               // 1-based line of #+TITLE or anchor heading; 0 when absent
     int level = 1;                                    // editorial call depth, not the source Org heading depth
     std::string role = {}, editorial_title = {};      // optional overrides, local to a work
     const std::string& editorial_role() const { return role.empty() ? genre : role; }
     const std::string& display_title() const { return editorial_title.empty() ? title : editorial_title; }
-    int body_line = 1;  // where its text starts, after the header
+    int body_line = 1;                    // where its text starts, after the header
+    std::string id = {}, parent_id = {};  // stable call ID; former parent for an excluded call
+    int fragment_end = 0;                 // exclusive source line; zero for a whole text
+    std::string source_problem = {};      // unresolved or unsafe editorial anchor
+    int composition_line = 0;             // heading location in the composition, for structural calls
 };
 // The final composition: one Org file made only of calls to the texts, which stay in their own files.
-// Emacs and Pandoc export it as it is; Studium reads and exports it the same way. A project may have several
-// works made of the same texts (a book and an article): Scriptorium/Estrutura/<slug>.org, the main one being
+// The Org file projects the calls; use the Studium compiler for publication and privacy filtering. A project may have
+// several works made of the same texts (a book and an article): Scriptorium/Estrutura/<slug>.org, the main one being
 // manuscrito.org.
 inline constexpr std::string_view kMainWork = "manuscrito";
 // A generated element placed in a work, among its texts (SCR-003): "elemento:sumario".
 inline constexpr std::string_view kElement = "elemento:";
 bool element_path(std::string_view path);
+// An editorial group has a heading but no source file.
+inline constexpr std::string_view kGroup = "grupo:";
+bool group_path(std::string_view path);
 struct Work {
     std::string slug = std::string(kMainWork);          // the name of its file
     std::string title;                                  // of the work; the project's while the file has none
@@ -155,11 +162,13 @@ struct Work {
     std::string file;                                   // relative to the project
     bool written = false;                               // the file exists
     bool current = false;                               // the file holds exactly the calls Studium would write now
-    bool legacy = false;                                // written by version 0.7 or earlier: a list of links
-    std::vector<std::string> authors;                   // names from the existing origin roster, in publication order
-    bool authors_explicit = false;                      // legacy works inherit the project roster
-    std::string composition_bytes;                      // snapshot used to detect concurrent editor saves
-    std::vector<Section> sections;                      // the included ones first, in order; then the others
+    int toc_depth = 2;                                  // maximum heading level included in the sumário
+    int schema = 0;                    // 0: legacy; 2: identified calls; 3: structural groups; 4: anchored fragments
+    bool legacy = false;               // written by version 0.7 or earlier: a list of links
+    std::vector<std::string> authors;  // names from the existing origin roster, in publication order
+    bool authors_explicit = false;     // legacy works inherit the project roster
+    std::string composition_bytes;     // snapshot used to detect concurrent editor saves
+    std::vector<Section> sections;     // the included ones first, in order; then the others
 };
 // The kinds of work: what each expects of its texts.
 struct WorkKind {
@@ -195,6 +204,18 @@ std::vector<Finding> audit(const Workspace&, const std::string&, const Work&);
 std::vector<Material> library(const Workspace&, const std::string&);
 std::vector<Command> manuscript_commands();
 bool manuscript_path(std::string_view path);
+// Editorial addresses are separate from physical paths. Only Org CUSTOM_ID anchors are accepted.
+struct Fragment {
+    std::string id, title, problem;
+    int line = 0, body = 0, end = 0;
+};
+std::string source_path(std::string_view address);
+std::string anchor_id(std::string_view address);
+bool fragment_address(std::string_view address);
+std::vector<Fragment> fragments(std::string_view raw);
+Fragment find_fragment(std::string_view raw, std::string_view id);
+std::string section_bytes(const Workspace&, const std::string&, const Section&);
+std::string overlap_problem(const Work&);
 std::vector<Manuscript> list(const Workspace&, const std::string&);
 Manuscript compile(const Workspace&, const std::string&, const std::string&);
 Format format(const Workspace&, const std::string&, std::string name = {});

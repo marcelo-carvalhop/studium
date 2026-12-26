@@ -63,9 +63,10 @@ int heading(std::string_view s) {
 }
 bool private_heading(const std::string& low) {
     int h = heading(low);
+    const auto title = h ? text::trim(low.substr(h)) : std::string();
     return low.find(":noexport:") != low.npos || low.find(":private:") != low.npos ||
            low.find(":post-it:") != low.npos || low.find(":postit:") != low.npos ||
-           low.find(":studium_private:") != low.npos || (h && begins(text::trim(low.substr(h)), "comment "));
+           low.find(":studium_private:") != low.npos || (h && (title == "comment" || begins(title, "comment ")));
 }
 std::string block_end(const std::string& t) {
     if (begins(t, "#+begin_")) {
@@ -363,7 +364,7 @@ struct Compiler {
         return copy;
     }
     void include(const std::string& path, const std::string& fragment = {}, int depth = 0,
-                 const std::string& read_from = {}) {
+                 const std::string& read_from = {}, bool editorial = false) {
         if (depth > 16) throw Error("Profundidade máxima de transclusão excedida.");
         auto identity = path + "#" + fragment;
         if (std::find(stack.begin(), stack.end(), identity) != stack.end())
@@ -395,9 +396,22 @@ struct Compiler {
         }
         bytes += st->size;
         if (bytes > 8 * files::kMaxText) throw Error("Limite de transclusões excedido.");
-        auto ls = text::lines(files::read(full));
+        const auto raw = files::read(full);
+        auto ls = text::lines(raw);
         size_t start = 0, end = ls.size();
-        if (!fragment.empty()) {
+        if (editorial) {
+            const auto f = find_fragment(raw, fragment);
+            if (!f.problem.empty()) throw Error(f.problem + " " + fragment);
+            start = size_t(f.body - 1);
+            end = size_t(f.end - 1);
+            if (depth == 0 && m.path == path + "::#" + fragment) {
+                m.title = f.title;
+                const auto header = genres::read_header(raw);
+                m.state = std::string(genres::state_key(genres::state_of(header)));
+                add(Kind::Heading, path, f.line, f.title);
+                m.blocks.back().heading_level = 1;
+            }
+        } else if (!fragment.empty()) {
             bool found = false;
             int level = 0;
             size_t anchor = 0;
@@ -506,7 +520,11 @@ struct Compiler {
                 continue;
             }
             if (private_depth) {
-                if (!h || h > private_depth) continue;
+                if (!h || h > private_depth) {
+                    if (auto close = block_end(low); !close.empty()) hidden = close;
+                    if (low == ":properties:" || low == ":logbook:") hidden = ":end:";
+                    continue;
+                }
                 private_depth = 0;
             }
             if (h && private_heading(low)) {
@@ -524,21 +542,21 @@ struct Compiler {
                 continue;
             }
             if (begins(low, "#+title:")) {
-                if (depth == 0) m.title = value(t);
+                if (depth == 0 && !editorial) m.title = value(t);
                 continue;
             }
             if (begins(low, "#+ordem:")) {
-                if (depth == 0) m.order = integer(value(t));
+                if (depth == 0 && !editorial) m.order = integer(value(t));
                 continue;
             }
             if (begins(low, "#+studium_formato:")) {
                 const genres::Genre* g = genres::find(value(t));
                 verse = g && g->verse;
-                if (depth == 0) m.genre = g ? std::string(g->key) : "texto";
+                if (depth == 0 && !editorial) m.genre = g ? std::string(g->key) : "texto";
                 continue;
             }
             if (begins(low, "#+studium_estado:")) {
-                if (depth == 0)
+                if (depth == 0 && !editorial)
                     m.state =
                         std::string(genres::state_key(genres::parse_state(value(t)).value_or(genres::State::Draft)));
                 continue;
@@ -741,7 +759,8 @@ std::vector<const Piece*> flat(const std::vector<Page>& pages) {
 }
 std::string path_arg(const Arguments& a, bool principal = false) {
     auto p = a.word(0);
-    if (!(principal && !p.empty() && p.front() == '@') && !manuscript_path(p))  // "@principal", "@artigo": a work
+    if (!(principal && !p.empty() && p.front() == '@') && !manuscript_path(p) &&
+        !(principal && fragment_address(p)))  // "@principal", "@artigo": a work
         throw Error("Informe uma seção Org em Scriptorium.");
     return p;
 }
@@ -790,24 +809,163 @@ std::string call_line(const Call& c) {
 }
 bool manuscript_path(std::string_view p) {
     return begins(p, "Scriptorium/") && p.find('/', 12) == p.npos && files::extension(p) == ".org" && p.size() > 16 &&
-           p.find_first_of("\\\"\r\n\t") == p.npos && p.find(char(0)) == p.npos && p[12] != '.';
+           p.find_first_of("\\\"\r\n\t") == p.npos && p.find(char(0)) == p.npos && p.find("::#") == p.npos &&
+           p[12] != '.';
+}
+namespace {
+constexpr std::string_view kAnchor = "::#";
+bool valid_anchor(std::string_view id) {
+    return !id.empty() && id.size() <= 128 &&
+           id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") == id.npos;
+}
+}  // namespace
+std::string source_path(std::string_view address) {
+    const auto pos = address.rfind(kAnchor);
+    return std::string(address.substr(0, pos));
+}
+std::string anchor_id(std::string_view address) {
+    const auto pos = address.rfind(kAnchor);
+    return pos == address.npos ? "" : std::string(address.substr(pos + kAnchor.size()));
+}
+bool fragment_address(std::string_view address) {
+    const auto path = source_path(address);
+    return manuscript_path(path) && !text::has_control(path) && path.find("::") == path.npos &&
+           valid_anchor(anchor_id(address));
+}
+std::vector<Fragment> fragments(std::string_view raw) {
+    const auto ls = text::lines(raw);
+    struct Open {
+        int depth;
+        bool hidden;
+        std::vector<size_t> anchors;
+    };
+    std::vector<Open> stack;
+    std::vector<Fragment> out;
+    std::map<std::string, int> counts;
+    std::string literal;
+    for (size_t i = 0; i < ls.size(); ++i) {
+        const auto low = text::fold(text::trim(ls[i]));
+        if (!literal.empty()) {
+            if (low == literal) literal.clear();
+            continue;
+        }
+        if (auto close = block_end(low); !close.empty()) {
+            literal = close;
+            continue;
+        }
+        const int depth = heading(ls[i]);
+        if (!depth) {
+            if (low == ":properties:" || low == ":logbook:") literal = ":end:";
+            continue;
+        }
+        while (!stack.empty() && stack.back().depth >= depth) {
+            for (auto n : stack.back().anchors) out[n].end = int(i + 1);
+            stack.pop_back();
+        }
+        const bool hidden = private_heading(low) || (!stack.empty() && stack.back().hidden);
+        stack.push_back({depth, hidden, {}});
+        const int line = int(i + 1);
+        const auto title = text::trim(ls[i].substr(size_t(depth)));
+        size_t j = i + 1;
+        while (j < ls.size()) {
+            const auto planning = text::fold(text::trim(ls[j]));
+            if (!(planning.starts_with("scheduled:") || planning.starts_with("deadline:") ||
+                  planning.starts_with("closed:")))
+                break;
+            ++j;
+        }
+        if (j >= ls.size() || text::fold(text::trim(ls[j])) != ":properties:") continue;
+        std::vector<std::string> ids;
+        bool malformed = false;
+        ++j;
+        for (; j < ls.size(); ++j) {
+            const auto t = text::trim(ls[j]);
+            const auto prop = text::fold(t);
+            if (prop == ":end:") break;
+            const auto key_end = prop.find(':', 1);
+            if (!prop.empty() && (!prop.starts_with(":") || key_end == prop.npos || prop == ":properties:" ||
+                                  prop == ":logbook:" || key_end == 1))
+                malformed = true;
+            if (prop.starts_with(":custom_id:")) ids.push_back(text::trim(t.substr(11)));
+        }
+        const bool closed = j < ls.size();
+        for (const auto& id : ids) {
+            std::string problem;
+            if (!valid_anchor(id))
+                problem = "CUSTOM_ID inválido.";
+            else if (!closed || malformed || ids.size() != 1)
+                problem = "Gaveta de propriedades inválida.";
+            else if (hidden)
+                problem = "Âncora em região privada.";
+            else if (title.empty() || text::has_control(title))
+                problem = "Título da âncora inválido.";
+            stack.back().anchors.push_back(out.size());
+            out.push_back({id, hidden ? "" : title, problem, line, int(j + 2), int(ls.size() + 1)});
+            ++counts[id];
+        }
+        i = closed ? j : ls.size();
+    }
+    for (auto& f : out)
+        if (counts[f.id] > 1) f.problem = "CUSTOM_ID ambíguo.";
+    return out;
+}
+Fragment find_fragment(std::string_view raw, std::string_view id) {
+    for (auto& f : fragments(raw))
+        if (f.id == id) return f;
+    return {std::string(id), "", "CUSTOM_ID não encontrado.", 0, 0, 0};
+}
+std::string section_bytes(const Workspace& w, const std::string& p, const Section& section) {
+    const auto raw = files::read(files::safe(w.project_path(p), source_path(section.path)));
+    if (!fragment_address(section.path)) return raw;
+    const auto f = find_fragment(raw, anchor_id(section.path));
+    if (!f.problem.empty()) throw Error(f.problem + " " + section.path);
+    const auto ls = text::lines(raw);
+    std::string result;
+    for (int i = f.body; i < f.end; ++i) result += ls[size_t(i - 1)] + "\n";
+    return result;
+}
+std::string overlap_problem(const Work& work) {
+    std::map<std::string, std::vector<const Section*>> by_source;
+    for (const auto& s : work.sections)
+        if (s.included && (manuscript_path(s.path) || fragment_address(s.path)))
+            by_source[source_path(s.path)].push_back(&s);
+    for (auto& [path, calls] : by_source) {
+        std::sort(calls.begin(), calls.end(),
+                  [](const Section* a, const Section* b) { return a->title_line < b->title_line; });
+        if (calls.size() < 2) continue;
+        if (std::any_of(calls.begin(), calls.end(), [](const Section* s) { return !fragment_address(s->path); }))
+            return "Texto integral e fragmento sobrepostos: " + path;
+        int end = 0;
+        for (const auto* s : calls) {
+            if (s->missing) continue;
+            if (s->title_line < end) return "Fragmentos sobrepostos: " + s->path;
+            end = s->fragment_end;
+        }
+    }
+    return {};
 }
 Manuscript compile(const Workspace& w, const std::string& p, const std::string& path) {
     const bool whole = !path.empty() && path.front() == '@';  // a work: "@principal", "@artigo"
-    if (!whole && !manuscript_path(path)) throw Error("Seção inválida.");
+    if (!whole && !manuscript_path(path) && !fragment_address(path)) throw Error("Seção inválida.");
     Compiler c{w, p, root(w, p), {}, {}, {}, 0, {}, {}};
     c.m.path = path;
     c.m.title = files::stem(path);
     c.m.citations = w.references(p);
     bool book = false;
+    std::set<size_t> chapter_starts;
     if (whole) {
         const Work final_work = work(w, p, path == "@principal" ? kMainWork : std::string_view(path).substr(1));
         book = final_work.kind == "livro";
+        const bool explicit_chapters =
+            std::any_of(final_work.sections.begin(), final_work.sections.end(),
+                        [](const Section& s) { return s.included && s.editorial_role() == "capitulo"; });
         for (const auto& [line, detail] : final_work.problems) c.fail(final_work.file, line, detail);
+        if (const auto problem = overlap_problem(final_work); !problem.empty()) c.fail(final_work.file, 1, problem);
         for (auto& s : final_work.sections)
             if (s.included) {
                 if (s.missing) {
-                    c.fail(s.path, 1, "Seção ausente: " + s.path);
+                    c.fail(source_path(s.path), std::max(1, s.title_line),
+                           s.source_problem.empty() ? "Seção ausente: " + s.path : s.source_problem);
                     continue;
                 }
                 if (element_path(s.path)) {  // made at the export (SCR-003): here only its place and its title
@@ -817,17 +975,26 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
                     c.m.blocks.back().key = s.path;
                     continue;
                 }
-                c.add(Kind::Heading, s.path, 1, s.display_title());
+                c.add(Kind::Heading, group_path(s.path) ? final_work.file : source_path(s.path),
+                      group_path(s.path)         ? s.composition_line
+                      : fragment_address(s.path) ? s.title_line
+                                                 : 1,
+                      s.display_title());
                 c.section_title = s.display_title();
                 c.m.blocks.back().heading_level = s.level;
+                if (!s.id.empty()) c.m.blocks.back().key = s.id;
                 const auto* genre = genres::find(s.editorial_role());
                 c.m.blocks.back().unnumbered =
                     genre && (genre->place == genres::Place::Opening || genre->place == genres::Place::Postscript);
+                if (book && !c.m.blocks.back().unnumbered &&
+                    (explicit_chapters ? s.editorial_role() == "capitulo" : s.level == 1 && s.role != "parte"))
+                    chapter_starts.insert(c.m.blocks.size() - 1);
+                if (group_path(s.path)) continue;
                 auto start = c.m.blocks.size();
                 try {
-                    c.include(s.path);
+                    c.include(source_path(s.path), anchor_id(s.path), 0, {}, fragment_address(s.path));
                 } catch (const std::exception& e) {
-                    c.fail(s.path, 1, e.what());
+                    c.fail(source_path(s.path), std::max(1, s.title_line), e.what());
                 }
                 // Match Org INCLUDE :minlevel semantics: the shallowest heading becomes a child of the call.
                 int min_level = 0;
@@ -840,7 +1007,9 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
                         c.m.blocks[i].heading_level += s.level + 1 - min_level;
                         too_deep = too_deep || c.m.blocks[i].heading_level > 6;
                     }
-                if (too_deep) c.fail(s.path, 1, "Hierarquia interna ultrapassa seis níveis editoriais.");
+                if (too_deep)
+                    c.fail(source_path(s.path), std::max(1, s.title_line),
+                           "Hierarquia interna ultrapassa seis níveis editoriais.");
             }
         c.m.title = final_work.title;
         c.m.authors = final_work.authors;
@@ -848,9 +1017,21 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
         c.m.state = "rascunho";
     } else
         try {
-            c.include(path);
+            c.include(source_path(path), anchor_id(path), 0, {}, fragment_address(path));
+            if (fragment_address(path)) {
+                int min_level = 0;
+                for (size_t i = 1; i < c.m.blocks.size(); ++i)
+                    if (c.m.blocks[i].kind == Kind::Heading && (!min_level || c.m.blocks[i].heading_level < min_level))
+                        min_level = c.m.blocks[i].heading_level;
+                for (size_t i = 1; i < c.m.blocks.size(); ++i)
+                    if (c.m.blocks[i].kind == Kind::Heading) {
+                        c.m.blocks[i].heading_level += 2 - min_level;
+                        if (c.m.blocks[i].heading_level > 6)
+                            throw Error("Hierarquia interna ultrapassa seis níveis editoriais.");
+                    }
+            }
         } catch (const std::exception& e) {
-            c.fail(path, 1, e.what());
+            c.fail(source_path(path), 1, e.what());
         }
     // The objects, numbered in the order of the work (SCR-001): chapter by chapter in a book. A label is one
     // object; a second one with it, and a call to none, are errors at their line.
@@ -858,8 +1039,9 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
     std::map<std::string, int> counters;
     int chapter = 0;
     std::vector<std::pair<Source, std::string>> problems;
-    for (auto& b : c.m.blocks) {
-        if (b.kind == Kind::Heading && b.heading_level == 1 && !b.unnumbered) {
+    for (size_t i = 0; i < c.m.blocks.size(); ++i) {
+        auto& b = c.m.blocks[i];
+        if (chapter_starts.count(i)) {
             ++chapter;
             counters.clear();
         }
@@ -1366,7 +1548,10 @@ std::vector<Command> commands() {
              if (!what.empty() && what.front() == '@') {
                  for (const Section& sec :
                       work(c.workspace, p, what == "@principal" ? kMainWork : what.substr(1)).sections)
-                     if (sec.included && !element_path(sec.path)) paths.push_back(sec.path);
+                     if (sec.included && (manuscript_path(sec.path) || fragment_address(sec.path))) {
+                         const auto source = source_path(sec.path);
+                         if (std::find(paths.begin(), paths.end(), source) == paths.end()) paths.push_back(source);
+                     }
              } else {
                  paths.push_back(path_arg(a));
              }
@@ -1465,7 +1650,7 @@ std::vector<Command> commands() {
          [](Context& c, const Arguments& a) {
              const auto p = c.need_project();
              const std::string address =
-                 !a.word(0).empty() ? path_arg(a) : work_address(a.get("obra", std::string(kMainWork)));
+                 !a.word(0).empty() ? path_arg(a, true) : work_address(a.get("obra", std::string(kMainWork)));
              const Manuscript m = compile(c.workspace, p, address);
              Result r;
              r.heads = {"Objeto", "Rótulo", "Legenda", "Origem", "Chamadas"};
@@ -1562,7 +1747,7 @@ std::vector<Command> commands() {
          [](Context& c, const Arguments& a) {
              const auto p = c.need_project();
              const std::string address =
-                 !a.word(0).empty() ? path_arg(a) : work_address(a.get("obra", std::string(kMainWork)));
+                 !a.word(0).empty() ? path_arg(a, true) : work_address(a.get("obra", std::string(kMainWork)));
              const Manuscript m = compile(c.workspace, p, address);
              Result r;
              r.heads = {"Chamada", "Inclui", "Estado", "Situação"};
@@ -1834,7 +2019,7 @@ std::vector<Command> commands() {
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              auto p = c.need_project(), path = path_arg(a, true);
-             if (path.front() != '@') c.workspace.document_path(p, path);
+             if (path.front() != '@') c.workspace.document_path(p, source_path(path));
              auto m = compile(c.workspace, p, path);
              auto pr = progress(c.workspace, p, path);
              auto old = paginate(m, format(c.workspace, p, pr.format));
@@ -1930,10 +2115,13 @@ std::vector<Command> commands() {
          {{"confirmar", "", "", "confirma sobrescrita"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
-             auto p = c.need_project(), path = path_arg(a);
+             auto p = c.need_project(), path = path_arg(a, true);
+             if (path.starts_with("@")) throw Error("Use scriptorium exportar-manuscrito para a obra.");
              auto m = compile(c.workspace, p, path);
              if (m.error) throw Error("Resolva os erros de compilação antes de exportar.");
-             auto dest = "Scriptorium/Exportacoes/" + files::name(path);
+             auto dest =
+                 "Scriptorium/Exportacoes/" +
+                 (fragment_address(path) ? "fragmento-" + sha256(path).substr(0, 24) + ".org" : files::name(path));
              auto base = root(c.workspace, p);
              std::string out = "#+TITLE: " + m.title + "\n\n";
              for (auto& b : m.blocks) {

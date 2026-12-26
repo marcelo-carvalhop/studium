@@ -49,11 +49,14 @@ A gravação automática (#arquivo#) continua: o Emacs a apaga ao gravar."
   :type 'boolean)
 
 (defvar undo-tree-auto-save-history)
+(defvar studium-mode)
 
 (defvar-local studium-project nil "Identificador do projeto deste buffer.")
 (defvar-local studium-root nil "Diretório do espaço de trabalho.")
 (defvar-local studium-diary nil "Não nulo quando o buffer é uma entrada do Diarium, fora dos projetos.")
-(defvar-local studium--record nil "Dados do projeto, como devolvidos por `studium projeto mostra'.")
+(defvar-local studium--record nil "Últimos dados válidos de `studium projeto mostra'.")
+(defvar-local studium--record-process nil "Consulta assíncrona dos dados da linha de modo.")
+(defconst studium--record-timeout 5 "Tempo máximo, em segundos, da consulta automática.")
 
 (defvar org-agenda-files)
 (defvar org-cite-global-bibliography)
@@ -118,17 +121,83 @@ A gravação automática (#arquivo#) continua: o Emacs a apaga ao gravar."
   (expand-file-name (concat "Proiecta/" studium-project "/") studium-root))
 
 (defun studium-record ()
-  "Dados do projeto: título, entrega, dias restantes e entradas abertas."
-  (when studium-project
-    (or studium--record
-        (setq studium--record (ignore-errors (studium--json "projeto" "mostra"))))))
+  "Últimos dados recebidos do projeto, sem executar comandos."
+  (and studium-project studium--record))
+
+(defun studium--cancel-record ()
+  "Cancela a consulta automática deste buffer, sem esperar pelo processo."
+  (let ((process studium--record-process))
+    (setq studium--record-process nil)
+    (when (and process (process-live-p process))
+      (delete-process process))))
+
+(defun studium--record-finished (process _event)
+  "Recebe a ficha de PROCESS e libera seus recursos."
+  (when (memq (process-status process) '(exit signal failed closed))
+    (let ((owner (process-get process 'studium-owner))
+          (output (process-buffer process))
+          (errors (process-get process 'studium-errors)))
+      (unwind-protect
+          (when (buffer-live-p owner)
+            (with-current-buffer owner
+              (when (eq process studium--record-process)
+                (setq studium--record-process nil)
+                (when (and studium-mode
+                           (eq (process-status process) 'exit)
+                           (zerop (process-exit-status process))
+                           (buffer-live-p output))
+                  (let ((record
+                         (with-current-buffer output
+                           (ignore-errors
+                             (json-parse-string (buffer-string)
+                                                :object-type 'alist :array-type 'list
+                                                :null-object nil :false-object nil)))))
+                    (when (and (consp record) (assq 'id record))
+                      (setq studium--record record))))
+                (force-mode-line-update))))
+        (when-let ((timer (process-get process 'studium-timer)))
+          (cancel-timer timer))
+        (when (buffer-live-p output) (kill-buffer output))
+        (when (buffer-live-p errors) (kill-buffer errors))))))
+
+(defun studium--refresh-record ()
+  "Consulta os dados da linha de modo em segundo plano.
+A atualização da tela nunca chama este comando; uma falha ou timeout não
+impede a escrita e não provoca novas tentativas a cada tecla."
+  (studium--cancel-record)
+  (when (and studium-mode studium-project studium-root
+             (executable-find (studium--binary)))
+    (let ((owner (current-buffer))
+          (output (generate-new-buffer " *studium-ficha*"))
+          (errors (generate-new-buffer " *studium-ficha-erros*")))
+      (condition-case nil
+          (let ((process
+                 (make-process
+                  :name "studium-ficha" :buffer output :stderr errors
+                  :command (list (studium--binary) "--root" studium-root
+                                 "-p" studium-project "projeto" "mostra" "--json")
+                  :connection-type 'pipe :coding 'utf-8 :noquery t
+                  :sentinel #'studium--record-finished)))
+            (setq studium--record-process process)
+            (process-put process 'studium-owner owner)
+            (process-put process 'studium-errors errors)
+            (when-let ((stderr-process (get-buffer-process errors)))
+              (set-process-query-on-exit-flag stderr-process nil))
+            (process-put process 'studium-timer
+                         (run-at-time studium--record-timeout nil
+                                      (lambda ()
+                                        (when (process-live-p process)
+                                          (delete-process process))))))
+        (error
+         (when (buffer-live-p output) (kill-buffer output))
+         (when (buffer-live-p errors) (kill-buffer errors)))))))
 
 (defun studium-mode-line ()
   "Projeto e prazo, para a linha de modo."
   (if studium-diary
       " Diarium"
     (let ((days (alist-get 'days_left (studium-record))))
-      (concat " " studium-project (and days (format " %d %s" days (if (= (abs days) 1) "dia" "dias")))))))
+      (concat " " studium-project (and (integerp days) (format " %d %s" days (if (= (abs days) 1) "dia" "dias")))))))
 
 ;;;; Navegação
 
@@ -448,7 +517,7 @@ O buffer não é gravado: a inserção se desfaz como qualquer outra."
 
 (defun studium--after-save ()
   "Atualiza prazos e linha de modo depois de gravar."
-  (setq studium--record nil)
+  (studium--refresh-record)
   (studium-refresh-deadlines))
 
 ;;;###autoload
@@ -458,9 +527,14 @@ O buffer não é gravado: a inserção se desfaz como qualquer outra."
   :keymap studium-mode-map
   (if (not studium-mode)
       (progn (remove-hook 'after-save-hook #'studium--after-save t)
+             (remove-hook 'kill-buffer-hook #'studium--cancel-record t)
+             (studium--cancel-record)
+             (setq studium--record nil)
              (remove-overlays (point-min) (point-max) 'studium t))
     (define-key studium-mode-map (kbd studium-prefix) studium-command-map)
     (add-hook 'after-save-hook #'studium--after-save nil t)
+    (add-hook 'kill-buffer-hook #'studium--cancel-record nil t)
+    (studium--refresh-record)
     (unless studium-keep-backups
       ;; No copy of the text beside it, nor a persistent undo history outside the workspace.
       (setq-local backup-inhibited t)

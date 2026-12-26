@@ -524,8 +524,27 @@ Selection selection(Context& c, const Arguments& a) {
                 throw UsageError("O documento fica em Scriptorium/.");
             docs.push_back(a.get("documento"));
         } else if (a.has("obra")) {
-            for (const scriptorium::Section& sec : scriptorium::work(c.workspace, c.project, a.get("obra")).sections)
-                if (sec.included) docs.push_back(sec.path);
+            const auto wk = scriptorium::work(c.workspace, c.project, a.get("obra"));
+            const bool anchored =
+                std::any_of(wk.sections.begin(), wk.sections.end(), [](const scriptorium::Section& s) {
+                    return s.included && scriptorium::fragment_address(s.path);
+                });
+            if (anchored) {
+                const auto m = scriptorium::compile(c.workspace, c.project, scriptorium::work_address(wk.slug));
+                if (m.error) throw Error("Obra com erros de compilação; confira a auditoria.");
+                for (const auto& b : m.blocks) {
+                    using K = scriptorium::Kind;
+                    if (b.kind == K::Text || b.kind == K::Heading || b.kind == K::Verse || b.kind == K::Quote ||
+                        b.kind == K::Table)
+                        for (const auto& k : markup::cited_keys(b.content, false)) cited.insert(k);
+                    if (b.kind == K::Figure)
+                        for (const auto& k : markup::cited_keys(b.figure.caption + " " + b.figure.source, false))
+                            cited.insert(k);
+                }
+                s.notes.push_back(text::count(cited.size(), "chave citada", "chaves citadas") + " na obra compilada.");
+            } else
+                for (const auto& sec : wk.sections)
+                    if (sec.included && scriptorium::manuscript_path(sec.path)) docs.push_back(sec.path);
         } else
             for (const auto& d : c.workspace.documents(c.project, "Scriptorium")) docs.push_back(d.path);
         for (const std::string& d : docs) {
@@ -537,8 +556,9 @@ Selection selection(Context& c, const Arguments& a) {
             }
             for (const std::string& k : markup::cited_keys(l.bytes, ext == ".tex")) cited.insert(k);
         }
-        s.notes.push_back(text::count(cited.size(), "chave citada", "chaves citadas") + " em " +
-                          text::count(docs.size(), "documento", "documentos"));
+        if (!a.has("obra") || !docs.empty() || s.notes.empty())
+            s.notes.push_back(text::count(cited.size(), "chave citada", "chaves citadas") + " em " +
+                              text::count(docs.size(), "documento", "documentos"));
     }
     const std::string tag = text::plain(a.get("etiqueta"));
     std::map<std::string, Record> by_key;

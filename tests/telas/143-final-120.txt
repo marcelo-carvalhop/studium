@@ -17,7 +17,7 @@
 
   DISPONÍVEIS ──────────────────────────────────────────────────────────────────────────────────────────────── 1 texto
   Op  Arquivo                 Papel       Título                                                 Palavras  Estado
-  __  conclusao.org           conclusão   Conclusão                                                     —  em redação
+  __  conclusao.org           conclusão   Conclusão                                                     —  retirada
 
 
 

@@ -298,6 +298,7 @@ Project Workspace::create(const Draft& draft) {
     if (draft.id.empty() && derived.empty()) throw Error("Título: use ao menos uma letra ou número.");
     p.id = draft.id.empty() ? derived : check_id(draft.id);
     p.created = iso_now();
+    p.raw = Json::object().set("composition_explicit", true);
     p.nature = draft.nature;
     p.area = single_line(draft.area, "Área", 160, true);
     p.institution = single_line(draft.institution, "Instituição", 160, true);

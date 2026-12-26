@@ -27,3 +27,13 @@ add_test(NAME campo_recuperacao COMMAND studium_campo recuperacao)
 add_test(NAME campo_roteiro COMMAND ${STUDIUM_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/test_homologacao.py
          ${CMAKE_SOURCE_DIR}/tools/homologacao.py $<TARGET_FILE:studium>)
 set_tests_properties(campo_recuperacao campo_roteiro PROPERTIES TIMEOUT 120)
+
+# Test the Elisp integration itself whenever Emacs is installed (also in CI).
+find_program(STUDIUM_EMACS emacs)
+if(STUDIUM_EMACS)
+  add_test(NAME emacs_integracao COMMAND ${STUDIUM_EMACS} -Q --batch
+           -L ${CMAKE_SOURCE_DIR}/editors/emacs
+           -l ${CMAKE_CURRENT_SOURCE_DIR}/test_emacs.el
+           -f ert-run-tests-batch-and-exit)
+  set_tests_properties(emacs_integracao PROPERTIES TIMEOUT 30)
+endif()

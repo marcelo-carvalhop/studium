@@ -302,7 +302,7 @@ TEST(composicao_final_de_chamadas) {
 
 TEST(varias_obras_dos_mesmos_textos) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     cmd(s, "scriptorium nova", {"Introdução"}, {{"formato", "capitulo"}});
     cmd(s, "scriptorium nova", {"Método"}, {{"formato", "secao"}});
     cmd(s, "scriptorium nova", {"Resumo"}, {{"formato", "resumo"}});
@@ -357,7 +357,7 @@ TEST(varias_obras_dos_mesmos_textos) {
 
 TEST(painel_da_composicao_final) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     cmd(s, "scriptorium nova", {"Introdução"}, {{"formato", "capitulo"}});
     cmd(s, "scriptorium nova", {"Apêndice"});
     cmd(s, "scriptorium compoe", {"Scriptorium/apendice.org"}, {{"acao", "excluir"}});
@@ -378,7 +378,7 @@ TEST(painel_da_composicao_final) {
 
 TEST(autoria_editorial_por_obra) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     cmd(s, "projeto coautoria", {"Joana Lima"});
     cmd(s, "scriptorium nova", {"Introdução"});
     const auto root = s.ws.project_path("tcc");
@@ -424,7 +424,7 @@ TEST(autoria_editorial_por_obra) {
 }
 TEST(rodapes_nativos_ordem_e_validacao) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     cmd(s, "scriptorium nova", {"Introdução"});
     cmd(s, "scriptorium nova", {"Método"});
     const auto root = s.ws.project_path("tcc");
@@ -498,7 +498,7 @@ TEST(rodape_inserido_sem_alterar_origem) {
 }
 TEST(elementos_editoriais_e_ordenacao) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     cmd(s, "scriptorium nova", {"Conclusão"}, {{"formato", "conclusao"}});
     cmd(s, "scriptorium nova", {"Apêndice"}, {{"formato", "apendice"}});
     cmd(s, "scriptorium nova", {"Introdução"}, {{"formato", "secao"}});
@@ -517,7 +517,7 @@ TEST(elementos_editoriais_e_ordenacao) {
 
 TEST(compositio_papel_titulo_norma_por_obra) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     auto project = s.ws.project("tcc");
     project.nature = "tcc";
     project.citation = "ABNT";
@@ -572,7 +572,7 @@ TEST(compositio_papel_titulo_norma_por_obra) {
 
 TEST(compositio_hierarquia_e_subarvores) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     const auto root = s.ws.project_path("tcc");
     for (const auto& id : {"a", "b", "c", "d"})
         files::write_new(root + "/Scriptorium/" + id + ".org",
@@ -615,7 +615,7 @@ TEST(compositio_hierarquia_e_subarvores) {
 
 TEST(compositio_rejeita_chamadas_diretas_sem_perda) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     const auto root = s.ws.project_path("tcc");
     files::write_new(root + "/Scriptorium/a.org", "#+TITLE: A\n\nTexto.\n");
     cmd(s, "scriptorium composicao grava");
@@ -643,4 +643,670 @@ TEST(compositio_rejeita_chamadas_diretas_sem_perda) {
     EQUAL(files::read(composition), gap);
 }
 
+TEST(compositio_novo_projeto_chamadas_explicitas_e_identidade) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    const std::string a = "Scriptorium/a.org", b = "Scriptorium/b.org", c = "Scriptorium/c.org";
+    for (const auto& path : {a, b, c})
+        files::write_new(root + "/" + path, "#+TITLE: " + files::stem(path) + "\n\nTexto científico.\n");
+    const auto sec = [&](const std::string& path, const std::string& slug = "manuscrito") {
+        for (const auto& entry : work(s.ws, "tcc", slug).sections)
+            if (entry.path == path) return entry;
+        throw Error("Chamada não encontrada: " + path);
+    };
+    auto current = work(s.ws, "tcc");
+    CHECK(!current.written);
+    CHECK(std::none_of(current.sections.begin(), current.sections.end(), [](const auto& x) { return x.included; }));
+    CHECK(current.kind.empty() && current.citation_explicit && current.citation.empty());
+    CHECK(!sec(a).included && sec(a).id.empty());
+    const auto original = files::read(root + "/" + b);
+    const auto move = [&](const std::string& key, const std::string& action) {
+        cmd(s, "scriptorium compoe", {key}, {{"acao", action}});
+    };
+    move(a, "incluir");
+    move(b, "incluir");
+    const auto aid = sec(a).id, bid = sec(b).id;
+    CHECK(!aid.empty() && !bid.empty() && aid != bid);
+    move(bid, "rebaixar");
+    cmd(s, "scriptorium composicao papel", {bid, "secao"});
+    cmd(s, "scriptorium composicao titulo-texto", {bid, "Título editorial"});
+    EQUAL(sec(b).level, 2);
+    THROWS(move(aid, "excluir"));
+    move(bid, "excluir");
+    EQUAL(sec(b).id, bid);
+    EQUAL(sec(b).parent_id, aid);
+    EQUAL(sec(b).level, 2);
+    EQUAL(sec(b).editorial_title, std::string("Título editorial"));
+    CHECK(!sec(b).included);
+    auto json = cmd(s, "scriptorium composicao lista").json;
+    CHECK(std::any_of(json.items().begin(), json.items().end(), [&](const auto& j) {
+        return j.str("id") == bid && j.flag("registrada") && !j.flag("incluido") && j.str("pai_anterior") == aid;
+    }));
+    move(aid, "excluir");
+    THROWS(move(bid, "incluir"));
+    move(c, "incluir");
+    move(aid, "incluir");
+    move(bid, "incluir");
+    EQUAL(sec(b).id, bid);
+    EQUAL(sec(b).level, 2);
+    EQUAL(sec(b).editorial_role(), std::string("secao"));
+    EQUAL(sec(b).display_title(), std::string("Título editorial"));
+    EQUAL(files::read(root + "/" + b), original);
+    CHECK(work(s.ws, "tcc").current && work(s.ws, "tcc").problems.empty());
+    cmd(s, "scriptorium composicao elemento", {"sumario"});
+    const auto toc = sec("elemento:sumario").id;
+    move(toc, "excluir");
+    CHECK(!sec("elemento:sumario").included);
+    cmd(s, "scriptorium composicao elemento", {"sumario"});
+    CHECK(sec("elemento:sumario").included);
+    EQUAL(sec("elemento:sumario").id, toc);
+    move(bid, "excluir");
+    cmd(s, "scriptorium composicao nova", {"Artigo"}, {{"tipo", "artigo"}, {"de", "manuscrito"}});
+    CHECK(sec(a, "artigo").id != aid && sec(b, "artigo").id != bid);
+    EQUAL(sec(b, "artigo").parent_id, sec(a, "artigo").id);
+    CHECK(!sec(b, "artigo").included);
+    CHECK(work(s.ws, "tcc", "artigo").current);
+    move(aid, "excluir");
+    cmd(s, "scriptorium compoe", {bid}, {{"acao", "incluir"}, {"raiz", ""}});
+    EQUAL(sec(b).level, 1);
+    EQUAL(sec(b).id, bid);
+    // A retired source blocks publication without dropping its call on unrelated writes.
+    cmd(s, "scriptorium remover", {b}, {{"confirmar", ""}});
+    CHECK(sec(b).included && sec(b).missing);
+    CHECK(compile(s.ws, "tcc", "@principal").error);
+    cmd(s, "scriptorium composicao intitula", {"Novo título"});
+    EQUAL(sec(b).id, bid);
+    cmd(s, "scriptorium restaurar", {b});
+    CHECK(sec(b).included && !sec(b).missing);
+    EQUAL(sec(b).id, bid);
+    const auto comp = root + "/Scriptorium/Estrutura/manuscrito.org";
+    files::rename_new(root + "/" + b, root + "/Scriptorium/renomeado.org");
+    auto raw = files::read(comp);
+    const auto pos = raw.find("../b.org");
+    CHECK(pos != raw.npos);
+    raw.replace(pos, std::string("../b.org").size(), "../renomeado.org");
+    files::write_atomic(comp, raw);
+    EQUAL(sec("Scriptorium/renomeado.org").id, bid);
+    cmd(s, "scriptorium composicao grava");
+    CHECK(work(s.ws, "tcc").current);
+    for (const auto& block : compile(s.ws, "tcc", "@principal").blocks)
+        CHECK(block.content.find("STUDIUM_RETIRADA:") == block.content.npos);
+}
+
+TEST(compositio_migracao_em_lote_transacional) {
+    Space s;
+    auto pr = s.simple_legacy();
+    pr.nature = "tcc";
+    pr.citation = "ABNT";
+    s.ws.save(pr);
+    const auto root = s.ws.project_path("tcc");
+    const auto main = root + "/Scriptorium/Estrutura/manuscrito.org";
+    const auto paper = root + "/Scriptorium/Estrutura/artigo.org";
+    files::make_directories(files::parent(main));
+    files::write_new(root + "/Scriptorium/a.org", "#+TITLE: A\n\nTexto.\n");
+    files::write_new(main, "#+TITLE: Composição do manuscrito principal\n\n- [[file:../a.org]]\n");
+    files::write_new(paper, "#+TITLE: Outra obra\n#+STUDIUM_COMPOSICAO: final\n#+STUDIUM_OBRA: artigo\n\n"
+                            "* A\n#+INCLUDE: \"../a.org\" :lines \"3-\" :minlevel 2\n");
+    const auto old_main = files::read(main), old_paper = files::read(paper);
+    const auto project = files::read(root + "/project.json");
+    const auto original = files::read(root + "/Scriptorium/a.org");
+    const auto plan = cmd(s, "scriptorium composicao migra", {}, {{"todas", ""}});
+    CHECK(!plan.changed);
+    EQUAL(plan.rows.size(), size_t{2});
+    for (const auto& row : plan.rows) EQUAL(row.back(), std::string("migrar"));
+    for (const auto& item : plan.json.items()) CHECK(item.flag("alterar") && !item.flag("aplicada"));
+    EQUAL(files::read(main), old_main);
+    EQUAL(files::read(paper), old_paper);
+    files::write_atomic(paper, old_paper + "#+INCLUDE: \"../../Notae/privado.org\"\n");
+    THROWS(cmd(s, "scriptorium composicao migra", {}, {{"todas", ""}, {"confirmar", ""}}));
+    EQUAL(files::read(main), old_main);
+    EQUAL(files::read(paper), old_paper + "#+INCLUDE: \"../../Notae/privado.org\"\n");
+    files::write_atomic(paper, old_paper);
+    const auto applied = cmd(s, "scriptorium composicao migra", {}, {{"todas", ""}, {"confirmar", ""}});
+    CHECK(applied.changed);
+    for (const auto& row : applied.rows) EQUAL(row.back(), std::string("migrada"));
+    for (const auto& item : applied.json.items()) CHECK(item.flag("aplicada"));
+    const auto m = work(s.ws, "tcc"), a = work(s.ws, "tcc", "artigo");
+    CHECK(m.current && a.current && m.problems.empty() && a.problems.empty());
+    EQUAL(m.kind, std::string("tcc"));
+    EQUAL(a.kind, std::string("artigo"));
+    EQUAL(m.citation, std::string("ABNT"));
+    EQUAL(a.citation, std::string("ABNT"));
+    CHECK(!m.sections[0].id.empty() && m.sections[0].id != a.sections[0].id);
+    EQUAL(files::read(root + "/project.json"), project);
+    EQUAL(files::read(root + "/Scriptorium/a.org"), original);
+    const auto migrated = files::read(main);
+    CHECK(!cmd(s, "scriptorium composicao migra", {}, {{"todas", ""}, {"confirmar", ""}}).changed);
+    EQUAL(files::read(main), migrated);
+}
+
+TEST(compositio_esquema_recusa_conteudo_nao_previsto) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    const auto composition = root + "/Scriptorium/Estrutura/manuscrito.org";
+    files::write_new(root + "/Scriptorium/a.org", "#+TITLE: A\n\nTexto.\n");
+    cmd(s, "scriptorium compoe", {"Scriptorium/a.org"}, {{"acao", "incluir"}});
+    cmd(s, "scriptorium composicao elemento", {"sumario"});
+    const auto original = files::read(composition);
+    const auto blocked = [&](const std::string& raw) {
+        files::write_atomic(composition, raw);
+        CHECK(!work(s.ws, "tcc").problems.empty());
+        CHECK(compile(s.ws, "tcc", "@principal").error);
+        THROWS(cmd(s, "scriptorium composicao grava"));
+        EQUAL(files::read(composition), raw);
+    };
+    for (const auto* bad :
+         {"Texto não chamado\n", "#+OPTIONS: toc:nil\n", "#+LATEX: \\input{../../segredo}\n",
+          "#+BEGIN_SRC sh\nls\n#+END_SRC\n", "#+BIBLIOGRAPHY: ../../outra.bib\n", "#+STUDIUM_TITULO: órfão\n",
+          "* Cabeçalho sem texto\n", "#+STUDIUM_RETIRADA: {\"id\":\"inválido\"}\n", "#+STUDIUM_ESQUEMA: 99\n",
+          "#+TITLE: Outro\n"})
+        blocked(original + bad);
+    auto replace = [&](const std::string& from, const std::string& to) {
+        auto raw = original;
+        const auto at = raw.find(from);
+        CHECK(at != raw.npos);
+        raw.replace(at, from.size(), to);
+        blocked(raw);
+    };
+    replace(":minlevel 2", ":minlevel 2 :foo bar");
+    replace(":minlevel 2", ":minlevel 7");
+    replace("#+TOC: headlines 2", "#+TOC: headlines 99");
+    replace("#+STUDIUM_ESQUEMA: 2", "#+STUDIUM_ESQUEMA: 5");
+    const auto first = original.find("#+STUDIUM_CHAMADA: ");
+    const auto second = original.find("#+STUDIUM_CHAMADA: ", first + 1);
+    CHECK(first != original.npos && second != original.npos);
+    replace(original.substr(second, original.find('\n', second) - second),
+            original.substr(first, original.find('\n', first) - first));
+    files::write_atomic(composition, original);
+    CHECK(work(s.ws, "tcc").current);
+}
+
+TEST(compositio_tui_nova_pesquisa_e_retirada) {
+    Space s;
+    s.simple();
+    cmd(s, "scriptorium nova", {"Texto"});
+    const std::string path = "Scriptorium/texto.org";
+    for (const auto& [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        for (const auto* symbols : {"auto", "ascii"}) {
+            s.ws.configure({{"simbolos", symbols}});
+            Screen sc(s.ws, w, h, "tcc/composicao");
+            EQUAL(sc.code(), 143);
+            CHECK(sc.shows("Nenhuma chamada"));
+            sc.press({"tab", "tab"});
+            CHECK(sc.shows("DISPONÍVEIS 1/1"));
+            sc.press({"i"});
+            auto wk = work(s.ws, "tcc");
+            CHECK(wk.sections.front().included && !wk.sections.front().id.empty());
+            const auto id = wk.sections.front().id;
+            // A new panel instance must show the persisted state rather than an in-memory copy.
+            Screen opened(s.ws, w, h, "tcc/composicao");
+            opened.press({"r", "enter"});
+            wk = work(s.ws, "tcc");
+            CHECK(!wk.sections.front().included);
+            EQUAL(wk.sections.front().id, id);
+            CHECK(opened.shows("retirada"));
+        }
+    }
+    s.ws.configure({{"simbolos", "auto"}});
+    use_ascii_glyphs(false);
+    CHECK(files::is_file(s.ws.project_path("tcc") + "/" + path));
+}
+
+TEST(compositio_grupos_e_subarvore) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    const std::string a = "Scriptorium/a.org", b = "Scriptorium/b.org";
+    const auto raw_a = "#+TITLE: Método original\n\nTexto científico.\n* Parâmetros\nValor.\n\n#+LABEL: tab:a\n| A |\n";
+    const auto raw_b = "#+TITLE: Resultados originais\n\nResultados.\n\n#+LABEL: tab:b\n| B |\n";
+    files::write_new(root + "/" + a, raw_a);
+    files::write_new(root + "/" + b, raw_b);
+    const auto comp = root + "/Scriptorium/Estrutura/manuscrito.org";
+    const auto read = [&] { return work(s.ws, "tcc"); };
+    const auto section = [&](std::string_view key) {
+        auto wk = read();
+        for (const auto& row : wk.sections)
+            if (row.path == key) return row;
+        throw Error("Chamada não encontrada no teste.");
+    };
+    const auto group = [&](const std::string& name, const std::string& key, const std::string& role,
+                           const std::string& parent = "") {
+        std::map<std::string, std::string, std::less<>> opts{{"id", key}, {"papel", role}};
+        if (!parent.empty()) opts["pai"] = parent;
+        cmd(s, "scriptorium composicao grupo", {name}, opts);
+    };
+    const std::string part = "grupo:parte", chap = "grupo:metodo", sub = "grupo:subsecao";
+    group("Parte experimental", "parte", "parte");
+    group("Método", "metodo", "capitulo", part);
+    group("Amostragem", "subsecao", "subsecao", chap);
+    cmd(s, "scriptorium compoe", {a}, {{"acao", "incluir"}, {"pai", sub}});
+    cmd(s, "scriptorium compoe", {b}, {{"acao", "incluir"}, {"pai", chap}});
+    const auto wk = read();
+    CHECK(wk.current && wk.problems.empty());
+    EQUAL(wk.schema, 3);
+    EQUAL(wk.sections.size(), size_t(5));
+    EQUAL(section(a).level, 4);
+    EQUAL(section(b).level, 3);
+    EQUAL(section(part).composition_line > 0, true);
+    const auto group_id = section(chap).id, text_id = section(a).id;
+    CHECK(group_id != text_id && !group_id.empty());
+    CHECK(files::read(comp).find("#+STUDIUM_GRUPO: metodo") != std::string::npos);
+    CHECK(files::read(comp).find("#+INCLUDE: \"../grupo:") == std::string::npos);
+    cmd(s, "scriptorium composicao tipo", {"livro"});
+    const auto compiled = compile(s.ws, "tcc", "@principal");
+    CHECK(!compiled.error);
+    EQUAL(object_call(compiled, "tab:a"), std::string("Tabela 1.1"));
+    EQUAL(object_call(compiled, "tab:b"), std::string("Tabela 1.2"));
+    std::vector<std::string> headings;
+    for (const auto& block : compiled.blocks)
+        if (block.kind == Kind::Heading) {
+            headings.push_back(block.content);
+            if (block.content == "Método") {
+                EQUAL(block.origin.path, wk.file);
+                EQUAL(block.origin.line, section(chap).composition_line);
+                EQUAL(block.heading_level, 2);
+            }
+            if (block.content == "Parâmetros") EQUAL(block.heading_level, 5);
+        }
+    EQUAL(text::join(headings, "|"),
+          std::string("Parte experimental|Método|Amostragem|Método original|Parâmetros|Resultados originais"));
+    const auto original = files::read(comp);
+    THROWS(cmd(s, "scriptorium compoe", {part}, {{"acao", "mover"}, {"pai", sub}}));
+    THROWS(cmd(s, "scriptorium compoe", {chap}, {{"acao", "excluir"}}));
+    THROWS(cmd(s, "scriptorium composicao grupo", {"Grupo duplicado"}, {{"id", "metodo"}}));
+    THROWS(cmd(s, "scriptorium composicao grupo", {"Subseção na raiz"}, {{"papel", "subsecao"}}));
+    THROWS(cmd(s, "scriptorium composicao papel", {part, "herdar"}));
+    THROWS(cmd(s, "scriptorium composicao titulo-texto", {part}, {{"herdar", ""}}));
+    EQUAL(files::read(comp), original);
+    cmd(s, "scriptorium compoe", {group_id}, {{"acao", "excluir"}, {"subarvore", ""}});
+    CHECK(section(part).included && !section(chap).included && !section(a).included && !section(b).included);
+    EQUAL(section(chap).parent_id, section(part).id);
+    EQUAL(section(a).parent_id, section(sub).id);
+    THROWS(cmd(s, "scriptorium compoe", {a}, {{"acao", "incluir"}}));
+    const auto retired = files::read(comp);
+    files::rename_new(root + "/" + a, root + "/Scriptorium/fora.org");
+    THROWS(cmd(s, "scriptorium compoe", {group_id}, {{"acao", "incluir"}, {"subarvore", ""}}));
+    EQUAL(files::read(comp), retired);
+    files::rename_new(root + "/Scriptorium/fora.org", root + "/" + a);
+    cmd(s, "scriptorium compoe", {group_id}, {{"acao", "incluir"}, {"subarvore", ""}});
+    EQUAL(files::read(comp), original);
+    EQUAL(section(a).id, text_id);
+    cmd(s, "scriptorium compoe", {group_id}, {{"acao", "mover"}, {"raiz", ""}});
+    EQUAL(section(chap).level, 1);
+    EQUAL(section(a).level, 3);
+    cmd(s, "scriptorium compoe", {group_id}, {{"acao", "mover"}, {"pai", part}});
+    EQUAL(files::read(comp), original);
+    cmd(s, "scriptorium composicao titulo-texto", {group_id, "Método revisado"});
+    EQUAL(section(chap).id, group_id);
+    EQUAL(section(chap).display_title(), std::string("Método revisado"));
+    const auto listed = cmd(s, "scriptorium composicao lista");
+    bool listed_group = false;
+    for (const auto& item : listed.json.items())
+        if (item.str("id") == group_id) {
+            listed_group = true;
+            EQUAL(item.str("tipo_chamada"), std::string("grupo"));
+            EQUAL(item.str("arquivo"), std::string());
+            EQUAL(item.str("chave"), chap);
+        }
+    CHECK(listed_group);
+    cmd(s, "scriptorium composicao nova", {"Outra obra"}, {{"de", "manuscrito"}});
+    const auto clone = work(s.ws, "tcc", "outra-obra");
+    CHECK(clone.current && clone.schema == 3 && clone.sections.size() == 5);
+    CHECK(clone.sections[1].id != group_id);
+    cmd(s, "scriptorium composicao nova", {"Obra independente"});
+    const auto fresh = work(s.ws, "tcc", "obra-independente");
+    CHECK(fresh.current && fresh.schema == 2 && fresh.sections.size() == 2);
+    EQUAL(files::read(root + "/" + a), std::string(raw_a));
+    EQUAL(files::read(root + "/" + b), std::string(raw_b));
+    const auto correct = files::read(comp);
+    auto malformed = correct;
+    const auto at = malformed.find("#+STUDIUM_GRUPO: metodo");
+    CHECK(at != malformed.npos);
+    malformed.replace(at, std::string("#+STUDIUM_GRUPO: metodo").size(), "#+STUDIUM_GRUPO: ../Notae");
+    files::write_atomic(comp, malformed);
+    CHECK(!read().problems.empty());
+    THROWS(cmd(s, "scriptorium composicao grava"));
+    EQUAL(files::read(comp), malformed);
+    files::write_atomic(comp, correct);
+    CHECK(read().current);
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}});
+    const auto published = files::read(root + "/Scriptorium/Exportacoes/manuscrito.org");
+    CHECK(published.find("* Parte experimental") != published.npos);
+    CHECK(published.find("** Método revisado") != published.npos);
+    CHECK(published.find("*** Amostragem") != published.npos);
+    CHECK(published.find("**** Método original") != published.npos);
+    CHECK(published.find("***** Parâmetros") != published.npos);
+    CHECK(published.find("#+STUDIUM_GRUPO:") == published.npos);
+    CHECK(published.find("grupo:") == published.npos);
+}
+
+TEST(compositio_sumario_por_obra) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    const std::string a = "Scriptorium/a.org";
+    const auto comp = root + "/Scriptorium/Estrutura/manuscrito.org";
+    files::write_new(root + "/" + a, "#+TITLE: A\n\n* Interna\n** Mais profunda\nTexto.\n");
+    cmd(s, "scriptorium compoe", {a}, {{"acao", "incluir"}});
+    cmd(s, "scriptorium composicao elemento", {"sumario"});
+    auto wk = work(s.ws, "tcc");
+    EQUAL(wk.schema, 2);
+    EQUAL(wk.toc_depth, 2);
+    const auto original = files::read(comp);
+    for (const auto* invalid : {"0", "7", "02", "xx"}) THROWS(cmd(s, "scriptorium composicao sumario", {invalid}));
+    EQUAL(files::read(comp), original);
+    cmd(s, "scriptorium composicao sumario", {"3"});
+    wk = work(s.ws, "tcc");
+    CHECK(wk.current && wk.schema == 3);
+    EQUAL(wk.toc_depth, 3);
+    const auto valid = files::read(comp);
+    CHECK(valid.find("#+STUDIUM_SUMARIO_NIVEL: 3") != valid.npos);
+    CHECK(valid.find("#+TOC: headlines 3") != valid.npos);
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"formato", "org"}});
+    CHECK(files::read(root + "/Scriptorium/Exportacoes/manuscrito.org").find("#+TOC: headlines 3") !=
+          std::string::npos);
+    cmd(s, "scriptorium composicao nova", {"Artigo"}, {{"de", "manuscrito"}});
+    cmd(s, "scriptorium composicao sumario", {"1"}, {{"obra", "artigo"}});
+    EQUAL(work(s.ws, "tcc", "artigo").toc_depth, 1);
+    EQUAL(files::read(comp), valid);
+    auto tampered = valid;
+    const auto at = tampered.find("#+TOC: headlines 3");
+    tampered.replace(at, std::string("#+TOC: headlines 3").size(), "#+TOC: headlines 6");
+    files::write_atomic(comp, tampered);
+    CHECK(!work(s.ws, "tcc").problems.empty());
+    THROWS(cmd(s, "scriptorium composicao grava"));
+    files::write_atomic(comp, valid);
+    CHECK(work(s.ws, "tcc").current);
+}
+
+TEST(compositio_grupo_tui_e_restauracao) {
+    Space s;
+    s.simple();
+    cmd(s, "scriptorium composicao grupo", {"Método"}, {{"id", "metodo"}});
+    cmd(s, "scriptorium nova", {"Amostras"});
+    cmd(s, "scriptorium compoe", {"Scriptorium/amostras.org"}, {{"acao", "incluir"}, {"pai", "grupo:metodo"}});
+    for (const auto& [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        for (const auto* symbols : {"auto", "ascii"}) {
+            s.ws.configure({{"simbolos", symbols}});
+            Screen sc(s.ws, w, h, "tcc/composicao");
+            CHECK(sc.shows("grupo"));
+            CHECK(sc.shows("Método"));
+            sc.press({"r", "esc"});
+            CHECK(work(s.ws, "tcc").sections.front().included);
+            sc.press({"home", "r", "enter"});
+            CHECK(!work(s.ws, "tcc").sections.front().included);
+            sc.press({"tab", "tab", "i"});
+            CHECK(work(s.ws, "tcc").sections.front().included);
+            CHECK(work(s.ws, "tcc").sections[1].included);
+        }
+    }
+    s.ws.configure({{"simbolos", "auto"}});
+    use_ascii_glyphs(false);
+}
+
 int main(int argc, char** argv) { return check::run(argc, argv); }
+
+TEST(compositio_fragmentos_ancorados) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    const std::string path = "Scriptorium/fragmentos.org";
+    const std::string first = path + "::#metodo";
+    const std::string raw = "#+TITLE: Pesquisa ampla\n\nTexto fora da seleção.\n"
+                            "* Método\n:PROPERTIES:\n:CUSTOM_ID: metodo\n:END:\nMétodo público.\n"
+                            "** Medições\n:PROPERTIES:\n:CUSTOM_ID: medicoes\n:END:\nMedições públicas.\n"
+                            "** Restrito :noexport:\n#+BEGIN_SRC text\n* Falso cabeçalho\n#+END_SRC\nSEGREDO\n"
+                            "* Resultado\n:PROPERTIES:\n:CUSTOM_ID: resultado\n:END:\nResultado público.\n"
+                            "* COMMENT Privado\n** Interno\n:PROPERTIES:\n:CUSTOM_ID: secreto\n:END:\nPRIVADO\n"
+                            "* Outros\n#+BEGIN_SRC org\n* Falso\n:PROPERTIES:\n:CUSTOM_ID: falso\n:END:\n#+END_SRC\n";
+    files::write_new(root + "/" + path, raw);
+    cmd(s, "scriptorium composicao nova", {"Artigo"});
+    const std::map<std::string, std::string, std::less<>> opts{{"obra", "artigo"}};
+    const auto read = [&] { return work(s.ws, "tcc", "artigo"); };
+    const auto comp = root + "/Scriptorium/Estrutura/artigo.org";
+    const auto initial = files::read(comp);
+    const auto section = [&](std::string_view address) {
+        for (const auto& row : read().sections)
+            if (row.path == address) return row;
+        throw Error("Chamada ausente no teste.");
+    };
+    const auto catalogue = cmd(s, "scriptorium composicao fragmentos", {path});
+    EQUAL(catalogue.json.items().size(), size_t(4));
+    THROWS(cmd(s, "scriptorium composicao fragmento", {path, "secreto"}, opts));
+    THROWS(cmd(s, "scriptorium composicao fragmento", {path, "falso"}, opts));
+    THROWS(cmd(s, "scriptorium composicao fragmento", {"Notae/fragmentos.org", "metodo"}, opts));
+    EQUAL(files::read(comp), initial);
+    cmd(s, "scriptorium composicao grupo", {"Parte"}, {{"obra", "artigo"}, {"id", "parte"}, {"papel", "parte"}});
+    cmd(s, "scriptorium composicao fragmento", {path, "metodo"},
+        {{"obra", "artigo"}, {"pai", "grupo:parte"}, {"papel", "secao"}});
+    cmd(s, "scriptorium composicao fragmento", {path, "resultado"}, opts);
+    const auto wk = read();
+    CHECK(wk.current && wk.problems.empty());
+    EQUAL(wk.schema, 4);
+    EQUAL(section(first).level, 2);
+    EQUAL(section(first).title_line, 4);
+    const auto stable = section(first).id;
+    const auto before = files::read(comp);
+    CHECK(before.find("../fragmentos.org::#metodo\" :only-contents t :minlevel 3") != before.npos);
+    THROWS(cmd(s, "scriptorium composicao fragmento", {path, "medicoes"}, opts));
+    THROWS(cmd(s, "scriptorium composicao fragmento", {path, "metodo"}, opts));
+    THROWS(cmd(s, "scriptorium compoe", {path}, {{"obra", "artigo"}, {"acao", "incluir"}}));
+    EQUAL(files::read(comp), before);
+    EQUAL(files::read(root + "/" + path), raw);
+    const auto m = compile(s.ws, "tcc", "@artigo");
+    CHECK(!m.error);
+    std::string body;
+    int heading_count = 0;
+    for (const auto& b : m.blocks) {
+        body += b.content + "\n";
+        if (b.kind == Kind::Heading && b.content == "Método") {
+            ++heading_count;
+            EQUAL(b.origin.path, path);
+            EQUAL(b.origin.line, 4);
+            EQUAL(b.heading_level, 2);
+        }
+        if (b.kind == Kind::Heading && b.content == "Medições") EQUAL(b.heading_level, 3);
+    }
+    EQUAL(heading_count, 1);
+    CHECK(body.find("Método público.") != body.npos && body.find("Resultado público.") != body.npos);
+    CHECK(body.find("SEGREDO") == body.npos && body.find("PRIVADO") == body.npos &&
+          body.find("fora da seleção") == body.npos);
+    CHECK(!compile(s.ws, "tcc", first).error);
+    cmd(s, "scriptorium exportar-manuscrito", {}, {{"obra", "artigo"}, {"formato", "org"}});
+    const auto exported = files::read(root + "/Scriptorium/Exportacoes/artigo.org");
+    CHECK(exported.find("Método público.") != exported.npos && exported.find("SEGREDO") == exported.npos);
+    CHECK(exported.find("fora da seleção") == exported.npos);
+
+    // Repositioning and renaming the source heading must not change the editorial call ID.
+    auto renamed = "\n\n" + raw;
+    renamed.replace(renamed.find("* Método"), std::string("* Método").size(), "* Método revisto");
+    files::write_atomic(root + "/" + path, renamed);
+    EQUAL(section(first).id, stable);
+    EQUAL(section(first).title_line, 6);
+    EQUAL(section(first).title, "Método revisto");
+    cmd(s, "scriptorium composicao grava", {}, opts);
+    CHECK(read().current);
+    cmd(s, "scriptorium compoe", {stable}, {{"obra", "artigo"}, {"acao", "excluir"}});
+    CHECK(!section(first).included);
+    EQUAL(section(first).id, stable);
+    cmd(s, "scriptorium compoe", {stable}, {{"obra", "artigo"}, {"acao", "incluir"}});
+    EQUAL(section(first).id, stable);
+    EQUAL(section(first).level, 2);
+    CHECK(read().current);
+    cmd(s, "scriptorium composicao sumario", {"3"}, opts);
+    EQUAL(read().schema, 4);
+    CHECK(read().current);
+
+    // External changes can invalidate a call. Do not silently select a different heading.
+    files::write_atomic(root + "/" + path, renamed + "\n* Duplicado\n:PROPERTIES:\n:CUSTOM_ID: metodo\n:END:\n");
+    CHECK(section(first).missing);
+    CHECK(compile(s.ws, "tcc", "@artigo").error);
+    THROWS(cmd(s, "scriptorium exportar-manuscrito", {}, {{"obra", "artigo"}, {"formato", "org"}}));
+    cmd(s, "scriptorium compoe", {stable}, {{"obra", "artigo"}, {"acao", "excluir"}});
+    CHECK(!section(first).included);
+    files::write_atomic(root + "/" + path, renamed);
+    cmd(s, "scriptorium compoe", {stable}, {{"obra", "artigo"}, {"acao", "incluir"}});
+    CHECK(!compile(s.ws, "tcc", "@artigo").error);
+    auto nested = renamed;
+    nested.replace(nested.find("* Resultado"), std::string("* Resultado").size(), "** Resultado");
+    files::write_atomic(root + "/" + path, nested);
+    CHECK(compile(s.ws, "tcc", "@artigo").error);
+    THROWS(cmd(s, "scriptorium composicao grava", {}, opts));
+    files::write_atomic(root + "/" + path, renamed);
+    CHECK(!compile(s.ws, "tcc", "@artigo").error);
+    // A second work may use the entire source, independently.
+    cmd(s, "scriptorium composicao nova", {"Livro"});
+    cmd(s, "scriptorium compoe", {path}, {{"obra", "livro"}, {"acao", "incluir"}});
+    CHECK(!compile(s.ws, "tcc", "@livro").error);
+    CHECK(!compile(s.ws, "tcc", "@artigo").error);
+}
+
+TEST(compositio_fragmento_tui) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    const std::string path = "Scriptorium/ficha.org";
+    files::write_new(
+        root + "/" + path,
+        "#+TITLE: Ficha\nTexto geral.\n* Método\n:PROPERTIES:\n:CUSTOM_ID: met\n:END:\nCorpo selecionado.\n"
+        "* Outro\nSem inclusão.\n");
+    for (const auto& [width, height] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        for (const auto* symbols : {"auto", "ascii"}) {
+            s.ws.configure({{"simbolos", symbols}});
+            const auto name = "Obra " + std::to_string(width) + " " + symbols;
+            cmd(s, "scriptorium composicao nova", {name});
+            const auto slug = text::slug(name);
+            Screen sc(s.ws, width, height, "tcc/composicao/" + slug);
+            sc.press({"tab", "tab", "P"});
+            CHECK(sc.shows("FRAGMENTOS"));
+            CHECK(sc.shows("#met"));
+            sc.press({"i"});
+            CHECK(!work(s.ws, "tcc", slug).sections.empty());
+            CHECK(work(s.ws, "tcc", slug).sections.front().included);
+            EQUAL(work(s.ws, "tcc", slug).sections.front().path, path + "::#met");
+            sc.press({"P"});
+            CHECK(sc.shows("DISPONÍVEIS"));
+            sc.press({"tab", "home", "s"});
+            EQUAL(sc.code(), 145);
+            CHECK(sc.shows("Corpo selecionado."));
+            CHECK(!sc.shows("Sem inclusão."));
+        }
+    }
+    s.ws.configure({{"simbolos", "auto"}});
+    use_ascii_glyphs(false);
+}
+
+TEST(compositio_fragmento_gaveta_invalida) {
+    const auto raw = "* Incorreto\n:PROPERTIES:\n* Outro\n:PROPERTIES:\n:CUSTOM_ID: nao-vincular\n:END:\n";
+    CHECK(!find_fragment(raw, "nao-vincular").problem.empty());
+    CHECK(!find_fragment("* H\n:PROPERTIES:\n:CUSTOM_ID: sem-fim", "sem-fim").problem.empty());
+    CHECK(!find_fragment("* A\n:PROPERTIES:\n:CUSTOM_ID: a\n:CUSTOM_ID: b\n:END:\n", "a").problem.empty());
+    CHECK(fragment_address("Scriptorium/origem.org::#abc"));
+    CHECK(!fragment_address("Notae/origem.org::#abc"));
+    CHECK(!fragment_address("Scriptorium/origem.org::#../outro"));
+}
+
+TEST(compositio_previa_pdf_independente) {
+    Space s;
+    s.simple();
+    const std::string p = "Scriptorium/introducao.org";
+    const auto root = s.ws.project_path("tcc");
+    files::write_new(root + "/" + p, "#+TITLE: Introdução\n\nPrimeira redação.\n");
+    cmd(s, "scriptorium compoe", {p}, {{"acao", "incluir"}});
+    const auto preview = s.ws.root() + "/.studium/previas/tcc/manuscrito.pdf";
+    const auto final = root + "/Scriptorium/Exportacoes/manuscrito.pdf";
+    files::make_directories(files::parent(final));
+    files::write_new(final, "publicação anterior");
+    // The cache, viewer, overwrite protection and error paths are deterministic even without TeX.
+    fixture::Programs programs(s.path);
+    const std::string bin = s.path + "/programas";
+    THROWS(cmd(s, "scriptorium composicao previa"));
+    CHECK(!files::exists(preview));
+    auto converter = [&](const std::string& body) {
+        files::write_atomic(bin + "/pandoc",
+                            "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'pandoc 3.1'; exit 0; fi\n" + body);
+        ::chmod((bin + "/pandoc").c_str(), 0755);
+    };
+    files::write_new(bin + "/pdflatex", "#!/bin/sh\nexit 0\n");
+    ::chmod((bin + "/pdflatex").c_str(), 0755);
+    converter(
+        "for a in \"$@\"; do case \"$a\" in --output=*) printf '%s\\n' '%PDF-1.4' '%%EOF' > \"${a#--output=}\";; esac; done\n");
+    auto r = cmd(s, "scriptorium composicao previa");
+    CHECK(!r.changed && r.view.empty());
+    EQUAL(r.json.str("arquivo"), preview);
+    CHECK(text::starts_with(files::read(preview), "%PDF-"));
+    EQUAL(files::read(final), std::string("publicação anterior"));
+    files::write_atomic(root + "/" + p, "#+TITLE: Introdução\n\nSegunda redação.\n");
+    r = cmd(s, "scriptorium composicao previa", {}, {{"abrir", ""}});
+    CHECK(!r.changed && r.view_background);
+    EQUAL(r.view, preview);
+    const auto previous = files::read(preview);
+    converter("echo 'falha simulada' >&2\nexit 1\n");
+    THROWS(cmd(s, "scriptorium composicao previa"));
+    EQUAL(files::read(preview), previous);
+    CHECK(files::read(s.ws.root() + "/.studium/previas/tcc/falhas/manuscrito.pdf/diagnostico.txt")
+              .find("falha simulada") != std::string::npos);
+    files::write_atomic(root + "/" + p, "#+TITLE: Introdução\n\n#+TRANSCLUIR: Notae/inexistente.org#dados\n");
+    THROWS(cmd(s, "scriptorium composicao previa"));
+    EQUAL(files::read(preview), previous);
+    EQUAL(files::read(final), std::string("publicação anterior"));
+}
+
+TEST(compositio_previa_pdf_real) {
+    Space s;
+    s.simple();
+    bool ready = !process::which("pandoc").empty() && !process::which("pdflatex").empty();
+    if (ready) {
+        files::Temporary probe;
+        files::write_new(probe.file("texto.org"), "#+TITLE: Teste\n\nTexto.\n");
+        const auto r =
+            process::capture({"pandoc", "-f", "org", "--pdf-engine=pdflatex", "-o", "teste.pdf", "texto.org"}, {}, {},
+                             30000, probe.path());
+        ready = r.ok() && files::is_file(probe.file("teste.pdf"));
+    }
+    if (std::getenv("STUDIUM_REQUIRE_PDF")) CHECK(ready);
+    if (!ready) {
+        std::printf("        Prévia PDF real não verificada: Pandoc/LaTeX ausentes ou incompletos.\n");
+        return;
+    }
+    const auto root = s.ws.project_path("tcc");
+    files::write_new(root + "/Scriptorium/texto.org", "#+TITLE: Teste\n\nTexto científico.\n");
+    cmd(s, "scriptorium compoe", {"Scriptorium/texto.org"}, {{"acao", "incluir"}});
+    const auto r = cmd(s, "scriptorium composicao previa");
+    CHECK(text::starts_with(files::read(r.json.str("arquivo")), "%PDF-"));
+}
+
+TEST(compositio_leitura_por_chamada) {
+    Space s;
+    s.simple();
+    const auto root = s.ws.project_path("tcc");
+    files::write_new(root + "/Scriptorium/primeira.org", "#+TITLE: Primeira\n\nTexto inicial.\n");
+    files::write_new(root + "/Scriptorium/segunda.org", "#+TITLE: Segunda\n\nTexto final.\n* Detalhe\nMais texto.\n");
+    cmd(s, "scriptorium compoe", {"Scriptorium/primeira.org"}, {{"acao", "incluir"}});
+    cmd(s, "scriptorium compoe", {"Scriptorium/segunda.org"}, {{"acao", "incluir"}});
+    const auto wk = work(s.ws, "tcc");
+    const auto m = compile(s.ws, "tcc", work_address("manuscrito"));
+    CHECK(m.blocks.size() >= 5);
+    EQUAL(m.blocks[0].key, wk.sections[0].id);
+    EQUAL(m.blocks[2].key, wk.sections[1].id);
+    const std::string total = "/" + std::to_string(m.blocks.size());
+    for (const auto& [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        for (const auto* symbols : {"auto", "ascii"}) {
+            s.ws.configure({{"simbolos", symbols}});
+            Screen sc(s.ws, w, h, "tcc/composicao");
+            sc.press({"home", "down", "enter"});
+            EQUAL(sc.code(), 145);
+            EQUAL(sc.app.panel().status(), "LEITURA 3" + total);
+            sc.press({"]"});
+            EQUAL(sc.app.panel().status(), "LEITURA 5" + total);
+            sc.press({"["});
+            EQUAL(sc.app.panel().status(), "LEITURA 3" + total);
+            sc.press({"["});
+            EQUAL(sc.app.panel().status(), "LEITURA 1" + total);
+        }
+    }
+    s.ws.configure({{"simbolos", "auto"}});
+    use_ascii_glyphs(false);
+}

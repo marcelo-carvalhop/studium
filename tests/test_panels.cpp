@@ -199,6 +199,26 @@ TEST(leitura_rapida) {
     CHECK(s.shows("Um parágrafo."));  // follows the selection
 }
 
+TEST(leitor_texto_simples_e_markdown) {
+    Space space;
+    space.simple();
+    const auto root = space.ws.project_path("tcc");
+    const std::string body = "Texto com *destaque* e acentuação.\n\nSegundo parágrafo.\n";
+    files::write_new(root + "/Notae/literal.txt", body);
+    files::write_new(root + "/Notae/marcado.md", "# Título de teste\n\n" + body);
+    for (const auto& [width, height] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        Screen plain(space.ws, width, height, "tcc/Notae/literal.txt");
+        EQUAL(plain.code(), 125);
+        CHECK(plain.shows("Texto com *destaque* e acentuação."));
+        CHECK(plain.shows("Segundo parágrafo."));
+        Screen marked(space.ws, width, height, "tcc/Notae/marcado.md");
+        EQUAL(marked.code(), 125);
+        CHECK(marked.shows("Texto com destaque e acentuação."));
+        CHECK(!marked.shows("*destaque*"));
+        CHECK(marked.shows("Segundo parágrafo."));
+    }
+}
+
 TEST(coluna_de_operacoes) {
     Space space;
     space.complete();
@@ -837,7 +857,7 @@ TEST(referencia_tutela) {
 TEST(referencia_diarium_e_composicao_final) {
     Space space;
     const fixture::Programs programs(space.path);
-    space.simple();
+    space.simple_legacy();
     Context c{space.ws, "tcc", false};
     auto run = [&](std::string_view name, Arguments a) {
         for (auto& cmd : commands())
@@ -881,6 +901,38 @@ TEST(referencia_diarium_e_composicao_final) {
             ::unsetenv("NO_COLOR");
             reference(name + "-" + std::to_string(w), shown, space.path);
         }
+}
+
+TEST(referencia_compositio_grupos) {
+    Space space;
+    space.simple();
+    Context c{space.ws, "tcc", false};
+    const auto run = [&](std::string_view name, Arguments a) {
+        for (const auto& command : commands())
+            if (command.name == name) {
+                command.run(c, a);
+                return;
+            }
+        throw Error("Comando ausente.");
+    };
+    const auto root = space.ws.project_path("tcc");
+    files::write_new(root + "/Scriptorium/estimativa.org", "#+TITLE: Estimativa de latência\n\nMedidas da bancada.\n");
+    files::write_new(root + "/Scriptorium/limites.org", "#+TITLE: Limites experimentais\n\nHipóteses de teste.\n");
+    run("scriptorium composicao tipo", {{"monografia"}, {}});
+    run("scriptorium composicao grupo", {{"Método experimental"}, {{"id", "metodo"}, {"papel", "capitulo"}}});
+    run("scriptorium compoe", {{"Scriptorium/estimativa.org"}, {{"acao", "incluir"}, {"pai", "grupo:metodo"}}});
+    run("scriptorium estado", {{"Scriptorium/estimativa.org", "pronto"}, {}});
+    for (const auto* symbols : {"auto", "ascii"}) {
+        space.ws.configure({{"simbolos", symbols}});
+        for (auto [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+            ::setenv("NO_COLOR", "1", 1);
+            Screen sc(space.ws, w, h, "tcc/composicao");
+            const auto shown = sc.text();
+            ::unsetenv("NO_COLOR");
+            reference("143-grupos-" + std::string(symbols) + "-" + std::to_string(w), shown, space.path);
+        }
+    }
+    use_ascii_glyphs(false);
 }
 
 TEST(terminal_real) {
@@ -1086,6 +1138,28 @@ TEST(ux_010_ciclo_de_vida_do_terminal) {
         CHECK(s.until("terminou com o código"));
         s.type("qqq");
         CHECK(s.until("\x1b[?1049l"));
+        EQUAL(s.end(), 0);
+    }
+    {  // The editor must receive real terminal input and return control after saving.
+        const std::string document = space.ws.project_path("tcc") + "/Notae/entrada.org";
+        files::write_new(document, "#+TITLE: Entrada\n\nConteúdo anterior\n");
+        const std::string editor = space.path + "/editor-interativo";
+        files::write_new(editor, "#!/bin/sh\n"
+                                 "test -t 0 && test -t 1 || exit 91\n"
+                                 "printf 'EDITOR PRONTO\\n'\n"
+                                 "IFS= read -r entrada || exit 92\n"
+                                 "printf '%s\\n' \"$entrada\" >> \"$1\"\n");
+        CHECK(::chmod(editor.c_str(), 0700) == 0);
+        Session s = open("tcc/Notae/entrada.org", editor.c_str());
+        CHECK(s.until("Conteúdo anterior"));
+        s.out.clear();
+        s.type("e");
+        CHECK(s.until("EDITOR PRONTO"));
+        s.out.clear();
+        s.type("Texto escrito pelo teclado\r");
+        CHECK(s.until("STU125"));  // the complete reader screen returns, not just the editor's echo
+        CHECK(files::read(document).find("Texto escrito pelo teclado\n") != std::string::npos);
+        s.type("qqq");
         EQUAL(s.end(), 0);
     }
     // A pipe closed early: the command ends with an error, never a crash, and nothing is drawn.

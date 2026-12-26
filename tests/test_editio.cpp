@@ -354,7 +354,7 @@ TEST(scr_005_transclusoes_vivas_e_fixadas) {
 // received stays to be looked at.
 TEST(scr_010_exportacao_robusta) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     const std::string root = s.ws.project_path("tcc");
     files::write_new(s.path + "/fonte.txt", "Fonte sintética.");
     cmd(s, "referencia nova", {"Relógios lógicos"},
@@ -611,7 +611,7 @@ TEST(scr_002_glossario_siglas_e_indice) {
 // a text taken out and brought back; the references where the work put them; no original text changes.
 TEST(scr_003_estrutura_academica) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     const std::string root = s.ws.project_path("tcc");
     Project pr = s.ws.project("tcc");
     pr.institution = "Universidade Federal de Exemplo";
@@ -945,7 +945,7 @@ TEST(scr_008_gestao_de_submissoes) {
 // optional part and set counts; the sheet says the exact violation and what is left to be looked at by hand.
 TEST(scr_009_011_perfis_e_pre_verificacao) {
     Space s;
-    s.simple();
+    s.simple_legacy();
     const std::string root = s.ws.project_path("tcc");
     std::string abstract;
     for (int i = 0; i < 25; ++i) abstract += "palavra" + std::to_string(i) + " ";
