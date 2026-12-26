@@ -652,3 +652,9 @@ presença de mídia no documento e recusa diagnósticos conhecidos de perda
 de imagem (mesmo quando o Pandoc retorna sucesso). Essa conferência
 não substitui a inspeção visual de todas as figuras. Para compatibilidade
 de SVG e PDF no Mint, instale `librsvg2-bin` conforme necessário.
+
+## Exemplaria (1.4)
+
+Y em STU143 abre STU185, o catálogo local de modelos LaTeX. A ficha
+da obra seleciona a revisão; a exportação e a prévia requerem autorização
+explícita para utilizá-la. Consulte [Exemplaria](EXEMPLARIA.md).

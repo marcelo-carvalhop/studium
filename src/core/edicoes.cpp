@@ -1,5 +1,6 @@
 #include "core/edicoes.hpp"
 #include "core/catalog.hpp"
+#include "core/exemplaria.hpp"
 #include "core/scriptorium.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
@@ -19,6 +20,7 @@ std::string directory(const Workspace& w, const std::string& p, const std::strin
 }
 std::string work_id(const Arguments& a) { return check_id(a.get("obra", "manuscrito")); }
 bool file_name(std::string_view path) {
+    if (path.starts_with("modelo/")) return exemplaria::resource_path(path.substr(7));
     if (path.empty() || path.size() > 100 || path.starts_with("/") || path.ends_with("/") ||
         path.find("..") != std::string_view::npos)
         return false;
@@ -41,10 +43,27 @@ Json manifest(const std::string& folder, const std::string& obra, const std::str
         throw Error("Manifesto inválido.");
     return m;
 }
+void model_contents(const std::string& folder, const std::string& prefix, std::vector<std::string>& out,
+                    int depth = 0) {
+    if (depth > 9) throw Error("Modelo da edição excede a profundidade.");
+    for (const auto& e : files::list(files::safe(folder, prefix))) {
+        const auto path = prefix + "/" + e.name;
+        if (!file_name(path) || e.link) throw Error("Recurso de modelo inválido: " + path);
+        if (e.directory)
+            model_contents(folder, path, out, depth + 1);
+        else if (e.regular)
+            out.push_back(path);
+        else
+            throw Error("Recurso de modelo não regular.");
+        if (out.size() > kEntries) throw Error("Edição excede o limite de arquivos.");
+    }
+}
 std::vector<std::string> contents(const std::string& folder) {
     std::vector<std::string> names;
     for (const auto& f : files::list(folder)) {
-        if (f.name == "materiais" && f.directory && !f.link) {
+        if (f.name == "modelo" && f.directory && !f.link) {
+            model_contents(folder, "modelo", names);
+        } else if (f.name == "materiais" && f.directory && !f.link) {
             for (const auto& m : files::list(folder + "/materiais")) {
                 if (!m.regular || m.link || !file_name("materiais/" + m.name))
                     throw Error("Material não regular ou nome inválido.");
@@ -377,6 +396,8 @@ std::vector<Command> commands() {
               {"perfil", "", "<id>", "perfil editorial"},
               {"norma", "", "<estilo>", "estilo CSL"},
               {"modelo", "", "<arquivo>", "modelo ODT ou DOCX"},
+              {"exemplar", "", "<id/versao/adaptador>", "modelo LaTeX"},
+              {"autorizar-modelo", "", "", "autoriza compilação isolada"},
               {"rigor", "", "", "auditoria rigorosa"},
               {"sem-isolamento", "", "", "autoriza conversor sem Bubblewrap"}},
              Scope::Everywhere,

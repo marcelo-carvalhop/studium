@@ -2,6 +2,7 @@
 #include "core/dicionario.hpp"
 #include "core/markup.hpp"
 #include "core/edicoes.hpp"
+#include "core/exemplaria.hpp"
 #include "core/scriptorium.hpp"
 #include "core/bibliotheca.hpp"
 #include "core/catalog.hpp"
@@ -192,6 +193,8 @@ void validate_editorial(const Editorial& e) {
     editorial_text(e.objective, "Objetivo editorial", 1000);
     if (e.profile.size() > 100 || (!e.profile.empty() && text::slug(e.profile) != e.profile))
         throw Error("Identificador de perfil inválido.");
+    if (!e.exemplar.empty() && !exemplaria::valid_selector(e.exemplar))
+        throw Error("Exemplar inválido: id/versao/adaptador.");
     if (text::has_control(e.deadline_id) || e.deadline_id.size() > 128) throw Error("Identificador de prazo inválido.");
     if (e.word_goal < 0 || e.word_goal > 10'000'000) throw Error("Meta de palavras: use de 0 a 10000000 (0 sem meta).");
     if (e.affiliations.size() > 100) throw Error("Até 100 afiliações por obra.");
@@ -209,6 +212,7 @@ Json editorial_json(const Editorial& e) {
                                      {"palavras_chave", e.keywords},
                                      {"objetivo", e.objective},
                                      {"perfil", e.profile},
+                                     {"exemplar", e.exemplar},
                                      {"prazo_id", e.deadline_id}})
         if (!value.empty()) j.set(key, value);
     if (e.word_goal) j.set("meta_palavras", e.word_goal);
@@ -246,6 +250,8 @@ Editorial parse_editorial(std::string_view raw) {
                 e.objective = value.text();
             else if (key == "perfil")
                 e.profile = value.text();
+            else if (key == "exemplar")
+                e.exemplar = value.text();
             else if (key == "prazo_id")
                 e.deadline_id = value.text();
             else
@@ -1473,6 +1479,20 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     auto p = c.need_project(), base = c.workspace.project_path(p);
     const std::string slug = chosen(c, a);
     const Work publication = work(c.workspace, p, slug);
+    const auto requested_format = preview ? std::string("pdf") : text::fold(a.get("formato", "org"));
+    const auto selector = a.get("exemplar", publication.editorial.exemplar);
+    const bool latex_request = requested_format == "tex" || requested_format == "latex" || requested_format == "pdf";
+    if (a.has("exemplar") && !selector.empty() && !latex_request)
+        throw Error("Exemplaria é para LaTeX/PDF; outros formatos conservam os modelos próprios.");
+    if (latex_request && !selector.empty() && !frozen) return exemplaria::publish(c, a, preview);
+    std::optional<exemplaria::Choice> exemplar;
+    if (latex_request && !selector.empty()) {
+        if (!a.has("autorizar-modelo")) throw Error("Exemplar requer --autorizar-modelo nesta operação.");
+        if (a.has("sem-isolamento")) throw Error("Exemplaria não pode ser executado sem isolamento.");
+        if (a.has("modelo")) throw Error("Não combine modelo ODT/DOCX com Exemplaria.");
+        exemplar = exemplaria::choice(c.workspace, selector);
+    }
+
     if (const auto issue = author_problem(c.workspace, p, publication); !issue.empty()) throw Error(issue);
     auto m = compile(c.workspace, p, work_address(slug));
     const auto after_compile = work(c.workspace, p, slug);
@@ -1693,21 +1713,48 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     const auto local = [&](std::string_view pt, std::string_view en, std::string_view es, std::string_view fr) {
         return std::string(lang == "en" ? en : lang == "es" ? es : lang == "fr" ? fr : pt);
     };
+    const auto mapped = [&](std::string_view f, std::string_view value) {
+        if (!exemplar || !exemplar->maps(f)) return false;
+        if (!markup::citation_groups(value).empty())
+            throw Error("Campo mapeado contém citação; mantenha-o no corpo de redação ou adapte sem esse marcador.");
+        return true;
+    };
     for (const auto& author : m.authors)
-        if (const auto it = ed.affiliations.find(author); it != ed.affiliations.end())
+        if (const auto it = ed.affiliations.find(author);
+            it != ed.affiliations.end() && !mapped("AFILIACOES", it->second))
             front += local("Afiliação", "Affiliation", "Afiliación", "Affiliation") + " (" + author +
                      "): " + it->second + "\n\n";
-    if (!ed.abstract.empty())
+    if (!ed.abstract.empty() && !mapped("RESUMO", ed.abstract))
         front += "* " + local("Resumo", "Abstract", "Resumen", "Résumé") + "\n" + std::string(kUnnumbered) +
                  ed.abstract + "\n\n";
-    if (!ed.keywords.empty())
+    if (!ed.keywords.empty() && !mapped("PALAVRAS_CHAVE", ed.keywords))
         front += local("Palavras-chave", "Keywords", "Palabras clave", "Mots-clés") + ": " + ed.keywords + "\n\n";
     front = normalize_citations(front);
-    bool front_written = false;
+    bool front_written = false, annex_started = false;
+    std::set<std::string> annex_calls;
+    if (exemplar && exemplar->maps("ANEXOS")) {
+        std::set<std::string> annex_parents;
+        for (const auto& section : publication.sections)
+            if (section.included) {
+                const auto role = section.editorial_role();
+                const bool annex = role == "anexo" || role == "apendice" || annex_parents.count(section.parent_id);
+                if (annex) {
+                    if (section.id.empty()) throw Error("Migre as chamadas antes de mapear anexos.");
+                    annex_parents.insert(section.id);
+                    annex_calls.insert(section.id);
+                } else if (!annex_calls.empty()) {
+                    throw Error("Para @@ANEXOS@@, apêndices e anexos devem formar a sequência final da obra.");
+                }
+            }
+    }
     for (auto& b : m.blocks) {
         if (!front_written && b.key != "elemento:capa" && b.key != "elemento:folha-de-rosto") {
             out += front;
             front_written = true;
+        }
+        if (!annex_started && annex_calls.count(b.key)) {
+            out += "#+LATEX: \\studiumannexboundary\n\n";
+            annex_started = true;
         }
         if (b.kind == Kind::Heading && element_path(b.key)) {
             const std::string key = b.key.substr(kElement.size());
@@ -1802,6 +1849,11 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     }
     // What this format cannot carry is said before anything is written (SCR-010).
     std::vector<std::string> losses = representation_losses(m, fmt);
+    if (exemplar && profile)
+        losses.push_back(
+            "o modelo LaTeX governa a diagramação; o perfil de página não é aplicado; CSL permanece independente");
+    if (exemplar && (placed.count("capa") || placed.count("folha-de-rosto")))
+        losses.push_back("capa/folha de rosto da composição mantidas no corpo; confira duplicação com o modelo");
     if (latex && placed.count("sumario") && publication.toc_depth > 5)
         losses.push_back("o sumário LaTeX padrão inclui até cinco níveis");
     const std::string failures = preview ? files::safe(preview_dir, "falhas/" + slug + ".pdf")
@@ -1901,6 +1953,12 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
             files::write_new(target, out);
             return done("Edição Org.");
         }
+    }
+    if (exemplar) {
+        const auto r = exemplaria::render(c, a, *frozen, *exemplar, publication, m, cite, placed.count("referencias"),
+                                          !m.index.empty());
+        if (r.failed()) throw Error(r.message);
+        return done(r.message);
     }
     auto pandoc = process::which("pandoc");
     if (pandoc.empty()) throw Error("Instale pandoc para exportar neste formato.");
@@ -2196,6 +2254,7 @@ std::vector<Command> manuscript_commands() {
           {"palavras-chave", "", "<texto>", "palavras-chave separadas por ponto e vírgula"},
           {"objetivo", "", "<texto>", "objetivo editorial privado"},
           {"perfil", "", "<id>", "perfil local de formatação; vazio retira"},
+          {"exemplar", "", "<id/versao/adaptador>", "modelo LaTeX local; vazio retira"},
           {"prazo", "", "<id>", "ID persistente de tarefa/marco da Agenda; vazio desvincula"},
           {"meta", "", "<n>", "meta de palavras do manuscrito; 0 ou vazio retira"},
           {"revisao", "", "<sha256>", "conferência da composição antes de gravar"},
@@ -2215,6 +2274,10 @@ std::vector<Command> manuscript_commands() {
              if (a.has("perfil")) {
                  const auto profile = text::trim(a.get("perfil"));
                  e.profile = profile.empty() ? "" : perfis::profile(c.workspace, profile).id;
+             }
+             if (a.has("exemplar")) {
+                 e.exemplar = text::trim(a.get("exemplar"));
+                 if (!e.exemplar.empty()) exemplaria::choice(c.workspace, e.exemplar);
              }
              if (a.has("prazo")) {
                  e.deadline_id = text::trim(a.get("prazo"));
@@ -2243,6 +2306,7 @@ std::vector<Command> manuscript_commands() {
                        {"Palavras-chave", e.keywords},
                        {"Objetivo editorial", e.objective},
                        {"Perfil", e.profile},
+                       {"Exemplar", e.exemplar},
                        {"Prazo", deadline                ? deadline->date.br() + " · " + deadline->title
                                  : e.deadline_id.empty() ? ""
                                                          : "vínculo inválido"},
@@ -3229,6 +3293,9 @@ std::vector<Command> manuscript_commands() {
           {"sem-isolamento", "", "", "permite conversor local sem isolamento sob rigor"},
           {"rigor", "", "", "para submeter: pendências, notas não classificadas e chaves antigas param"},
           {"perfil", "", "<perfil>", "forma de um perfil de formatação: scriptorium perfis"},
+          {"exemplar", "", "<id/versao/adaptador>", "modelo LaTeX; vazio usa conversor padrão"},
+          {"pacote", "", "<id>", "nome novo do pacote LaTeX"},
+          {"autorizar-modelo", "", "", "autoriza uso do modelo com isolamento"},
           kWorkOption},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) { return export_main(c, a); }},
@@ -3238,6 +3305,8 @@ std::vector<Command> manuscript_commands() {
          "Gera uma prévia PDF local sem substituir a exportação da obra",
          {{"norma", "", "<estilo>", "estilo CSL instalado"},
           {"perfil", "", "<perfil>", "perfil de formatação"},
+          {"exemplar", "", "<id/versao/adaptador>", "modelo LaTeX; vazio usa conversor padrão"},
+          {"autorizar-modelo", "", "", "autoriza compilação isolada"},
           {"rigor", "", "", "aplica a auditoria de submissão"},
           {"sem-isolamento", "", "", "permite conversor local sem isolamento sob rigor"},
           {"abrir", "", "", "abre a prévia no visualizador externo"},

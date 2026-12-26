@@ -1,3 +1,11 @@
+studium (1.4.0-1) unstable; urgency=medium
+
+  * Add local versioned LaTeX publication templates and adapters.
+  * Import bounded directories and ZIP archives with manifests.
+  * Export retained source packages and consent-gated isolated PDF.
+
+ -- Marcelo Carvalho <marcelocarvalho.p@gmail.com>  Sat, 26 Dec 2026 19:00:00 -0300
+
 studium (1.3.0-1) unstable; urgency=medium
 
   * Add a versioned scientific writing dictionary and contextual lookup.

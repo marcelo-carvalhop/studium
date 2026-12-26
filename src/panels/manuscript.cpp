@@ -3,6 +3,7 @@
 #include "core/scriptorium.hpp"
 #include "core/dicionario.hpp"
 #include "core/edicoes.hpp"
+#include "core/exemplaria.hpp"
 #include "core/genres.hpp"
 #include "core/origem.hpp"
 #include "core/bibliotheca.hpp"
@@ -202,6 +203,7 @@ public:
                 {"Enter", "lê a obra inteira a partir da chamada selecionada"},
                 {"V", "gera prévia PDF local e abre o visualizador; não substitui exportações"},
                 {"Z", "edições congeladas desta obra (STU184)"},
+                {"Y", "Exemplaria: catálogo local de modelos LaTeX (STU185)"},
                 {"S", "estado do texto: rascunho, revisao ou pronto"},
                 {"F", "papel editorial da chamada, independente do texto original"},
                 {"L", "título editorial da chamada; --herdar restaura o original"},
@@ -382,8 +384,15 @@ public:
             app.open(scriptorium_editions(app, slug_));
             return true;
         }
+        if (k.is(U'Y')) {
+            app.open(scriptorium_exemplars(app, slug_));
+            return true;
+        }
         if (k.is(U'V')) {
-            run_command(app, "scriptorium composicao previa", {}, {{"obra", slug_}});
+            if (!work_.editorial.exemplar.empty())
+                app.ask("scriptorium composicao previa --obra " + slug_ + " ");
+            else
+                run_command(app, "scriptorium composicao previa", {}, {{"obra", slug_}});
             return true;
         }
         if (k.is(U'A')) {
@@ -688,6 +697,12 @@ public:
         for (auto& [name, id] : bib::installed_styles(app.session().root))
             form.fields.back().options.push_back({id, name});
         field("model", "Modelo", "Modelo ODT/DOCX relativo ao projeto, opcional.");
+        if (!exemplaria::list(app.workspace()).empty()) {
+            field("exemplar", "Exemplar LaTeX", "Vazio herda o da obra; padrão desativa o exemplar.");
+            field("pacote", "Pacote", "Novo identificador de saída LaTeX.");
+            field("authorize", "Autorizar modelo", "Autoriza uso local; compilação sempre isolada.");
+            form.fields.back().kind = ui::FormField::Toggle;
+        }
         field("overwrite", "Sobrescrever", "Autoriza substituir uma exportação anterior.");
         form.fields.back().kind = ui::FormField::Toggle;
     }
@@ -703,6 +718,7 @@ public:
                 {"Ctrl+S", "exportar a obra escolhida"},
                 {"Norma", "CSL para bibliografia; modelos ODT/DOCX para estilos de página"},
                 {"PDF", "requer Pandoc e mecanismo LaTeX"},
+                {"Exemplar", "Y em Compositio abre o catálogo local; PDF de exemplar exige autorização e isolamento"},
                 {"F3", "voltar"}};
     }
     void draw(Area a) override {
@@ -720,6 +736,10 @@ public:
                                                                  {"obra", form.value("work")}};
             if (!form.value("style").empty()) opts["norma"] = form.value("style");
             if (!form.value("model").empty()) opts["modelo"] = form.value("model");
+            if (!form.value("exemplar").empty())
+                opts["exemplar"] = form.value("exemplar") == "padrao" ? "" : form.value("exemplar");
+            if (!form.value("pacote").empty()) opts["pacote"] = form.value("pacote");
+            if (form.value("authorize") == "sim") opts["autorizar-modelo"] = "sim";
             if (form.value("overwrite") == "sim") opts["confirmar"] = "sim";
             run_command(app, "scriptorium exportar-manuscrito", {}, opts);
             return true;
@@ -758,6 +778,8 @@ public:
             field("resumo", "Resumo", e.abstract, "Texto simples; para resumos longos, use uma seção de redação.");
             field("palavras-chave", "Palavras-chave", e.keywords, "Separar por ponto e vírgula.");
             field("perfil", "Perfil", e.profile, "Identificador do perfil local; vazio usa o padrão.");
+            const bool has_models = !e.exemplar.empty() || !exemplaria::list(app.workspace()).empty();
+            if (has_models) field("exemplar", "Exemplar LaTeX", e.exemplar, "id/versao/adaptador; vazio retira.");
             field("objetivo", "Objetivo editorial", e.objective, "Planejamento privado; não aparece na publicação.");
             field("prazo", "ID do prazo", e.deadline_id,
                   "ID persistente de tarefa ou marco da Agenda; vazio desvincula.");
@@ -778,7 +800,7 @@ public:
                   "Estimativa de palavras do texto; 0 ou vazio retira a meta.");
             const auto words = compile(app.workspace(), p, work_address(slug_)).words;
             field("palavras", "Texto atual", text::count(words, "palavra", "palavras"), "", ui::FormField::Fixed);
-            form.fields[5].section = "PLANEJAMENTO PRIVADO";
+            form.fields[has_models ? 6 : 5].section = "PLANEJAMENTO PRIVADO";
             form.focus("idioma");
         } catch (const Error& e) {
             issue_ = e.what();
@@ -1024,6 +1046,88 @@ private:
     std::vector<edicoes::Edition> entries_;
     ui::Table table_;
 };
+// STU185: catalogue metadata; original checks are explicit, never in draw().
+class Exemplars : public Panel {
+    std::string slug_;
+    std::vector<exemplaria::Entry> entries_;
+    ui::Table table_;
+
+public:
+    Exemplars(App& a, std::string slug) : Panel(a), slug_(check_id(slug)) {
+        table_.columns = {
+            {"Exemplar", 0, false, 0, 23}, {"Motor", 10}, {"Licença", 19, false, 2}, {"Situação", 16, false, 1}};
+        table_.operations = {{'s', "selecionar"}, {'c', "conferir"}, {'a', "adaptar"}};
+        table_.empty = "Nenhum exemplar. F2 instala um exemplo local; I importa.";
+        refresh();
+    }
+    int code() const override { return 185; }
+    std::string title() const override { return "Exemplaria — modelos de publicação"; }
+    std::string status() const override { return "EXEMPLARES " + table_.position(); }
+    std::vector<KeyHint> hints() const override {
+        return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"F2", "n", "Instalar"}, {"Enter", "", "Selecionar"}};
+    }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return {{"F2 n", "instala generico, artigo ou academico"},
+                {"I", "importa arquivo .tex, diretório ou ZIP local; licença e origem obrigatórias"},
+                {"a", "confere o plano de adaptação declarativo de uma cópia .tex"},
+                {"c", "confere originais e dependências disponíveis"},
+                {"s Enter", "vincula uma revisão à obra; não autoriza executar o modelo"},
+                {"V", "prepara comando de prévia; acrescente --autorizar-modelo após conferir"},
+                {"r", "desvincula o exemplar da obra (sem apagar o modelo)"},
+                {"Comando", "scriptorium exemplaria -- consulte ajuda contextual"}};
+    }
+    void refresh() override {
+        entries_ = exemplaria::list(app.workspace());
+        table_.rows.clear();
+        for (const auto& e : entries_)
+            table_.rows.push_back({{{e.selector, Ink::Link},
+                                    {e.engine, Ink::Text},
+                                    {e.license, Ink::Label},
+                                    {e.state, e.state == "ilegível" ? Ink::Alert : Ink::Muted}},
+                                   e.selector});
+        table_.clamp();
+    }
+    void draw(Area a) override {
+        ui::section(a, 0, 0, a.w(), "CATÁLOGO LOCAL", text::count(entries_.size(), "variante", "variantes"), true);
+        ui::field(a, 0, 1, 12, a.w(), "Obra", slug_);
+        table_.draw(a.sub(0, 3, a.w(), a.h() - 3), true, [this](int row) { table_.cursor = row; });
+    }
+    bool key(const Key& k) override {
+        if (k.is(Key::F2) || k.is(U'n')) {
+            app.ask("scriptorium exemplaria instala ");
+            return true;
+        }
+        if (k.is(U'I')) {
+            app.ask("scriptorium exemplaria importa ");
+            return true;
+        }
+        if (k.is(U'V')) {
+            app.ask("scriptorium composicao previa --obra " + slug_ + " ");
+            return true;
+        }
+        if (k.is(U'r')) {
+            app.ask("scriptorium composicao ficha --obra " + slug_ + " --exemplar \"\"");
+            return true;
+        }
+        const auto e = table_.handle(k);
+        auto operate = [&](int i, char op) {
+            if (i < 0 || i >= static_cast<int>(entries_.size())) return;
+            const auto& selector = entries_[static_cast<size_t>(i)].selector;
+            const bool ad = exemplaria::valid_selector(selector);
+            if (op == 's' && ad)
+                run_command(app, "scriptorium composicao ficha", {}, {{"obra", slug_}, {"exemplar", selector}});
+            else if (op == 'a')
+                app.ask("scriptorium exemplaria adapta " + (ad ? selector.substr(0, selector.rfind('/')) : selector) +
+                        "/");
+            else
+                run_command(app, ad ? "scriptorium exemplaria confere" : "scriptorium exemplaria inspeciona",
+                            {selector});
+        };
+        if (e.activated) operate(table_.cursor, 's');
+        for (const auto& [i, op] : e.run) operate(i, op);
+        return e.handled;
+    }
+};
 // STU147: the works of the project, made of the same texts.
 class Works : public Panel {
 public:
@@ -1135,6 +1239,7 @@ Made scriptorium_composition(App& a, std::string work) { return std::make_unique
 Made scriptorium_export(App& a, std::string work) { return std::make_unique<Export>(a, std::move(work)); }
 Made scriptorium_editorial(App& a, std::string work) { return std::make_unique<EditorialForm>(a, std::move(work)); }
 Made scriptorium_authors(App& a, std::string work) { return std::make_unique<Authors>(a, std::move(work)); }
+Made scriptorium_exemplars(App& a, std::string work) { return std::make_unique<Exemplars>(a, std::move(work)); }
 Made scriptorium_editions(App& a, std::string work) { return std::make_unique<Editions>(a, std::move(work)); }
 Made scriptorium_works(App& a) { return std::make_unique<Works>(a); }
 }  // namespace studium::panels

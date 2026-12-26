@@ -742,6 +742,7 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
                                : panels::praesentatio_preview(*this, chosen);
         }
         case 180: return rest.empty() ? panels::versions(*this) : panels::version(*this, rest);
+        case 185: return panels::scriptorium_exemplars(*this, rest.empty() ? "manuscrito" : rest);
         case 184: return panels::scriptorium_editions(*this, rest.empty() ? "manuscrito" : rest);
         case 186: return panels::recent(*this);
         case 190: return panels::search(*this, rest);
@@ -926,7 +927,9 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             (command.name == "referencia exporta" && arguments.word(0) == "csl") ||
             command.name == "scriptorium edicao congela" || command.name == "scriptorium edicao confere" ||
             command.name == "scriptorium edicao abre" || command.name == "scriptorium exportar-manuscrito" ||
-            command.name == "scriptorium composicao previa" ||
+            command.name == "scriptorium composicao previa" || command.name == "scriptorium exemplaria importa" ||
+            command.name == "scriptorium exemplaria exporta" || command.name == "scriptorium exemplaria confere" ||
+            command.name == "scriptorium exemplaria adapta" ||
             (command.name == "investigatio experimento roda" && arguments.has("aguardar")) ||
             ((command.name == "praesentatio publica" || command.name == "praesentatio promove" ||
               command.name == "praesentatio prepara") &&

@@ -108,6 +108,7 @@ const std::vector<std::string> kAddresses = {"=000",
                                              "tcc/semana",
                                              "tcc/versoes",
                                              "tcc/edicoes-editoriais",
+                                             "tcc/exemplaria",
                                              "tcc/recentes",
                                              "tcc/busca/prioridade",
                                              "tcc/Notae/arbitragem.org"};
@@ -335,10 +336,11 @@ TEST(todo_codigo_se_digita) {
     Space space;
     space.complete();
     seed_bibliotheca(space);
-    for (const int code : {0,   1,   8,   9,   10,  20,  25,  26,  27,  30,  31,  32,  33,  35,  36,  90,  100, 102,
-                           103, 105, 107, 108, 110, 111, 112, 113, 114, 115, 116, 117, 118, 120, 121, 122, 123, 124,
-                           125, 126, 127, 128, 130, 131, 132, 135, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149,
-                           150, 151, 154, 155, 160, 161, 162, 164, 165, 170, 171, 172, 175, 180, 182, 184, 186, 190}) {
+    for (const int code :
+         {0,   1,   8,   9,   10,  20,  25,  26,  27,  30,  31,  32,  33,  35,  36,  90,  100, 102, 103,
+          105, 107, 108, 110, 111, 112, 113, 114, 115, 116, 117, 118, 120, 121, 122, 123, 124, 125, 126,
+          127, 128, 130, 131, 132, 135, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 154,
+          155, 160, 161, 162, 164, 165, 170, 171, 172, 175, 180, 182, 184, 185, 186, 190}) {
         Screen s(space.ws, 100, 30, "tcc");
         char typed[8];
         std::snprintf(typed, sizeof typed, "=%03d", code);
@@ -606,6 +608,7 @@ TEST(orcamento_de_desempenho) {
                                 "tcc/diario-cientifico",
                                 "tcc/bibliotecas-redacao",
                                 "tcc/composicao",
+                                "tcc/exemplaria",
                                 "tcc/autoria-editorial",
                                 "tcc/ficha-editorial",
                                 "tcc/exportacao-manuscrito",

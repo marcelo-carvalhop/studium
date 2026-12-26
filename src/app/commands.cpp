@@ -1,4 +1,5 @@
 #include "core/dicionario.hpp"
+#include "core/exemplaria.hpp"
 #include "base/sha256.hpp"
 #include "app/commands.hpp"
 #include "core/bibliotheca.hpp"
@@ -216,6 +217,7 @@ const std::vector<PanelName>& panel_names() {
         {175, "previa", "Prévia da publicação", true, 170},
         {180, "versoes", "Versões", true},
         {184, "edicoes-editoriais", "Edições congeladas", true, 143},
+        {185, "exemplaria", "Exemplaria", true, 143},
         {186, "recentes", "Recentes", true, 180},
         {190, "busca", "Busca", true},
     };
@@ -561,7 +563,7 @@ std::vector<std::string_view> command_groups(int code) {
     if (code >= 150 && code < 160) return {"memoria"};
     if (code >= 160 && code < 170) return {"agenda"};
     if (code >= 170 && code < 180) return {"praesentatio"};
-    if (code == 184) return {"scriptorium"};
+    if (code == 184 || code == 185) return {"scriptorium"};
     if (code >= 180 && code < 190) return {"versao"};
     if (code >= 100 && code < 110) return {"projeto", "agenda", "versao"};
     if (code >= 30 && code < 40) return {"diario"};
@@ -1779,6 +1781,8 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), review.begin(), review.end());
         auto submissions = submissoes::commands();
         registered.insert(registered.end(), submissions.begin(), submissions.end());
+        auto exemplars = exemplaria::commands();
+        registered.insert(registered.end(), exemplars.begin(), exemplars.end());
         auto formatting = perfis::commands();
         registered.insert(registered.end(), formatting.begin(), formatting.end());
         auto memory = memoria::commands();

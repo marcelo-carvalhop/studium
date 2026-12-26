@@ -679,6 +679,21 @@ TEST(referencia_edicoes_congeladas) {
     }
 }
 
+TEST(referencia_exemplaria) {
+    Space space;
+    space.simple();
+    Context c{space.ws, "tcc", false};
+    for (const auto& cmd : commands())
+        if (cmd.name == "scriptorium exemplaria instala") cmd.run(c, Arguments{{"generico"}, {}});
+    for (int width : {80, 100, 120}) {
+        Screen screen(space.ws, width, width == 80 ? 24 : width == 100 ? 30 : 36, "tcc/composicao");
+        screen.press({"Y"});
+        EQUAL(screen.code(), 185);
+        CHECK(screen.shows("generico/1/padrao"));
+        reference("185-" + std::to_string(width), screen.text(), space.path);
+    }
+}
+
 TEST(referencia_investigatio_scriptorium) {
     Space space;
     const fixture::Programs programs(space.path);

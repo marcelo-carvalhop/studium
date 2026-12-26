@@ -43,4 +43,6 @@ não há criação retroativa de tag 1.1.0 neste procedimento.
 
 A implementação de 1.3.0 (Dictionarium) está reunida numa entrega, com
 [contrato e limites](docs/DICIONARIO.md). A publicação depende da
-validação dos editores e da CI. Exemplaria permanece na 1.4.0.
+validação dos editores e da CI. A implementação 1.4.0 (Exemplaria) consolida o catálogo local e o fluxo
+de adaptação. Consulte [Exemplaria](docs/EXEMPLARIA.md); a compilação PDF
+isolada e a CI são gates da liberação.

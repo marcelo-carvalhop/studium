@@ -154,7 +154,7 @@ inline constexpr std::string_view kGroup = "grupo:";
 bool group_path(std::string_view path);
 // Editorial data belongs to one work, not to the historical project roster.
 struct Editorial {
-    std::string language, abstract, keywords, objective, profile, deadline_id;
+    std::string language, abstract, keywords, objective, profile, deadline_id, exemplar;
     int word_goal = 0;                                // zero: no target
     std::map<std::string, std::string> affiliations;  // publication name -> public affiliation(s)
     bool operator==(const Editorial&) const = default;

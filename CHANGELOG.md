@@ -1,5 +1,14 @@
 # Mudanças
 
+## 1.4.0 — Exemplaria
+
+- Catálogo local de modelos LaTeX, variantes, originais e adaptadores versionados.
+- Importação limitada de arquivos, diretórios e ZIP; inspeção lexical e manifestos.
+- Vínculo por obra, autorização explícita, conversão de fontes e PDF em isolamento.
+- Pacotes editáveis e edições congeladas com insumos, checksums e logs.
+- STU185 e integração com Compositio, ficha editorial e exportação.
+- Consulte [Exemplaria](docs/EXEMPLARIA.md) e [notas de lançamento](docs/RELEASE_NOTES_1.4.md).
+
 ## 1.3.0 — Dictionarium
 
 - Catálogo científico tipado, pesquisa local e situação textual dos materiais.

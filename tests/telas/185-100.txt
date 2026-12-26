@@ -1,0 +1,30 @@
+  STU185  tcc                    EXEMPLARIA — MODELOS DE PUBLICAÇÃO          seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  CATÁLOGO LOCAL ────────────────────────────────────────────────────────────────────── 1 variante
+  Obra  . . . : manuscrito
+
+  Op  Exemplar                                   Motor       Licença              Situação
+  __  generico/1/padrao                          pdflatex    GPL-3.0-or-later     não conferido
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Comando ===> ___________________________________________________________________________________
+  F1=Ajuda  F2=Instalar  F3=Voltar
+  tcc   sem histórico                                                               EXEMPLARES 1/1

@@ -33,6 +33,7 @@ struct Job {
     Limits limits;
     const std::atomic<bool>* cancel = nullptr;
     std::size_t max_output = 1u << 20;
+    bool work_read_only = false;  // untrusted publication writes only to the bounded /tmp
 };
 
 // "" when Bubblewrap can isolate here; otherwise why not, with what to do.

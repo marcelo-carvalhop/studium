@@ -300,6 +300,10 @@ exportando fontes e PDF sem rede; alteração do modelo não modifica
 o texto. Arquivos maliciosos/ambíguos são recusados ou exigem adaptação,
 nunca executados silenciosamente.
 
+O contrato de uso, limites e ensaios de Exemplaria estão em
+[EXEMPLARIA.md](EXEMPLARIA.md). A homologação no THEO e a CI permanecem
+necessárias para a liberação.
+
 ## Qualidade por versão
 
 Todos os incrementos mantêm os testes anteriores, acrescentam regressões
