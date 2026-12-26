@@ -125,6 +125,8 @@ function! studium#ativar() abort
   if !get(g:, 'studium_sem_mapas', 0)
     nnoremap <silent><buffer> <LocalLeader>si :StudiumIr<CR>
     nnoremap <silent><buffer> <LocalLeader>sl :StudiumBiblioteca<CR>
+    nnoremap <silent><buffer> <LocalLeader>su :StudiumUsos<CR>
+    nnoremap <silent><buffer> <LocalLeader>sf :StudiumValida<CR>
     nnoremap <buffer> <LocalLeader>sn :StudiumNota<Space>
     nnoremap <buffer> <LocalLeader>sc :StudiumCaptura<Space>
     nnoremap <silent><buffer> <LocalLeader>sm :StudiumCartao<CR>
@@ -155,7 +157,6 @@ endfunction
 function! studium#gravado() abort
   if !exists('b:studium_projeto') | return | endif
   unlet! b:studium_ficha
-  let s:referencias = {}
   call studium#prazos()
 endfunction
 
@@ -387,20 +388,168 @@ function! studium#dobra(linha) abort
   return l:nivel ? '>' . l:nivel : '='
 endfunction
 
-let s:referencias = {}
+" Dicionário científico: consultas explícitas, sem cache permanente de chaves.
+function! s:dicionario_path() abort
+  let l:prefixo = s:pasta() . '/'
+  let l:arquivo = expand('%:p')
+  let l:relativo = stridx(l:arquivo, l:prefixo) == 0 ? strpart(l:arquivo, strlen(l:prefixo)) : ''
+  return l:relativo =~# '^Scriptorium/[^/]\+\.org$' ? l:relativo : ''
+endfunction
 
-" Ctrl-X Ctrl-O depois de [cite:@ : chaves de Bibliotheca/referencias.bib.
+function! s:dicionario_json(args, ...) abort
+  let l:args = ['scriptorium', 'dicionario'] + a:args + ['--api', '1', '--json']
+  if a:0
+    let l:args += ['-p', b:studium_projeto, '--root', b:studium_raiz]
+    let l:saida = system(join(map([s:programa()] + l:args, 'shellescape(v:val)'), ' '), a:1)
+    if v:shell_error | call s:erro(trim(l:saida)) | return {} | endif
+  else
+    let l:saida = call('studium#executa', l:args)
+  endif
+  if l:saida is v:null | return {} | endif
+  try
+    let l:dados = json_decode(l:saida)
+    if type(l:dados) != type({}) || get(l:dados, 'api', 0) != 1
+      call s:erro('API do dicionário incompatível.')
+      return {}
+    endif
+    return l:dados
+  catch
+    call s:erro('Resposta inválida do dicionário.')
+    return {}
+  endtry
+endfunction
+
+function! studium#dicionario_itens(consulta, ...) abort
+  if !s:exige_projeto() | return [] | endif
+  let l:args = [a:consulta, '--limite', '40000'] + a:000
+  let l:path = s:dicionario_path()
+  if !empty(l:path) | let l:args += ['--arquivo', l:path] | endif
+  let l:dados = s:dicionario_json(l:args)
+  if !empty(l:dados) && !get(l:dados, 'completo', 0) | call s:diz('Catálogo parcial; refine a consulta.') | endif
+  return get(l:dados, 'itens', [])
+endfunction
+
+" Ctrl-X Ctrl-O em citações ou referências cruzadas; nenhuma consulta em redraw.
 function! studium#completa_citacao(procura, base) abort
   if a:procura
     let l:antes = strpart(getline('.'), 0, col('.') - 1)
-    let l:arroba = strridx(l:antes, '@')
-    return l:arroba >= 0 && strpart(l:antes, l:arroba) =~# '^@[A-Za-z0-9_:.-]*$' ? l:arroba + 1 : -3
+    let l:inicio = match(l:antes, '\[cite[^]]*@\zs[A-Za-z0-9_:.-]*$')
+    let b:studium_completa_tipo = 'chaves'
+    if l:inicio < 0
+      let l:inicio = match(l:antes, '\[\[\zs\%(fig\|tab\|eq\|cod\):[A-Za-z0-9_:.-]*$')
+      let b:studium_completa_tipo = 'Objetos'
+    endif
+    if l:inicio < 0
+      let l:inicio = match(l:antes, '\[\[\zsgls:[A-Za-z0-9_:.-]*$')
+      let b:studium_completa_tipo = 'Glossário'
+    endif
+    return l:inicio < 0 ? -3 : l:inicio
   endif
   if !exists('b:studium_projeto') | return [] | endif
-  if !has_key(s:referencias, b:studium_projeto) | let s:referencias[b:studium_projeto] = s:json('referencias') | endif
-  let l:padrao = '\V' . escape(a:base, '\')
-  let l:achadas = filter(copy(s:referencias[b:studium_projeto]), {_, r -> empty(a:base) || r.key =~? l:padrao || r.title =~? l:padrao || r.author =~? l:padrao})
-  return map(l:achadas, {_, r -> {'word': r.key, 'menu': r.year . '  ' . strcharpart(r.title, 0, 60), 'info': r.author . "\n" . r.title}})
+  let l:tipo = get(b:, 'studium_completa_tipo', 'chaves')
+  let l:itens = studium#dicionario_itens(a:base, '--tipo', l:tipo)
+  return map(l:itens, {_, r -> {'word': (l:tipo ==# 'Glossário' ? 'gls:' : '') . r.chave,
+        \ 'menu': r.ano . '  ' . strcharpart(r.titulo, 0, 60), 'info': r.autor . "\n" . r.estado}})
+endfunction
+
+let s:escolhas_dicionario = {}
+function! studium#completa_material(lead, line, pos) abort
+  return sort(filter(keys(s:escolhas_dicionario), {_, k -> stridx(tolower(k), tolower(a:lead)) >= 0}))
+endfunction
+
+function! s:rotulo(item) abort
+  return a:item.id . ' | ' . a:item.titulo . ' | ' . a:item.autor . ' | ' . a:item.estado . ' | ' . a:item.arquivo . ':' . a:item.linha
+endfunction
+
+function! s:escolhe(consulta) abort
+  let l:itens = studium#dicionario_itens(a:consulta, '--todos')
+  if empty(l:itens) | call s:erro('Nenhum material localizado.') | return {} | endif
+  let s:escolhas_dicionario = {}
+  for l:i in l:itens | let s:escolhas_dicionario[s:rotulo(l:i)] = l:i | endfor
+  try
+    let l:escolha = input('Material (Tab para completar): ', '', 'customlist,studium#completa_material')
+    if empty(l:escolha) | return {} | endif
+    if !has_key(s:escolhas_dicionario, l:escolha) | call s:erro('Selecione uma entrada do catálogo.') | return {} | endif
+    return s:escolhas_dicionario[l:escolha]
+  finally
+    let s:escolhas_dicionario = {}
+  endtry
+endfunction
+
+" Uma alteração no buffer; nenhuma gravação automática.
+function! studium#insere_material(item, ...) abort
+  if !get(a:item, 'inserivel', 0) | call s:erro(get(a:item, 'estado', 'Material indisponível.')) | return | endif
+  let l:insercao = a:item.insercao
+  let l:definicao = ''
+  if a:item.id =~# '^rodape-local:' && s:dicionario_path() !=# a:item.arquivo
+    call s:erro('Rodapé pertence a outro texto.') | return
+  endif
+  if a:item.id =~# '^transclusao:' && s:dicionario_path() ==# a:item.arquivo
+    call s:erro('Transclusão do próprio texto.') | return
+  endif
+  if a:item.id =~# '^rodape:'
+    if empty(s:dicionario_path()) | call s:erro('Abra um texto Org do Scriptorium.') | return | endif
+    let l:label = input('Rótulo do rodapé: ')
+    if l:label !~# '^[A-Za-z0-9_-]\+$' | call s:erro('Rótulo inválido.') | return | endif
+    if stridx(join(getline(1, '$'), "\n"), '[fn:' . l:label . ']') >= 0
+      call s:erro('Rótulo já utilizado.') | return
+    endif
+    let l:trecho = input('Trecho publicável da nota: ')
+    let l:dados = s:dicionario_json(['rodape', strpart(a:item.id, 7), l:label], l:trecho)
+    if empty(l:dados) | return | endif
+    let l:insercao = l:dados.insercao
+    let l:definicao = l:dados.definicao
+  elseif a:0 && a:item.id =~# '^cite:'
+    if a:1 =~# '[][;@[:cntrl:]]' | call s:erro('Localizador inválido.') | return | endif
+    let l:insercao = '[cite:@' . a:item.chave . (empty(a:1) ? '' : ', ' . a:1) . ']'
+  endif
+  if empty(l:insercao) | call s:erro('Material sem chamada inserível.') | return | endif
+  let l:linha = getline('.')
+  let l:pos = col('.') - 1
+  let l:partes = split(strpart(l:linha, 0, l:pos) . l:insercao . strpart(l:linha, l:pos), "\n", 1)
+  call setline('.', l:partes[0])
+  if len(l:partes) > 1
+    undojoin
+    call append(line('.'), l:partes[1:])
+  endif
+  if !empty(l:definicao)
+    undojoin
+    call append(line('$'), split(l:definicao, "\n", 1))
+  endif
+endfunction
+
+function! studium#dicionario(consulta, localizador) abort
+  if !s:exige_projeto() | return | endif
+  let l:query = empty(a:consulta) ? input('Dicionário (chave, título, autor, tipo): ') : a:consulta
+  let l:item = s:escolhe(l:query)
+  if empty(l:item) | return | endif
+  if a:localizador && l:item.id =~# '^cite:'
+    call studium#insere_material(l:item, input('Localizador (p. 42): '))
+  else
+    call studium#insere_material(l:item)
+  endif
+endfunction
+
+function! s:relatorio(dados) abort
+  if empty(a:dados) | return | endif
+  let l:lista = map(copy(get(a:dados, 'itens', [])), {_, r -> {'filename': s:pasta() . '/' . r.arquivo,
+        \ 'lnum': r.linha, 'col': r.coluna, 'text': r.id . ': ' . r.estado}})
+  call setloclist(0, l:lista, 'r')
+  if empty(l:lista) | call s:diz('Nenhuma ocorrência.') | else | lopen | endif
+  if !get(a:dados, 'completo', 0) | call s:diz('Consulta parcial.') | endif
+endfunction
+
+function! studium#valida() abort
+  if !s:exige_projeto() | return | endif
+  let l:path = s:dicionario_path()
+  if empty(l:path) | call s:erro('Abra um texto Org do Scriptorium.') | return | endif
+  call s:relatorio(s:dicionario_json(['valida', l:path, '--stdin'], join(getline(1, '$'), "\n") . "\n"))
+endfunction
+
+function! studium#usos(id) abort
+  if !s:exige_projeto() | return | endif
+  let l:id = empty(a:id) ? get(s:escolhe(input('Procurar usos: ')), 'id', '') : a:id
+  if !empty(l:id) | call s:relatorio(s:dicionario_json(['usos', l:id])) | endif
 endfunction
 
 highlight default link StudiumPrazo Comment
@@ -500,20 +649,5 @@ endfunction
 " Insere no buffer atual, e não no arquivo em disco; permite desfazer normalmente.
 function! studium#biblioteca() abort
   if exists('b:studium_diario') | call s:biblioteca_diario() | return | endif
-  if !s:exige_projeto() | return | endif
-  let l:categorias = ['Citações', 'Figuras', 'Tabelas', 'Fórmulas', 'Código', 'Textos', 'Objetos']
-  let l:n = inputlist(['Biblioteca:'] + map(copy(l:categorias), {i, v -> printf('%d  %s', i + 1, v)}))
-  if l:n < 1 || l:n > len(l:categorias) | return | endif
-  let l:itens = s:json('scriptorium', 'biblioteca', '--tipo', l:categorias[l:n-1])
-  if empty(l:itens) | call s:erro('Nenhum material nesta biblioteca.') | return | endif
-  let l:n = inputlist(['Inserir:'] + map(copy(l:itens), {i, v -> printf('%d  %s  %s', i+1, v.id, v.titulo)}))
-  if l:n < 1 || l:n > len(l:itens) | return | endif
-  let l:linha = getline('.')
-  let l:pos = col('.') - 1
-  let l:partes = split(strpart(l:linha, 0, l:pos) . l:itens[l:n-1].insercao . strpart(l:linha, l:pos), "\n", 1)
-  call setline('.', l:partes[0])
-  if len(l:partes)>1
-    undojoin
-    call append(line('.'), l:partes[1:])
-  endif
+  call studium#dicionario('', 0)
 endfunction

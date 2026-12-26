@@ -48,72 +48,73 @@
 <text x="482.00" y="268.60" textLength="108.00" fill="#ebdbb2">agenda lista</text>
 <text x="770.00" y="268.60" textLength="234.00" fill="#a89984">Lista o que está em aberto</text>
 <text x="32.00" y="288.60" textLength="153.00" fill="#a89984">AGENDAR E ALTERAR</text>
-<text x="482.00" y="288.60" textLength="126.00" fill="#ebdbb2">agenda conclui</text>
-<text x="617.00" y="288.60" textLength="36.00" fill="#928374">&lt;id&gt;</text>
-<text x="770.00" y="288.60" textLength="261.00" fill="#a89984">Conclui ou reabre uma entrada</text>
+<text x="482.00" y="288.60" textLength="153.00" fill="#ebdbb2">agenda identifica</text>
+<text x="644.00" y="288.60" textLength="36.00" fill="#928374">&lt;id&gt;</text>
+<text x="770.00" y="288.60" textLength="252.00" fill="#a89984">Atribui um identificador Org</text>
 <text x="32.00" y="308.60" textLength="9.00" fill="#ebdbb2">n</text>
 <text x="59.00" y="308.60" textLength="18.00" fill="#ebdbb2">F2</text>
 <text x="167.00" y="308.60" textLength="234.00" fill="#a89984">agenda na data selecionada</text>
-<text x="482.00" y="308.60" textLength="99.00" fill="#ebdbb2">agenda adia</text>
-<text x="590.00" y="308.60" textLength="99.00" fill="#928374">&lt;id&gt; &lt;data&gt;</text>
-<text x="770.00" y="308.60" textLength="252.00" fill="#a89984">Muda a data; aceita +7d, +2s</text>
+<text x="770.00" y="308.60" textLength="252.00" fill="#a89984">persistente a um compromisso</text>
 <text x="32.00" y="328.60" textLength="9.00" fill="#ebdbb2">e</text>
 <text x="59.00" y="328.60" textLength="18.00" fill="#ebdbb2">F4</text>
 <text x="167.00" y="328.60" textLength="153.00" fill="#a89984">edita projeto.org</text>
-<text x="482.00" y="328.60" textLength="117.00" fill="#ebdbb2">agenda remove</text>
-<text x="608.00" y="328.60" textLength="36.00" fill="#928374">&lt;id&gt;</text>
-<text x="770.00" y="328.60" textLength="162.00" fill="#a89984">Remove uma entrada</text>
+<text x="482.00" y="328.60" textLength="126.00" fill="#ebdbb2">agenda conclui</text>
+<text x="617.00" y="328.60" textLength="36.00" fill="#928374">&lt;id&gt;</text>
+<text x="770.00" y="328.60" textLength="261.00" fill="#a89984">Conclui ou reabre uma entrada</text>
 <text x="32.00" y="348.60" textLength="9.00" fill="#ebdbb2">f</text>
 <text x="167.00" y="348.60" textLength="225.00" fill="#a89984">altera a ficha do projeto</text>
-<text x="482.00" y="348.60" textLength="126.00" fill="#ebdbb2">agenda entrega</text>
-<text x="617.00" y="348.60" textLength="54.00" fill="#928374">&lt;data&gt;</text>
-<text x="770.00" y="348.60" textLength="270.00" fill="#a89984">Define a data da entrega final</text>
-<text x="482.00" y="368.60" textLength="135.00" fill="#ebdbb2">versao registra</text>
-<text x="626.00" y="368.60" textLength="99.00" fill="#928374">[descrição]</text>
-<text x="770.00" y="368.60" textLength="279.00" fill="#a89984">Registra uma versão de tudo que</text>
+<text x="482.00" y="348.60" textLength="99.00" fill="#ebdbb2">agenda adia</text>
+<text x="590.00" y="348.60" textLength="99.00" fill="#928374">&lt;id&gt; &lt;data&gt;</text>
+<text x="770.00" y="348.60" textLength="252.00" fill="#a89984">Muda a data; aceita +7d, +2s</text>
+<text x="482.00" y="368.60" textLength="117.00" fill="#ebdbb2">agenda remove</text>
+<text x="608.00" y="368.60" textLength="36.00" fill="#928374">&lt;id&gt;</text>
+<text x="770.00" y="368.60" textLength="162.00" fill="#a89984">Remove uma entrada</text>
 <text x="32.00" y="388.60" textLength="135.00" fill="#a89984">VERSÕES E CÓPIA</text>
-<text x="770.00" y="388.60" textLength="45.00" fill="#a89984">mudou</text>
+<text x="482.00" y="388.60" textLength="126.00" fill="#ebdbb2">agenda entrega</text>
+<text x="617.00" y="388.60" textLength="54.00" fill="#928374">&lt;data&gt;</text>
+<text x="770.00" y="388.60" textLength="270.00" fill="#a89984">Define a data da entrega final</text>
 <text x="32.00" y="408.60" textLength="9.00" fill="#ebdbb2">v</text>
 <text x="59.00" y="408.60" textLength="18.00" fill="#ebdbb2">F6</text>
 <text x="167.00" y="408.60" textLength="270.00" fill="#a89984">as versões do projeto, onde se</text>
-<text x="482.00" y="408.60" textLength="135.00" fill="#ebdbb2">versao compacta</text>
-<text x="770.00" y="408.60" textLength="243.00" fill="#a89984">Compacta o histórico agora;</text>
+<text x="482.00" y="408.60" textLength="135.00" fill="#ebdbb2">versao registra</text>
+<text x="626.00" y="408.60" textLength="99.00" fill="#928374">[descrição]</text>
+<text x="770.00" y="408.60" textLength="279.00" fill="#a89984">Registra uma versão de tudo que</text>
 <text x="167.00" y="428.60" textLength="252.00" fill="#a89984">registra uma versão (STU180)</text>
-<text x="770.00" y="428.60" textLength="207.00" fill="#a89984">nenhuma versão se perde</text>
+<text x="770.00" y="428.60" textLength="45.00" fill="#a89984">mudou</text>
 <text x="32.00" y="448.60" textLength="9.00" fill="#ebdbb2">R</text>
 <text x="167.00" y="448.60" textLength="279.00" fill="#a89984">documentos alterados por último</text>
-<text x="482.00" y="448.60" textLength="117.00" fill="#ebdbb2">versao desfaz</text>
-<text x="770.00" y="448.60" textLength="306.00" fill="#a89984">Desfaz a última versão numa versão</text>
+<text x="482.00" y="448.60" textLength="135.00" fill="#ebdbb2">versao compacta</text>
+<text x="770.00" y="448.60" textLength="243.00" fill="#a89984">Compacta o histórico agora;</text>
 <text x="167.00" y="468.60" textLength="72.00" fill="#a89984">(STU186)</text>
-<text x="770.00" y="468.60" textLength="288.00" fill="#a89984">nova; sem --confirmar, só mostra</text>
+<text x="770.00" y="468.60" textLength="207.00" fill="#a89984">nenhuma versão se perde</text>
 <text x="32.00" y="488.60" textLength="9.00" fill="#ebdbb2">X</text>
 <text x="167.00" y="488.60" textLength="234.00" fill="#a89984">grava uma cópia do projeto</text>
-<text x="482.00" y="488.60" textLength="108.00" fill="#ebdbb2">versao lista</text>
-<text x="770.00" y="488.60" textLength="252.00" fill="#a89984">Lista as versões registradas</text>
+<text x="482.00" y="488.60" textLength="117.00" fill="#ebdbb2">versao desfaz</text>
+<text x="770.00" y="488.60" textLength="306.00" fill="#a89984">Desfaz a última versão numa versão</text>
 <text x="167.00" y="508.60" textLength="261.00" fill="#a89984">inteiro, para outra instância</text>
-<text x="482.00" y="508.60" textLength="117.00" fill="#ebdbb2">versao mostra</text>
-<text x="608.00" y="508.60" textLength="72.00" fill="#928374">&lt;versão&gt;</text>
-<text x="770.00" y="508.60" textLength="288.00" fill="#a89984">Mostra o que mudou em uma versão</text>
+<text x="770.00" y="508.60" textLength="288.00" fill="#a89984">nova; sem --confirmar, só mostra</text>
 <text x="167.00" y="528.60" textLength="72.00" fill="#a89984">(STU107)</text>
-<text x="482.00" y="528.60" textLength="135.00" fill="#ebdbb2">versao restaura</text>
-<text x="626.00" y="528.60" textLength="126.00" fill="#928374">&lt;versão&gt; &lt;arq…</text>
-<text x="770.00" y="528.60" textLength="297.00" fill="#a89984">Recupera um arquivo de uma versão</text>
-<text x="770.00" y="548.60" textLength="72.00" fill="#a89984">anterior</text>
+<text x="482.00" y="528.60" textLength="108.00" fill="#ebdbb2">versao lista</text>
+<text x="770.00" y="528.60" textLength="252.00" fill="#a89984">Lista as versões registradas</text>
+<text x="482.00" y="548.60" textLength="117.00" fill="#ebdbb2">versao mostra</text>
+<text x="608.00" y="548.60" textLength="72.00" fill="#928374">&lt;versão&gt;</text>
+<text x="770.00" y="548.60" textLength="288.00" fill="#a89984">Mostra o que mudou em uma versão</text>
 <text x="32.00" y="568.60" textLength="144.00" fill="#a89984" font-weight="600">EM QUALQUER TELA</text>
 <rect x="185.00" y="563.50" width="261.00" height="1.00" fill="#504945"/>
-<text x="482.00" y="568.60" textLength="117.00" fill="#ebdbb2">versao inicia</text>
-<text x="770.00" y="568.60" textLength="288.00" fill="#a89984">Inicia o histórico de um projeto</text>
+<text x="482.00" y="568.60" textLength="135.00" fill="#ebdbb2">versao restaura</text>
+<text x="626.00" y="568.60" textLength="126.00" fill="#928374">&lt;versão&gt; &lt;arq…</text>
+<text x="770.00" y="568.60" textLength="297.00" fill="#a89984">Recupera um arquivo de uma versão</text>
 <text x="32.00" y="588.60" textLength="9.00" fill="#ebdbb2">:</text>
 <text x="59.00" y="588.60" textLength="27.00" fill="#ebdbb2">M-x</text>
 <text x="167.00" y="588.60" textLength="144.00" fill="#a89984">linha de comando</text>
-<text x="770.00" y="588.60" textLength="81.00" fill="#a89984">existente</text>
+<text x="770.00" y="588.60" textLength="72.00" fill="#a89984">anterior</text>
 <text x="32.00" y="608.60" textLength="27.00" fill="#ebdbb2">M-n</text>
 <text x="167.00" y="608.60" textLength="216.00" fill="#a89984">captura rápida Notae num</text>
-<text x="482.00" y="608.60" textLength="135.00" fill="#ebdbb2">projeto exporta</text>
-<text x="770.00" y="608.60" textLength="234.00" fill="#a89984">Grava uma cópia do projeto</text>
+<text x="482.00" y="608.60" textLength="117.00" fill="#ebdbb2">versao inicia</text>
+<text x="770.00" y="608.60" textLength="288.00" fill="#a89984">Inicia o histórico de um projeto</text>
 <text x="167.00" y="628.60" textLength="234.00" fill="#a89984">projeto (fora de campos de</text>
-<text x="770.00" y="628.60" textLength="252.00" fill="#a89984">inteiro, com o histórico e a</text>
-<text x="32.00" y="668.60" textLength="423.00" fill="#928374">Studium 1.0.0 Probatio. No shell: studium ajuda</text>
+<text x="770.00" y="628.60" textLength="81.00" fill="#a89984">existente</text>
+<text x="32.00" y="668.60" textLength="441.00" fill="#928374">Studium 1.2.0 Compositio. No shell: studium ajuda</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
@@ -129,7 +130,7 @@
 <text x="320.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="329.00" y="708.60" textLength="63.00" fill="#a89984">Filtrar</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
-<text x="32.00" y="728.60" textLength="117.00" fill="#ebdbb2" font-weight="600">Studium 1.0.0</text>
+<text x="32.00" y="728.60" textLength="117.00" fill="#ebdbb2" font-weight="600">Studium 1.2.0</text>
 <text x="176.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
 <text x="968.00" y="728.60" textLength="108.00" fill="#a89984">AJUDA início</text>
 </svg>

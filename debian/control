@@ -11,7 +11,7 @@ Package: studium
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}, git
 Recommends: bubblewrap, pandoc, openssh-client, poppler-utils, curl, xdg-utils
-Suggests: age, emacs, vim, neovim, latexmk, texlive-latex-extra, python3, jupyter-nbconvert
+Suggests: age, emacs, vim, neovim, latexmk, texlive-latex-extra, librsvg2-bin, python3, jupyter-nbconvert
 Description: local academic research workspace for the terminal
  Studium organizes research projects, references, notes, experiments,
  manuscripts and deadlines in open local files. It uses external text

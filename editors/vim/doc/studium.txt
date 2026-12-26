@@ -83,6 +83,16 @@ Num texto do projeto, uma linha também cria um cartão, sem copiar nada: >
 Depois de [cite:@ use CTRL-X CTRL-O para completar com as chaves de
 Bibliotheca/referencias.bib. A procura vale para chave, autoria e título.
 
+                                                      *studium-dicionario*
+:StudiumDicionario [consulta]  Catálogo local; Tab completa a seleção.
+:StudiumCita [consulta]        Inserir a citação e informar localizador.
+:StudiumUsos [id]              Localizar usos físicos; lista de localizações.
+:StudiumValida                 Conferir as chamadas do buffer sem gravá-lo.
+<LocalLeader>su                Consultar usos.
+<LocalLeader>sf                Validar buffer.
+Em Org, CTRL-X CTRL-O também completa [[fig:, [[tab:, [[eq:, [[cod:
+e [[gls:. Todas as consultas usam a API local versão 1.
+
 ==============================================================================
 OPÇÕES                                                        *studium-opcoes*
 

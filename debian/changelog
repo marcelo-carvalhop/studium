@@ -1,3 +1,20 @@
+studium (1.3.0-1) unstable; urgency=medium
+
+  * Add a versioned scientific writing dictionary and contextual lookup.
+  * Integrate buffer-local insertion and validation in external editors.
+  * Show availability and typed identifiers in the writing library.
+
+ -- Marcelo Carvalho <marcelocarvalho.p@gmail.com>  Sat, 26 Dec 2026 18:00:00 -0300
+
+studium (1.2.0-1) unstable; urgency=medium
+
+  * Consolidate editorial composition, including the 1.1 foundations.
+  * Add stable calls, groups, fragments, previews and per-work metadata.
+  * Preserve verified editions, audit sources and retain prior exports
+    when conversion fails or loses figures.
+
+ -- Marcelo Carvalho <marcelocarvalho.p@gmail.com>  Sat, 26 Dec 2026 12:00:00 -0300
+
 studium (1.0.0-1) unstable; urgency=medium
 
   * Prepare the first stable release after consolidation

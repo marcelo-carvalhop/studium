@@ -28,6 +28,11 @@
       <image width="1288" height="668">https://raw.githubusercontent.com/marcelo-carvalhop/studium/main/data/screenshots/stu110.png</image>
     </screenshot>
     <screenshot>
+      <caption>Editorial composition</caption>
+      <caption xml:lang="pt-BR">Composição editorial de uma obra</caption>
+      <image width="1288" height="668">https://raw.githubusercontent.com/marcelo-carvalhop/studium/main/data/screenshots/stu143.png</image>
+    </screenshot>
+    <screenshot>
       <caption>Manuscript reader</caption>
       <caption xml:lang="pt-BR">Leitor de manuscrito</caption>
       <image width="1288" height="668">https://raw.githubusercontent.com/marcelo-carvalhop/studium/main/data/screenshots/stu145.png</image>
@@ -39,6 +44,14 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release type="stable" version="1.3.0" date="2026-12-26">
+      <description><p>Scientific writing dictionary with typed identifiers, local completion, citation and object validation, and usage lookup for Emacs, Vim and Neovim.</p></description>
+    </release>
+    <release type="stable" version="1.2.0" date="2026-12-26">
+      <description>
+        <p>Compose multiple publications from one research project, with stable manuscript calls, editorial groups and fragments, PDF previews, per-work metadata, verified frozen editions and publication audits.</p>
+      </description>
+    </release>
     <release type="stable" version="1.0.0" date="2026-12-25">
       <description><p>First stable consolidation of the local academic research workspace, with recovery safeguards, terminal accessibility and Linux packaging.</p></description>
     </release>

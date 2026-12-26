@@ -1224,6 +1224,37 @@ Manuscript compile(const Workspace& w, const std::string& p, const std::string& 
     for (const auto& [loc, message] : errors) c.fail(loc.path, loc.line, message);
     return std::move(c.m);
 }
+std::vector<bool> editorial_lines(std::string_view raw) {
+    const auto lines = text::lines(raw);
+    std::vector<bool> visible(lines.size(), false);
+    std::string hidden;
+    int private_depth = 0;
+    bool header = true;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const auto t = text::trim(lines[i]), low = text::fold(t);
+        if (!hidden.empty()) {
+            if (low == hidden) hidden.clear();
+            continue;
+        }
+        const int level = heading(lines[i]);
+        if (header && begins(low, "#+filetags:") && private_heading(low)) return std::vector<bool>(lines.size(), false);
+        if (level) header = false;
+        if (private_depth && level && level <= private_depth) private_depth = 0;
+        if (level && !private_depth && private_heading(low)) private_depth = level;
+        if (low == ":properties:" || low == ":logbook:" || private_block(low)) {
+            hidden = low == ":properties:" || low == ":logbook:" ? ":end:" : block_end(low);
+            continue;
+        }
+        if (auto end = block_end(low); !end.empty()) {
+            visible[i] = !private_depth;
+            hidden = end;
+            continue;
+        }
+        visible[i] = !private_depth && !begins(t, "# ") && t != "#";
+    }
+    return visible;
+}
+
 bool public_note_excerpt(const Workspace& w, const std::string& p, const std::string& path, std::string_view snippet) {
     Compiler c{w, p, root(w, p), {}, {}, {}, 0, {}, {}};
     c.include(path, {}, 1);

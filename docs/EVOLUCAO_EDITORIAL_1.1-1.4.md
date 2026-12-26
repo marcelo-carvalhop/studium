@@ -246,6 +246,13 @@ Aceitação: concluir um manuscrito no editor com buffer ainda não salvo,
 sem sair para procurar identificadores, com inserção exata, busca local
 e validação de citações e objetos.
 
+### Implementação da 1.3
+
+A API, o catálogo, os três editores e STU142 estão documentados em
+[Dicionário científico](DICIONARIO.md). A verificação de publicação
+continua separada da triagem do dicionário. A homologação no THEO e
+a CI são gates de aceitação, não presumidas pelo incremento de versão.
+
 ## 1.4.0 — Exemplaria
 
 Não há fonte única de modelos de publicação. O catálogo local será
@@ -343,7 +350,7 @@ científica nem detecção universal de dados pessoais. A conversão isolada
 recebe somente as figuras e insumos necessários. A exportação não rigorosa
 mantém o fallback local informado das versões anteriores; sob rigor e nas
 edições congeladas, o fallback exige autorização explícita. Modelos LaTeX
-arbitrários permanecem no escopo de 1.3. A versão de distribuição não muda
+arbitrários permanecem no escopo de 1.4. A versão de distribuição não muda
 até a homologação e aprovação do conjunto.
 
 #### Correção de homologação da etapa 7
@@ -356,3 +363,15 @@ concorrência verificam a causa da recusa, não apenas a exceção. A
 conversão mantém o teto de processos padrão do Studium (RLIMIT_NPROC
 também contabiliza a sessão do usuário). Acrescentados testes de PNG
 real, perda de mídia e resolução relativa de caminhos sob Bubblewrap.
+
+
+### Consolidação 1.2.0
+
+A preparação da versão 1.2.0 reúne as entregas C11 e C12. O mantenedor
+confirmou a execução sem falhas dos testes após a correção da etapa 7 no
+THEO; isso não substitui os testes da árvore com a versão atualizada nem
+a homologação do pacote de distribuição. As descrições de incrementos
+acima ficam como histórico dos respectivos estados, não como pendências
+atuais. Consultar [notas](RELEASE_NOTES_1.2.md) e
+[roteiro de liberação](LIBERACAO_1.2.md) para o estado final e limites.
+A implementação de D13 e Exemplaria não é antecipada nesta versão.

@@ -576,7 +576,7 @@ Cada módulo ocupa a sua dezena. O código sem identificador abre o mais natural
 | Bibliotheca | STU110 catálogo, STU111 cadastro, STU112 ficha, STU113 alteração, STU114 histórico, STU115 leitura da fonte, STU116 estilos CSL, STU117 auditoria, STU118 importar arquivo |
 | Notae | STU120 catálogo, STU121 nova nota, STU122 ficha, STU123 alteração, STU124 linha do tempo, STU125 leitura, STU126 agenda da nota, STU127 vínculos da nota, STU128 conferência da promoção editorial |
 | Investigatio | STU130 painel geral, STU131 novo registro, STU132 ficha experimental, STU135 diário científico |
-| Scriptorium | STU140 estrutura, STU141 nova seção, STU142 bibliotecas de redação, STU143 Compositio (composição final), STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto, STU148 autoria editorial, STU149 ficha editorial; STU184 edições congeladas por obra |
+| Scriptorium | STU140 estrutura, STU141 nova seção, STU142 Dictionarium (dicionário científico), STU143 Compositio (composição final), STU144 sessão de transcrição, STU145 leitor, STU146 exportação, STU147 obras do projeto, STU148 autoria editorial, STU149 ficha editorial; STU184 edições congeladas por obra |
 | Memoria | STU150 cartões, STU151 novo cartão, STU154 sessão de revisão, STU155 cartão |
 | Agenda | STU160 agenda, STU161 novo agendamento, STU162 um dia, STU163 alteração, STU164 cronograma, STU165 semana |
 | Praesentatio | STU170 pacotes, STU171 novo pacote, STU172 composição e auditoria, STU175 prévia |
@@ -752,7 +752,8 @@ O Studium não edita texto: chama o Emacs, o Vim ou o Neovim. O editor aberto po
 - Fora de um projeto, nenhuma tecla, cor ou opção do editor muda.
 - Nunca se edita um arquivo de configuração da pessoa. A integração vive no diretório de pacotes de cada editor, e removê-la é apagar um diretório.
 - Data, busca, agenda e referências passam sempre pelo programa `studium`. Não reimplemente uma regra em Vimscript, Lua ou Lisp. A linha de modo do Emacs lê apenas a ficha em memória: a consulta ocorre em segundo plano ao abrir ou gravar o documento e termina após cinco segundos. Erros de consulta não impedem a edição nem são repetidos a cada atualização da tela.
-- As letras são as mesmas nos três, depois do prefixo (`\s` no Vim e Neovim, `C-c s` no Emacs): `i` ir, `n` nota, `c` capturar post-it, `m` cartão da Memoria, `a` agendar, `b` buscar, `v` versão, `t` concluir, `d` data, `l` inserir material, `D` diário de hoje, `s` voltar ao painel.
+- As letras são as mesmas nos três, depois do prefixo (`\s` no Vim e Neovim, `C-c s` no Emacs): `i` ir, `n` nota, `c` capturar post-it, `m` cartão da Memoria, `a` agendar, `b` buscar, `v` versão, `t` concluir, `d` data, `l` inserir material, `u` usos, `f` validar buffer, `D` diário de hoje, `s` voltar ao painel.
+- Dictionarium usa a API local versionada; a consulta é explícita, a inserção ocorre no buffer corrente e a validação lê stdin. Não escrever o manuscrito nem iniciar outro editor. O catálogo no STU142 só é atualizado em refresh; estados textuais precedem a cor. Ver [DICIONARIO.md](DICIONARIO.md).
 - Uma entrada do Diarium é reconhecida pelo caminho (`Diarium/AAAA/AAAA-MM-DD….org`) e não pertence a projeto nenhum: valem `l`, `D`, `d` e `s`, a linha de estado diz `Diarium`, e o editor aberto para ela não recebe `STUDIUM_PROJETO`.
 
 ---

@@ -1,6 +1,6 @@
 ;;; studium.el --- Pesquisa acadêmica com o Studium  -*- lexical-binding: t; -*-
 
-;; Version: 0.4.1
+;; Version: 0.5.0
 ;; Package-Requires: ((emacs "27.1"))
 ;; Keywords: outlines, bib, calendar
 
@@ -473,24 +473,121 @@ O buffer é gravado antes, porque o Studium lê o arquivo em disco."
 
 ;;;; Biblioteca de redação
 
-(defun studium-insert-material ()
-  "Escolhe uma biblioteca de redação e insere o material no ponto.
-Numa entrada do diário, as referências e notas de todos os projetos.
-O buffer não é gravado: a inserção se desfaz como qualquer outra."
-  (interactive)
+(defun studium--dictionary-path ()
+  (let ((path (and buffer-file-name (file-relative-name buffer-file-name (studium-directory)))))
+    (and path (string-match-p "\\`Scriptorium/[^/]+\\.org\\'" path) path)))
+
+(defun studium--dictionary (query &rest options)
+  (studium--require-project)
+  (let* ((path (studium--dictionary-path))
+         (answer (apply #'studium--json "scriptorium" "dicionario" query "--api" "1" "--limite" "40000"
+                        (append options (when path (list "--arquivo" path))))))
+    (unless (equal (alist-get 'api answer) 1) (user-error "Studium: API incompatível"))
+    (unless (alist-get 'completo answer) (message "Studium: catálogo parcial; refine a consulta"))
+    (alist-get 'itens answer)))
+
+(defun studium--dictionary-choose (query)
+  (let* ((items (studium--dictionary query "--todos"))
+         (choices (mapcar (lambda (item)
+                            (cons (format "%s | %s | %s | %s | %s:%s"
+                                          (alist-get 'id item) (alist-get 'titulo item)
+                                          (alist-get 'autor item) (alist-get 'estado item)
+                                          (alist-get 'arquivo item) (alist-get 'linha item)) item))
+                          items)))
+    (unless choices (user-error "Nenhum material localizado"))
+    (cdr (assoc (completing-read "Material: " choices nil t) choices))))
+
+(defun studium--dictionary-input (input &rest args)
+  ;; No write or revert of the current buffer.
+  (let ((extra (list "-p" studium-project "--root" studium-root))
+        (binary (studium--binary))
+        (coding-system-for-read 'utf-8)
+        (coding-system-for-write 'utf-8))
+    (with-temp-buffer
+      (insert input)
+      (let ((status (apply #'call-process-region (point-min) (point-max) binary t t nil
+                           (append '("scriptorium" "dicionario") args '("--api" "1" "--json") extra))))
+        (unless (eq status 0) (user-error "%s" (string-trim (buffer-string))))
+        (let ((answer (json-parse-string (buffer-string) :object-type 'alist :array-type 'list
+                                         :null-object nil :false-object nil)))
+          (unless (equal (alist-get 'api answer) 1) (user-error "Studium: API incompatível"))
+          answer)))))
+
+(defun studium--insert-dictionary-item (item &optional locator)
+  (unless (alist-get 'inserivel item) (user-error "%s" (alist-get 'estado item)))
+  (let ((id (alist-get 'id item))
+        (insertion (alist-get 'insercao item)))
+    (when (and (string-prefix-p "rodape-local:" id)
+               (not (equal (studium--dictionary-path) (alist-get 'arquivo item))))
+      (user-error "Rodapé pertence a outro texto"))
+    (when (and (string-prefix-p "transclusao:" id)
+               (equal (studium--dictionary-path) (alist-get 'arquivo item)))
+      (user-error "Transclusão do próprio texto"))
+    (cond
+     ((string-prefix-p "rodape:" id)
+      (unless (studium--dictionary-path) (user-error "Abra um texto Org do Scriptorium"))
+      (let* ((label (read-string "Rótulo do rodapé: "))
+             (mark (concat "[fn:" label "]"))
+             (excerpt (read-string "Trecho publicável da nota: ")))
+        (save-restriction
+          (widen)
+          (save-excursion
+            (goto-char (point-min))
+            (when (search-forward mark nil t) (user-error "Rótulo já utilizado")))
+          (let ((answer (studium--dictionary-input excerpt "rodape" (substring id 7) label)))
+            (atomic-change-group
+              (insert (alist-get 'insercao answer))
+              (save-excursion (goto-char (point-max)) (insert (alist-get 'definicao answer))))))))
+     ((and locator (string-prefix-p "cite:" id))
+      (when (string-match-p "[][;@[:cntrl:]]" locator) (user-error "Localizador inválido"))
+      (insert (concat "[cite:@" (alist-get 'chave item)
+                      (unless (string-empty-p locator) (concat ", " locator)) "]")))
+     ((or (not insertion) (string-empty-p insertion)) (user-error "Material sem chamada inserível"))
+     (t (atomic-change-group (insert insertion))))))
+
+(defun studium-insert-material (&optional locator)
+  "Consulta o dicionário e insere no cursor, sem salvar. C-u pede localizador de citação."
+  (interactive "P")
   (cond
    (studium-diary (studium--insert-diary-material))
-   ((not studium-project) (user-error "Arquivo fora de um projeto do Studium"))
-   (t
-    (let* ((type (completing-read "Biblioteca: " '("Citações" "Figuras" "Tabelas" "Fórmulas" "Código" "Textos" "Objetos")
-                                  nil t))
-           (items (studium--json "scriptorium" "biblioteca" "--tipo" type))
-           (choices (mapcar (lambda (item)
-                              (cons (format "%s — %s" (alist-get 'id item) (alist-get 'titulo item)) item))
-                            items)))
-      (unless choices (user-error "Nenhum material nesta biblioteca"))
-      (let ((item (cdr (assoc (completing-read "Inserir: " choices nil t) choices))))
-        (atomic-change-group (insert (alist-get 'insercao item))))))))
+   (t (studium--require-project)
+      (let ((item (studium--dictionary-choose (read-string "Dicionário (chave, título, autor, tipo): "))))
+        (studium--insert-dictionary-item
+         item (when (and locator (string-prefix-p "cite:" (alist-get 'id item)))
+                (read-string "Localizador (p. 42): ")))))))
+
+(defun studium--dictionary-report (answer)
+  (let ((root (studium-directory))
+        (buffer (get-buffer-create "*Studium dicionário*")))
+    (with-current-buffer buffer
+      (require 'compile)
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (unless (alist-get 'completo answer) (insert "Consulta parcial.\n"))
+        (dolist (item (alist-get 'itens answer))
+          (insert (format "%s:%d:%d: %s — %s\n"
+                          (expand-file-name (alist-get 'arquivo item) root)
+                          (alist-get 'linha item) (alist-get 'coluna item)
+                          (alist-get 'id item) (alist-get 'estado item))))
+        (when (= (point-min) (point-max)) (insert "Nenhuma ocorrência.\n")))
+      (compilation-mode))
+    (display-buffer buffer)))
+
+(defun studium-dictionary-usages ()
+  "Consulta usos físicos de um identificador nos manuscritos."
+  (interactive)
+  (let ((id (alist-get 'id (studium--dictionary-choose (read-string "Procurar usos: ")))))
+    (studium--dictionary-report (studium--json "scriptorium" "dicionario" "usos" id "--api" "1"))))
+
+(defun studium-dictionary-validate ()
+  "Confere as chamadas do buffer, inclusive as alterações ainda não salvas."
+  (interactive)
+  (let ((path (studium--dictionary-path)))
+    (unless path (user-error "Abra um texto Org do Scriptorium"))
+    (studium--dictionary-report
+     (studium--dictionary-input (save-restriction (widen)
+                                    (buffer-substring-no-properties (point-min) (point-max)))
+                                "valida" path "--stdin"))))
 
 ;;;; Modo
 
@@ -498,6 +595,8 @@ O buffer não é gravado: a inserção se desfaz como qualquer outra."
   (let ((map (make-sparse-keymap)))
     (define-key map "i" #'studium-go)
     (define-key map "l" #'studium-insert-material)
+    (define-key map "u" #'studium-dictionary-usages)
+    (define-key map "f" #'studium-dictionary-validate)
     (define-key map "n" #'studium-new-document)
     (define-key map "c" #'studium-quick-capture)
     (define-key map "m" #'studium-memoria-card)
@@ -526,7 +625,8 @@ O buffer não é gravado: a inserção se desfaz como qualquer outra."
   :lighter (:eval (studium-mode-line))
   :keymap studium-mode-map
   (if (not studium-mode)
-      (progn (remove-hook 'after-save-hook #'studium--after-save t)
+      (progn (remove-hook 'completion-at-point-functions #'studium-complete-citation t)
+             (remove-hook 'after-save-hook #'studium--after-save t)
              (remove-hook 'kill-buffer-hook #'studium--cancel-record t)
              (studium--cancel-record)
              (setq studium--record nil)
@@ -547,16 +647,28 @@ O buffer não é gravado: a inserção se desfaz como qualquer outra."
       (studium-refresh-deadlines))))
 
 (defun studium-complete-citation ()
-  "Completa as chaves do BibTeX depois de [cite:@."
-  (let ((end (point)) (start (save-excursion (skip-chars-backward "A-Za-z0-9_:.-") (point))))
-    (when (and (eq (char-before start) ?@) (save-excursion (re-search-backward "\\[cite[^]\n]*\\=" (line-beginning-position) t)))
-      (let ((references (studium--json "referencias")))
-        (list start end (mapcar (lambda (r) (alist-get 'key r)) references)
-              :exclusive 'no
-              :annotation-function
-              (lambda (key)
-                (let ((r (seq-find (lambda (r) (equal key (alist-get 'key r))) references)))
-                  (format "  %s  %s" (alist-get 'year r) (truncate-string-to-width (or (alist-get 'title r) "") 60)))))))))
+  "Completa chaves e objetos no contexto Org, consultando apenas a categoria necessária."
+  (when (and studium-project (not studium-diary))
+    (let* ((end (point))
+           (before (buffer-substring-no-properties (line-beginning-position) end))
+           (context (cond
+                     ((string-match "\\[cite[^]\n]*@\\([A-Za-z0-9_:.-]*\\)\\'" before) "chaves")
+                     ((string-match "\\[\\[\\(\\(?:fig\\|tab\\|eq\\|cod\\):[A-Za-z0-9_:.-]*\\)\\'" before) "Objetos")
+                     ((string-match "\\[\\[\\(gls:[A-Za-z0-9_:.-]*\\)\\'" before) "Glossário"))))
+      (when context
+        (let* ((prefix (match-string 1 before))
+               (start (- end (length prefix)))
+               (items (studium--dictionary prefix "--tipo" context))
+               (choices (mapcar (lambda (i)
+                                  (cons (if (equal context "Glossário")
+                                            (concat "gls:" (alist-get 'chave i))
+                                          (alist-get 'chave i)) i)) items)))
+          (list start end (mapcar #'car choices)
+                :exclusive 'no
+                :annotation-function
+                (lambda (key)
+                  (let ((i (cdr (assoc key choices))))
+                    (format "  %s  %s" (alist-get 'ano i) (alist-get 'titulo i))))))))))
 
 ;;;###autoload
 (defun studium-maybe-enable ()

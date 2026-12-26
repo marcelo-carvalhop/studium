@@ -67,4 +67,27 @@
       (should-not (process-live-p process))
       (should-not studium--record-process))))
 
+(ert-deftest studium-dictionary-buffer-insertion ()
+  (with-temp-buffer
+    (let ((item '((id . "cite:silva2024") (chave . "silva2024")
+                  (inserivel . t) (insercao . "[cite:@silva2024]"))))
+      (insert "Texto ")
+      (studium--insert-dictionary-item item "p. 42")
+      (should (equal (buffer-string) "Texto [cite:@silva2024, p. 42]"))
+      (should (buffer-modified-p))
+      (should-error (studium--insert-dictionary-item item "linha]")))))
+
+(ert-deftest studium-dictionary-completion-context ()
+  (with-temp-buffer
+    (setq-local studium-project "tcc")
+    (insert "Texto [cite:@sil")
+    (cl-letf (((symbol-function 'studium--dictionary)
+               (lambda (&rest args)
+                 (should (equal args '("sil" "--tipo" "chaves")))
+                 '(((chave . "silva2024") (ano . "2024") (titulo . "Rede"))))))
+      (should (member "silva2024" (nth 2 (studium-complete-citation)))))
+    (erase-buffer)
+    (insert "nome@example.org")
+    (should-not (studium-complete-citation))))
+
 ;;; test_emacs.el ends here

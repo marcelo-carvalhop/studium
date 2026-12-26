@@ -1,6 +1,7 @@
 #include "panels/panels.hpp"
 #include "panels/common.hpp"
 #include "core/scriptorium.hpp"
+#include "core/dicionario.hpp"
 #include "core/edicoes.hpp"
 #include "core/genres.hpp"
 #include "core/origem.hpp"
@@ -26,32 +27,42 @@ std::string quoted_path(std::string_view path) {
 }
 class Library : public Panel {
     ui::Table table;
-    std::vector<Material> all, items;
+    std::vector<dicionario::Item> all, items;
+    bool complete = true;
     std::string path;
     int line, category = 0;
-    const std::vector<std::string> categories = {"Citações", "Figuras", "Tabelas", "Fórmulas", "Código", "Textos"};
+    const std::vector<std::string> categories = {"Citações", "Figuras", "Tabelas", "Fórmulas", "Código",
+                                                 "Textos",   "Objetos", "Rodapés", "Âncoras",  "Glossário"};
     void select() {
         items.clear();
         table.rows.clear();
         for (auto& m : all)
-            if (m.type == categories[category]) {
+            if (m.type == categories[category] &&
+                !(m.id.starts_with("rodape-local:") && !path.empty() && m.path != path) &&
+                !(m.id.starts_with("transclusao:") && m.path == path)) {
                 items.push_back(m);
-                table.rows.push_back({{{m.id, Ink::Link}, {m.title, Ink::Text}, {m.path, Ink::Muted}}, m.id});
+                table.rows.push_back(
+                    {{{m.id, Ink::Link}, {m.title, Ink::Text}, {m.state, m.usable ? Ink::Muted : Ink::Label}},
+                     m.id + "|" + m.path + ":" + std::to_string(m.line)});
             }
         table.clamp();
     }
 
 public:
     Library(App& a, std::string p, int l) : Panel(a), path(std::move(p)), line(l) {
-        table.columns = {{"Identificador", 23, false, 1}, {"Título", 0}, {"Origem", 25, false, 2}};
+        table.columns = {
+            {"Identificador", 23, false, 0, 14}, {"Título", 0, false, 0, 14}, {"Situação", 22, false, 0, 12}};
         table.operations = {{'s', "inserir"}};
-        table.empty = "Nenhum material nesta biblioteca.";
+        table.empty = "Nenhum material. Tab alterna a categoria.";
         refresh();
     }
     int code() const override { return 142; }
-    std::string title() const override { return "Bibliotecas de redação"; }
+    std::string title() const override { return "Dictionarium — dicionário científico"; }
     std::string status() const override { return text::upper(categories[category]) + " " + table.position(); }
     std::string help() const override {
+        if (!complete) return "Catálogo parcial. Refine a consulta pelo comando; consulte F1.";
+        if (!items.empty() && table.cursor >= 0 && table.cursor < int(items.size()))
+            return items[static_cast<size_t>(table.cursor)].path;
         return path.empty() ? "Inserção no cursor do editor: consulte F1."
                             : path + (line > 0 ? ":" + std::to_string(line) : " · fim do arquivo");
     }
@@ -59,15 +70,21 @@ public:
         return {{"F1", "?", "Ajuda"}, {"Tab", "", "Biblioteca"}, {"Enter", "s", "Inserir"}, {"F3", "q", "Voltar"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"Tab", "alternar categorias"},
-                {"Enter s", "inserir no arquivo selecionado, na posição indicada"},
-                {"B", "abrir biblioteca a partir de um arquivo ou bloco de leitura"},
-                {"StudiumBiblioteca", "inserir no cursor real do Vim/Neovim, inclusive buffer não salvo"},
-                {"studium-insert-material", "inserir no cursor real do Emacs"},
-                {"F3", "voltar"}};
+        return {
+            {"Tab", "alternar categorias"},
+            {"Enter s", "inserir no arquivo selecionado, na posição indicada"},
+            {"B", "abrir biblioteca a partir de um arquivo ou bloco de leitura"},
+            {"StudiumDicionario", "buscar e inserir no cursor real do Vim/Neovim, inclusive buffer não salvo"},
+            {"scriptorium dicionario", "buscar por título, chave, autor, ano ou estado; --todos inclui indisponíveis"},
+            {"scriptorium dicionario usos", "localizar chamadas por identificador; --obra restringe"},
+            {"scriptorium dicionario valida", "conferir as chamadas de um arquivo Org sem modificar"},
+            {"studium-insert-material", "inserir no cursor real do Emacs"},
+            {"F3", "voltar"}};
     }
     void refresh() override {
-        all = library(app.workspace(), app.session().id());
+        auto catalog = dicionario::catalogue(app.workspace(), app.session().id());
+        all = std::move(catalog.items);
+        complete = catalog.complete;
         select();
     }
     void draw(Area a) override {
@@ -93,7 +110,12 @@ public:
             else {
                 const int row = r.run.empty() ? table.cursor : r.run.front().first;
                 if (row < 0 || row >= int(items.size())) return true;
-                const auto id = items[static_cast<size_t>(row)].id;
+                const auto& item = items[static_cast<size_t>(row)];
+                if (!item.usable || item.insertion.empty()) {
+                    app.say(Tone::Info, item.state);
+                    return true;
+                }
+                const auto id = item.id;
                 if (run_command(app, "scriptorium inserir", {path, id},
                                 {{"linha", line > 0 ? std::to_string(line) : "fim"}}))
                     app.back();

@@ -1,4 +1,5 @@
 // Organização, biblioteca de materiais e publicação do manuscrito.
+#include "core/dicionario.hpp"
 #include "core/markup.hpp"
 #include "core/edicoes.hpp"
 #include "core/scriptorium.hpp"
@@ -1387,67 +1388,11 @@ void accept(const Workspace& w, const std::string& p, const Work& work, const Fi
 }
 std::vector<Material> library(const Workspace& w, const std::string& p) {
     std::vector<Material> out;
-    std::set<std::string> retired;
-    for (auto& b : bib::list(w, p))
-        if (b.retired()) retired.insert(b.key);
-    for (auto& r : w.references(p))
-        if (!retired.count(r.key))
-            out.push_back(
-                {"cite:" + r.key, "Citações", r.title, "Bibliotheca/referencias.bib", "[cite:@" + r.key + "]"});
-    for (auto& n : notae::list(w, p)) {
-        if (n.legacy || n.archived || n.missing || n.format != "org" ||
-            (n.epistemic != "confirmado" && n.epistemic != "nao-classificada"))
-            continue;
-        std::string type = n.type == "tabela"                          ? "Tabelas"
-                           : n.type == "formula"                       ? "Fórmulas"
-                           : n.type == "codigo"                        ? "Código"
-                           : n.type == "citacao"                       ? "Citações"
-                           : n.type == "ensaio" || n.type == "tecnica" ? "Textos"
-                                                                       : "";
-        if (type.empty()) continue;
-        out.push_back({"nota:" + n.id, type, n.title, n.path, "\n" + notae::marker(n.id) + "\n"});
-    }
-    auto add = [&](std::string path) {
-        auto ext = text::fold(files::extension(path));
-        auto title = files::stem(path);
-        if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".svg") {
-            auto id = "fig:" + text::slug(path);
-            out.push_back({id, "Figuras", title, path,
-                           "\n#+CAPTION: " + title + "\n#+LABEL: " + id + "\n[[file:" + path + "]]\n"});
-        } else if (ext == ".csv")
-            out.push_back({"csv:" + path, "Tabelas", title, path, "\n#+TRANSCLUIR: " + path + "\n"});
-    };
-    auto images = [&](auto&& self, const std::string& folder, int depth) -> void {
-        if (depth > 5 || out.size() > 2000) return;
-        for (auto& f : files::list(safe(w, p, folder))) {
-            if (f.link || f.name.starts_with(".")) continue;
-            auto path = folder + "/" + f.name;
-            if (f.directory)
-                self(self, path, depth + 1);
-            else if (f.regular && (files::extension(path) == ".png" || files::extension(path) == ".svg" ||
-                                   files::extension(path) == ".jpg" || files::extension(path) == ".jpeg"))
-                add(path);
-        }
-    };
-    images(images, "Scriptorium/figuras", 0);
-    images(images, "Notae/Resultados", 0);
-    for (auto& r : bib::list(w, p))
-        if (!r.legacy && !r.retired()) images(images, bib::directory(r.key), 0);
-    for (auto& e : investigatio::experiments(w, p))
-        if (!e.retired)
-            for (auto& f : investigatio::artifacts(w, p, e)) add(f.path);
-    std::sort(out.begin(), out.end(), [](auto& a, auto& b) { return std::tie(a.type, a.id) < std::tie(b.type, b.id); });
-    // The objects of the main work, for a call where the editor's cursor is (SCR-001): never inserted by Studium.
-    try {
-        const Manuscript main = compile(w, p, work_address(kMainWork));
-        for (const Object& o : objects(main))
-            if (!o.label.empty())
-                out.push_back({o.label, "Objetos",
-                               object_call(main, o.label) + (o.caption.empty() ? "" : " — " + o.caption), o.origin.path,
-                               "[[" + o.label + "]]"});
-    } catch (const std::exception&) {}
+    for (const auto& i : dicionario::catalogue(w, p).items)
+        if (i.usable && !i.insertion.empty()) out.push_back({i.id, i.type, i.title, i.path, i.insertion});
     return out;
 }
+
 namespace {
 // The version of Pandoc, as `pandoc --version` says it in its first line: "pandoc 3.1.3".
 struct Version {
@@ -3251,7 +3196,20 @@ std::vector<Command> manuscript_commands() {
              auto raw = before.bytes;
              auto ls = library(c.workspace, p);
              auto it = std::find_if(ls.begin(), ls.end(), [&](auto& m) { return m.id == a.word(1); });
+             if (it == ls.end()) {
+                 // IDs exposed by the pre-1.3 library remain accepted when unambiguous.
+                 const auto old = [&](const auto& m) {
+                     return (m.id.starts_with("objeto:") && m.id.substr(7) == a.word(1)) ||
+                            (m.id.starts_with("figura:") && "fig:" + text::slug(m.path) == a.word(1));
+                 };
+                 it = std::find_if(ls.begin(), ls.end(), old);
+                 if (it != ls.end() && std::find_if(std::next(it), ls.end(), old) != ls.end())
+                     throw Error("Identificador antigo ambíguo. Consulte o dicionário.");
+             }
              if (it == ls.end()) throw Error("Material indisponível.");
+             if ((it->id.starts_with("rodape-local:") && it->path != path) ||
+                 (it->id.starts_with("transclusao:") && it->path == path))
+                 throw Error("Material incompatível com o arquivo de destino.");
              const size_t pos = insertion_point(raw, a);
              auto insert = it->insertion;
              if (pos == raw.size() && !raw.empty() && raw.back() != '\n') insert = "\n" + insert;

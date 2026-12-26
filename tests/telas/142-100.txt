@@ -1,11 +1,11 @@
-  STU142  tcc                          BIBLIOTECAS DE REDAÇÃO                seg 22/03/2027  13:42
+  STU142  tcc                   DICTIONARIUM — DICIONÁRIO CIENTÍFICO         seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
   Destino . . . . : selecione um arquivo na redação
 
   CITAÇÕES ──────────────────────────────────────────────────────────────────────────── 1 material
 
-  Op  Identificador            Título                                    Origem
-  __  cite:silva2024           Relógios lógicos                          Bibliotheca/referencias.…
+  Op  Identificador            Título                                       Situação
+  __  cite:silva2024           Relógios lógicos                             disponível
 
 
 
@@ -24,7 +24,7 @@
 
 
 
-  Inserção no cursor do editor: consulte F1.
+  Bibliotheca/referencias.bib
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  F3=Voltar  s=Inserir
   tcc   sem histórico                                                                 CITAÇÕES 1/1

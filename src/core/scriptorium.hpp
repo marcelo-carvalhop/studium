@@ -235,6 +235,9 @@ std::string citation(const Manuscript&, std::string_view key);
 // Named Org footnotes; source labels remain in the source, compiled labels are scoped per file.
 std::string display_footnotes(const Manuscript&, std::string_view content);
 // Verifies that a manually selected snippet belongs to public prose, excluding private headings and blocks.
+// Non-evaluating source map for the writing dictionary. Private subtrees, drawers,
+// comments and literal block contents are excluded; public block starts and directives remain.
+std::vector<bool> editorial_lines(std::string_view raw);
 bool public_note_excerpt(const Workspace&, const std::string& project, const std::string& path, std::string_view);
 std::string figure_number(int n);
 std::string section_path(std::string_view title, std::string_view id);

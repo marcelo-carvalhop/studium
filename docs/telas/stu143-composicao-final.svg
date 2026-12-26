@@ -15,11 +15,11 @@
 <text x="140.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
 <text x="158.00" y="88.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="88.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="88.60" textLength="495.00" fill="#fbf1c7">Sincronização lógica em redes CAN FD · ABNT · principal</text>
+<text x="194.00" y="88.60" textLength="612.00" fill="#fbf1c7">Sincronização lógica em redes CAN FD · monografia · ABNT · principal</text>
 <text x="32.00" y="108.60" textLength="117.00" fill="#a89984">Arquivo único</text>
 <text x="158.00" y="108.60" textLength="9.00" fill="#665c54">.</text>
 <text x="176.00" y="108.60" textLength="9.00" fill="#928374">:</text>
-<text x="194.00" y="108.60" textLength="468.00" fill="#fe8019">Scriptorium/Estrutura/manuscrito.org · desatualizado</text>
+<text x="194.00" y="108.60" textLength="324.00" fill="#ebdbb2">Scriptorium/Estrutura/manuscrito.org</text>
 <text x="32.00" y="128.60" textLength="63.00" fill="#a89984">Autoria</text>
 <text x="104.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
@@ -28,8 +28,8 @@
 <text x="176.00" y="128.60" textLength="9.00" fill="#928374">:</text>
 <text x="194.00" y="128.60" textLength="369.00" fill="#ebdbb2">Marina Duarte; Prof. Dr. Heitor Valadares</text>
 <text x="32.00" y="168.60" textLength="72.00" fill="#fabd2f" font-weight="600">CHAMADAS</text>
-<rect x="113.00" y="163.50" width="612.00" height="1.00" fill="#504945"/>
-<text x="734.00" y="168.60" textLength="342.00" fill="#928374">4 textos, 768 palavras, 1 texto pronto</text>
+<rect x="113.00" y="163.50" width="594.00" height="1.00" fill="#504945"/>
+<text x="716.00" y="168.60" textLength="360.00" fill="#928374">6 textos, 768 palavras, 3 textos prontos</text>
 <text x="32.00" y="188.60" textLength="18.00" fill="#928374">Op</text>
 <text x="77.00" y="188.60" textLength="45.00" fill="#928374">Ordem</text>
 <text x="140.00" y="188.60" textLength="63.00" fill="#928374">Arquivo</text>
@@ -47,49 +47,59 @@
 <text x="977.00" y="208.60" textLength="54.00" fill="#b8bb26">pronto</text>
 <text x="32.00" y="228.60" textLength="18.00" fill="#665c54">__</text>
 <text x="113.00" y="228.60" textLength="9.00" fill="#928374">2</text>
-<text x="140.00" y="228.60" textLength="126.00" fill="#83a598">introducao.org</text>
-<text x="356.00" y="228.60" textLength="72.00" fill="#a89984">capítulo</text>
-<text x="464.00" y="228.60" textLength="90.00" fill="#ebdbb2">Introdução</text>
-<text x="941.00" y="228.60" textLength="18.00" fill="#ebdbb2">24</text>
-<text x="977.00" y="228.60" textLength="90.00" fill="#ebdbb2">em revisão</text>
+<text x="140.00" y="228.60" textLength="54.00" fill="#928374">gerado</text>
+<text x="356.00" y="228.60" textLength="63.00" fill="#a89984">sumário</text>
+<text x="464.00" y="228.60" textLength="63.00" fill="#ebdbb2">Sumário</text>
+<text x="950.00" y="228.60" textLength="9.00" fill="#928374">—</text>
+<text x="977.00" y="228.60" textLength="99.00" fill="#928374">das seções…</text>
 <text x="32.00" y="248.60" textLength="18.00" fill="#665c54">__</text>
 <text x="113.00" y="248.60" textLength="9.00" fill="#928374">3</text>
-<text x="140.00" y="248.60" textLength="198.00" fill="#83a598">fundamentacao-teorica…</text>
-<text x="356.00" y="248.60" textLength="45.00" fill="#a89984">texto</text>
-<text x="464.00" y="248.60" textLength="189.00" fill="#ebdbb2">Fundamentação teórica</text>
-<text x="932.00" y="248.60" textLength="27.00" fill="#ebdbb2">489</text>
-<text x="977.00" y="248.60" textLength="90.00" fill="#a89984">em redação</text>
+<text x="140.00" y="248.60" textLength="126.00" fill="#83a598">introducao.org</text>
+<text x="356.00" y="248.60" textLength="72.00" fill="#a89984">capítulo</text>
+<text x="464.00" y="248.60" textLength="90.00" fill="#ebdbb2">Introdução</text>
+<text x="941.00" y="248.60" textLength="18.00" fill="#ebdbb2">24</text>
+<text x="977.00" y="248.60" textLength="90.00" fill="#ebdbb2">em revisão</text>
 <text x="32.00" y="268.60" textLength="18.00" fill="#665c54">__</text>
 <text x="113.00" y="268.60" textLength="9.00" fill="#928374">4</text>
-<text x="140.00" y="268.60" textLength="117.00" fill="#83a598">conclusao.org</text>
-<text x="356.00" y="268.60" textLength="81.00" fill="#a89984">conclusão</text>
-<text x="464.00" y="268.60" textLength="81.00" fill="#ebdbb2">Conclusão</text>
-<text x="950.00" y="268.60" textLength="9.00" fill="#ebdbb2">—</text>
+<text x="140.00" y="268.60" textLength="198.00" fill="#83a598">fundamentacao-teorica…</text>
+<text x="356.00" y="268.60" textLength="72.00" fill="#a89984">capítulo</text>
+<text x="464.00" y="268.60" textLength="189.00" fill="#ebdbb2">Fundamentação teórica</text>
+<text x="932.00" y="268.60" textLength="27.00" fill="#ebdbb2">489</text>
 <text x="977.00" y="268.60" textLength="90.00" fill="#a89984">em redação</text>
-<text x="32.00" y="308.60" textLength="81.00" fill="#a89984" font-weight="600">AUDITORIA</text>
-<rect x="122.00" y="303.50" width="873.00" height="1.00" fill="#504945"/>
-<text x="1004.00" y="308.60" textLength="72.00" fill="#928374">2 avisos</text>
-<text x="32.00" y="328.60" textLength="18.00" fill="#928374">Op</text>
-<text x="68.00" y="328.60" textLength="45.00" fill="#928374">Nível</text>
-<text x="149.00" y="328.60" textLength="63.00" fill="#928374">Arquivo</text>
-<text x="365.00" y="328.60" textLength="63.00" fill="#928374">Detalhe</text>
-<text x="32.00" y="348.60" textLength="18.00" fill="#665c54">__</text>
-<text x="68.00" y="348.60" textLength="45.00" fill="#fe8019">aviso</text>
-<text x="149.00" y="348.60" textLength="126.00" fill="#83a598">manuscrito.org</text>
-<text x="365.00" y="348.60" textLength="585.00" fill="#ebdbb2">Chamadas desatualizadas: um título ou cabeçalho mudou. A regrava.</text>
-<text x="32.00" y="368.60" textLength="18.00" fill="#665c54">__</text>
-<text x="68.00" y="368.60" textLength="45.00" fill="#fe8019">aviso</text>
-<text x="149.00" y="368.60" textLength="126.00" fill="#83a598">manuscrito.org</text>
-<text x="365.00" y="368.60" textLength="711.00" fill="#ebdbb2">3 textos ainda não estão prontos: introducao, fundamentacao-teorica, conclusao.</text>
-<text x="32.00" y="408.60" textLength="99.00" fill="#a89984" font-weight="600">DISPONÍVEIS</text>
-<rect x="140.00" y="403.50" width="936.00" height="1.00" fill="#504945"/>
-<text x="32.00" y="428.60" textLength="18.00" fill="#928374">Op</text>
-<text x="68.00" y="428.60" textLength="63.00" fill="#928374">Arquivo</text>
-<text x="284.00" y="428.60" textLength="45.00" fill="#928374">Papel</text>
-<text x="392.00" y="428.60" textLength="54.00" fill="#928374">Título</text>
-<text x="887.00" y="428.60" textLength="72.00" fill="#928374">Palavras</text>
-<text x="977.00" y="428.60" textLength="54.00" fill="#928374">Estado</text>
-<text x="68.00" y="448.60" textLength="477.00" fill="#928374" font-style="italic">Todos os textos estão na composição. n cria um texto.</text>
+<text x="32.00" y="288.60" textLength="18.00" fill="#665c54">__</text>
+<text x="113.00" y="288.60" textLength="9.00" fill="#928374">5</text>
+<text x="140.00" y="288.60" textLength="117.00" fill="#83a598">conclusao.org</text>
+<text x="356.00" y="288.60" textLength="81.00" fill="#a89984">conclusão</text>
+<text x="464.00" y="288.60" textLength="81.00" fill="#ebdbb2">Conclusão</text>
+<text x="950.00" y="288.60" textLength="9.00" fill="#ebdbb2">—</text>
+<text x="977.00" y="288.60" textLength="90.00" fill="#a89984">em redação</text>
+<text x="32.00" y="308.60" textLength="18.00" fill="#665c54">__</text>
+<text x="113.00" y="308.60" textLength="9.00" fill="#928374">6</text>
+<text x="140.00" y="308.60" textLength="54.00" fill="#928374">gerado</text>
+<text x="356.00" y="308.60" textLength="90.00" fill="#a89984">referênci…</text>
+<text x="464.00" y="308.60" textLength="99.00" fill="#ebdbb2">Referências</text>
+<text x="950.00" y="308.60" textLength="9.00" fill="#928374">—</text>
+<text x="977.00" y="308.60" textLength="90.00" fill="#928374">das obras…</text>
+<text x="32.00" y="348.60" textLength="81.00" fill="#a89984" font-weight="600">AUDITORIA</text>
+<rect x="122.00" y="343.50" width="882.00" height="1.00" fill="#504945"/>
+<text x="1013.00" y="348.60" textLength="63.00" fill="#928374">1 aviso</text>
+<text x="32.00" y="368.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="368.60" textLength="45.00" fill="#928374">Nível</text>
+<text x="149.00" y="368.60" textLength="63.00" fill="#928374">Arquivo</text>
+<text x="365.00" y="368.60" textLength="63.00" fill="#928374">Detalhe</text>
+<text x="32.00" y="388.60" textLength="18.00" fill="#665c54">__</text>
+<text x="68.00" y="388.60" textLength="45.00" fill="#fe8019">aviso</text>
+<text x="149.00" y="388.60" textLength="126.00" fill="#83a598">manuscrito.org</text>
+<text x="365.00" y="388.60" textLength="711.00" fill="#ebdbb2">3 textos ainda não estão prontos: introducao, fundamentacao-teorica, conclusao.</text>
+<text x="32.00" y="428.60" textLength="99.00" fill="#a89984" font-weight="600">DISPONÍVEIS</text>
+<rect x="140.00" y="423.50" width="936.00" height="1.00" fill="#504945"/>
+<text x="32.00" y="448.60" textLength="18.00" fill="#928374">Op</text>
+<text x="68.00" y="448.60" textLength="63.00" fill="#928374">Arquivo</text>
+<text x="284.00" y="448.60" textLength="45.00" fill="#928374">Papel</text>
+<text x="392.00" y="448.60" textLength="54.00" fill="#928374">Título</text>
+<text x="887.00" y="448.60" textLength="72.00" fill="#928374">Palavras</text>
+<text x="977.00" y="448.60" textLength="54.00" fill="#928374">Estado</text>
+<text x="68.00" y="468.60" textLength="477.00" fill="#928374" font-style="italic">Todos os textos estão na composição. n cria um texto.</text>
 <text x="32.00" y="668.60" textLength="198.00" fill="#928374">Scriptorium/resumo.org</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
@@ -102,12 +112,12 @@
 <text x="221.00" y="708.60" textLength="27.00" fill="#ebdbb2">u/b</text>
 <text x="248.00" y="708.60" textLength="9.00" fill="#928374">=</text>
 <text x="257.00" y="708.60" textLength="63.00" fill="#a89984">Ordenar</text>
-<text x="338.00" y="708.60" textLength="9.00" fill="#ebdbb2">A</text>
+<text x="338.00" y="708.60" textLength="9.00" fill="#ebdbb2">x</text>
 <text x="347.00" y="708.60" textLength="9.00" fill="#928374">=</text>
-<text x="356.00" y="708.60" textLength="135.00" fill="#a89984">Gravar chamadas</text>
+<text x="356.00" y="708.60" textLength="72.00" fill="#a89984">Exportar</text>
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="27.00" fill="#ebdbb2" font-weight="600">tcc</text>
 <text x="86.00" y="728.60" textLength="36.00" fill="#a89984">main</text>
 <text x="149.00" y="728.60" textLength="135.00" fill="#928374">tudo registrado</text>
-<text x="968.00" y="728.60" textLength="108.00" fill="#a89984">CHAMADAS 1/4</text>
+<text x="968.00" y="728.60" textLength="108.00" fill="#a89984">CHAMADAS 1/6</text>
 </svg>

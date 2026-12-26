@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "release/**"]
+    branches: [main, "release/**", "feature/**"]
   pull_request:
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
         # convertido rodam aqui. Onde o sistema impede o isolamento, os testes dizem e seguem pelo perfil local.
         run: |
           sudo apt-get -o Acquire::Retries=3 update -qq
-          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends bubblewrap age pandoc latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils emacs-nox vim-nox neovim
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends bubblewrap age pandoc librsvg2-bin latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils emacs-nox vim-nox neovim
       - name: Versões das ferramentas
         run: |
           ${{ matrix.cxx }} --version | head -1

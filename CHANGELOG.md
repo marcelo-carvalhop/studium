@@ -1,5 +1,32 @@
 # Mudanças
 
+## 1.3.0 — Dictionarium
+
+- Catálogo científico tipado, pesquisa local e situação textual dos materiais.
+- API JSON v1, consulta inversa de chamadas e validação do buffer sem gravação.
+- Seleção e completamento nativos em Emacs, Vim e Neovim.
+- Inserção de citações com localizadores, referências cruzadas e rodapés
+  com trecho publicável autorizado, sem copiar notas integrais.
+- STU142 passa a mostrar disponibilidade, com categorias editoriais adicionais.
+- Testes de privacidade, frescura, ambiguidades e integração dos editores.
+
+## 1.2.0 — Compositio
+
+Inclui os fundamentos editoriais da evolução 1.1, integrados à entrega 1.2.
+
+- Pesquisa independente de suas obras; tipos, títulos, norma CSL e autoria por obra.
+- Composição em árvore, chamadas persistentes, grupos sem arquivo e fragmentos por âncora Org.
+- Sumários por profundidade, listas, índice, glossário e referências cruzadas recalculados na composição.
+- Leitura por chamada, navegação a âncoras e prévias PDF privadas, sem substituir exportações.
+- Ficha editorial por obra, idioma, afiliações, metas e prazo vinculado à Agenda.
+- Promoção explícita de notas publicáveis do Notae, com proveniência e revisão.
+- Edições congeladas com manifestos, SHA-256, insumos e versões de conversores.
+- Auditoria integrada por obra, bibliografia seletiva e conferência de integridade das fontes.
+- Preservação de exportações anteriores em caso de falha, perda de mídia ou conflito concorrente.
+- Correções para sessões do editor Emacs e abertura de arquivos no ponto de leitura.
+- Migração explícita e recuperável de composições legadas, sem reescrever os textos.
+- Consulte [notas de lançamento](docs/RELEASE_NOTES_1.2.md), [limites e procedimento de liberação](docs/LIBERACAO_1.2.md).
+
 ## 1.0.0 — Probatio
 
 - Consolidação da versão candidata após homologação de campo em Linux Mint 22.3.

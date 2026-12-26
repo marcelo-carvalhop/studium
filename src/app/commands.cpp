@@ -1,3 +1,4 @@
+#include "core/dicionario.hpp"
 #include "base/sha256.hpp"
 #include "app/commands.hpp"
 #include "core/bibliotheca.hpp"
@@ -192,7 +193,7 @@ const std::vector<PanelName>& panel_names() {
         {135, "diario-cientifico", "Diário científico", true, 130},
         {140, "scriptorium", "Scriptorium", true},
         {141, "secao-nova", "Nova seção de manuscrito", true, 140},
-        {142, "bibliotecas-redacao", "Bibliotecas de redação", true, 140},
+        {142, "bibliotecas-redacao", "Dictionarium — dicionário científico", true, 140},
         {143, "composicao", "Composição do manuscrito", true, 140},
         {144, "transcricao", "Sessão de transcrição", true, 140},
         {145, "manuscrito", "Leitor de manuscrito", true, 140},
@@ -1766,6 +1767,8 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), inv.begin(), inv.end());
         auto manuscript = scriptorium::manuscript_commands();
         registered.insert(registered.end(), manuscript.begin(), manuscript.end());
+        auto dictionary = dicionario::commands();
+        registered.insert(registered.end(), dictionary.begin(), dictionary.end());
         auto editions = edicoes::commands();
         registered.insert(registered.end(), editions.begin(), editions.end());
         auto promotions = scriptorium::promotion_commands();

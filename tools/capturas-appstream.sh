@@ -23,5 +23,6 @@ capture() {
 }
 capture stu100 100 -p tcc
 capture stu110 110 -p tcc
+capture stu143 143 -p tcc
 capture stu145 Scriptorium/fundamentacao-teorica.org -p tcc --teclas j,j,j,j,j,j,j,j,j
 capture stu027 027 --teclas i

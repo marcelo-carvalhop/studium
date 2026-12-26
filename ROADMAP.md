@@ -1,4 +1,4 @@
-# Consolidação para 1.0
+# Studium — desenvolvimento e releases
 
 - Probatio (candidata 1.0.0-rc.1): regressões dirigidas de TUI e integridade,
   tutorial, licença, documentação e empacotamento.
@@ -35,5 +35,12 @@ IA, serviços de nuvem ou conexão para compor, ler e exportar uma obra.
 
 O detalhamento, as dependências, os limites e os critérios de aceitação
 encontram-se em [EVOLUCAO_EDITORIAL_1.1-1.4.md](docs/EVOLUCAO_EDITORIAL_1.1-1.4.md).
-A primeira entrega é incremental: não altera a versão publicada nem cria tags
-até o fechamento e a homologação de todos os requisitos da 1.1.
+Os fundamentos 1.1 e os sete incrementos 1.2 foram consolidados na
+preparação da versão 1.2.0 (Compositio). Os testes da etapa final foram
+confirmados pelo mantenedor no THEO. A publicação da árvore com metadados
+1.2.0 ainda exige os gates do [roteiro de liberação](docs/LIBERACAO_1.2.md);
+não há criação retroativa de tag 1.1.0 neste procedimento.
+
+A implementação de 1.3.0 (Dictionarium) está reunida numa entrega, com
+[contrato e limites](docs/DICIONARIO.md). A publicação depende da
+validação dos editores e da CI. Exemplaria permanece na 1.4.0.

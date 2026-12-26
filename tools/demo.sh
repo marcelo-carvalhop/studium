@@ -210,6 +210,19 @@ with open(intro, "a", encoding="utf-8") as f:
 PY
 s scriptorium estado Scriptorium/resumo.org pronto -p tcc
 s scriptorium estado Scriptorium/introducao.org revisao -p tcc
+# As obras novas começam sem chamadas implícitas; incluir explicitamente a redação.
+s scriptorium composicao tipo monografia -p tcc
+s scriptorium composicao norma ABNT -p tcc
+for item in resumo introducao fundamentacao-teorica conclusao; do
+    s scriptorium compoe "Scriptorium/$item.org" --acao incluir -p tcc
+done
+s scriptorium composicao papel Scriptorium/resumo.org resumo -p tcc
+s scriptorium composicao papel Scriptorium/introducao.org capitulo -p tcc
+s scriptorium composicao papel Scriptorium/fundamentacao-teorica.org capitulo -p tcc
+s scriptorium composicao papel Scriptorium/conclusao.org conclusao -p tcc
+s scriptorium composicao elemento sumario -p tcc
+s scriptorium composicao elemento referencias -p tcc
+s scriptorium composicao ficha --idioma pt-BR --meta 6000 -p tcc
 s scriptorium composicao intitula "Sincronização lógica em redes CAN FD" -p tcc
 s versao registra "Scriptorium: composição final" -p tcc
 # Bibliotheca: um fichamento com seções preenchidas, de onde a Memoria gera cartões.
@@ -276,6 +289,7 @@ s projeto coautoria "Prof. Dr. Heitor Valadares" -p tcc
 at 2027-03-22T09:45
 s projeto papel "Marina Duarte" conceitualizacao metodologia investigacao software esboco -p tcc
 s projeto papel "Prof. Dr. Heitor Valadares" supervisao validacao revisao -p tcc
+s scriptorium composicao grava -p tcc
 at 2027-02-15T10:00
 s projeto novo "Tolerância a falhas em barramentos de campo" --id artigo-falhas --natureza artigo --entrega 16/04/2027 --marcos --norma IEEE
 at 2027-01-11T10:00

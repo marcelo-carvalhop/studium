@@ -1,4 +1,4 @@
-foreach(name base core panels design bibliotheca notae scriptorium investigatio memoria praesentatio diarium copia integridade compatibilidade tutela ordinatio scientia eruditio editio)
+foreach(name base core panels design bibliotheca notae scriptorium investigatio memoria praesentatio diarium copia integridade compatibilidade tutela ordinatio scientia eruditio editio dicionario)
   add_executable(test_${name} test_${name}.cpp)
   target_link_libraries(test_${name} PRIVATE studium_core)
   target_compile_definitions(test_${name} PRIVATE STUDIUM_SOURCE="${CMAKE_SOURCE_DIR}" STUDIUM_BINARY="$<TARGET_FILE:studium>")
@@ -37,3 +37,14 @@ if(STUDIUM_EMACS)
            -f ert-run-tests-batch-and-exit)
   set_tests_properties(emacs_integracao PROPERTIES TIMEOUT 30)
 endif()
+
+# Exercise both native editors with the real executable, on temporary research.
+foreach(editor vim nvim)
+  find_program(STUDIUM_DICTIONARY_${editor} ${editor})
+  if(STUDIUM_DICTIONARY_${editor})
+    add_test(NAME dicionario_${editor} COMMAND ${STUDIUM_PYTHON3}
+             ${CMAKE_CURRENT_SOURCE_DIR}/test_dicionario_editores.py
+             ${STUDIUM_DICTIONARY_${editor}} $<TARGET_FILE:studium> ${CMAKE_SOURCE_DIR})
+    set_tests_properties(dicionario_${editor} PROPERTIES TIMEOUT 60)
+  endif()
+endforeach()
