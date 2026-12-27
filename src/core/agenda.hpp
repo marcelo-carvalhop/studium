@@ -155,4 +155,13 @@ std::optional<Moment> parse_org_moment(std::string_view stamp);              // 
 // Milestones of the plan, moved to the previous working day when they fall on a weekend.
 std::vector<std::pair<std::string_view, Date>> suggested_milestones(const Nature& nature, Date start, Date delivery);
 
+// "Reunião com a orientação 23/12 14h" -> subject, date, time. The date and the time may come unquoted at the end.
+struct QuickEntry {
+    std::string title;
+    std::optional<Date> date;
+    std::optional<int> time;
+    EntryKind kind = EntryKind::Task;  // "Reunião de orientação" is a meeting without anyone having to say so
+};
+QuickEntry parse_quick_entry(std::string_view input, Date today);
+
 }  // namespace studium

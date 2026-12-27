@@ -4,6 +4,7 @@
 // commitment is never copied, and a new deadline is one line changed in one place. Private notes of the meeting are
 // a heading tagged :privado:, and never leave the file.
 #include <algorithm>
+#include "core/alteracao.hpp"
 #include <sys/stat.h>
 
 #include "base/date.hpp"

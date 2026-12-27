@@ -2,6 +2,7 @@
 // executor of core/isolamento, and the results they leave in Notae/Resultados.
 // Project-local note catalogue. Text bodies remain ordinary editor files.
 #include "core/notae.hpp"
+#include "core/alteracao.hpp"
 #include "core/isolamento.hpp"
 #include "core/markup.hpp"
 #include "core/bibliotheca.hpp"

@@ -1,4 +1,5 @@
 #include "core/exemplaria.hpp"
+#include "core/alteracao.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -519,20 +520,6 @@ Result adapt(Context& c, const Arguments& a) {
 std::string state(const std::string& folder, const std::string& adapter);
 }  // namespace
 
-bool resource_path(std::string_view path) {
-    if (path.empty() || path.size() > 240 || path.starts_with("/") || path.ends_with("/")) return false;
-    const auto parts = text::split(path, '/');
-    if (parts.size() > 9) return false;
-    for (const auto& p : parts) {
-        if (p.empty() || p.starts_with(".") || p.ends_with(" ") ||
-            !std::all_of(p.begin(), p.end(), [](unsigned char c) {
-                return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' ||
-                       c == '-' || c == '_' || c == ' ';
-            }))
-            return false;
-    }
-    return true;
-}
 bool valid_selector(std::string_view s) {
     const auto p = text::split(s, '/');
     return p.size() == 3 && id(p[0]) && version(p[1]) && id(p[2]);
@@ -1330,7 +1317,8 @@ std::vector<Command> commands() {
                  auto r = said("Modelo importado. Confira a inspeção e registre um adaptador.");
                  r.changed = true;
                  return r;
-             }},
+             },
+             {.background = always, .cancellable = true}},
             {"scriptorium exemplaria inspeciona",
              "",
              "<id/versao>",
@@ -1359,14 +1347,16 @@ std::vector<Command> commands() {
                  r.text = r.json.dump();
                  r.changed = a.has("confirmar");
                  return r;
-             }},
+             },
+             {.background = always}},
             {"scriptorium exemplaria confere",
              "",
              "<id/versao/adaptador>",
              "Confere integridade, mapa, conflitos e ferramentas; compila documento sintético",
              {{"compilar", "", "", "compila documento sintético em isolamento e registra o estado"}},
              Scope::Everywhere,
-             check_model},
+             check_model,
+             {.background = always, .cancellable = true}},
             {"scriptorium exemplaria exporta",
              "",
              "<id/versao/adaptador>",
@@ -1382,6 +1372,7 @@ std::vector<Command> commands() {
                  auto opts = a;
                  opts.options["exemplar"] = a.word(0);
                  return publish(c, opts, false);
-             }}};
+             },
+             {.background = always, .cancellable = true}}};
 }
 }  // namespace studium::exemplaria

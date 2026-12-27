@@ -1,6 +1,9 @@
+// The Bibliotheca of a project: the records of the references in BibTeX, their fields and types, the sources and
+// readings of each, the import and export, the curation and the audit (docs/modulos/BIBLIOTHECA.md). What its files
+// share among themselves is in core/bibliotheca_interno.hpp.
 #pragma once
 #include <map>
-#include "app/commands.hpp"
+#include "core/command.hpp"
 
 namespace studium::bib {
 struct Field {

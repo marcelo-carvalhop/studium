@@ -1,8 +1,8 @@
 #include "core/copia.hpp"
+#include "core/alteracao.hpp"
 
 #include <fcntl.h>
 #include <sys/stat.h>
-#include <sys/statvfs.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -28,7 +28,10 @@ namespace studium::copia {
 
 namespace {
 
-constexpr std::size_t kChunk = 1 << 16;
+using files::free_space;
+using files::Input;
+using files::Output;
+
 constexpr std::uint64_t kManifestMax = 64u << 20;
 constexpr std::uint64_t kMargin = 64u << 20;  // free space kept after an import
 
@@ -42,69 +45,6 @@ std::uint64_t to_u64(const std::string& s, const char* what) {
         v = v * 10 + static_cast<std::uint64_t>(c - '0');
     }
     return v;
-}
-
-// A file opened for reading, never through a link.
-struct Input {
-    int fd = -1;
-    explicit Input(const std::string& path) : fd(::open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC)) {}
-    ~Input() {
-        if (fd >= 0) ::close(fd);
-    }
-    Input(const Input&) = delete;
-    Input& operator=(const Input&) = delete;
-};
-
-// A file being written, removed unless kept: nothing half written stays behind.
-struct Output {
-    std::string path;
-    int fd = -1;
-    bool kept = false;
-    explicit Output(std::string p, mode_t mode = 0600) : path(std::move(p)) {
-        fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode);
-        if (fd < 0) throw Error("Não foi possível criar " + files::shorten(path) + ": " + std::strerror(errno) + ".");
-    }
-    void put(std::string_view piece) {
-        while (!piece.empty()) {
-            const ssize_t n = ::write(fd, piece.data(), piece.size());
-            if (n < 0 && errno == EINTR) continue;
-            if (n <= 0)
-                throw Error("Não foi possível gravar " + files::shorten(path) + ": " + std::strerror(errno) + ".");
-            piece.remove_prefix(static_cast<std::size_t>(n));
-        }
-    }
-    void close() {
-        if (fd < 0) return;
-        const bool ok = ::fsync(fd) == 0;
-        if (::close(fd) != 0 || !ok) {
-            fd = -1;
-            throw Error("Não foi possível gravar " + files::shorten(path) + ": " + std::strerror(errno) + ".");
-        }
-        fd = -1;
-    }
-    ~Output() {
-        if (fd >= 0) ::close(fd);
-        if (!kept) ::unlink(path.c_str());
-    }
-    Output(const Output&) = delete;
-    Output& operator=(const Output&) = delete;
-};
-
-std::string hash_file(const std::string& path, std::uint64_t& bytes) {
-    Input in(path);
-    if (in.fd < 0) throw Error("Não foi possível ler " + files::shorten(path) + ": " + std::strerror(errno) + ".");
-    Sha256 h;
-    std::string buffer(kChunk, '\0');
-    bytes = 0;
-    while (true) {
-        const ssize_t n = ::read(in.fd, buffer.data(), buffer.size());
-        if (n < 0 && errno == EINTR) continue;
-        if (n < 0) throw Error("Não foi possível ler " + files::shorten(path) + ": " + std::strerror(errno) + ".");
-        if (n == 0) break;
-        h.update(std::string_view(buffer.data(), static_cast<std::size_t>(n)));
-        bytes += static_cast<std::uint64_t>(n);
-    }
-    return h.hex();
 }
 
 std::string iso_of(long long unix_seconds) {
@@ -208,99 +148,10 @@ std::map<std::string, std::pair<std::string, std::string>> creations(const Histo
     return out;
 }
 
-// The tar stream of a copy, produced on demand for gzip: headers, then each file read again, in pieces. A file
-// that changes between its fingerprint and its turn stops everything.
-class Producer {
-public:
-    struct Item {
-        std::string name;     // in the copy
-        std::string source;   // absolute path, "" for a folder or inline bytes
-        std::string inline_;  // the manifest
-        std::uint64_t size = 0;
-        std::string sha256;
-        long long modified = 0;
-        bool folder = false;
-    };
-    std::vector<Item> items;
-
-    std::size_t operator()(char* buffer, std::size_t capacity) {
-        std::size_t used = 0;
-        while (used < capacity) {
-            if (pending_.size() > offset_) {
-                const std::size_t take = std::min(capacity - used, pending_.size() - offset_);
-                std::memcpy(buffer + used, pending_.data() + offset_, take);
-                used += take;
-                offset_ += take;
-                continue;
-            }
-            pending_.clear();
-            offset_ = 0;
-            if (input_) {
-                const std::size_t want = std::min(capacity - used, kChunk);
-                const ssize_t n = ::read(input_->fd, buffer + used, want);
-                if (n < 0 && errno == EINTR) continue;
-                if (n < 0) throw Error("Não foi possível ler " + current().name + ": " + std::strerror(errno) + ".");
-                if (n > 0) {
-                    hash_.update(std::string_view(buffer + used, static_cast<std::size_t>(n)));
-                    read_ += static_cast<std::uint64_t>(n);
-                    if (read_ > current().size) changed();
-                    used += static_cast<std::size_t>(n);
-                    continue;
-                }
-                if (read_ != current().size || hash_.hex() != current().sha256) changed();
-                input_.reset();
-                pending_ = tar::padding(current().size);
-                ++index_;
-                continue;
-            }
-            if (index_ > items.size()) break;
-            if (index_ == items.size()) {
-                pending_ = tar::end();
-                ++index_;
-                continue;
-            }
-            const Item& it = items[index_];
-            const std::uint64_t size = it.folder ? 0 : it.source.empty() ? it.inline_.size() : it.size;
-            pending_ = tar::header(it.name, size, it.folder, it.modified);
-            if (it.folder) {
-                ++index_;
-            } else if (!it.source.empty()) {
-                input_.emplace(it.source);
-                if (input_->fd < 0) throw Error("Não foi possível ler " + it.name + ": " + std::strerror(errno) + ".");
-                hash_ = Sha256();
-                read_ = 0;
-            } else {
-                pending_ += it.inline_ + tar::padding(it.inline_.size());
-                ++index_;
-            }
-        }
-        return used;
-    }
-
-private:
-    const Item& current() const { return items[index_]; }
-    [[noreturn]] void changed() const {
-        throw Error(current().name.substr(8) + " mudou durante a cópia. Nada foi gravado; tente de novo.");
-    }
-    std::size_t index_ = 0;
-    std::string pending_;
-    std::size_t offset_ = 0;
-    std::optional<Input> input_;
-    Sha256 hash_;
-    std::uint64_t read_ = 0;
-};
-
 void check_gzip() {
     if (process::which("gzip").empty()) throw Error("O gzip não foi encontrado. No Mint/Ubuntu: sudo apt install gzip");
 }
 
-std::uint64_t free_space(const std::string& folder) {
-    struct ::statvfs s {};
-    if (::statvfs(folder.c_str(), &s) != 0) return UINT64_MAX;
-    return static_cast<std::uint64_t>(s.f_bavail) * s.f_frsize;
-}
-
-// Creates the folders of `relative` inside `base`, one by one: each must be a folder this import made.
 void make_parents(const std::string& base, const std::string& relative) {
     std::string path = base;
     const auto parts = text::split(relative, '/');
@@ -775,7 +626,7 @@ Exported write(const Workspace& w, const std::string& id, const std::string& des
             throw Error("O histórico não pôde ser empacotado: " + text::trim(text::lines(made.err + "\n").front()) +
                         ".");
         m.history = true;
-        m.bundle_sha256 = hash_file(bundle, m.bundle_bytes);
+        m.bundle_sha256 = files::sha256_of(bundle, &m.bundle_bytes);
         m.head = h.head();
         m.roots = h.roots();
         m.versions = h.count();
@@ -787,7 +638,7 @@ Exported write(const Workspace& w, const std::string& id, const std::string& des
     for (const auto& [path, e] : walked.files) {
         File f;
         f.path = path;
-        f.sha256 = hash_file(files::join(root, path), f.bytes);
+        f.sha256 = files::sha256_of(files::join(root, path), &f.bytes);
         f.modified = iso_of(e.modified);
         if (const auto it = created.find(path); it != created.end()) {
             f.created = it->second.first;
@@ -806,29 +657,32 @@ Exported write(const Workspace& w, const std::string& id, const std::string& des
     result.skipped = walked.skipped;
     result.files = m.files.size();
 
-    Producer producer;
+    std::vector<tar::Stream::Entry> entries;
     const long long now = static_cast<long long>(::time(nullptr));
     const std::string manifest_text = m.json().dump() + "\n";
-    producer.items.push_back({std::string(kManifest), {}, manifest_text, 0, {}, now, false});
+    entries.push_back({std::string(kManifest), {}, manifest_text, 0, {}, now, false});
     if (key) {
         // The manifest holds the SHA-256 of every file and of the history: signed, it signs the whole copy.
-        producer.items.push_back(
-            {std::string(kSignature), {}, assinatura::sign(*key, manifest_text), 0, {}, now, false});
+        entries.push_back({std::string(kSignature), {}, assinatura::sign(*key, manifest_text), 0, {}, now, false});
         result.signer = m.signer;
         result.signer_fingerprint = m.signer_fingerprint;
     }
     if (m.history)
-        producer.items.push_back(
+        entries.push_back(
             {std::string(kBundle), area.file("historico.bundle"), {}, m.bundle_bytes, m.bundle_sha256, now, false});
-    for (const std::string& f : m.folders) producer.items.push_back({"projeto/" + f, {}, {}, 0, {}, now, true});
+    for (const std::string& f : m.folders) entries.push_back({"projeto/" + f, {}, {}, 0, {}, now, true});
     for (std::size_t i = 0; i < m.files.size(); ++i)
-        producer.items.push_back({"projeto/" + m.files[i].path,
-                                  files::join(root, m.files[i].path),
-                                  {},
-                                  m.files[i].bytes,
-                                  m.files[i].sha256,
-                                  walked.files[i].second.modified,
-                                  false});
+        entries.push_back({"projeto/" + m.files[i].path,
+                           files::join(root, m.files[i].path),
+                           {},
+                           m.files[i].bytes,
+                           m.files[i].sha256,
+                           walked.files[i].second.modified,
+                           false});
+    tar::Stream producer(std::move(entries), [](const tar::Stream::Entry& e) {
+        const std::string shown = text::starts_with(e.name, "projeto/") ? e.name.substr(8) : e.name;
+        throw Error(shown + " mudou durante a cópia. Nada foi gravado; tente de novo.");
+    });
 
     const std::string base = project.id + "-" + Moment::now().date.iso();
     std::string name = base + std::string(kExtension);

@@ -1,5 +1,7 @@
+// The promotion of the publishable text of a note to the Scriptorium (C12-06): a copy that becomes the person's
+// draft, with only the identity, the fingerprints and the state of the source kept beside it.
 #pragma once
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include <optional>
 
 namespace studium::scriptorium {

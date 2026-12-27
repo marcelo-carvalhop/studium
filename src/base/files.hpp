@@ -201,4 +201,33 @@ size_t sweep(const std::string& folder);
 bool temporary_name(std::string_view name);   // ".studium-tmp-<pid>-…"
 bool stale_temporary(std::string_view name);  // a temporary whose process is gone
 
+// A regular file read in pieces, never through a link, never a fifo or a device: fd is -1, with errno, when the file
+// cannot be opened as one. read() returns 0 at the end and throws, naming `what`, on an error. Backups and copies
+// read their files through it.
+struct Input {
+    int fd = -1;
+    explicit Input(const std::string& path);
+    ~Input();
+    Input(const Input&) = delete;
+    Input& operator=(const Input&) = delete;
+    std::size_t read(char* buffer, std::size_t capacity, const std::string& what);
+};
+
+// A new file written in pieces: created exclusively, never through a link, and removed unless `kept` is set, so that
+// nothing half written stays behind. close() flushes it to the disk; put() and close() throw, naming the file.
+struct Output {
+    std::string path;
+    int fd = -1;
+    bool kept = false;
+    explicit Output(std::string path, unsigned mode = 0600);
+    ~Output();
+    Output(const Output&) = delete;
+    Output& operator=(const Output&) = delete;
+    void put(std::string_view piece);
+    void close();
+};
+
+// The space left to the person in the file system of `folder`; UINT64_MAX when it cannot be known.
+std::uint64_t free_space(const std::string& folder);
+
 }  // namespace studium::files

@@ -1,0 +1,1 @@
+tipo:artigo ano:2020-2024 etiqueta:can autor:lamport

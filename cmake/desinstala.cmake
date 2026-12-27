@@ -1,0 +1,15 @@
+# Remove o que `cmake --install` gravou, pela lista install_manifest.txt da pasta de compilação.
+# Uso: cmake --build build --target uninstall    (com sudo, se a instalação foi em /usr/local)
+# A pesquisa em ~/Studium não é tocada: ela não está na lista. Pastas não são removidas.
+if(NOT EXISTS "${MANIFEST}")
+  message(FATAL_ERROR "Nada a desinstalar: ${MANIFEST} não existe. O Studium foi instalado por cmake --install?")
+endif()
+file(STRINGS "${MANIFEST}" installed)
+foreach(path IN LISTS installed)
+  set(target "$ENV{DESTDIR}${path}")
+  if(EXISTS "${target}" OR IS_SYMLINK "${target}")
+    message(STATUS "Removendo ${target}")
+    file(REMOVE "${target}")
+  endif()
+endforeach()
+message(STATUS "Studium desinstalado. A sua pesquisa em ~/Studium não foi alterada.")

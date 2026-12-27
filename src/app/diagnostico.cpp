@@ -1,4 +1,6 @@
 #include "app/diagnostico.hpp"
+#include "core/perfis.hpp"
+#include "core/praesentatio.hpp"
 
 #include <sys/stat.h>
 #include <sys/statvfs.h>
@@ -115,6 +117,20 @@ std::vector<Item> run(const Workspace& w) {
         text::count(static_cast<long>(w.projects().size()), "projeto", "projetos") +
             (unreadable ? ", " + text::count(static_cast<long>(unreadable), "ilegível", "ilegíveis") : ""),
         "", unreadable ? "studium projeto lista mostra o motivo" : "");
+    // The person's profiles that cannot be used: never skipped in silence (perfis::problems).
+    try {
+        const auto profiles = perfis::refused(w);
+        add("Espaço", "Perfis de formatação", profiles.empty() ? Level::ok : Level::warn,
+            profiles.empty() ? "todos legíveis" : profiles.front().file + ": " + profiles.front().problem,
+            "exportação e pré-verificação", profiles.empty() ? "" : "corrija o arquivo; scriptorium perfis os lista");
+        const auto recipients = praesentatio::refused_recipients(w);
+        add("Espaço", "Perfis de destinatário", recipients.empty() ? Level::ok : Level::warn,
+            recipients.empty() ? "todos legíveis" : recipients.front().file + ": " + recipients.front().problem,
+            "pacotes da Praesentatio",
+            recipients.empty() ? "" : "corrija o arquivo; praesentatio destinatarios os lista");
+    } catch (const std::exception& e) {
+        add("Espaço", "Perfis", Level::error, e.what(), "exportação e pacotes", "");
+    }
 
     // The last backup this Studium made: how long ago, and whether it is still where it was written.
     {

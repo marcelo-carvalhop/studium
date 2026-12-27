@@ -66,7 +66,9 @@ figure stu180-versoes 180 120x36
 figure stu186-recentes 186 120x36
 figure stu090-ajuda 090 120x36
 figure stu091-ajuda-tela 143 120x36 F1
-first="$("$bin" versao lista -p tcc | awk -F'\t' '/efeito do período/{print $1}')"
+# A version from the middle of the project: older than the 50 that `versao lista` shows by default.
+first="$("$bin" versao lista -p tcc --limite 1000 | awk -F'\t' '/efeito do período/{print $1; exit}')"
+[[ -n "$first" ]] || { echo "telas: a versão de exemplo de STU182 não foi encontrada no projeto de demonstração" >&2; exit 1; }
 figure stu182-versao "versoes/$first" 120x36
 # Fora de um projeto
 unset P

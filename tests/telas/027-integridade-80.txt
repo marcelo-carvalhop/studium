@@ -2,7 +2,7 @@
   ────────────────────────────────────────────────────────────────────────────
   Situação  . . . : nada impede o trabalho; 1 aviso, 14 indisponíveis
 
-  DIAGNÓSTICO ─────────────────────────────────────────────────────── 27 itens
+  DIAGNÓSTICO ─────────────────────────────────────────────────────── 29 itens
   Grupo         Item                      Situação       Encontrado
   Programa      Studium                   ok             1.4.0 Exemplaria
   Programa      Compilado com             (varia com a máquina)

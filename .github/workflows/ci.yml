@@ -113,7 +113,7 @@ jobs:
         run: ctest --test-dir build-sanitized --output-on-failure --timeout 180
       - name: Análise estática dos caminhos críticos
         run: |
-          clang-tidy-18 -p build-sanitized -checks='-*,clang-analyzer-*' -warnings-as-errors='clang-analyzer-*' src/base/files.cpp src/base/transaction.cpp src/core/integridade.cpp src/app/app.cpp
+          clang-tidy-18 -p build-sanitized src/base/files.cpp src/base/transaction.cpp src/base/tar.cpp src/core/integridade.cpp src/app/app.cpp src/app/app_execution.cpp
       - name: Fuzzing de todos os leitores
         id: fuzz
         env:

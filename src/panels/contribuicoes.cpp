@@ -8,6 +8,21 @@
 #include "core/origem.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
+#include <map>
+#include <set>
+#include "app/editors.hpp"
+#include "core/assinatura.hpp"
+#include "core/copia.hpp"
+#include "core/espaco.hpp"
+#include "core/lixeira.hpp"
+#include "core/memoria.hpp"
+#include "core/settings.hpp"
+#include "core/notae.hpp"
+#include "base/files.hpp"
+#include "base/process.hpp"
+#include "ui/form.hpp"
+#include "core/fundacao.hpp"
+#include "panels/formulario.hpp"
 
 namespace studium::panels {
 
@@ -116,5 +131,77 @@ private:
 }  // namespace
 
 Made contributions(App& app) { return std::make_unique<Contributions>(app); }
+
+}  // namespace studium::panels
+
+namespace studium::panels {
+
+namespace {
+
+// The fourteen roles of CRediT for one person, grouped as they are lived (idea and method, research, coordination,
+// writing). Saving says the whole set, and the command records only what changed, as events of the origin.
+class RolesOf : public FormPanel {
+public:
+    RolesOf(App& a, std::string person) : FormPanel(a), person_(std::move(person)) {
+        form_.label_width = 28;
+        origem::Origin o;
+        app.attempt([&] { o = origem::read(app.workspace(), app.session().id()); });
+        const std::vector<credito::Contribution> people = credito::contributions(o);
+        if (person_.empty()) {  // =108: the person who uses Studium, when in the authorship, or the first one
+            const std::string me = text::plain(app.workspace().setting("author"));
+            for (const credito::Contribution& k : people)
+                if (text::plain(k.person) == me) person_ = k.person;
+            if (person_.empty() && !people.empty()) person_ = people.front().person;
+        }
+        std::vector<const credito::Role*> has;
+        for (const credito::Contribution& k : people)
+            if (k.person == person_) {
+                has = k.roles;
+                collaborator_ = k.standing == credito::Standing::Collaborator;
+            }
+        std::string_view last;
+        for (const std::string_view group : {"IDEIA E MÉTODO", "PESQUISA", "COORDENAÇÃO", "ESCRITA"})
+            for (const credito::Role& r : credito::roles())
+                if (r.group == group) {
+                    const bool on = std::find(has.begin(), has.end(), &r) != has.end();
+                    form_.fields.push_back(toggle_field(std::string(r.id), std::string(r.label), on,
+                                                        std::string(r.definition),
+                                                        group == last ? std::string() : std::string(group)));
+                    last = group;
+                }
+    }
+
+    int code() const override { return 108; }
+    std::string title() const override { return person_.empty() ? "Papéis de uma pessoa" : "Papéis de " + person_; }
+    std::vector<std::pair<std::string, std::string>> guide() const override {
+        return form_guide("grava de qualquer campo",
+                          {{"Espaço  s  n", "marca ou desmarca; a linha de baixo diz o que o papel quer dizer"},
+                           {"CRediT", "uma pessoa pode ter vários papéis, e um papel, várias pessoas"},
+                           {"Registro", "cada papel dado ou retirado fica na origem, com quem e quando"}});
+    }
+
+protected:
+    void submit() override {
+        if (person_.empty()) {
+            app.say(Tone::Error, "Ninguém na autoria do projeto: acrescente uma coautoria primeiro.");
+            return;
+        }
+        std::vector<std::string> words = {person_};
+        for (const FormField& f : form_.fields)
+            if (f.kind == FormField::Toggle && form_.value(f.key) == "sim")
+                if (const credito::Role* r = credito::by_id(f.key)) words.emplace_back(r->key);
+        std::map<std::string, std::string, std::less<>> options = {{"apenas", "sim"}};
+        if (collaborator_) options["colaborador"] = "sim";
+        if (run_command(app, "projeto papel", std::move(words), std::move(options))) app.back();
+    }
+
+private:
+    std::string person_;
+    bool collaborator_ = false;
+};
+
+}  // namespace
+
+Made roles_of(App& app, std::string person) { return std::make_unique<RolesOf>(app, std::move(person)); }
 
 }  // namespace studium::panels

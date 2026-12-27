@@ -9,6 +9,7 @@
 #endif
 #include <signal.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -1040,5 +1041,63 @@ void rename_new(const std::string& from, const std::string& to) {
 namespace faults {
 bool fires(Call call) { return injected(call); }
 }  // namespace faults
+
+Input::Input(const std::string& path) : fd(::open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)) {
+    struct ::stat st {};
+    if (fd >= 0 && (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode))) {
+        ::close(fd);
+        fd = -1;
+        errno = EINVAL;
+    }
+}
+
+Input::~Input() {
+    if (fd >= 0) ::close(fd);
+}
+
+std::size_t Input::read(char* buffer, std::size_t capacity, const std::string& what) {
+    for (;;) {
+        const ssize_t n = ::read(fd, buffer, capacity);
+        if (n >= 0) return static_cast<std::size_t>(n);
+        if (errno == EINTR || errno == EAGAIN) continue;
+        throw Error("Não foi possível ler " + what + ": " + std::strerror(errno) + ".");
+    }
+}
+
+Output::Output(std::string p, unsigned mode) : path(std::move(p)) {
+    fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, static_cast<mode_t>(mode));
+    if (fd < 0) throw Error("Não foi possível criar " + shorten(path) + ": " + std::strerror(errno) + ".");
+}
+
+void Output::put(std::string_view piece) {
+    while (!piece.empty()) {
+        const ssize_t n = ::write(fd, piece.data(), piece.size());
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0)
+            throw Error("Não foi possível gravar " + shorten(path) + ": " + std::strerror(n == 0 ? ENOSPC : errno) +
+                        ".");
+        piece.remove_prefix(static_cast<std::size_t>(n));
+    }
+}
+
+void Output::close() {
+    if (fd < 0) return;
+    const bool synced = ::fsync(fd) == 0;
+    const bool closed = ::close(fd) == 0;
+    fd = -1;
+    if (!synced || !closed)
+        throw Error("Não foi possível concluir " + shorten(path) + ": " + std::strerror(errno) + ".");
+}
+
+Output::~Output() {
+    if (fd >= 0) ::close(fd);
+    if (!kept) ::unlink(path.c_str());
+}
+
+std::uint64_t free_space(const std::string& folder) {
+    struct ::statvfs s {};
+    if (::statvfs(folder.c_str(), &s) != 0) return UINT64_MAX;
+    return static_cast<std::uint64_t>(s.f_bavail) * s.f_frsize;
+}
 
 }  // namespace studium::files

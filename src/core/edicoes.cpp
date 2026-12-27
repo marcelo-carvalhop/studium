@@ -1,6 +1,5 @@
 #include "core/edicoes.hpp"
 #include "core/catalog.hpp"
-#include "core/exemplaria.hpp"
 #include "core/scriptorium.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
@@ -20,7 +19,7 @@ std::string directory(const Workspace& w, const std::string& p, const std::strin
 }
 std::string work_id(const Arguments& a) { return check_id(a.get("obra", "manuscrito")); }
 bool file_name(std::string_view path) {
-    if (path.starts_with("modelo/")) return exemplaria::resource_path(path.substr(7));
+    if (path.starts_with("modelo/")) return resource_path(path.substr(7));
     if (path.empty() || path.size() > 100 || path.starts_with("/") || path.ends_with("/") ||
         path.find("..") != std::string_view::npos)
         return false;
@@ -282,6 +281,21 @@ std::string bibliography(std::string_view raw, const std::set<std::string>& keys
     if (!remaining.empty()) throw Error("Chave não encontrada na bibliografia: " + *remaining.begin());
     return result;
 }
+bool resource_path(std::string_view path) {
+    if (path.empty() || path.size() > 240 || path.starts_with("/") || path.ends_with("/")) return false;
+    const auto parts = text::split(path, '/');
+    if (parts.size() > 9) return false;
+    for (const auto& p : parts) {
+        if (p.empty() || p.starts_with(".") || p.ends_with(" ") ||
+            !std::all_of(p.begin(), p.end(), [](unsigned char c) {
+                return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' ||
+                       c == '-' || c == '_' || c == ' ';
+            }))
+            return false;
+    }
+    return true;
+}
+
 std::vector<Edition> list(const Workspace& w, const std::string& p, const std::string& obra) {
     std::vector<Edition> result;
     for (const auto& d : files::list(directory(w, p, obra))) {
@@ -401,7 +415,8 @@ std::vector<Command> commands() {
               {"rigor", "", "", "auditoria rigorosa"},
               {"sem-isolamento", "", "", "autoriza conversor sem Bubblewrap"}},
              Scope::Everywhere,
-             freeze},
+             freeze,
+             {.background = always, .cancellable = true}},
             {"scriptorium edicoes",
              "",
              "",
@@ -430,13 +445,15 @@ std::vector<Command> commands() {
              "Confere o manifesto e os materiais da edição",
              {obra},
              Scope::Everywhere,
-             [](Context& c, const Arguments& a) { return check(c, a, false); }},
+             [](Context& c, const Arguments& a) { return check(c, a, false); },
+             {.background = always, .cancellable = true}},
             {"scriptorium edicao abre",
              "",
              "<id>",
              "Confere e abre o manuscrito congelado",
              {obra},
              Scope::Everywhere,
-             [](Context& c, const Arguments& a) { return check(c, a, true); }}};
+             [](Context& c, const Arguments& a) { return check(c, a, true); },
+             {.background = always, .cancellable = true}}};
 }
 }  // namespace studium::edicoes

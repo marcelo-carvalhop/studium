@@ -13,11 +13,12 @@
 #include "app/app.hpp"
 #include "app/launcher.hpp"
 #include "app/manutencao.hpp"
-#include "app/sessao.hpp"
+#include "app/retomada.hpp"
 #include "app/teclas.hpp"
 #include "base/files.hpp"
 #include "base/json.hpp"
 #include "base/process.hpp"
+#include "app/cli.hpp"
 #include "check.hpp"
 #include "core/history.hpp"
 #include "core/indice.hpp"
@@ -347,11 +348,11 @@ TEST(ord_007_sessao_retomada) {
         chosen = a.panel().place();
         a.save_session();
     }
-    const std::string state = files::read(sessao::file());
-    CHECK(text::starts_with(sessao::file(), s.path + "/casa/.local/state/studium/"));
+    const std::string state = files::read(retomada::file());
+    CHECK(text::starts_with(retomada::file(), s.path + "/casa/.local/state/studium/"));
     CHECK(state.find("Segunda") == std::string::npos && state.find(s.ws.root()) == std::string::npos);
     struct stat st {};
-    CHECK(::stat(sessao::file().c_str(), &st) == 0 && (st.st_mode & 0777) == 0600);
+    CHECK(::stat(retomada::file().c_str(), &st) == 0 && (st.st_mode & 0777) == 0600);
     {
         App b(s.ws);
         b.resize(100, 30);
@@ -371,7 +372,7 @@ TEST(ord_007_sessao_retomada) {
         CHECK(b.frame().text().find("não existe mais") != std::string::npos);
     }
     // A project that is no longer there, and a state that cannot be read: the start, said.
-    sessao::save(s.ws, {"inexistente", 150, ""});
+    retomada::save(s.ws, {"inexistente", 150, ""});
     {
         App b(s.ws);
         b.resize(100, 30);
@@ -380,7 +381,7 @@ TEST(ord_007_sessao_retomada) {
         EQUAL(b.panel().code(), 0);
         CHECK(b.frame().text().find("não está mais aqui") != std::string::npos);
     }
-    files::write_replacing(sessao::file(), "{ quebrado");
+    files::write_replacing(retomada::file(), "{ quebrado");
     {
         App b(s.ws);
         b.resize(100, 30);

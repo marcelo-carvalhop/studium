@@ -1,5 +1,5 @@
 // The results of an experiment (INV-008): whatever a script writes, the reader either refuses it with an Error that
-// names the file, or every metric it gives keeps the rules of docs/SCIENTIA.md. Both resultados.json and
+// names the file, or every metric it gives keeps the rules of docs/requisitos/SCIENTIA.md. Both resultados.json and
 // estatisticas.csv come from the same bytes.
 #include <cmath>
 #include <string>

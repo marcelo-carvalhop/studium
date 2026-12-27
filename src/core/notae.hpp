@@ -1,5 +1,8 @@
+// The Notae of a project: the notes with their records, types, formats and states, their links both ways, tasks,
+// versions and mirrors, and the commands that make and change them (docs/modulos/NOTAE.md).
 #pragma once
-#include "app/commands.hpp"
+#include "core/agenda.hpp"
+#include "core/command.hpp"
 
 namespace studium::notae {
 struct Note {

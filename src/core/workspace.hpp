@@ -44,7 +44,7 @@ struct Project {
     Json json() const;
 };
 
-struct Draft {  // answers of the "novo projeto" panel
+struct Draft {  // answers of the "novo projeto" panel; fundacao::create makes the project
     std::string title, id, description, nature, area, institution, department, programme, advisor, co_advisor;
     std::string question, keywords, citation;
     std::optional<Date> start, delivery;
@@ -104,7 +104,6 @@ public:
     Project project(std::string_view id) const;
     bool has_project(std::string_view id) const;
     std::string project_path(std::string_view id) const;
-    Project create(const Draft& draft);
     void save(const Project& project) const;
     std::optional<std::string> project_at(const std::string& directory) const;  // the project that contains a path
 

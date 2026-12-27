@@ -1,6 +1,8 @@
 #include "core/perfis.hpp"
 
 #include <algorithm>
+#include <cctype>
+#include <optional>
 #include <set>
 
 #include "base/error.hpp"
@@ -94,7 +96,153 @@ std::pair<int, int> keywords_in(const std::string& raw) {
     return {-1, 0};
 }
 
+// A length as LaTeX reads it in a profile: a number and a unit, "3cm", "2,5cm", "25mm", "1in", "12pt".
+bool strict_length(std::string_view v) {
+    size_t i = 0, digits = 0;
+    while (i < v.size() && (std::isdigit(static_cast<unsigned char>(v[i])) || v[i] == '.' || v[i] == ','))
+        digits += std::isdigit(static_cast<unsigned char>(v[i++])) ? 1 : 0;
+    const std::string_view unit = v.substr(i);
+    return digits > 0 && (unit == "cm" || unit == "mm" || unit == "in" || unit == "pt" || unit == "em");
+}
+
+bool word_of(std::string_view v) {  // an identifier, a CSL style, a font package: a-z, 0-9 and "-"
+    return !v.empty() && std::all_of(v.begin(), v.end(), [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+    });
+}
+
+// A file of the person: the profile, or what keeps it from being used.
+struct Read {
+    std::optional<Profile> profile;
+    Refused refused;
+};
+
+std::vector<Read> own_profiles(const Workspace& w) {
+    std::vector<Read> out;
+    const std::string folder = files::join(w.root(), std::string(kOwn));
+    for (const files::Entry& e : files::list(folder)) {
+        if (!e.regular || e.link || files::extension(e.name) != ".json") continue;
+        Read r;
+        r.refused.file = std::string(kOwn) + "/" + e.name;
+        r.refused.id = files::stem(e.name);
+        try {
+            if (e.size > files::kMaxText) throw Error("o arquivo passa de " + text::size(files::kMaxText));
+            const Json j = Json::parse(files::read(files::join(folder, e.name)));
+            if (j.is_object() && !j.str("id").empty()) r.refused.id = j.str("id");
+            const std::vector<std::string> wrong = problems(j);
+            if (!wrong.empty()) throw Error(wrong.front());
+            r.profile = decode(j, r.refused.file);
+            if (r.profile->id.empty()) r.profile->id = files::stem(e.name);
+        } catch (const std::exception& x) {
+            r.refused.problem = x.what();
+        }
+        out.push_back(std::move(r));
+    }
+    return out;
+}
+
 }  // namespace
+
+std::vector<std::string> problems(const Json& j) {
+    std::vector<std::string> out;
+    if (!j.is_object()) return {"um perfil é um objeto JSON"};
+    static const std::set<std::string> keys = {
+        "id",      "nome",    "versao",     "norma",  "fonte", "consultada_em", "csl",   "papel",
+        "margens", "tamanho", "entrelinha", "idioma", "recuo", "fonte_latex",   "regras"};
+    for (const auto& [key, value] : j.members()) {
+        if (!keys.count(key)) {
+            out.push_back("chave desconhecida: " + key);
+            continue;
+        }
+        if (key == "margens" || key == "regras") continue;
+        if (value.kind() != Json::Kind::String) out.push_back(key + ": um texto entre aspas");
+    }
+    if (!out.empty()) return out;
+    const auto text_of = [&](const char* key) { return j.str(key); };
+    if (j.find("id") && !word_of(text_of("id"))) out.push_back("id: só letras minúsculas, algarismos e hífen");
+    // An empty value says nothing: the profile leaves that part as the export has it.
+    const auto said = [&](const char* key) { return j.find(key) && !text_of(key).empty(); };
+    if (said("papel") && text_of("papel") != "a4" && text_of("papel") != "letter")
+        out.push_back("papel: a4 ou letter, os que a exportação aplica");
+    for (const char* key : {"tamanho", "recuo"})
+        if (said(key) && !strict_length(text_of(key)))
+            out.push_back(std::string(key) + ": uma medida, como 12pt ou 1,25cm");
+    if (said("entrelinha")) {
+        const std::string v = text_of("entrelinha");
+        const bool number = !v.empty() && v.find_first_not_of("0123456789.,") == std::string::npos &&
+                            std::isdigit(static_cast<unsigned char>(v.front()));
+        if (!number) out.push_back("entrelinha: um número, como 1,5 ou 2");
+    }
+    if (said("idioma") && !text::language_tag(text_of("idioma"))) out.push_back("idioma: uma etiqueta como pt-BR");
+    for (const char* key : {"csl", "fonte_latex"})
+        if (j.find(key) && !text_of(key).empty() && !word_of(text_of(key)))
+            out.push_back(std::string(key) + ": só letras minúsculas, algarismos e hífen");
+    if (const Json* m = j.find("margens")) {
+        if (!m->is_object()) {
+            out.push_back("margens: um objeto com superior, inferior, esquerda e direita");
+        } else {
+            for (const auto& [side, value] : m->members()) {
+                if (side != "superior" && side != "inferior" && side != "esquerda" && side != "direita")
+                    out.push_back("margens: lado desconhecido: " + side);
+                else if (value.kind() != Json::Kind::String || (!value.text().empty() && !strict_length(value.text())))
+                    out.push_back("margens." + side + ": uma medida, como 3cm, 25mm ou 1in");
+            }
+        }
+    }
+    if (const Json* rules = j.find("regras")) {
+        if (rules->kind() != Json::Kind::Array) return out.push_back("regras: uma lista"), out;
+        static const std::set<std::string> types = {"secao",       "palavras-secao", "palavras-obra", "palavras-chave",
+                                                    "referencias", "figuras-max",    "tabelas-max",   "metadado",
+                                                    "anonimo",     "layout",         "manual"};
+        static const std::set<std::string> fields = {"id",  "texto",       "tipo", "formato", "min",
+                                                     "max", "obrigatoria", "obra", "como"};
+        std::set<std::string> seen;
+        int n = 0;
+        for (const Json& r : rules->items()) {
+            ++n;
+            const std::string name =
+                "regra " + std::to_string(n) + (r.str("id").empty() ? "" : " (" + r.str("id") + ")");
+            if (!r.is_object()) {
+                out.push_back(name + ": um objeto");
+                continue;
+            }
+            for (const auto& [key, value] : r.members()) {
+                if (!fields.count(key)) out.push_back(name + ": chave desconhecida: " + key);
+                const bool number = key == "min" || key == "max", flag = key == "obrigatoria";
+                const Json::Kind want = number ? Json::Kind::Number : flag ? Json::Kind::Bool : Json::Kind::String;
+                if (fields.count(key) && value.kind() != want)
+                    out.push_back(name + ": " + key +
+                                  (number ? ": um número"
+                                   : flag ? ": true ou false"
+                                          : ": um texto"));
+            }
+            const std::string type = r.str("tipo", "manual");
+            if (!word_of(r.str("id"))) out.push_back(name + ": falta o id, em letras minúsculas, algarismos e hífen");
+            if (!seen.insert(r.str("id")).second) out.push_back(name + ": id repetido");
+            if (text::trim(r.str("texto")).empty()) out.push_back(name + ": falta o texto");
+            if (!types.count(type)) out.push_back(name + ": tipo desconhecido: " + type);
+            if ((type == "secao" || type == "palavras-secao" || type == "palavras-chave") && r.str("formato").empty())
+                out.push_back(name + ": falta o formato do texto que a regra procura");
+            const bool counted = type == "palavras-secao" || type == "palavras-obra" || type == "palavras-chave" ||
+                                 type == "referencias" || type == "figuras-max" || type == "tabelas-max";
+            const long long min = r.num("min", -1), max = r.num("max", -1);
+            if (counted && min < 0 && max < 0) out.push_back(name + ": falta min ou max");
+            if ((r.find("min") && min < 0) || (r.find("max") && max < 0))
+                out.push_back(name + ": min e max não são negativos");
+            if (min >= 0 && max >= 0 && min > max) out.push_back(name + ": min maior que max");
+            if (!r.str("obra").empty() && !scriptorium::find_work_kind(r.str("obra")))
+                out.push_back(name + ": tipo de obra desconhecido: " + r.str("obra"));
+        }
+    }
+    return out;
+}
+
+std::vector<Refused> refused(const Workspace& w) {
+    std::vector<Refused> out;
+    for (Read& r : own_profiles(w))
+        if (!r.profile) out.push_back(std::move(r.refused));
+    return out;
+}
 
 std::vector<Profile> profiles(const Workspace& w) {
     std::vector<Profile> out;
@@ -106,18 +254,12 @@ std::vector<Profile> profiles(const Workspace& w) {
             out.push_back(decode(Json::parse(content), ""));
         } catch (const std::exception&) {}
     }
-    const std::string folder = files::join(w.root(), std::string(kOwn));
-    for (const files::Entry& e : files::list(folder)) {
-        if (!e.regular || e.link || files::extension(e.name) != ".json" || e.size > files::kMaxText) continue;
-        try {
-            Profile p = decode(Json::parse(files::read(files::join(folder, e.name))), std::string(kOwn) + "/" + e.name);
-            if (p.id.empty()) p.id = files::stem(e.name);
-            const auto same = std::find_if(out.begin(), out.end(), [&](const Profile& x) { return x.id == p.id; });
-            if (same != out.end())
-                *same = std::move(p);  // the person's copy replaces the built-in one
-            else
-                out.push_back(std::move(p));
-        } catch (const std::exception&) {}
+    // The person's copy replaces the built-in one of the same name; a copy that cannot be used takes it away.
+    for (Read& r : own_profiles(w)) {
+        const std::string id = r.profile ? r.profile->id : r.refused.id;
+        const auto same = std::find_if(out.begin(), out.end(), [&](const Profile& x) { return x.id == id; });
+        if (same != out.end()) out.erase(same);
+        if (r.profile) out.push_back(std::move(*r.profile));
     }
     std::sort(out.begin(), out.end(), [](const Profile& a, const Profile& b) { return a.id < b.id; });
     return out;
@@ -126,6 +268,10 @@ std::vector<Profile> profiles(const Workspace& w) {
 Profile profile(const Workspace& w, std::string_view id) {
     for (Profile& p : profiles(w))
         if (p.id == text::slug(id)) return p;
+    for (const Refused& r : refused(w))
+        if (r.id == text::slug(id))
+            throw Error("O perfil " + r.id + " (" + r.file + ") não pode ser usado: " + r.problem +
+                        ". Corrija o arquivo; até lá, nenhum perfil " + r.id + " é aplicado.");
     throw Error("Perfil não encontrado: " + std::string(id) + ". Consulte scriptorium perfis.");
 }
 
@@ -152,6 +298,20 @@ std::vector<std::string> latex_variables(const Profile& p) {
         add("header-includes:\\setlength{\\parindent}{" + length(p.indent) + "}");
     }
     return v;
+}
+
+std::vector<std::string> legacy_variables(std::string_view norm) {
+    static const std::vector<std::pair<std::string_view, std::vector<std::string_view>>> kLegacy = {
+        {"abnt", {"geometry:top=3cm,bottom=2cm,left=3cm,right=2cm", "fontsize:12pt", "linestretch:1.5"}},
+        {"associacao-brasileira-de-normas-tecnicas",
+         {"geometry:top=3cm,bottom=2cm,left=3cm,right=2cm", "fontsize:12pt", "linestretch:1.5"}},
+        {"apa", {"geometry:margin=1in", "fontsize:12pt", "linestretch:2"}}};
+    std::vector<std::string> out = {"-V", "papersize:a4"};
+    const std::string n = text::plain(norm);
+    for (const auto& [name, values] : kLegacy)
+        if (name == n)
+            for (const std::string_view v : values) out.insert(out.end(), {"-V", std::string(v)});
+    return out;
 }
 
 std::vector<Check> check(const Workspace& w, const std::string& project, const Profile& p, std::string_view slug) {
@@ -338,6 +498,16 @@ std::vector<Command> commands() {
              r.heads = {"Perfil", "Nome", "Versão", "Estilo CSL", "Origem"};
              for (const Profile& p : profiles(c.workspace))
                  r.rows.push_back({p.id, p.name, p.version, p.csl, p.file.empty() ? "embutido" : p.file});
+             const std::vector<Refused> wrong = refused(c.workspace);
+             for (const Refused& x : wrong)
+                 r.rows.push_back({x.id, "não pode ser usado: " + x.problem, "", "", x.file});
+             if (!wrong.empty()) {
+                 r.message = text::count(static_cast<long>(wrong.size()), "perfil seu não pode ser usado",
+                                         "perfis seus não podem ser usados") +
+                             ": " + wrong.front().file + ", " + wrong.front().problem + ".";
+                 r.findings = true;
+                 r.status = 1;
+             }
              return r;
          }},
         {"scriptorium perfil mostra",

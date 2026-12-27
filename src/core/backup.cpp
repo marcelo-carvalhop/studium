@@ -2,7 +2,6 @@
 
 #include <fcntl.h>
 #include <sys/stat.h>
-#include <sys/statvfs.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -31,6 +30,10 @@ namespace studium::backup {
 
 namespace {
 
+using files::free_space;
+using Reader = files::Input;
+using Writer = files::Output;
+
 constexpr long long kFormat = 1;
 constexpr std::uint64_t kManifestMax = 256ull << 20;
 constexpr std::uint64_t kMargin = 32ull << 20;
@@ -45,69 +48,6 @@ tar::Limits limits() {
     return l;
 }
 
-// A file read in pieces, never through a link, never a fifo or a device.
-struct Reader {
-    int fd = -1;
-    explicit Reader(const std::string& path)
-        : fd(::open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)) {
-        struct ::stat st {};
-        if (fd >= 0 && (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode))) {
-            ::close(fd);
-            fd = -1;
-            errno = EINVAL;
-        }
-    }
-    ~Reader() {
-        if (fd >= 0) ::close(fd);
-    }
-    Reader(const Reader&) = delete;
-    Reader& operator=(const Reader&) = delete;
-    // Bytes read into `buffer`, 0 at the end; throws on a read error.
-    std::size_t read(char* buffer, std::size_t capacity, const std::string& what) {
-        for (;;) {
-            const ssize_t n = ::read(fd, buffer, capacity);
-            if (n >= 0) return static_cast<std::size_t>(n);
-            if (errno == EINTR || errno == EAGAIN) continue;
-            throw Error("Não foi possível ler " + what + ": " + std::strerror(errno) + ".");
-        }
-    }
-};
-
-// A file being written, removed unless kept: nothing half written stays behind.
-struct Writer {
-    std::string path;
-    int fd = -1;
-    bool kept = false;
-    Writer(std::string p, mode_t mode) : path(std::move(p)) {
-        fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode);
-        if (fd < 0) throw Error("Não foi possível criar " + files::shorten(path) + ": " + std::strerror(errno) + ".");
-    }
-    void put(std::string_view piece) {
-        while (!piece.empty()) {
-            const ssize_t n = ::write(fd, piece.data(), piece.size());
-            if (n < 0 && errno == EINTR) continue;
-            if (n <= 0)
-                throw Error("Não foi possível gravar " + files::shorten(path) + ": " +
-                            std::strerror(n == 0 ? ENOSPC : errno) + ".");
-            piece.remove_prefix(static_cast<std::size_t>(n));
-        }
-    }
-    void close() {
-        if (fd < 0) return;
-        const bool synced = ::fsync(fd) == 0;
-        const bool closed = ::close(fd) == 0;
-        fd = -1;
-        if (!synced || !closed)
-            throw Error("Não foi possível concluir " + files::shorten(path) + ": " + std::strerror(errno) + ".");
-    }
-    ~Writer() {
-        if (fd >= 0) ::close(fd);
-        if (!kept) ::unlink(path.c_str());
-    }
-    Writer(const Writer&) = delete;
-    Writer& operator=(const Writer&) = delete;
-};
-
 std::string digest_of(const std::string& path, std::uint64_t* size = nullptr) { return files::sha256_of(path, size); }
 
 std::string real(const std::string& path) {
@@ -117,12 +57,6 @@ std::string real(const std::string& path) {
 
 bool inside(const std::string& path, const std::string& folder) {
     return path == folder || text::starts_with(path, folder + "/");
-}
-
-std::uint64_t free_space(const std::string& folder) {
-    struct ::statvfs s {};
-    if (::statvfs(folder.c_str(), &s) != 0) return UINT64_MAX;
-    return static_cast<std::uint64_t>(s.f_bavail) * s.f_frsize;
 }
 
 bool editor_leftover(std::string_view name) {
@@ -217,85 +151,6 @@ std::string stamp_now() {
                   m.minutes / 60, m.minutes % 60, static_cast<int>(std::time(nullptr) % 60));
     return out;
 }
-
-// The tar stream of a backup, made in pieces for the pipeline: the manifest first, then the folders and the files,
-// each checked again as it is read: one that changed since its SHA-256 was taken stops the backup.
-class Producer {
-public:
-    Producer(const std::string& root, const Manifest& m, std::string manifest_text, const Step& step)
-        : root_(root), m_(m), manifest_(std::move(manifest_text)), step_(step) {
-        pending_ = tar::header(kManifest, manifest_.size(), false, 0) + manifest_ + tar::padding(manifest_.size());
-    }
-    std::size_t operator()(char* buffer, std::size_t capacity) {
-        while (pending_.size() - offset_ == 0) {
-            pending_.clear();
-            offset_ = 0;
-            if (!next()) return 0;
-        }
-        const std::size_t n = std::min(capacity, pending_.size() - offset_);
-        std::memcpy(buffer, pending_.data() + offset_, n);
-        offset_ += n;
-        return n;
-    }
-
-private:
-    bool next() {
-        if (folder_ < m_.folders.size()) {
-            pending_ = tar::header(std::string(kInside) + m_.folders[folder_++], 0, true, 0);
-            return true;
-        }
-        if (input_) {
-            std::string buffer(1 << 16, '\0');
-            const std::size_t n = input_->read(buffer.data(), buffer.size(), current().path);
-            if (n > 0) {
-                read_ += n;
-                if (read_ > current().bytes) changed();
-                // Also inside a large file: a cancellation is heard within a few megabytes.
-                if (step_ && read_ % (4u << 20) < n)
-                    step_("gravação dos arquivos", static_cast<long>(item_), static_cast<long>(m_.items.size()));
-                hash_.update(std::string_view(buffer.data(), n));
-                buffer.resize(n);
-                pending_ = std::move(buffer);
-                return true;
-            }
-            if (read_ != current().bytes || hash_.hex() != current().sha256) changed();
-            input_.reset();
-            pending_ = tar::padding(current().bytes);
-            ++item_;
-            if (step_) step_("gravação dos arquivos", static_cast<long>(item_), static_cast<long>(m_.items.size()));
-            if (!pending_.empty()) return true;
-        }
-        if (item_ < m_.items.size()) {
-            const Item& it = current();
-            input_.emplace(files::join(root_, it.path));
-            if (input_->fd < 0) changed();
-            hash_ = Sha256();
-            read_ = 0;
-            pending_ = tar::header(std::string(kInside) + it.path, it.bytes, false, it.modified);
-            return true;
-        }
-        if (!ended_) {
-            ended_ = true;
-            pending_ = tar::end();
-            return true;
-        }
-        return false;
-    }
-    const Item& current() const { return m_.items[item_]; }
-    [[noreturn]] void changed() const {
-        throw Error(current().path + " mudou durante o backup. Nada foi gravado; tente de novo.");
-    }
-    const std::string& root_;
-    const Manifest& m_;
-    std::string manifest_;
-    const Step& step_;
-    std::string pending_;
-    std::size_t offset_ = 0, folder_ = 0, item_ = 0;
-    std::optional<Reader> input_;
-    Sha256 hash_;
-    std::uint64_t read_ = 0;
-    bool ended_ = false;
-};
 
 bool age_file(const std::string& path) {
     if (files::extension(path) == ".age") return true;
@@ -676,7 +531,27 @@ Made create(const Workspace& w, const std::string& destination, const Choice& c,
         }
         stages.push_back(std::move(age));
     }
-    Producer producer(w.root(), m, m.json().dump() + "\n", step);
+    // The manifest first, then the folders and the files, each checked again as it is read: one that changed since
+    // its SHA-256 was taken stops the backup.
+    std::vector<tar::Stream::Entry> entries;
+    entries.push_back({std::string(kManifest), {}, m.json().dump() + "\n", 0, {}, 0, false});
+    for (const std::string& f : m.folders) entries.push_back({std::string(kInside) + f, {}, {}, 0, {}, 0, true});
+    for (const Item& it : m.items)
+        entries.push_back({std::string(kInside) + it.path,
+                           files::join(w.root(), it.path),
+                           {},
+                           it.bytes,
+                           it.sha256,
+                           it.modified,
+                           false});
+    tar::Stream producer(
+        std::move(entries),
+        [](const tar::Stream::Entry& e) {
+            throw Error(e.name.substr(kInside.size()) + " mudou durante o backup. Nada foi gravado; tente de novo.");
+        },
+        [&](long done, long total) {
+            if (step) step("gravação dos arquivos", done, total);
+        });
     // With a passphrase, age asks for it in the terminal: the compressed archive waits in a private area first.
     std::optional<files::Temporary> clear;
     std::string written = part;
@@ -955,7 +830,8 @@ std::vector<Command> commands() {
                           .set("arquivos", static_cast<long long>(m.files))
                           .set("cifrado", m.encrypted);
              return r;
-         }},
+         },
+         {.background = [](const Arguments& a) { return !a.has("senha") && !a.has("prever"); }, .cancellable = true}},
         {"backup verifica",
          "backup confere",
          "<arquivo>",
@@ -978,7 +854,12 @@ std::vector<Command> commands() {
                           .set("criado", k.manifest.created)
                           .set("studium", k.manifest.studium);
              return r;
-         }},
+         },
+         {.background =
+              [](const Arguments& a) {
+                  return (a.has("identidade") || !text::ends_with(a.word(0), ".age")) && !a.has("prever");
+              },
+          .cancellable = true}},
         {"backup restaura",
          "",
          "<arquivo> <pasta nova>",
@@ -1012,7 +893,12 @@ std::vector<Command> commands() {
                          text::count(static_cast<long>(got.files), "arquivo", "arquivos") + ", " +
                          size_text(got.total) + ", cada um conferido. Para usá-lo: studium --root " +
                          files::shorten(got.target));
-         }},
+         },
+         {.background =
+              [](const Arguments& a) {
+                  return (a.has("identidade") || !text::ends_with(a.word(0), ".age")) && !a.has("prever");
+              },
+          .cancellable = true}},
         {"backup lista",
          "",
          "<pasta>",

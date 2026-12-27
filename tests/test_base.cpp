@@ -451,6 +451,59 @@ TEST(tar_ida_e_volta) {
     }
 }
 
+// The seeds of the fuzzer of the tar reader (tools/sementes.py) still say what they mean: three streams it takes, and
+// a link, a way out of the copy and a size that does not close, which it refuses.
+TEST(tar_sementes_do_fuzzing) {
+    const std::string folder = std::string(STUDIUM_SOURCE) + "/tests/fuzz/sementes/tar/";
+    for (const char* good : {"copia.tar", "backup.tar", "nome-longo.tar"})
+        EQUAL(untar(files::read(folder + good).substr(1), 512).empty(), false);
+    for (const char* bad : {"vinculo.tar", "fora.tar", "truncado.tar"})
+        THROWS(untar(files::read(folder + bad).substr(1), 512));
+}
+
+// The one stream of the copies and the backups: what goes out is what was fingerprinted, or nothing goes out.
+TEST(tar_fluxo_conferido) {
+    fixture::Temporary dir;
+    const std::string file = dir.path + "/nota.org", other = dir.path + "/outra.org";
+    files::write_atomic(file, std::string(5u << 20, 'n'));  // past 4 MiB: progress also inside the file
+    files::write_atomic(other, "#+TITLE: Outra\n");
+    std::uint64_t size = 0;
+    const std::string sha = files::sha256_of(file, &size);
+    const auto entries = [&] {
+        return std::vector<tar::Stream::Entry>{{"manifesto.json", {}, "{}\n", 0, {}, 0, false},
+                                               {"Notae", {}, {}, 0, {}, 0, true},
+                                               {"Notae/nota.org", file, {}, size, sha, 1700000000, false}};
+    };
+    const auto all = [](tar::Stream& s, size_t piece) {
+        std::string out(piece, '\0'), got;
+        for (size_t n; (n = s(out.data(), out.size())) > 0;) got.append(out.data(), n);
+        return got;
+    };
+    std::vector<std::pair<long, long>> heard;
+    tar::Stream stream(
+        entries(), [](const tar::Stream::Entry& e) { throw Error(e.name + " mudou"); },
+        [&](long done, long total) { heard.emplace_back(done, total); });
+    const auto read = untar(all(stream, 7777), 4096);
+    EQUAL(read.size(), size_t{3});
+    EQUAL(read.at("manifesto.json"), std::string("{}\n"));
+    EQUAL(read.at("Notae/nota.org").size(), size_t{5u << 20});
+    CHECK(heard.size() >= 2 && heard.back() == std::make_pair(1L, 1L) && heard.front().first == 0);
+    // The same size, other bytes: the fingerprint says so, and the stream stops.
+    files::write_atomic(file, std::string(5u << 20, 'm'));
+    tar::Stream changed(entries(), [](const tar::Stream::Entry& e) { throw Error(e.name + " mudou"); });
+    try {
+        (void)all(changed, 65536);
+        check::fail(__FILE__, __LINE__, "um arquivo mudado saiu no fluxo");
+    } catch (const Error& e) {
+        EQUAL(std::string(e.what()), std::string("Notae/nota.org mudou"));
+    }
+    // Replaced by a link meanwhile: never followed.
+    CHECK(::unlink(file.c_str()) == 0 && ::symlink(other.c_str(), file.c_str()) == 0);
+    tar::Stream linked(entries(), [](const tar::Stream::Entry& e) { throw Error(e.name + " mudou"); });
+    THROWS(all(linked, 65536));
+    CHECK(files::free_space(dir.path) > 0);
+}
+
 TEST(tar_recusa_o_que_nao_e_arquivo_nem_pasta) {
     const auto with_type = [](std::string name, char type) {
         std::string h = tar::header("x", 0, false, 0);

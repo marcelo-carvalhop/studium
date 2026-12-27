@@ -1,3 +1,5 @@
+// The two exceptions of Studium: Error, a failure said to the person, and UsageError, a command typed wrong. Both
+// carry a sentence in Portuguese that can be shown as it is; nothing else is thrown on purpose.
 #pragma once
 #include <stdexcept>
 #include <string>

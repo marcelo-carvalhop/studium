@@ -21,6 +21,7 @@
 #include "core/history.hpp"
 #include "core/isolamento.hpp"
 #include "core/workspace.hpp"
+#include "core/fundacao.hpp"
 
 namespace fixture {
 
@@ -136,7 +137,7 @@ struct Space : Temporary {
         d.title = title;
         d.id = id;
         d.description = "Rede heterogênea";
-        return ws.create(d);
+        return fundacao::create(ws, d);
     }
 
     // Projects before 1.1 had no explicit-composition marker. Exercise that compatibility deliberately.
@@ -171,7 +172,7 @@ struct Space : Temporary {
         d.citation = "ABNT";
         d.delivery = Date::from(2027, 6, 30);
         d.milestones = true;
-        auto legacy = ws.create(d);
+        auto legacy = fundacao::create(ws, d);
         legacy.raw.erase("composition_explicit");  // the reference project predates 1.1
         ws.save(legacy);
         const std::string root = ws.project_path("tcc");
@@ -202,7 +203,7 @@ struct Space : Temporary {
         other.title = "Estudo de probabilidade";
         other.id = "probabilidade";
         other.nature = "livre";
-        ws.create(other);
+        fundacao::create(ws, other);
         for (const char* project : {"tcc", "probabilidade"})
             for (const Document& document : ws.documents(project)) {
                 touch("Proiecta/" + std::string(project) + "/" + document.path, "2027-03-18T22:30");

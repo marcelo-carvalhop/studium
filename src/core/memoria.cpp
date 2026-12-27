@@ -1,4 +1,5 @@
 #include "core/memoria.hpp"
+#include "core/alteracao.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1846,7 +1847,8 @@ std::vector<Command> base_commands() {
          "Ajusta os parâmetros do FSRS às revisões de todos os projetos",
          {{"padrao", "", "", "volta aos parâmetros padrão do FSRS-6"}},
          Scope::Everywhere,
-         fit_command},
+         fit_command,
+         {.background = [](const Arguments& a) { return !a.has("padrao"); }, .cancellable = true}},
         {"memoria parametros",
          "",
          "",
@@ -1941,7 +1943,8 @@ std::vector<Command> base_commands() {
          "Escreve nos cartões os identificadores feitos da pergunta; sem --confirmar, só mostra",
          {{"confirmar", "", "", "escreve os que não pedem decisão"}, {"json", "", "", "saída em JSON"}},
          Scope::Everywhere,
-         ids_command},
+         ids_command,
+         {.summary = true}},
     };
 }
 

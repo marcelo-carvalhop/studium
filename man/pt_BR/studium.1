@@ -35,6 +35,125 @@ Apresenta os reparos previstos. Use --confirmar apenas após conferir as ações
 .TP
 .B studium diagnostico
 Apresenta a disponibilidade das ferramentas opcionais.
+.TP
+.B studium scriptorium exemplaria lista
+Lista os modelos LaTeX locais e as revisões dos adaptadores.
+.SH GRUPOS DE COMANDOS
+Cada grupo reúne os comandos de um assunto; studium ajuda <grupo> lista os comandos e as opções de cada um.
+.TP
+.B ir
+Abre um projeto, um módulo, um documento ou uma tela pelo endereço.
+.TP
+.B projeto
+Cria, lista, abre e descreve projetos; coautoria, papéis CRediT, origem, exportação e importação.
+.TP
+.B nota
+Documentos a partir de modelos (comandos antigos; use notae).
+.TP
+.B modelos
+Lista os modelos de documento.
+.TP
+.B referencias
+Lista as referências do arquivo BibTeX do projeto.
+.TP
+.B busca
+Procura nos documentos, com filtros (tipo:, etiqueta:, autor:, desde: e outros).
+.TP
+.B agenda
+Tarefas, reuniões, marcos e entregas; séries, dependências, linha de base, caminho crítico, iCalendar.
+.TP
+.B versao
+Registra, lista, mostra, desfaz e restaura versões do projeto.
+.TP
+.B comandos
+Os comandos que a linha de comando da interface guarda.
+.TP
+.B editor
+Integrações com Emacs, Vim e Neovim.
+.TP
+.B config
+Mostra, confere, repara e altera a configuração.
+.TP
+.B tutorial
+Cria um projeto de demonstração isolado e apresenta o roteiro.
+.TP
+.B iniciar
+Prepara o espaço de trabalho, sem substituir arquivos.
+.TP
+.B indice
+O que pode ser aberto por nome, e o índice da busca (reconstroi, situacao).
+.TP
+.B caminho
+O diretório do espaço ou de um projeto.
+.TP
+.B completar
+O script que completa os comandos com Tab no bash, no zsh e no fish.
+.TP
+.B tela
+Desenha uma tela em texto, ANSI ou SVG.
+.TP
+.B ajuda
+Explica os comandos e as telas.
+.TP
+.B referencia
+A Bibliotheca: registros, fontes, importação, exportação, estilos CSL, curadoria e auditoria.
+.TP
+.B matriz
+Matrizes de literatura.
+.TP
+.B notae
+Notas, vínculos, versões, espelhos, decisões e a execução isolada dos blocos de código.
+.TP
+.B investigatio
+Objetivos, hipóteses, experimentos, execuções, protocolo e pacote reproduzível.
+.TP
+.B scriptorium
+Textos, obras, exportação, edições, submissões, perfis, modelos LaTeX (Exemplaria) e o dicionário.
+.TP
+.B memoria
+Cartões e revisão espaçada (FSRS), cartões de fichamentos e importação do Anki.
+.TP
+.B praesentatio
+Pacotes, prévias, publicações, reuniões de orientação e perfis de destinatário.
+.TP
+.B diario
+O Diarium: a escrita pessoal fora dos projetos e a agenda pessoal.
+.TP
+.B copias
+As cópias de projetos recebidas.
+.TP
+.B espaco
+Confere, protege e limpa o espaço de trabalho.
+.TP
+.B chave
+A chave SSH que assina as cópias e as chaves conhecidas.
+.TP
+.B chaves
+Lista as chaves de assinatura encontradas.
+.TP
+.B lixeira
+Os projetos excluídos, guardados por 30 dias.
+.TP
+.B recuperacao
+As operações interrompidas e a sua resolução.
+.TP
+.B backup
+Backup do espaço inteiro, cifrado com age ou não; verificação, restauração e retenção.
+.TP
+.B integridade
+Confere o espaço sem alterá-lo; repara com --confirmar.
+.TP
+.B diagnostico
+O que este Studium pode fazer aqui e o que o impede.
+.TP
+.B tarefas
+As operações em segundo plano e o seu cancelamento.
+.TP
+.B teclas
+As teclas próprias de cada perfil de terminal.
+.TP
+.B teclado
+Mostra o que o terminal envia a cada tecla.
 .SH TECLAS
 F1 (ou ?) abre a ajuda contextual; F3 (ou q) retorna ou encerra;
 dois-pontos abre a linha de comando. Operações destrutivas exigem confirmação.
@@ -61,8 +180,3 @@ Espaço padrão de pesquisa. Instalar ou remover o pacote não apaga esse diret�
 .BR pandoc (1)
 .SH RELATO DE PROBLEMAS
 https://github.com/marcelo-carvalhop/studium/issues
-
-.SH EXEMPLARIA
-.TP
-.B studium scriptorium exemplaria lista
-Listar modelos LaTeX locais e revisões de adaptadores.

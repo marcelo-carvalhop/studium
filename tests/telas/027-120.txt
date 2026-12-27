@@ -3,7 +3,7 @@
 
   Situação  . . . : nada impede o trabalho; 1 aviso, 14 indisponíveis
 
-  DIAGNÓSTICO ─────────────────────────────────────────────────────────────────────────────────────────────── 27 itens
+  DIAGNÓSTICO ─────────────────────────────────────────────────────────────────────────────────────────────── 29 itens
   Grupo         Item                      Situação       Encontrado
   Programa      Studium                   ok             1.4.0 Exemplaria
   Programa      Compilado com             (varia com a máquina)
@@ -11,6 +11,8 @@
   Espaço        Espaço livre              (varia com a máquina)
   Espaço        Configuração              ok             em ordem
   Espaço        Projetos                  ok             1 projeto
+  Espaço        Perfis de formatação      ok             todos legíveis
+  Espaço        Perfis de destinatário    ok             todos legíveis
   Espaço        Backup                    ok             último em 18/03/2027, há 4 dias
   Pendências    Operações interrompidas   aviso          1 operação
   Terminal      TERM                      ok             xterm-256color
@@ -23,8 +25,6 @@
   Ferramentas   Poppler                   indisponível   ausente
   Ferramentas   LaTeX                     indisponível   ausente
   Ferramentas   rsvg-convert              indisponível   ausente
-  Ferramentas   Python 3                  indisponível   ausente
-  Ferramentas   OpenSSH                   indisponível   ausente
   INTEGRIDADE ────────────────────────────────────────────────────────────────────────────────────────────────────────
   Op  Gravidade    Projeto         O que é                                                  Código
       Tecle i para conferir o espaço de trabalho. Nada é alterado.
@@ -33,4 +33,4 @@
 
   Comando ===> _______________________________________________________________________________________________________
   F1=Ajuda  F3=Voltar  i=Integridade
-  Studium 1.4.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                  DIAGNÓSTICO 1/27
+  Studium 1.4.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                  DIAGNÓSTICO 1/29

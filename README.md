@@ -1,6 +1,6 @@
 # Studium
 
-Ambiente de pesquisa acadêmica no terminal. A versão **1.4.0 (Exemplaria)** acrescenta um catálogo local de modelos LaTeX, adaptadores versionados e pacotes de publicação verificáveis, preservando [Dictionarium](docs/DICIONARIO.md) e Compositio. Consulte [Exemplaria](docs/EXEMPLARIA.md), as [notas de lançamento](docs/RELEASE_NOTES_1.4.md) e o [roadmap](ROADMAP.md). Licença GPL-3.0-or-later (veja [LICENSE](LICENSE)).
+Ambiente de pesquisa acadêmica no terminal. A versão **1.4.0 (Exemplaria)** acrescenta um catálogo local de modelos LaTeX, adaptadores versionados e pacotes de publicação verificáveis, preservando [Dictionarium](docs/modulos/DICIONARIO.md) e Compositio. Consulte [Exemplaria](docs/modulos/EXEMPLARIA.md), as [notas de lançamento](docs/releases/RELEASE_NOTES_1.4.md) e o [roadmap](ROADMAP.md). Licença GPL-3.0-or-later (veja [LICENSE](LICENSE)).
 
 Da versão 0.19.0, Editio: a obra composta com figuras, tabelas, equações e códigos numerados, glossário, siglas, índice remissivo paginado pelo LaTeX e a capa, a folha de rosto, o sumário e as referências no lugar que a norma lhes dá; a auditoria diz, linha a linha, o que impede a exportação e o que é um aviso que você aceita com um motivo, e o rigor para submeter; transclusões fixadas numa versão; uma exportação conferida e isolada que nunca troca uma boa por uma vazia; comentários de revisão fora do texto, submissões com rodadas congeladas e perfis de formatação com a fonte de cada regra. Na Praesentatio, publica-se a prévia que você aprovou, byte a byte, com as figuras limpas de metadados, uma edição anônima para avaliação cega, edições comparadas, perfis de destinatário, reuniões de orientação e relatórios de mudanças. Da 0.18 (Eruditio) vêm os vínculos das notas nos dois sentidos, o FSRS-6 conferido, a agenda que planeja e acompanha e o diário com revisões. Da 0.17 (Scientia) vêm os manifestos de execução e os resultados conferidos do Investigatio, e as fontes conferidas, a proveniência dos campos e as matrizes de literatura da Bibliotheca. Da 0.16 (Ordinatio) vêm a busca com índice e filtros, os identificadores escritos dos cartões, a volta à tela em que se parou e as teclas próprias. Da 0.15 (Tutela) vêm os experimentos isolados, as cópias de segurança verificadas e cifráveis, a confiança nas chaves como decisão sua e o diagnóstico do espaço. Da 0.14 (Integritas) vêm a leitura estrita, gravação segura e transações recuperáveis: um arquivo cuja leitura crítica falhou não é regravado por esse fluxo, e operações transacionais interrompidas podem ser recuperadas nos cenários suportados. Da 0.13.0 vem a tela que traz arquivos de Downloads para a Bibliotheca; da 0.12.0, a Lixeira dos projetos excluídos; da 0.11.0, os papéis CRediT, opcionais; da 0.10.0, a cópia assinada pela chave SSH; da 0.9.0, a cópia do projeto inteiro, com autoria e datas de criação que não se trocam.
 
@@ -38,7 +38,7 @@ Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` 
 - A exportação do Scriptorium pára nos críticos da auditoria, como chave ausente, e diz a linha. O Pandoc roda isolado quando o Bubblewrap pode; a exportação anterior só é trocada por uma conferida.
 - Na composição (STU143), G põe um elemento gerado (capa, folha de rosto, listas, sumário, referências, glossário, índice), e `e` numa linha da auditoria abre o editor ali.
 
-Detalhes em [docs/EDITIO.md](docs/EDITIO.md).
+Detalhes em [docs/requisitos/EDITIO.md](docs/requisitos/EDITIO.md).
 
 ### Quem vem da versão 0.17.0
 
@@ -50,7 +50,7 @@ Execute `bash install.sh` no diretório novo, ou `git pull` e `bash install.sh` 
 - O ajuste da Memoria (`memoria ajusta`) só aceita os parâmetros novos quando eles preveem melhor as revisões que ficaram de fora do treino; o piso de estabilidade passou a 0,001, o da referência.
 - Na ficha de uma nota, G mostra os vínculos (STU127); no calendário, G abre o cronograma (STU164) e S a semana (STU165).
 
-Detalhes em [docs/ERUDITIO.md](docs/ERUDITIO.md).
+Detalhes em [docs/requisitos/ERUDITIO.md](docs/requisitos/ERUDITIO.md).
 
 ### Quem vem da versão 0.16.0
 
@@ -186,7 +186,7 @@ studium diario leva 2027-03-21-sobre-o-tempo-de-lamport.org tcc --tipo ensaio --
 studium diario leva hoje tcc --secao "Para lembrar" --vinculo --confirmar
 ```
 
-Detalhes em [docs/DIARIUM.md](docs/DIARIUM.md).
+Detalhes em [docs/modulos/DIARIUM.md](docs/modulos/DIARIUM.md).
 
 ### Cópia do projeto
 
@@ -210,7 +210,7 @@ studium chave cria                      # ~/.ssh/id_ed25519_studium, para quem n
 studium chaves                          # as conhecidas: a sua e as das cópias recebidas
 ```
 
-Formato, conferência, assinatura e o limite da garantia (de quem é uma chave, na primeira vez, se confere pela impressão digital, com a pessoa) em [docs/COPIA.md](docs/COPIA.md).
+Formato, conferência, assinatura e o limite da garantia (de quem é uma chave, na primeira vez, se confere pela impressão digital, com a pessoa) em [docs/modulos/COPIA.md](docs/modulos/COPIA.md).
 
 ### Excluir um projeto
 
@@ -266,11 +266,11 @@ studium backup lista /media/disco/backups
 studium backup poda /media/disco/backups --manter 5 --confirmar
 ```
 
-Num terminal, o backup, a conferência e a restauração dizem numa linha da saída de erros quantos arquivos de quantos já passaram; a linha some antes do resultado, e num script nada aparece. Na interface, o mesmo vai para a linha de mensagem e para `=010`, onde `x` cancela: nada fica no destino. A restauração confere todos os arquivos antes de a pasta aparecer, e nunca escreve sobre uma pasta que existe; `--so Proiecta/tcc` restaura uma parte. A poda nunca remove um backup danificado nem o último íntegro. O diagnóstico (`=027`) diz quando foi o último backup. Detalhes, formato e limites em [docs/TUTELA.md](docs/TUTELA.md).
+Num terminal, o backup, a conferência e a restauração dizem numa linha da saída de erros quantos arquivos de quantos já passaram; a linha some antes do resultado, e num script nada aparece. Na interface, o mesmo vai para a linha de mensagem e para `=010`, onde `x` cancela: nada fica no destino. A restauração confere todos os arquivos antes de a pasta aparecer, e nunca escreve sobre uma pasta que existe; `--so Proiecta/tcc` restaura uma parte. A poda nunca remove um backup danificado nem o último íntegro. O diagnóstico (`=027`) diz quando foi o último backup. Detalhes, formato e limites em [docs/requisitos/TUTELA.md](docs/requisitos/TUTELA.md).
 
 ### Diagnóstico, integridade e operações
 
-`studium diagnostico` (ou `=027` na interface) diz o que este Studium pode fazer aqui: a versão, o espaço, o terminal e cada programa que ele chama, com o que depende de cada um e o que fazer quando falta. Só lê. `--exportar <arquivo>` grava o relatório para mandar a alguém, trocando os caminhos da sua pasta por nomes.
+`studium diagnostico` (ou `=027` na interface) diz o que este Studium pode fazer aqui: a versão, o espaço, o terminal e cada programa que ele chama, com o que depende de cada um e o que fazer quando falta, e os seus perfis de formatação e de destinatário que não podem ser usados, com o arquivo e o motivo. Só lê. `--exportar <arquivo>` grava o relatório para mandar a alguém, trocando os caminhos da sua pasta por nomes.
 
 `studium integridade verifica` confere o espaço inteiro, ou um projeto com `-p`: fontes ausentes ou alteradas, `referencias.bib` diferente dos registros, notas e cartões ilegíveis, publicações que não conferem com o manifesto, execuções órfãs, operações interrompidas. Cada achado tem um código estável, o caminho, o que afeta e o que fazer; nada é alterado. `studium integridade repara` diz o que faria, e com `--confirmar` faz só o que tem uma resposta certa, cada reparo numa versão. Em STU027, `i` confere e `r` repara.
 
@@ -322,7 +322,7 @@ studium referencia funde lamport1978 lamport78 --campos "título" -p tcc
 studium matriz nova "Revisão CAN FD" --colunas "Tema;Método;Resultados" -p tcc
 ```
 
-Consulte [o manual da Bibliotheca](docs/BIBLIOTHECA.md) para os comandos, fontes de metadados, importação e limitações, e [docs/SCIENTIA.md](docs/SCIENTIA.md) para o que a 0.17.0 acrescentou à Bibliotheca e ao Investigatio.
+Consulte [o manual da Bibliotheca](docs/modulos/BIBLIOTHECA.md) para os comandos, fontes de metadados, importação e limitações, e [docs/requisitos/SCIENTIA.md](docs/requisitos/SCIENTIA.md) para o que a 0.17.0 acrescentou à Bibliotheca e ao Investigatio.
 
 ![Catálogo da Bibliotheca](docs/telas/stu110-modulo.svg)
 
@@ -404,7 +404,7 @@ Citações, tabelas, fórmulas e código são trechos de autoria do pesquisador,
 
 Desde a 0.18.0, `notae vinculos <nota>` (e G na ficha) mostra os vínculos nos dois sentidos, com a situação de cada um; `notae relaciona` registra uma relação com tipo e motivo; `notae vinculos confere` diz as órfãs e o que se quebrou; `notae move` muda o texto de lugar sem perder link; `notae versao compara` mostra o que mudou entre versões; e os seus modelos ficam em `~/Studium/Templates/Notae`.
 
-Leia [o guia do Notae](docs/NOTAE.md) para os 18 tipos, as opções de vínculo, as instruções de expansão e as limitações, e [o guia da Agenda](docs/AGENDA.md) para séries, dependências, cronograma, semana, tempo dedicado, linha de base, iCalendar e caminho crítico.
+Leia [o guia do Notae](docs/modulos/NOTAE.md) para os 18 tipos, as opções de vínculo, as instruções de expansão e as limitações, e [o guia da Agenda](docs/modulos/AGENDA.md) para séries, dependências, cronograma, semana, tempo dedicado, linha de base, iCalendar e caminho crítico.
 
 ## Memoria
 
@@ -426,7 +426,7 @@ studium memoria lista --dificeis -p tcc
 
 `memoria ajusta` aproxima os parâmetros do FSRS das suas revisões, de todos os projetos, quando há revisões bastantes e só se a previsão melhora; `memoria gera` cria cartões a partir de um fichamento da Bibliotheca, uma questão por seção (`Qual é o método de Lamport (1978)?`) e um cartão por definição.
 
-Detalhes em [docs/MEMORIA.md](docs/MEMORIA.md).
+Detalhes em [docs/modulos/MEMORIA.md](docs/modulos/MEMORIA.md).
 
 ## Praesentatio
 
@@ -450,7 +450,7 @@ Para avaliação cega, `--anonimo` faz a edição sem autoria, em `envio/`, e li
 
 Com o estilo CSL da norma do projeto instalado (STU116) e o Pandoc, citações e referências saem por esse estilo; sem eles, na forma interna ABNT ou numérica. Modelos de pauta dão a um pacote as seções que uma instituição pede: `praesentatio modelo novo "Defesa de mestrado" --instituicao UFSC`.
 
-Detalhes em [docs/PRAESENTATIO.md](docs/PRAESENTATIO.md).
+Detalhes em [docs/modulos/PRAESENTATIO.md](docs/modulos/PRAESENTATIO.md).
 
 ## Scriptorium
 
@@ -484,7 +484,7 @@ studium scriptorium exportar-manuscrito --formato pdf --perfil abnt --rigor -p t
 
 A edição congelada guarda o manuscrito compilado, a bibliografia citada, figuras e insumos pertinentes, manifesto e SHA-256. Consulte `scriptorium edicao lista` e `scriptorium edicao confere`. Os insumos preservados não garantem reprodução bit a bit em ambientes diferentes. O comando de exportação com `--rigor` e a edição congelada exigem isolamento do conversor ou autorização explícita para execução local.
 
-Detalhes em [docs/SCRIPTORIUM.md](docs/SCRIPTORIUM.md). A evolução editorial está em [ROADMAP.md](ROADMAP.md).
+Detalhes em [docs/modulos/SCRIPTORIUM.md](docs/modulos/SCRIPTORIUM.md). A evolução editorial está em [ROADMAP.md](ROADMAP.md).
 
 
 ## Editores
@@ -620,27 +620,31 @@ Fontes não textuais na Bibliotheca são abertas pelo aplicativo associado no si
 ```bash
 cmake -S . -B build && cmake --build build -j
 ctest --test-dir build --output-on-failure
+cmake --preset sanitizadores && cmake --build --preset sanitizadores && ctest --preset sanitizadores  # também: padrao, clang, depuracao
 bash tools/demo.sh /tmp/demo build/studium                                # projeto de demonstração
 STUDIUM_AGORA=2027-03-22T13:42 build/studium --root /tmp/demo             # na data da demonstração
 ```
 
 ```bash
 bash tools/fuzz.sh                                                        # fuzzing dos leitores (clang)
+python3 -I tools/sementes.py                                              # refaz as sementes de tar do fuzzing
+cmake --build build --target uninstall                                    # desfaz um cmake --install
 ```
 
 - [Guia de design](docs/DESIGN.md): leitura obrigatória antes de alterar ou criar telas.
-- [Arquitetura e roteiro](docs/ARCHITECTURE.md).
-- [Segurança, memória e privacidade](docs/SEGURANCA.md), [cópia do projeto e origem](docs/COPIA.md), [integridade dos dados](docs/INTEGRIDADE.md), [execução isolada, backups e diagnóstico](docs/TUTELA.md), [identidades, índice, busca, sessão e teclas](docs/ORDINATIO.md), [execuções registradas e acervo conferido](docs/SCIENTIA.md), [notas, memória, agenda e diário](docs/ERUDITIO.md) e [composição, publicação e revisão](docs/EDITIO.md).
+- [Arquitetura e roteiro](docs/ARCHITECTURE.md): as camadas, os módulos e as regras do código, que os testes conferem (`camadas_e_dependencias`, `codigo_enxuto_e_legivel`, `documentacao_sem_links_quebrados`).
+- [A documentação, por pasta](docs/README.md): os manuais dos módulos, os requisitos de cada tema, as notas das versões e o histórico das revisões.
+- [Segurança, memória e privacidade](docs/SEGURANCA.md), [cópia do projeto e origem](docs/modulos/COPIA.md), [integridade dos dados](docs/requisitos/INTEGRIDADE.md), [execução isolada, backups e diagnóstico](docs/requisitos/TUTELA.md), [identidades, índice, busca, sessão e teclas](docs/requisitos/ORDINATIO.md), [execuções registradas e acervo conferido](docs/requisitos/SCIENTIA.md), [notas, memória, agenda e diário](docs/requisitos/ERUDITIO.md) e [composição, publicação e revisão](docs/requisitos/EDITIO.md).
 - `bash tools/desempenho.sh` mede a busca em 1.000 e 10.000 documentos sintéticos.
 
 ### Notae 0.4.1: rastreabilidade e rigor
 
-Na ficha, S classifica a certeza (hipótese, em verificação, confirmado, refutado, especulação), B/E ancoram/abrem evidências, K/W preservam e consultam versões, J registra decisões e X/O preparam execução ou consulta a resultados isolados. Alt+n captura rapidamente no painel de projeto atual. I no catálogo cria índice vivo. `notae espelha`, `notae verifica` e `notae sincroniza` mantêm derivados de manuscritos rastreáveis; o original não é sobrescrito. `--rigor` exige notas confirmadas. A execução Python/R e renderização LaTeX são opcionais, exigem Bubblewrap funcional e não possuem fallback sem isolamento. Consulte o [guia Notae](docs/NOTAE.md) para exemplos e limites.
+Na ficha, S classifica a certeza (hipótese, em verificação, confirmado, refutado, especulação), B/E ancoram/abrem evidências, K/W preservam e consultam versões, J registra decisões e X/O preparam execução ou consulta a resultados isolados. Alt+n captura rapidamente no painel de projeto atual. I no catálogo cria índice vivo. `notae espelha`, `notae verifica` e `notae sincroniza` mantêm derivados de manuscritos rastreáveis; o original não é sobrescrito. `--rigor` exige notas confirmadas. A execução Python/R e renderização LaTeX são opcionais, exigem Bubblewrap funcional e não possuem fallback sem isolamento. Consulte o [guia Notae](docs/modulos/NOTAE.md) para exemplos e limites.
 
 ### Scriptorium
 
-Ver [guia de redação e transcrição](docs/SCRIPTORIUM.md).
+Ver [guia de redação e transcrição](docs/modulos/SCRIPTORIUM.md).
 
 ### Investigatio e publicação
 
-Consulte [Investigatio](docs/INVESTIGATIO.md) para o ciclo experimental e a reprodução, [Scientia](docs/SCIENTIA.md) para o manifesto, os parâmetros, os lotes e o pré-registro, e [Scriptorium](docs/SCRIPTORIUM.md) para composição, inserção de materiais e exportação. F1 abre o guia de cada painel. Em projetos existentes, os novos arquivos são criados apenas quando utilizados.
+Consulte [Investigatio](docs/modulos/INVESTIGATIO.md) para o ciclo experimental e a reprodução, [Scientia](docs/requisitos/SCIENTIA.md) para o manifesto, os parâmetros, os lotes e o pré-registro, e [Scriptorium](docs/modulos/SCRIPTORIUM.md) para composição, inserção de materiais e exportação. F1 abre o guia de cada painel. Em projetos existentes, os novos arquivos são criados apenas quando utilizados.

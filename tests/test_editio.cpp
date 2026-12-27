@@ -1,5 +1,6 @@
-// 0.19.0 Editio: Scriptorium and Praesentatio (docs/EDITIO.md). One test, or a few, per requirement; the name says
-// which. The publication of packages is tested in test_praesentatio.cpp.
+// 0.19.0 Editio: Scriptorium and Praesentatio (docs/requisitos/EDITIO.md). One test, or a few, per requirement; the
+// name says which. The publication of packages is tested in test_praesentatio.cpp.
+#include <algorithm>
 #include <string>
 
 #include <cstdlib>
@@ -8,6 +9,10 @@
 #include <set>
 #include <sys/stat.h>
 
+#include "core/perfis.hpp"
+#include "core/praesentatio.hpp"
+#include "core/praesentatio_interno.hpp"
+#include "app/diagnostico.hpp"
 #include "base/files.hpp"
 #include "base/json.hpp"
 #include "base/process.hpp"
@@ -1013,6 +1018,80 @@ TEST(scr_008_gestao_de_submissoes) {
     ::chmod((folder + "/rodada-1/manuscrito.org").c_str(), 0600);
     files::write_atomic(folder + "/rodada-1/manuscrito.org", "mudado por fora\n");
     EQUAL(cmd(s, "scriptorium submissao verifica", {id}).status, 1);
+}
+
+// SCR-009, PRE-001: a profile and a recipient profile are data with a strict form. Every built-in one passes; one of
+// the person's that does not is never used in silence, nor replaced by the built-in one of its name: the listing, the
+// command that asks for it and the diagnosis say which file and why.
+TEST(perfis_e_destinatarios_estritos) {
+    for (const char* folder : {"templates/perfis", "templates/destinatarios"})
+        for (const files::Entry& e : files::list(std::string(STUDIUM_SOURCE) + "/" + folder)) {
+            const Json j = Json::parse(files::read(std::string(STUDIUM_SOURCE) + "/" + folder + "/" + e.name));
+            const auto wrong =
+                std::string(folder) == "templates/perfis" ? perfis::problems(j) : praesentatio::recipient_problems(j);
+            if (!wrong.empty()) check::fail(e.name.c_str(), 0, wrong.front());
+        }
+    const auto first = [](std::string_view json) {
+        const auto wrong = perfis::problems(Json::parse(json));
+        return wrong.empty() ? std::string() : wrong.front();
+    };
+    EQUAL(first(R"({"id": "x", "margem": {"superior": "3cm"}})"), std::string("chave desconhecida: margem"));
+    EQUAL(first(R"({"id": "x", "papel": "a5"})"), std::string("papel: a4 ou letter, os que a exportação aplica"));
+    EQUAL(first(R"({"id": "x", "margens": {"superior": "3"}})"),
+          std::string("margens.superior: uma medida, como 3cm, 25mm ou 1in"));
+    EQUAL(first(R"({"id": "x", "regras": [{"id": "r", "texto": "T", "tipo": "palavra"}]})"),
+          std::string("regra 1 (r): tipo desconhecido: palavra"));
+    EQUAL(first(R"({"id": "x", "regras": [{"id": "r", "texto": "T", "tipo": "palavras-obra", "min": 9, "max": 3}]})"),
+          std::string("regra 1 (r): min maior que max"));
+    EQUAL(first(R"({"id": "x", "margens": {"superior": "2,5cm"}, "tamanho": "12pt", "entrelinha": "1,5"})"),
+          std::string());
+    // Without a profile, a work with a norm keeps the pages the export gave it before there were profiles.
+    const auto legacy = perfis::legacy_variables("ABNT");
+    CHECK(std::find(legacy.begin(), legacy.end(), "geometry:top=3cm,bottom=2cm,left=3cm,right=2cm") != legacy.end());
+    EQUAL(perfis::legacy_variables("outra").size(), size_t{2});  // A4 alone
+
+    Space s;
+    s.simple();
+    files::make_directories(s.ws.root() + "/Templates/Perfis");
+    files::write_atomic(s.ws.root() + "/Templates/Perfis/abnt.json",
+                        R"({"id": "abnt", "nome": "ABNT minha", "margem": "3cm"})");
+    for (const perfis::Profile& p : perfis::profiles(s.ws)) CHECK(p.id != "abnt");
+    const std::string said = refused([&] { (void)perfis::profile(s.ws, "abnt"); });
+    CHECK(said.find("Templates/Perfis/abnt.json") != std::string::npos &&
+          said.find("chave desconhecida: margem") != std::string::npos);
+    const Result listed = cmd(s, "scriptorium perfis");
+    EQUAL(listed.status, 1);
+    CHECK(listed.message.find("Templates/Perfis/abnt.json, chave desconhecida: margem") != std::string::npos);
+    files::make_directories(s.ws.root() + "/Templates/Destinatarios");
+    files::write_atomic(s.ws.root() + "/Templates/Destinatarios/banca.json",
+                        R"({"id": "banca", "tipos": ["figura", "grafico"]})");
+    CHECK(refused([&] { (void)praesentatio::recipient(s.ws, "banca"); }).find("tipo de item desconhecido: grafico") !=
+          std::string::npos);
+    EQUAL(cmd(s, "praesentatio destinatarios").status, 1);
+    int warned = 0;
+    for (const diagnostico::Item& i : diagnostico::run(s.ws))
+        warned += (i.name == "Perfis de formatação" || i.name == "Perfis de destinatário") &&
+                  i.level == diagnostico::Level::warn;
+    EQUAL(warned, 2);
+    // Fixed, it is used again, in the place of the built-in one.
+    files::write_atomic(s.ws.root() + "/Templates/Perfis/abnt.json",
+                        R"({"id": "abnt", "nome": "ABNT minha", "papel": "a4"})");
+    EQUAL(perfis::profile(s.ws, "abnt").name, std::string("ABNT minha"));
+    // Numbered or by author and date: what an installed style says of itself, before what the Studium knows by name.
+    Project p = s.ws.project("tcc");
+    p.citation = "ieee";
+    s.ws.save(p);
+    CHECK(praesentatio::composing::Sources(s.ws, "tcc").numeric());
+    const std::string styles = s.ws.project_path("tcc") + "/Bibliotheca/Estilos";
+    files::make_directories(styles);
+    files::write_atomic(styles + "/ieee.csl",
+                        "<style><info><category citation-format=\"author-date\"/></info></style>\n");
+    CHECK(!praesentatio::composing::Sources(s.ws, "tcc").numeric());
+    p.citation = "minha-numerica";
+    s.ws.save(p);
+    files::write_atomic(styles + "/minha-numerica.csl",
+                        "<style><info><category citation-format=\"numeric\"/></info></style>\n");
+    CHECK(praesentatio::composing::Sources(s.ws, "tcc").numeric());
 }
 
 // SCR-009 and SCR-011: two profiles with different forms on the same work; a profile of test with a required and an

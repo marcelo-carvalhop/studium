@@ -32,6 +32,7 @@
 #include "core/recuperacao.hpp"
 #include "core/settings.hpp"
 #include "fixture.hpp"
+#include "core/fundacao.hpp"
 
 using namespace studium;
 using fixture::Space;
@@ -983,7 +984,7 @@ TEST(int_008_projeto_inteiro_ou_nada) {
         files::faults::arm(files::faults::Call::write, EIO, after);
         bool made = true;
         try {
-            s.ws.create(d);
+            fundacao::create(s.ws, d);
         } catch (const Error&) {
             made = false;
         }
@@ -1004,7 +1005,7 @@ TEST(int_008_projeto_inteiro_ou_nada) {
     files::make_directories(proiecta + "/manual");
     files::write_new(proiecta + "/manual/notas.txt", "minhas notas\n");
     d.id = "manual";
-    THROWS(s.ws.create(d));
+    THROWS(fundacao::create(s.ws, d));
     EQUAL(bytes_of(proiecta + "/manual/notas.txt"), std::string("minhas notas\n"));
     EQUAL(files::list(proiecta + "/manual").size(), size_t{1});
 

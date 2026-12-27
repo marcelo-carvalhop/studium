@@ -124,6 +124,7 @@ private:
     Watcher watcher_;
     long long first_change_ = 0;  // the first change of a stream, for the longest wait before a refresh
     std::string told_degraded_;   // the degradation of the watcher already said
+    int failed_drawing_ = -1;     // the code of the screen whose drawing failed, recorded once; -1 for none
     Canvas canvas_;
     ColorMode color_ = ColorMode::TrueColor;
     bool inherit_background_ = false;

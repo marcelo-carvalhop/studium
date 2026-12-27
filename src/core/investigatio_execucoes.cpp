@@ -3,6 +3,7 @@
 // that lets someone else repeat one (INV-011) and the check of the links between the Investigatio and the other
 // modules (INV-012). A run's folder is never changed after it ended; everything here reads it, or copies from it.
 #include <algorithm>
+#include "core/alteracao.hpp"
 #include <chrono>
 #include <functional>
 #include <map>

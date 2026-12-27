@@ -934,7 +934,7 @@ std::vector<Command> base_commands() {
                                       cites + "#+STUDIUM_VISIBILITY: private\n\n" + body;
              Context here{c.workspace, project, c.interactive};
              Result made;
-             for (const Command& cmd : studium::commands())
+             for (const Command& cmd : notae::commands())  // the note is made as `notae nova` makes it
                  if (cmd.name == "notae nova") {
                      Arguments args{{title}, {{"tipo", a.get("tipo", "nota")}, {"texto", text}}};
                      made = cmd.run(here, args);

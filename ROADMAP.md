@@ -7,14 +7,14 @@
 - Homologação de campo RC.1: ensaios executados aprovados (CI, escala,
   recuperação, FAT/exFAT, disco cheio, migração de dados 0.19, pacote Debian
   em Mint 22.3, editores, terminal e acessibilidade). Ver
-  [resultados e limitações](docs/HOMOLOGACAO_RESULTADOS_1.0.md).
-- Revisão para liberação: [matriz R4](docs/INTERFACE_CONFORMIDADE_R4.md),
-  [notas de release](docs/RELEASE_NOTES_1.0.md) e
-  [revisão P0](docs/REVISAO_P0_1.0.md). Versão preparada, nova CI,
+  [resultados e limitações](docs/historico/HOMOLOGACAO_RESULTADOS_1.0.md).
+- Revisão para liberação: [matriz R4](docs/requisitos/INTERFACE_CONFORMIDADE_R4.md),
+  [notas de release](docs/releases/RELEASE_NOTES_1.0.md) e
+  [revisão P0](docs/historico/REVISAO_P0_1.0.md). Versão preparada, nova CI,
   pacote e artefatos definitivos. Não confundir migração de dados com
   upgrade APT legado, nem homologação com aceitação em loja.
 - Studium 1.0.0: publicação somente com critérios críticos de
-  [roteiro de liberação](docs/LIBERACAO_1.0.md) verificados e aprovação do mantenedor.
+  [roteiro de liberação](docs/releases/LIBERACAO_1.0.md) verificados e aprovação do mantenedor.
 
 O projeto permanece local-first, para Linux, sem serviço de nuvem ou
 dependência de IA; consultas bibliográficas externas somente sob solicitação.
@@ -34,15 +34,15 @@ IA, serviços de nuvem ou conexão para compor, ler e exportar uma obra.
 | 1.4.0 | Exemplaria: biblioteca local de modelos de publicação | Importar e adaptar modelos LaTeX locais, validar em isolamento, exportar fontes editáveis e PDF; ODT/DOCX continuam suportados. |
 
 O detalhamento, as dependências, os limites e os critérios de aceitação
-encontram-se em [EVOLUCAO_EDITORIAL_1.1-1.4.md](docs/EVOLUCAO_EDITORIAL_1.1-1.4.md).
+encontram-se em [EVOLUCAO_EDITORIAL_1.1-1.4.md](docs/requisitos/EVOLUCAO_EDITORIAL_1.1-1.4.md).
 Os fundamentos 1.1 e os sete incrementos 1.2 foram consolidados na
 preparação da versão 1.2.0 (Compositio). Os testes da etapa final foram
 confirmados pelo mantenedor no THEO. A publicação da árvore com metadados
-1.2.0 ainda exige os gates do [roteiro de liberação](docs/LIBERACAO_1.2.md);
+1.2.0 ainda exige os gates do [roteiro de liberação](docs/releases/LIBERACAO_1.2.md);
 não há criação retroativa de tag 1.1.0 neste procedimento.
 
 A implementação de 1.3.0 (Dictionarium) está reunida numa entrega, com
-[contrato e limites](docs/DICIONARIO.md). A publicação depende da
+[contrato e limites](docs/modulos/DICIONARIO.md). A publicação depende da
 validação dos editores e da CI. A implementação 1.4.0 (Exemplaria) consolida o catálogo local e o fluxo
-de adaptação. Consulte [Exemplaria](docs/EXEMPLARIA.md); a compilação PDF
+de adaptação. Consulte [Exemplaria](docs/modulos/EXEMPLARIA.md); a compilação PDF
 isolada e a CI são gates da liberação.

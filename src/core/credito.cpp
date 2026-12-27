@@ -1,4 +1,5 @@
 #include "core/credito.hpp"
+#include "core/alteracao.hpp"
 
 #include <algorithm>
 #include <optional>

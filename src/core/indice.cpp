@@ -267,7 +267,7 @@ void Index::save() {
     }
 }
 
-int Index::refresh() {
+int Index::refresh(const std::function<void(long)>& progress) {
     std::map<std::string, Doc*> before;
     for (Doc& d : docs_) before[d.path] = &d;
     std::vector<Doc> now;
@@ -300,6 +300,7 @@ int Index::refresh() {
         now.push_back(std::move(d));
         ++read;
         changed = true;
+        if (progress && read % 100 == 0) progress(read);
     };
     if (scope_ == kDiary)
         walk(folder_, std::string(diarium::kFolder), visit);
@@ -312,13 +313,13 @@ int Index::refresh() {
     return read;
 }
 
-int Index::rebuild() {
+int Index::rebuild(const std::function<void(long)>& progress) {
     docs_.clear();
     from_cache_ = false;
     try {
         files::remove_file(cache());
     } catch (const std::exception&) {}
-    return refresh();
+    return refresh(progress);
 }
 
 // ---------------------------------------------------------------- the grammar
@@ -533,10 +534,19 @@ Result rebuild_command(Context& c, const Arguments& a) {
     Result r;
     r.heads = {"Escopo", "Documentos", "Tempo"};
     long total = 0;
-    for (const std::string& scope : scopes_of(c, a)) {
+    const std::vector<std::string> scopes = scopes_of(c, a);
+    long at = 0;
+    for (const std::string& scope : scopes) {
+        // Where it is (UI-CMD-011): which index, how many of its documents, and how many indexes of how many.
+        const std::string what = scope == kDiary ? "índice do Diarium" : "índice de " + scope;
+        c.step(what, at, static_cast<long>(scopes.size()));
         const auto start = std::chrono::steady_clock::now();
         Index index(c.workspace, scope);
-        index.rebuild();
+        index.rebuild([&](long read) {
+            c.step(what + ": " + text::count(read, "documento lido", "documentos lidos"), at,
+                   static_cast<long>(scopes.size()));
+        });
+        ++at;
         const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         r.rows.push_back({scope, std::to_string(index.docs().size()), seconds(took)});
         total += static_cast<long>(index.docs().size());
@@ -576,9 +586,14 @@ std::vector<Command> commands() {
     std::vector<Option> listing = scope;
     listing.push_back({"json", "", "", "saída em JSON"});
     return {
-        {"indice reconstroi", "indice reconstrói;indice refaz", "",
-         "Refaz o índice da busca a partir dos arquivos; nada da pesquisa muda", scope, Scope::Everywhere,
-         rebuild_command},
+        {"indice reconstroi",
+         "indice reconstrói;indice refaz",
+         "",
+         "Refaz o índice da busca a partir dos arquivos; nada da pesquisa muda",
+         scope,
+         Scope::Everywhere,
+         rebuild_command,
+         {.background = always}},
         {"indice situacao", "indice situação;indice estado", "", "Mostra o que o índice da busca tem e onde fica",
          listing, Scope::Everywhere, status_command},
     };

@@ -6,6 +6,22 @@
 #include "core/origem.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
+#include <map>
+#include <set>
+#include "app/editors.hpp"
+#include "core/assinatura.hpp"
+#include "core/copia.hpp"
+#include "core/credito.hpp"
+#include "core/espaco.hpp"
+#include "core/lixeira.hpp"
+#include "core/memoria.hpp"
+#include "core/settings.hpp"
+#include "core/notae.hpp"
+#include "base/files.hpp"
+#include "base/process.hpp"
+#include "ui/form.hpp"
+#include "core/fundacao.hpp"
+#include "panels/formulario.hpp"
 
 namespace studium::panels {
 
@@ -357,5 +373,122 @@ private:
 }  // namespace
 
 Made overview(App& app) { return std::make_unique<Overview>(app); }
+
+}  // namespace studium::panels
+
+namespace studium::panels {
+
+namespace {
+
+class Record : public FormPanel {
+public:
+    explicit Record(App& a) : FormPanel(a) {
+        const Project& p = app.session().project;
+        form_.label_width = 22;
+        auto& f = form_.fields;
+        // Who created the project and when: shown here, changed nowhere (core/origem).
+        origem::Origin origin;
+        app.attempt([&] { origin = origem::read(app.workspace(), p.id); });
+        const std::string authors = origin.authors.empty() ? "não registrada" : text::join(origin.authors, "; ");
+        f.push_back(fixed_field("authors", "Autoria original", authors, "AUTORIA"));
+        f.back().echo = [](const Form&) { return std::pair{std::string("não se altera"), Ink::Muted}; };
+        if (!origin.coauthors.empty()) {
+            std::vector<std::string> names;
+            for (const auto& c : origin.coauthors) names.push_back(c.name);
+            f.push_back(fixed_field("coauthors", "Coautoria", text::join(names, "; ")));
+        }
+        const auto created =
+            Date::parse(origin.created.substr(0, std::min<size_t>(origin.created.size(), 10)), Date{0});
+        f.push_back(fixed_field("created", "Criação", created ? created->br() : "não registrada"));
+        f.push_back(action_of("papeis", "Papéis (CRediT)", "abre",
+                              "Opcional: o que cada pessoa fez, para a declaração que revistas pedem."));
+        roles_state(origin);
+        f.push_back(text_field("title", "Título", 72, "O identificador e o diretório não mudam quando o título muda.",
+                               "IDENTIFICAÇÃO"));
+        f.push_back(text_field("area", "Área", 48, "Área do conhecimento."));
+        f.push_back(text_field("institution", "Instituição", 60, "Universidade, instituto ou empresa.", "VÍNCULO"));
+        f.push_back(text_field("department", "Departamento", 60, "Departamento, faculdade ou centro. Opcional."));
+        f.push_back(text_field("programme", "Curso", 60, "Curso de graduação ou programa de pós-graduação."));
+        f.push_back(text_field("advisor", "Orientação", 48, "Quem orienta o trabalho."));
+        f.push_back(text_field("co_advisor", "Coorientação", 48, "Em branco quando não houver."));
+        f.push_back(text_field("question", "Pergunta", 72, "O que esta pesquisa pretende responder?", "PESQUISA"));
+        f.push_back(text_field("description", "Resumo", 72, "Uma frase que descreva o trabalho."));
+        f.push_back(text_field("keywords", "Palavras-chave", 60, "Separadas por vírgula ou ponto e vírgula."));
+        f.push_back(text_field("delivery", "Entrega final", 16, "A mesma data que aparece na agenda.", "PRAZO"));
+        f.back().echo = date_echo(app, "delivery", true, "sem prazo definido");
+        for (const auto& [key, value] : {std::pair<const char*, const std::string&>{"title", p.title},
+                                         {"area", p.area},
+                                         {"institution", p.institution},
+                                         {"department", p.department},
+                                         {"programme", p.programme},
+                                         {"advisor", p.advisor},
+                                         {"co_advisor", p.co_advisor},
+                                         {"question", p.question},
+                                         {"description", p.description},
+                                         {"keywords", p.keywords}}) {
+            form_.set(key, value);
+        }
+        if (const auto d = app.session().delivery()) form_.set("delivery", d->br());
+        form_.focus("title");  // the roles are optional: the sheet opens on the title, as it always did
+    }
+
+    int code() const override { return 103; }
+    std::string title() const override { return "Ficha do projeto"; }
+
+    // Only the state of the roles: what is being typed in the other fields stays as it is.
+    void refresh() override {
+        app.attempt([&] { roles_state(origem::read(app.workspace(), app.session().id())); });
+    }
+
+protected:
+    void act(const std::string& key) override {
+        if (key == "papeis") app.open(contributions(app));
+    }
+
+    void roles_state(const origem::Origin& o) {
+        std::vector<std::string> parts;
+        for (const credito::Contribution& k : credito::contributions(o))
+            if (!k.roles.empty())
+                parts.push_back(k.person + " (" + text::count(static_cast<long>(k.roles.size()), "papel", "papéis") +
+                                ")");
+        for (FormField& f : form_.fields)
+            if (f.key == "papeis") {
+                f.edit.set(parts.empty() ? "nenhum registrado; opcional" : text::join(parts, "; "));
+                f.ink = parts.empty() ? Ink::Muted : Ink::Text;
+            }
+    }
+
+    void submit() override {
+        std::optional<Date> delivery;
+        if (form_.value("title").empty()) {
+            form_.fail("title", "obrigatório");
+            return;
+        }
+        if (!date("delivery", delivery)) return;
+        Project p = app.session().project;
+        p.title = form_.value("title");
+        p.area = form_.value("area");
+        p.institution = form_.value("institution");
+        p.department = form_.value("department");
+        p.programme = form_.value("programme");
+        p.advisor = form_.value("advisor");
+        p.co_advisor = form_.value("co_advisor");
+        p.question = form_.value("question");
+        p.description = form_.value("description");
+        p.keywords = form_.value("keywords");
+        app.workspace().save(p);
+        if (delivery && app.session().delivery() != delivery) {
+            const Nature* n = find_nature(p.nature);
+            Agenda(app.session().root).set_delivery(*delivery, n ? n->delivery : "Entrega final");
+        }
+        app.record("Projeto: ficha atualizada", {"project.json", std::string(Agenda::kFile)});
+        app.back();
+        app.say(Tone::Done, "Ficha gravada.");
+    }
+};
+
+}  // namespace
+
+Made record(App& app) { return std::make_unique<Record>(app); }
 
 }  // namespace studium::panels

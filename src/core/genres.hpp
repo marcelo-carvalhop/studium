@@ -63,7 +63,7 @@ std::string measure_text(const Genre& genre, const Measure& measure, long words)
 // #+TITLE, or at the top. An empty value removes the line. Every other byte of the file is kept.
 std::string set_keyword(std::string_view content, std::string_view keyword, std::string_view value);
 
-// Body of a new text of this form, after the header. `nature` is the project's (docs/SCRIPTORIUM.md):
+// Body of a new text of this form, after the header. `nature` is the project's (docs/modulos/SCRIPTORIUM.md):
 // the abstract states the length its norm asks for.
 std::string skeleton(const Genre& genre, std::string_view nature = {});
 

@@ -309,4 +309,68 @@ void Reader::finish() {
     if (!ended_) bad(state_ == State::Header && block_.empty() ? "fim da cópia sem o marcador" : "cópia interrompida");
 }
 
+Stream::Stream(std::vector<Entry> entries, std::function<void(const Entry&)> changed,
+               std::function<void(long, long)> progress)
+    : entries_(std::move(entries)), changed_(std::move(changed)), progress_(std::move(progress)) {
+    for (const Entry& e : entries_) files_ += !e.folder && !e.source.empty();
+}
+
+std::size_t Stream::operator()(char* buffer, std::size_t capacity) {
+    while (pending_.size() == offset_) {
+        pending_.clear();
+        offset_ = 0;
+        if (!next()) return 0;
+    }
+    const std::size_t n = std::min(capacity, pending_.size() - offset_);
+    std::memcpy(buffer, pending_.data() + offset_, n);
+    offset_ += n;
+    return n;
+}
+
+bool Stream::next() {
+    if (input_) {
+        const Entry& e = entries_[index_];
+        std::string piece(1 << 16, '\0');
+        const std::size_t n = input_->read(piece.data(), piece.size(), files::shorten(e.source));
+        if (n > 0) {
+            read_ += n;
+            if (read_ > e.size) changed_(e);
+            // Also inside a large file: a cancellation is heard within a few megabytes.
+            if (progress_ && read_ % (4u << 20) < n) progress_(done_, files_);
+            hash_.update(std::string_view(piece.data(), n));
+            piece.resize(n);
+            pending_ = std::move(piece);
+            return true;
+        }
+        if (read_ != e.size || hash_.hex() != e.sha256) changed_(e);
+        input_.reset();
+        pending_ = padding(e.size);
+        ++index_;
+        ++done_;
+        if (progress_) progress_(done_, files_);
+        if (!pending_.empty()) return true;
+    }
+    if (index_ < entries_.size()) {
+        const Entry& e = entries_[index_];
+        if (e.folder) {
+            pending_ = header(e.name, 0, true, e.modified);
+            ++index_;
+        } else if (e.source.empty()) {
+            pending_ = header(e.name, e.bytes.size(), false, e.modified) + e.bytes + padding(e.bytes.size());
+            ++index_;
+        } else {
+            input_.emplace(e.source);
+            if (input_->fd < 0) changed_(e);  // gone or replaced since its fingerprint was taken
+            hash_ = Sha256();
+            read_ = 0;
+            pending_ = header(e.name, e.size, false, e.modified);
+        }
+        return true;
+    }
+    if (ended_) return false;
+    ended_ = true;
+    pending_ = end();
+    return true;
+}
+
 }  // namespace studium::tar

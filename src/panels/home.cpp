@@ -10,6 +10,20 @@
 #include "core/lixeira.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
+#include <map>
+#include <set>
+#include "app/editors.hpp"
+#include "core/copia.hpp"
+#include "core/credito.hpp"
+#include "core/espaco.hpp"
+#include "core/memoria.hpp"
+#include "core/settings.hpp"
+#include "core/notae.hpp"
+#include "core/origem.hpp"
+#include "base/process.hpp"
+#include "ui/form.hpp"
+#include "core/fundacao.hpp"
+#include "panels/formulario.hpp"
 
 namespace studium::panels {
 
@@ -298,5 +312,120 @@ private:
 }  // namespace
 
 Made home(App& app) { return std::make_unique<Home>(app); }
+
+}  // namespace studium::panels
+
+namespace studium::panels {
+
+namespace {
+
+class NewProject : public FormPanel {
+public:
+    explicit NewProject(App& a) : FormPanel(a) {
+        const Workspace& w = app.workspace();
+        form_.label_width = 22;
+        auto& f = form_.fields;
+        f.push_back(text_field("title", "Título", 72,
+                               "Único campo obrigatório. O restante pode ser completado depois, na ficha.",
+                               "IDENTIFICAÇÃO"));
+        f.push_back(text_field("id", "Identificador", 32,
+                               "Nome do diretório e do projeto nos comandos. Em branco, vem do título."));
+        f.back().edit.limit = 64;
+        f.back().echo = [](const Form& form) -> std::pair<std::string, Ink> {
+            const std::string s = text::slug(form.value("title"));
+            return {form.value("id").empty() && !s.empty() ? s : "", Ink::Muted};
+        };
+        f.push_back(
+            text_field("area", "Área", 48, "Área do conhecimento. Exemplo: Engenharia Eletrônica, redes veiculares."));
+        f.push_back(text_field("institution", "Instituição", 60,
+                               "Universidade, instituto ou empresa a que o trabalho se vincula.", "VÍNCULO"));
+        f.back().edit.set(w.setting("institution"));
+        f.push_back(text_field("department", "Departamento", 60, "Departamento, faculdade ou centro. Opcional."));
+        f.back().edit.set(w.setting("department"));
+        f.push_back(text_field("programme", "Curso", 60, "Curso de graduação ou programa de pós-graduação."));
+        f.back().edit.set(w.setting("programme"));
+        f.push_back(text_field("advisor", "Orientação", 48,
+                               "Quem orienta o trabalho, com a titulação que deve constar nos documentos."));
+        f.push_back(text_field("co_advisor", "Coorientação", 48, "Em branco quando não houver."));
+        f.push_back(text_field("question", "Pergunta", 72,
+                               "O que a pesquisa pretende responder? Fica à vista na tela do projeto.", "PESQUISA"));
+        f.push_back(
+            text_field("description", "Resumo", 72, "Uma frase que descreva o trabalho para quem não o conhece."));
+        f.push_back(text_field("keywords", "Palavras-chave", 60, "Separadas por vírgula ou ponto e vírgula."));
+        f.push_back(text_field("start", "Início", 16, "Aceita 21/12/2026, 21 dez, hoje, segunda.", "PRAZO E REGISTRO"));
+        f.back().edit.set(app.today().br());
+        f.back().echo = date_echo(app, "start", false, "hoje");
+        f.push_back(text_field("delivery", "Entrega final", 16,
+                               "Aceita 30/06/2027, 30 jun, +180d, +26s (semanas), +6m (meses)."));
+        f.back().echo = date_echo(app, "delivery", true, "sem prazo definido");
+        f.push_back(toggle_field("milestones", "Propor marcos", true,
+                                 "Distribui marcos de pesquisa até a entrega. As datas podem mudar."));
+        f.push_back(toggle_field("versioned", "Registrar versões", History::available(),
+                                 "Guarda o histórico em um repositório Git local. Nada sai desta máquina."));
+    }
+
+    int code() const override { return 1; }
+    std::string title() const override { return "Novo projeto"; }
+
+    void draw(Area a) override {
+        const auto start = Date::parse(form_.value("start"), app.today());
+        const auto delivery = Date::parse(form_.value("delivery"), app.today());
+        const bool preview = a.h() >= 20 && delivery && start && *delivery > *start;
+        FormPanel::draw(a.sub(0, 0, a.w(), a.h() - (preview ? 5 : 0)));
+        if (!preview) return;
+        ui::RulerModel m;
+        m.start = *start;
+        m.end = *delivery;
+        m.today = app.today();
+        const Nature* nature = &research_plan();
+        if (nature && form_.value("milestones") == "sim") {
+            for (const auto& [name, date] : suggested_milestones(*nature, *start, *delivery))
+                m.marks.push_back({date, EntryKind::Milestone, std::string(name)});
+        }
+        m.marks.push_back({*delivery, EntryKind::Delivery, nature ? std::string(nature->delivery) : "Entrega"});
+        const std::string aside = text::count(*delivery - *start, "dia", "dias") + ", " +
+                                  text::count((*delivery - *start) / 7, "semana", "semanas");
+        ui::section(a, 0, a.h() - 4, a.w(), "CRONOGRAMA PROPOSTO", aside);
+        ui::ruler(a.sub(0, a.h() - 3, a.w(), 3), m);
+    }
+
+protected:
+    std::string action() const override { return "Criar"; }
+
+    void submit() override {
+        Draft d;
+        d.title = form_.value("title");
+        if (d.title.empty()) {
+            form_.fail("title", "obrigatório");
+            return;
+        }
+        d.id = form_.value("id");
+        if (!date("start", d.start) || !date("delivery", d.delivery)) return;
+        if (d.delivery && d.start && *d.delivery < *d.start) {
+            form_.fail("delivery", "anterior ao início");
+            return;
+        }
+        d.area = form_.value("area");
+        d.institution = form_.value("institution");
+        d.department = form_.value("department");
+        d.programme = form_.value("programme");
+        d.advisor = form_.value("advisor");
+        d.co_advisor = form_.value("co_advisor");
+        d.question = form_.value("question");
+        d.description = form_.value("description");
+        d.keywords = form_.value("keywords");
+        d.milestones = form_.value("milestones") == "sim";
+        const Project p = fundacao::create(app.workspace(), d);
+        if (form_.value("versioned") == "sim" && History::available()) {
+            app.attempt([&] { History(app.workspace().project_path(p.id)).start(app.workspace().setting("author")); });
+        }
+        app.go(p.id);
+        app.say(Tone::Done, "Projeto criado em " + files::shorten(app.workspace().project_path(p.id)) + ".");
+    }
+};
+
+}  // namespace
+
+Made new_project(App& app) { return std::make_unique<NewProject>(app); }
 
 }  // namespace studium::panels

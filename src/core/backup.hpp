@@ -1,7 +1,7 @@
 // Backup of the whole workspace (TUT-008 to TUT-010): one file, in a folder the person chooses outside the
 // workspace, with a manifest that lists every file with its SHA-256. Git is not a backup: the versions go in the
 // file too, with the sources kept out of the history, the configuration and the keys known here. A copy of a
-// project (copia) is another thing: one project, for another instance.
+// project (copia) is another thing: one project, for another instance; both write through tar::Stream.
 //
 // The file is a tar compressed by gzip; with age, it is also encrypted, for one or more recipients (an age key or
 // an SSH public key) or by a passphrase that age asks for in the terminal. Studium never sees the passphrase nor
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "base/json.hpp"
 #include "core/workspace.hpp"
 

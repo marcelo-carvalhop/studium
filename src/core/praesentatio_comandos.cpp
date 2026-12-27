@@ -1,6 +1,7 @@
 // The commands of the Praesentatio: what the shell, the interface and the editors call. The composition, the
 // audit and the writing are in praesentatio.cpp.
 #include "core/praesentatio.hpp"
+#include "core/alteracao.hpp"
 #include "core/praesentatio_interno.hpp"
 
 #include <algorithm>
@@ -268,6 +269,18 @@ Result recipients_command(Context& c, const Arguments&) {
                         .set("detalhe", x.detail)
                         .set("anonimo", x.anonymous)
                         .set("nota", x.note));
+    }
+    const std::vector<RefusedRecipient> wrong = refused_recipients(c.workspace);
+    for (const RefusedRecipient& x : wrong) {
+        r.rows.push_back({x.id, "não pode ser usado: " + x.problem, "", "", x.file});
+        r.json.push(Json::object().set("id", x.id).set("arquivo", x.file).set("problema", x.problem));
+    }
+    if (!wrong.empty()) {
+        r.message = text::count(static_cast<long>(wrong.size()), "perfil seu não pode ser usado",
+                                "perfis seus não podem ser usados") +
+                    ": " + wrong.front().file + ", " + wrong.front().problem + ".";
+        r.findings = true;
+        r.status = 1;
     }
     return r;
 }
@@ -552,7 +565,9 @@ Made make_files(Context& c, const Package& p, const Compiled& compiled, const st
         files::write_atomic(files::join(base, name), content, 0400);
         made.files.emplace_back(deliverable(o) + name, std::move(content));
     };
+    long cleaned_assets = 0;
     for (const Asset& x : compiled.assets) {
+        c.step("limpeza das figuras", cleaned_assets++, static_cast<long>(compiled.assets.size()));
         const std::string original = read_project(root, x.source, kMaxAsset);
         limpeza::Cleaned cleaned = limpeza::clean(x.name, original);
         Json j = Json::object();
@@ -580,6 +595,7 @@ Made make_files(Context& c, const Package& p, const Compiled& compiled, const st
         }
     }
     const std::string main = p.slug + "." + (format == "pdf" ? "tex" : format);
+    c.step("escrita em " + std::string(format == "pdf" ? "LaTeX" : format));
     keep(main, render(c.workspace, project, p, compiled, format == "pdf" ? "tex" : format, o.anonymous));
     if (latex && !compiled.references.empty()) {
         std::string bib;
@@ -602,6 +618,7 @@ Made make_files(Context& c, const Package& p, const Compiled& compiled, const st
                                    process::which("pdflatex"), "-interaction=nonstopmode",      "-halt-on-error",
                                    "-no-shell-escape",         "-output-directory=.compilacao", main};
         files::make_directories(files::join(base, ".compilacao"));
+        c.step(latexmk.empty() ? "compilação pelo pdflatex" : "compilação pelo latexmk");
         for (int pass = 0; pass < (latexmk.empty() ? 2 : 1); ++pass) {
             const auto out = process::capture(run, {}, {}, 1 << 20, base);
             if (!out.ok()) {
@@ -677,6 +694,7 @@ Json text_states(const std::string& root, const Package& p) {
 Result prepare(Context& c, Package p, std::string format, Options o) {
     const std::string project = c.need_project(), root = c.workspace.project_path(project);
     if (format.empty()) format = default_format(p);
+    c.step("composição e auditoria do pacote");
     const Compiled audited = compile(c.workspace, project, p);
     check_publishable(p, format, audited, o);
     const Compiled compiled = o.anonymous ? anonymized(audited) : audited;
@@ -786,6 +804,7 @@ Result publish(Context& c, Package p, std::string format, bool confirmed, Option
                         p.slug + ".");
     }
     // 3. What the package gives now is what was approved: the audit again, and the bytes again.
+    c.step("composição e auditoria do pacote");
     const Compiled audited = compile(c.workspace, project, p);
     check_publishable(p, format, audited, o);
     const Compiled compiled = o.anonymous ? anonymized(audited) : audited;
@@ -1296,7 +1315,9 @@ std::vector<Command> commands() {
           {"anonimo", "", "", "para avaliação cega: sem autoria, com a lista de possíveis identificadores"},
           {"aceitar-sem-limpeza", "", "", "publica figuras cujos metadados o Studium não confere; fica no manifesto"}},
          Scope::Everywhere,
-         promote_command},
+         promote_command,
+         {.background = [](const Arguments& a) { return a.get("formato") != "md" && a.get("formato") != "html"; },
+          .summary = true}},
         {"praesentatio reabre",
          "",
          "<pacote>",
@@ -1335,14 +1356,16 @@ std::vector<Command> commands() {
          "Confere cada publicação com o seu manifesto, arquivo por arquivo",
          {},
          Scope::Everywhere,
-         verify_command},
+         verify_command,
+         {.summary = true}},
         {"praesentatio compara",
          "",
          "<pacote> [publicação] [outra]",
          "Compara duas edições: itens, arquivos e o texto; as duas últimas por padrão",
          {},
          Scope::Everywhere,
-         compare_command},
+         compare_command,
+         {.summary = true}},
         {"praesentatio prepara",
          "praesentatio previa",
          "<pacote>",
@@ -1351,7 +1374,9 @@ std::vector<Command> commands() {
           {"anonimo", "", "", "para avaliação cega: sem autoria, com a lista de possíveis identificadores"},
           {"aceitar-sem-limpeza", "", "", "publica figuras cujos metadados o Studium não confere; fica no manifesto"}},
          Scope::Everywhere,
-         prepare_command},
+         prepare_command,
+         {.background = [](const Arguments& a) { return a.get("formato") != "md" && a.get("formato") != "html"; },
+          .summary = true}},
         {"praesentatio publica",
          "praesentatio publicar",
          "<pacote>",
@@ -1361,7 +1386,9 @@ std::vector<Command> commands() {
           {"anonimo", "", "", "para avaliação cega: sem autoria, com a lista de possíveis identificadores"},
           {"aceitar-sem-limpeza", "", "", "publica figuras cujos metadados o Studium não confere; fica no manifesto"}},
          Scope::Everywhere,
-         publish_command},
+         publish_command,
+         {.background = [](const Arguments& a) { return a.get("formato") != "md" && a.get("formato") != "html"; },
+          .summary = true}},
         {"praesentatio remove",
          "",
          "<pacote>",

@@ -105,8 +105,16 @@ install(FILES data/studium.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/met
   RENAME io.github.marcelo_carvalhop.Studium.metainfo.xml)
 install(FILES debian/copyright README.md CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md ROADMAP.md CITATION.cff
   DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/studium COMPONENT Runtime)
+# The reports of past reviews (docs/historico) stay in the repository: what is installed is what describes the program.
 install(DIRECTORY docs/ DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/studium/docs
-  FILES_MATCHING PATTERN "*.md" PATTERN "*.svg")
+  FILES_MATCHING PATTERN "*.md" PATTERN "*.svg" PATTERN "historico" EXCLUDE)
+# `cmake --build build --target uninstall` removes what `cmake --install` wrote (install.sh --remover does the same for
+# the script install, and the package manager for the .deb).
+if(NOT TARGET uninstall)
+  add_custom_target(uninstall
+    COMMAND ${CMAKE_COMMAND} -DMANIFEST=${CMAKE_BINARY_DIR}/install_manifest.txt -P ${CMAKE_SOURCE_DIR}/cmake/desinstala.cmake
+    COMMENT "Removendo o que cmake --install gravou")
+endif()
 set(CPACK_GENERATOR DEB)
 set(CPACK_PACKAGE_NAME studium)
 string(REPLACE "-rc." "~rc" STUDIUM_DEBIAN_VERSION "${STUDIUM_RELEASE}")

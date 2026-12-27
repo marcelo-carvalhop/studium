@@ -5,6 +5,22 @@
 #include "base/text.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
+#include <map>
+#include <set>
+#include "app/editors.hpp"
+#include "core/assinatura.hpp"
+#include "core/copia.hpp"
+#include "core/credito.hpp"
+#include "core/espaco.hpp"
+#include "core/lixeira.hpp"
+#include "core/memoria.hpp"
+#include "core/settings.hpp"
+#include "core/notae.hpp"
+#include "core/origem.hpp"
+#include "base/process.hpp"
+#include "ui/form.hpp"
+#include "core/fundacao.hpp"
+#include "panels/formulario.hpp"
 
 namespace studium::panels {
 
@@ -350,5 +366,162 @@ private:
 
 Made agenda(App& app) { return std::make_unique<AgendaPanel>(app); }
 Made day(App& app, Date date) { return std::make_unique<DayPanel>(app, date); }
+
+}  // namespace studium::panels
+
+namespace studium::panels {
+
+namespace {
+
+class EntryForm : public FormPanel {
+public:
+    EntryForm(App& a, std::optional<Entry> existing, Date date, std::string title)
+        : FormPanel(a), existing_(std::move(existing)), day_(date) {
+        form_.label_width = 22;
+        auto& f = form_.fields;
+        f.push_back(text_field("title", "Assunto", 56, "Aceita tudo em uma linha: Reunião com a orientação 23/12 14h",
+                               existing_ ? "ENTRADA" : "NOVA ENTRADA"));
+        f.push_back(choice_field("kind", "Tipo", 16,
+                                 {{"tarefa", "tarefa"},
+                                  {"reunião", "reunião"},
+                                  {"marco", "marco"},
+                                  {"nota", "nota"},
+                                  {"entrega", "entrega final"}},
+                                 "Tarefas, reuniões e marcos se concluem. Uma nota só registra algo no dia."));
+        f.push_back(text_field("date", "Data", 16, "Aceita 23/12, 23 dez, sexta, amanhã, +10d."));
+        f.back().echo = date_echo(app, "date", true, "");
+        f.push_back(text_field("time", "Hora", 8, "Opcional. Aceita 14:00, 14h, 14h30."));
+        if (!existing_)
+            f.push_back(text_field("note", "Observação", 56, "Uma linha. Para textos maiores, edite a agenda com e."));
+        form_.set("date", date.br());
+        form_.set("title", title);
+        if (existing_) {
+            form_.set("title", existing_->title);
+            form_.set("kind", existing_->kind == EntryKind::Event ? "nota" : kind_label(existing_->kind));
+            if (existing_->time) form_.set("time", format_time(*existing_->time));
+        } else {
+            follow_subject();
+        }
+    }
+
+    bool key(const Key& k) override {
+        const std::string field = form_.fields[static_cast<size_t>(form_.current)].key;
+        const std::string before = form_.value(field);
+        const bool handled = FormPanel::key(k);
+        if (!existing_ && form_.value(field) != before) {
+            if (field == "title")
+                follow_subject();
+            else
+                by_hand_.insert(field);
+        }
+        return handled;
+    }
+
+    int code() const override { return existing_ ? 163 : 161; }
+    std::string title() const override { return existing_ ? "Alterar agendamento" : "Novo agendamento"; }
+
+    void draw(Area a) override {
+        const bool side = a.w() >= 124;
+        FormPanel::draw(a.sub(0, 0, side ? a.w() - ui::kCalendarWidth - 5 : a.w(), side ? a.h() : 6));
+        const Date shown = Date::parse(form_.value("date"), app.today()).value_or(day_);
+        auto model = calendar_model(app, shown, false);
+        model.on_click = [this](Date d) {
+            form_.set("date", d.br());
+            by_hand_.insert("date");
+        };
+        const int first = side ? 0 : 7;
+        const int stacked = side ? std::clamp((a.h() - first) / 9, 1, 3) : 1;
+        const int across = side ? 1 : a.w() / (ui::kCalendarWidth + 4);
+        for (int i = 0; i < std::max(stacked, across); ++i) {
+            const Date month = shown.first_of_month().add_months(i);
+            const int x = side ? a.w() - ui::kCalendarWidth : i * (ui::kCalendarWidth + 4);
+            const int y = side ? first + i * 9 : first;
+            ui::section(a, x, y, ui::kCalendarWidth, ui::calendar_title(month.year(), month.month()));
+            model.year = month.year();
+            model.month = month.month();
+            ui::calendar(a.sub(x, y + 1, ui::kCalendarWidth, ui::kCalendarHeight), model);
+        }
+    }
+
+protected:
+    std::string action() const override { return existing_ ? "Gravar" : "Agendar"; }
+
+    void submit() override {
+        std::string subject = form_.value("title");
+        std::optional<Date> when_date;
+        if (!date("date", when_date)) return;
+        std::optional<int> time;
+        if (const std::string typed = form_.value("time"); !typed.empty()) {
+            time = parse_time(typed);
+            if (!time) {
+                form_.fail("time", "use 14:00, 14h ou 14h30");
+                return;
+            }
+        }
+        if (!existing_) {
+            // What the subject said about date and time is in the fields now, unless the person changed them there.
+            const QuickEntry quick = parse_quick_entry(subject, app.today());
+            const bool used = (!quick.date || quick.date == when_date) && (!quick.time || quick.time == time);
+            if (used && (quick.date || quick.time)) subject = quick.title;
+        }
+        if (subject.empty()) {
+            form_.fail("title", "obrigatório");
+            return;
+        }
+        if (!when_date) {
+            form_.fail("date", "obrigatório");
+            return;
+        }
+        const EntryKind kind = parse_kind(form_.value("kind")).value_or(EntryKind::Task);
+        Agenda agenda(app.session().root);
+        agenda.load();
+        std::string message;
+        std::string file(Agenda::kFile);
+        if (existing_) {
+            file = existing_->path;
+            agenda.move(*existing_, *when_date, std::optional<std::optional<int>>(time));
+            const std::vector<Entry> now = agenda.entries();
+            const auto moved = std::find_if(now.begin(), now.end(), [&](const Entry& e) {
+                return e.path == existing_->path && e.line == existing_->line;
+            });
+            if (moved != now.end() &&
+                (subject != existing_->title || (kind != existing_->kind && existing_->kind != EntryKind::Event)))
+                agenda.rename(*moved, subject, kind);
+            message = "Agenda: alterada, " + subject;
+        } else {
+            agenda.add({kind, subject, *when_date, time, form_.value("note")});
+            message = "Agenda: " + std::string(kind_label(kind)) + ", " + subject + " (" + when_date->br() + ")";
+        }
+        std::vector<std::string> paths = {file};
+        if (existing_) {
+            auto events = notae::agenda_event(app.session().root, *existing_,
+                                              "Agenda alterada: " + subject + " para " + when_date->br());
+            paths.insert(paths.end(), events.begin(), events.end());
+        }
+        app.record(message, paths);
+        app.back();
+        app.say(Tone::Done, subject + ": " + when_date->br() + (time ? " às " + format_time(*time) : "") + ", " +
+                                relative(*when_date, app.today()) + ".");
+    }
+
+private:
+    // While the subject is typed, the other fields show what was understood. One filled by hand is left alone.
+    void follow_subject() {
+        const QuickEntry quick = parse_quick_entry(form_.value("title"), app.today());
+        if (!by_hand_.count("date")) form_.set("date", quick.date.value_or(day_).br());
+        if (!by_hand_.count("time")) form_.set("time", quick.time ? format_time(*quick.time) : "");
+        if (!by_hand_.count("kind")) form_.set("kind", kind_label(quick.kind));
+    }
+
+    std::optional<Entry> existing_;
+    Date day_;
+    std::set<std::string> by_hand_;
+};
+
+}  // namespace
+
+Made entry(App& app, std::optional<Entry> existing, Date date, std::string title) {
+    return std::make_unique<EntryForm>(app, std::move(existing), date, std::move(title));
+}
 
 }  // namespace studium::panels

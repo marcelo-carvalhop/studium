@@ -1,7 +1,10 @@
+// The Investigatio of a project: hypotheses and objectives, experiments with their protocol, executions and
+// artifacts, the research diary and the evidence (docs/modulos/INVESTIGATIO.md). Its files share
+// core/investigatio_interno.hpp.
 #pragma once
 #include <optional>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 namespace studium::investigatio {
 struct Hypothesis {
     std::string id, title, objective, status;
@@ -16,7 +19,7 @@ struct Experiment {
     bool retired = false;
 };
 // A metric as the screens show it: the numbers with a decimal comma, "" where the file has none. A p-value is shown
-// only with the test that produced it (docs/INVESTIGATIO.md).
+// only with the test that produced it (docs/modulos/INVESTIGATIO.md).
 struct Metric {
     std::string name, unit, n, mean, deviation, median, iqr, pvalue, method;
     std::vector<double> distribution;

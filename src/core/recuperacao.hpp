@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "core/workspace.hpp"
 
 namespace studium::recuperacao {

@@ -1,4 +1,5 @@
 #include "core/recuperacao.hpp"
+#include "core/alteracao.hpp"
 
 #include "base/date.hpp"
 #include "base/error.hpp"

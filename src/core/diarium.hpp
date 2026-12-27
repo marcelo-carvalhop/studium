@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "core/agenda.hpp"
 #include "core/genres.hpp"
 

@@ -14,12 +14,13 @@
 // records), temporaries, links, files above the text limit, and the copies the Studium makes (Notae/Versoes,
 // Notae/Resultados, the exports, Praesentatio/publicados, the runs of experiments).
 #pragma once
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "base/date.hpp"
 #include "core/workspace.hpp"
 
@@ -44,8 +45,9 @@ public:
     Index(const Workspace& w, std::string scope);
     // Reads again only what changed since the last time, and saves when something changed. Returns how many
     // documents were read; refresh never throws for the cache, only for the project.
-    int refresh();
-    int rebuild();  // forgets the cache and reads every document
+    // `read` hears how many documents were read again so far, every 100 of them.
+    int refresh(const std::function<void(long read)>& read = {});
+    int rebuild(const std::function<void(long read)>& read = {});  // forgets the cache and reads every document
     const std::vector<Doc>& docs() const { return docs_; }
     const std::string& scope() const { return scope_; }
     const std::string& folder() const { return folder_; }

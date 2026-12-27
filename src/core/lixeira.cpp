@@ -1,4 +1,5 @@
 #include "core/lixeira.hpp"
+#include "core/alteracao.hpp"
 
 #include "core/settings.hpp"
 

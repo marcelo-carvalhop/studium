@@ -11,6 +11,7 @@
 #include <set>
 
 #include "app/app.hpp"
+#include "app/cli.hpp"
 #include "app/commands.hpp"
 #include "base/files.hpp"
 #include "base/log.hpp"
@@ -405,16 +406,8 @@ int dispatch(Words words) {
     if (!r.message.empty() && r.heads.empty()) print(r.message);
     if (!r.heads.empty()) print_table(r);
     if (!r.text.empty()) print(r.text);
-    if (!r.message.empty() && !r.heads.empty() &&
-        (::isatty(STDOUT_FILENO) || name == "referencia importa" || name == "referencia consulta-doi" ||
-         name == "referencia consulta-id" || name == "referencia auditoria" || name == "espaco verifica" ||
-         name == "espaco limpa" || name == "memoria ids" || name == "memoria importa" || name == "notae move" ||
-         name == "notae vinculos corrige" || name == "notae vinculos confere" || name == "diario exporta" ||
-         name == "agenda importa ics" || name == "agenda base" || name == "agenda replaneja" ||
-         name == "agenda caminho" || name == "agenda semana" || name == "agenda tempo relatorio" ||
-         name == "agenda desvios" || name == "agenda serie" || name == "agenda impacto" ||
-         name == "praesentatio prepara" || name == "praesentatio publica" || name == "praesentatio promove" ||
-         name == "praesentatio verifica" || name == "praesentatio compara" || name == "scriptorium composicao audita"))
+    // After a table, the message is for the person; in a script, only a summary the result needs (Course::summary).
+    if (!r.message.empty() && !r.heads.empty() && (::isatty(STDOUT_FILENO) || command->course.summary))
         print("\n" + r.message);
     if (!r.view.empty()) {
         if (r.view_background) {

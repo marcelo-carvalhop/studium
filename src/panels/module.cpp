@@ -7,6 +7,21 @@
 #include "base/text.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
+#include <map>
+#include <set>
+#include "app/editors.hpp"
+#include "core/assinatura.hpp"
+#include "core/copia.hpp"
+#include "core/credito.hpp"
+#include "core/espaco.hpp"
+#include "core/lixeira.hpp"
+#include "core/memoria.hpp"
+#include "core/settings.hpp"
+#include "core/origem.hpp"
+#include "base/process.hpp"
+#include "ui/form.hpp"
+#include "core/fundacao.hpp"
+#include "panels/formulario.hpp"
 
 namespace studium::panels {
 
@@ -252,6 +267,67 @@ private:
 
 Made module(App& app, int index, std::string folder) {
     return std::make_unique<ModulePanel>(app, index, std::move(folder));
+}
+
+}  // namespace studium::panels
+
+namespace studium::panels {
+
+namespace {
+
+class NewDocument : public FormPanel {
+public:
+    NewDocument(App& a, int module) : FormPanel(a), module_(module) {
+        form_.label_width = 22;
+        std::vector<std::pair<std::string, std::string>> options;
+        const std::string_view name = kModules[static_cast<size_t>(module)].name;
+        for (const Template& t : kTemplates)
+            if (text::starts_with(t.folder, name)) options.emplace_back(t.key, t.label);
+        for (const Template& t : kTemplates)
+            if (!text::starts_with(t.folder, name)) options.emplace_back(t.key, t.label);
+        form_.fields.push_back(
+            text_field("title", "Título", 72, "O nome do arquivo é derivado do título.", "DOCUMENTO"));
+        form_.fields.push_back(choice_field("kind", "Modelo", 34, std::move(options),
+                                            "Os modelos são arquivos em Templates e podem ser editados."));
+        form_.fields.back().echo = [](const Form& form) -> std::pair<std::string, Ink> {
+            const Template* t = find_template(form.value("kind"));
+            return {t ? "em " + std::string(t->folder) : "", Ink::Muted};
+        };
+        form_.fields.push_back(
+            toggle_field("open", "Abrir no editor", true, "Abre o documento assim que ele for criado."));
+        form_.set("kind", kModules[static_cast<size_t>(module)].document);
+    }
+
+    int code() const override { return 111 + module_ * 10; }
+    std::string title() const override { return "Novo documento"; }
+
+protected:
+    std::string action() const override { return "Criar"; }
+
+    void submit() override {
+        if (form_.value("title").empty()) {
+            form_.fail("title", "obrigatório");
+            return;
+        }
+        const Document d = app.workspace().new_document(app.session().id(), form_.value("title"), form_.value("kind"));
+        const bool open = form_.value("open") == "sim";
+        app.record(d.path.substr(0, d.path.find('/')) + ": novo documento, " + d.title, {d.path});
+        app.replace(reader(app, d.path));
+        app.say(Tone::Done, "Documento criado: " + d.path + ".");
+        if (open) app.edit(d.path);
+    }
+
+private:
+    int module_;
+};
+
+}  // namespace
+
+Made new_document(App& app, int module) {
+    if (module == 1) return note_form(app);
+    if (module == 2) return investigatio_new(app);
+    if (module == 3) return scriptorium_new(app);
+    return std::make_unique<NewDocument>(app, module);
 }
 
 }  // namespace studium::panels

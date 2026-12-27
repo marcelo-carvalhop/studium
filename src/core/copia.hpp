@@ -6,13 +6,17 @@
 // Importing checks everything before anything reaches the workspace: the format, every name (no link, no path that
 // leaves the copy), every size and fingerprint, the history, and the origin against its own history. A copy whose
 // declared authorship differs from what its history recorded is refused.
+//
+// A backup (core/backup) is another thing: the whole workspace, kept for safety, encrypted or not, never opened as
+// a project. Both write through the same checked stream (tar::Stream), the same reader and writer (files::Input,
+// files::Output) and the same SHA-256 (files::sha256_of).
 #pragma once
 #include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "core/assinatura.hpp"
 #include "core/origem.hpp"
 #include "core/workspace.hpp"

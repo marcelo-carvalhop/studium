@@ -1,6 +1,6 @@
 // The statistics of the reviews and the plan for a date (MEM-006). What was observed comes from the history of each
-// card; what is predicted, from FSRS-6 with the parameters in use, and is said to be a prediction. docs/ERUDITIO.md
-// has every definition, denominators included.
+// card; what is predicted, from FSRS-6 with the parameters in use, and is said to be a prediction.
+// docs/requisitos/ERUDITIO.md has every definition, denominators included.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

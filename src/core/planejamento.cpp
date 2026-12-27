@@ -1,5 +1,6 @@
-// Planning the agenda (AGE-001 to AGE-008). See core/planejamento.hpp and docs/AGENDA.md.
+// Planning the agenda (AGE-001 to AGE-008). See core/planejamento.hpp and docs/modulos/AGENDA.md.
 #include "core/planejamento.hpp"
+#include "core/alteracao.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -1295,7 +1296,8 @@ std::vector<Command> planning_commands() {
          "As próximas datas de uma série, com as exceções",
          {{"de", "", "<data>", "início"}, {"ate", "", "<data>", "fim; 90 dias por padrão"}},
          Scope::Everywhere,
-         cmd_series},
+         cmd_series,
+         {.summary = true}},
         {"agenda excecao",
          "agenda exceção",
          "<id> <data>",
@@ -1323,7 +1325,8 @@ std::vector<Command> planning_commands() {
          "O que precisaria mudar se a atividade terminasse noutra data; nada muda",
          {{"data", "", "<data>", "o novo fim"}},
          Scope::Everywhere,
-         cmd_impact},
+         cmd_impact,
+         {.summary = true}},
         {"agenda planeja",
          "",
          "<id>",
@@ -1346,14 +1349,16 @@ std::vector<Command> planning_commands() {
          "Guarda a linha de base das atividades que não a têm; sem --confirmar, mostra",
          {{"confirmar", "", "", "grava"}},
          Scope::Everywhere,
-         cmd_baseline},
+         cmd_baseline,
+         {.summary = true}},
         {"agenda desvios",
          "",
          "",
          "Planejado contra realizado: base, data vigente, real, desvio e replanejamentos",
          {},
          Scope::Everywhere,
-         cmd_deviations},
+         cmd_deviations,
+         {.summary = true}},
         {"agenda cronograma",
          "",
          "",
@@ -1367,7 +1372,8 @@ std::vector<Command> planning_commands() {
          "O caminho crítico e a folga de cada atividade",
          {{"uteis", "", "", "dias úteis, de segunda a sexta"}},
          Scope::Everywhere,
-         cmd_path},
+         cmd_path,
+         {.summary = true}},
         {"agenda replaneja",
          "",
          "",
@@ -1376,14 +1382,16 @@ std::vector<Command> planning_commands() {
           {"confirmar", "", "", "grava, numa só operação"},
           {"motivo", "", "<texto>", "obrigatório para gravar"}},
          Scope::Everywhere,
-         cmd_replan},
+         cmd_replan,
+         {.summary = true}},
         {"agenda semana",
          "",
          "",
          "A semana: prioridades, tarefas, reuniões, entregas, bloqueios, atrasos e revisões",
          {{"data", "", "<data>", "um dia da semana"}},
          Scope::Everywhere,
-         cmd_week},
+         cmd_week,
+         {.summary = true}},
         {"agenda tempo", "", "", "A sessão de trabalho aberta, se houver", {}, Scope::Everywhere, cmd_time_status},
         {"agenda tempo inicia",
          "",
@@ -1448,7 +1456,8 @@ std::vector<Command> planning_commands() {
           {"ate", "", "<data>", "fim"},
           {"por", "", "<atividade|modulo|dia|semana|projeto>", "atividade por padrão"}},
          Scope::Everywhere,
-         cmd_time_report},
+         cmd_time_report,
+         {.summary = true}},
     };
 }
 

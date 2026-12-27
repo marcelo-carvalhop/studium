@@ -2,9 +2,10 @@
 // table, by permanent identifiers; the audit of the orphans and of what is broken; relations with a kind, a way and
 // a reason, written by the person; moving a note without losing a link; the difference between versions; models of
 // the person; the queue of claims to look at again; and decisions with alternatives, what they bear on and a date
-// to review them. Nothing is inferred: every link, relation and state is what the person wrote. docs/NOTAE.md has
-// the formats.
+// to review them. Nothing is inferred: every link, relation and state is what the person wrote. docs/modulos/NOTAE.md
+// has the formats.
 #include <algorithm>
+#include "core/alteracao.hpp"
 #include <functional>
 #include <map>
 #include <set>
@@ -1509,14 +1510,16 @@ std::vector<Command> knowledge_commands() {
          "Órfãs, vínculos quebrados, âncoras alteradas, chamadas aninhadas e etiquetas",
          {},
          Scope::Everywhere,
-         audit_command},
+         audit_command,
+         {.summary = true}},
         {"notae vinculos corrige",
          "notae vínculos corrige",
          "<nota> <antigo> <novo>",
          "Corrige o destino de um vínculo ou de um link da nota; sem --confirmar, mostra",
          {{"confirmar", "", "", "corrige de fato"}},
          Scope::Everywhere,
-         fix_command},
+         fix_command,
+         {.summary = true}},
         {"notae independente",
          "",
          "<nota>",
@@ -1530,7 +1533,8 @@ std::vector<Command> knowledge_commands() {
          "Move o texto de uma nota em Notae e corrige os links para ele; sem --confirmar, mostra",
          {{"confirmar", "", "", "move de fato"}},
          Scope::Everywhere,
-         move_command},
+         move_command,
+         {.summary = true}},
         {"notae versao compara",
          "notae versão compara",
          "<nota> <versão> [outra]",

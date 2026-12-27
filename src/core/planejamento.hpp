@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "core/agenda.hpp"
 
 namespace studium::planejamento {
@@ -72,7 +72,7 @@ struct Path {
 Path critical_path(const Agenda& agenda, bool working_days);
 
 std::vector<Command> commands();
-std::vector<Command> ical_commands();    // agenda exporta ics, agenda importa ics (AGE-007), in core/agenda_ical
+std::vector<Command> ical_commands();    // agenda exporta ics, agenda importa ics (AGE-007), in core/planejamento_ical
 size_t ics_read(std::string_view data);  // reads a calendar as the import does; throws Error on what is not one
 
 }  // namespace studium::planejamento

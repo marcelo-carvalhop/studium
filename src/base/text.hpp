@@ -67,4 +67,8 @@ int distance(std::string_view a, std::string_view b);
 // Subsequence match, accent and case insensitive. Negative when it does not match.
 int fuzzy(std::string_view needle, std::string_view haystack);
 
+// A language tag as Pandoc, babel and polyglossia read it (BCP 47, its common form): pt-BR, en, de-CH-1996. An
+// empty tag passes: no language said.
+bool language_tag(std::string_view tag);
+
 }  // namespace studium::text

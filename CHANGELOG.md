@@ -23,7 +23,29 @@
   teste impede o texto padrão do componente.
 - Bibliotheca dividida sem mudar comandos nem formatos: importações, exportações
   e auditoria em arquivos próprios.
-- Consulte [Exemplaria](docs/EXEMPLARIA.md) e [notas de lançamento](docs/RELEASE_NOTES_1.4.md).
+- Uma tela que falha ao se desenhar, uma tecla, a linha de comando ou uma linha
+  de execução não encerram mais a interface: o erro fica à vista, F3 volta; o
+  histórico que não pôde ser lido aparece como `versões ilegíveis`.
+- Perfis de formatação e de destinatário com forma estrita: o arquivo da pessoa
+  que não pode ser usado é dito (listagens, o comando que o pede, o
+  diagnóstico) e nunca é trocado em silêncio pelo embutido de mesmo nome; o
+  papel, as medidas e as regras são conferidos. A numeração das citações da
+  Praesentatio vem do próprio estilo CSL instalado.
+- `indice reconstroi` roda em segundo plano e relata o índice e os documentos;
+  a prévia e a publicação da Praesentatio nomeiam os seus passos.
+- Organização interna sem mudar comandos, teclas, telas nem formatos: a
+  linguagem de comandos no `core` (que deixa de incluir `app`), o curso de cada
+  comando declarado no registro, a criação de projeto fora de `core/workspace`,
+  `manuscript`, `scriptorium`, `praesentatio`, `notae`, `commands`, `app` e os
+  painéis de obras divididos, os formulários junto das suas telas, a retomada
+  (`app/retomada`) com nome próprio, e um só fluxo tar conferido para a cópia do
+  projeto e o backup. Testes conferem camadas e ciclos, tamanho dos arquivos,
+  links da documentação, a página de manual e figuras repetidas.
+- Documentação em pastas (`docs/modulos`, `requisitos`, `releases`, `historico`,
+  com um índice em `docs/README.md`); os relatórios históricos não são mais
+  instalados. Página de manual com todos os grupos de comandos; `CMakePresets.json`,
+  `.clang-tidy`, alvo `uninstall` e sementes novas para o fuzzing.
+- Consulte [Exemplaria](docs/modulos/EXEMPLARIA.md) e [notas de lançamento](docs/releases/RELEASE_NOTES_1.4.md).
 
 ## 1.3.0 — Dictionarium
 
@@ -50,7 +72,7 @@ Inclui os fundamentos editoriais da evolução 1.1, integrados à entrega 1.2.
 - Preservação de exportações anteriores em caso de falha, perda de mídia ou conflito concorrente.
 - Correções para sessões do editor Emacs e abertura de arquivos no ponto de leitura.
 - Migração explícita e recuperável de composições legadas, sem reescrever os textos.
-- Consulte [notas de lançamento](docs/RELEASE_NOTES_1.2.md), [limites e procedimento de liberação](docs/LIBERACAO_1.2.md).
+- Consulte [notas de lançamento](docs/releases/RELEASE_NOTES_1.2.md), [limites e procedimento de liberação](docs/releases/LIBERACAO_1.2.md).
 
 ## 1.0.0 — Probatio
 
@@ -59,7 +81,7 @@ Inclui os fundamentos editoriais da evolução 1.1, integrados à entrega 1.2.
 - Identificadores de versão, metadados Debian/AppStream, referências das telas e documentação alinhados.
 - Código de conduta institucional e revisão dirigida dos critérios críticos de interface.
 - Identidade estável para operações pendentes na Agenda, Lixeira e Praesentatio; recusa de identificadores ambíguos e preservação dos alvos em lote.
-- Consulte [notas de lançamento](docs/RELEASE_NOTES_1.0.md) e [resultados da homologação](docs/HOMOLOGACAO_RESULTADOS_1.0.md) para conhecer o escopo e as limitações.
+- Consulte [notas de lançamento](docs/releases/RELEASE_NOTES_1.0.md) e [resultados da homologação](docs/historico/HOMOLOGACAO_RESULTADOS_1.0.md) para conhecer o escopo e as limitações.
 
 ## 1.0.0-rc.1 — Probatio
 
@@ -80,7 +102,7 @@ Revisão de auditoria (não é uma publicação estável):
 
 ## 0.19.0 — Editio
 
-O que sai do projeto, e como sai. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.18.0 abrem sem conversão. Detalhes e rastreabilidade em [docs/EDITIO.md](docs/EDITIO.md).
+O que sai do projeto, e como sai. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.18.0 abrem sem conversão. Detalhes e rastreabilidade em [docs/requisitos/EDITIO.md](docs/requisitos/EDITIO.md).
 
 Scriptorium:
 
@@ -115,7 +137,7 @@ O Beamer novo (PRE-008) fica para depois da 1.0, como decidido.
 
 ## 0.18.0 — Eruditio
 
-O conhecimento que se forma e se conserva. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.17.0 abrem sem conversão. Detalhes e rastreabilidade em [docs/ERUDITIO.md](docs/ERUDITIO.md).
+O conhecimento que se forma e se conserva. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.17.0 abrem sem conversão. Detalhes e rastreabilidade em [docs/requisitos/ERUDITIO.md](docs/requisitos/ERUDITIO.md).
 
 Notae:
 
@@ -148,7 +170,7 @@ Diarium:
 
 ## 0.17.0 — Scientia
 
-O que sustenta uma afirmação: no Investigatio, cada execução registrada por inteiro e os resultados do experimento sempre os de uma execução; na Bibliotheca, cada fonte conferida, cada campo com a sua origem e as consultas só quando pedidas. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.16.0 abrem sem conversão. Detalhes em [docs/SCIENTIA.md](docs/SCIENTIA.md). O OCR (BIB-004) fica para depois da 1.0.
+O que sustenta uma afirmação: no Investigatio, cada execução registrada por inteiro e os resultados do experimento sempre os de uma execução; na Bibliotheca, cada fonte conferida, cada campo com a sua origem e as consultas só quando pedidas. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.16.0 abrem sem conversão. Detalhes em [docs/requisitos/SCIENTIA.md](docs/requisitos/SCIENTIA.md). O OCR (BIB-004) fica para depois da 1.0.
 
 Investigatio:
 
@@ -182,7 +204,7 @@ Corrigido:
 
 ## 0.16.0 — Ordinatio
 
-Ordem no que já existia: identificadores que não mudam quando o texto muda, um índice para a busca, a volta ao ponto em que se parou, teclas próprias, ajuda que se procura e uma linha de comando que diz sempre como terminou. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.15.0 abrem sem conversão. Detalhes em [docs/ORDINATIO.md](docs/ORDINATIO.md).
+Ordem no que já existia: identificadores que não mudam quando o texto muda, um índice para a busca, a volta ao ponto em que se parou, teclas próprias, ajuda que se procura e uma linha de comando que diz sempre como terminou. Os projetos não mudam de formato; espaços das versões 0.6.0 a 0.15.0 abrem sem conversão. Detalhes em [docs/requisitos/ORDINATIO.md](docs/requisitos/ORDINATIO.md).
 
 Identidades (ORD-003, ORD-004):
 
@@ -359,7 +381,7 @@ Desenvolvimento:
 
 - Integração contínua no GitHub (GCC e Clang, Ubuntu 24.04), só leitura, com a ação de checkout fixada por commit.
 - O código e os testes compilam com Clang 18 sem avisos (faltavam inclusões em quatro testes).
-- Testes de regressão, de injeção de falhas (ENOSPC, EIO, fsync, rename, close), de interrupção em cada fase de uma transação, de dois processos no mesmo arquivo e de configuração inválida: `tests/test_integridade.cpp`. Os contratos e a tabela de requisitos estão em `docs/INTEGRIDADE.md`.
+- Testes de regressão, de injeção de falhas (ENOSPC, EIO, fsync, rename, close), de interrupção em cada fase de uma transação, de dois processos no mesmo arquivo e de configuração inválida: `tests/test_integridade.cpp`. Os contratos e a tabela de requisitos estão em `docs/requisitos/INTEGRIDADE.md`.
 
 ## 0.13.0 — Accessio et Historia
 

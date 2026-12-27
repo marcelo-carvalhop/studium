@@ -20,7 +20,7 @@
 #include <string_view>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "base/date.hpp"
 #include "core/fsrs.hpp"
 

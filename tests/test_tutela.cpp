@@ -211,6 +211,24 @@ TEST(ui_cmd_011_andamento_contado_e_cancelamento) {
     EQUAL(counted.text(), std::string("gravação dos arquivos, 412 de 1.030 (40 %)"));
     const ProgressReport named{"conversão pelo Pandoc"};
     CHECK(named.percent() == -1 && named.text() == "conversão pelo Pandoc");
+    // The course is the command's own (Course): one that can be stopped runs where STU010 can stop it.
+    int slow = 0;
+    for (const Command& c : commands()) {
+        if (c.course.cancellable && !c.course.background)
+            check::fail(std::string(c.name).c_str(), 0, "cancelável sem segundo plano");
+        slow += c.course.background ? 1 : 0;
+    }
+    CHECK(slow > 20);
+    const auto find = [](std::string_view name) {
+        for (const Command& c : commands())
+            if (c.name == name) return &c;
+        return static_cast<const Command*>(nullptr);
+    };
+    Arguments plain, preview;
+    preview.options["prever"] = "";
+    CHECK(find("backup cria")->course.background(plain) && !find("backup cria")->course.background(preview));
+    CHECK(find("backup cria")->course.cancellable && !find("referencia importa-doi")->course.cancellable);
+    CHECK(find("referencia importa")->course.summary && !find("referencia lista")->course.summary);
     Space s;
     s.simple();
     Scratch out;
@@ -247,6 +265,14 @@ TEST(ui_cmd_011_andamento_contado_e_cancelamento) {
     c.progress = [&](const ProgressReport& p) { got = p.text(); };
     c.step("registros", 3, 4);
     EQUAL(got, std::string("registros, 3 de 4 (75 %)"));
+    // The rebuild of the index says which index and how many of how many.
+    std::vector<ProgressReport> indexing;
+    c.progress = [&](const ProgressReport& p) { indexing.push_back(p); };
+    for (const Command& k : commands())
+        if (k.name == "indice reconstroi") (void)k.run(c, Arguments{{}, {{"todos", ""}, {"diario", ""}}});
+    CHECK(!indexing.empty() && indexing.front().step == "índice de tcc" && indexing.front().total >= 2);
+    CHECK(std::any_of(indexing.begin(), indexing.end(),
+                      [](const ProgressReport& p) { return p.step == "índice do Diarium"; }));
 }
 
 TEST(tut_010_backup_recusado_sem_rastro) {

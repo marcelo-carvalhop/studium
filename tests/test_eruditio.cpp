@@ -1,5 +1,5 @@
-// 0.18.0 Eruditio: Notae, Memoria, Agenda and Diarium (docs/ERUDITIO.md). One test, or a few, per requirement;
-// the name says which.
+// 0.18.0 Eruditio: Notae, Memoria, Agenda and Diarium (docs/requisitos/ERUDITIO.md). One test, or a few, per
+// requirement; the name says which.
 #include <climits>
 #include <cmath>
 #include <cstdio>
@@ -23,6 +23,7 @@
 #include "base/process.hpp"
 #include "core/memoria.hpp"
 #include "fixture.hpp"
+#include "core/fundacao.hpp"
 
 using namespace studium;
 using fixture::Screen;
@@ -832,7 +833,7 @@ TEST(not_003_relacoes_tipadas) {
     d.title = "Outro";
     d.id = "outro";
     d.nature = "tcc";
-    s.ws.create(d);
+    fundacao::create(s.ws, d);
     Context other{s.ws, "outro", false};
     for (auto& x : commands())
         if (x.name == "notae nova") x.run(other, Arguments{{"Nota de fora"}, {{"id", "fora"}}});
@@ -1236,7 +1237,7 @@ TEST(age_007_icalendar_ida_e_volta) {
     d.title = "Outro";
     d.id = "outro";
     d.nature = "tcc";
-    s.ws.create(d);
+    fundacao::create(s.ws, d);
     Context other{s.ws, "outro", false};
     const auto run = [&](Options o) {
         for (auto& x : commands())

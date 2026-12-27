@@ -4,7 +4,7 @@
 #pragma once
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 
 namespace studium::submissoes {
 

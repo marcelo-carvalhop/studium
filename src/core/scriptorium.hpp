@@ -1,5 +1,8 @@
+// The Scriptorium of a project: its texts and their compilation, the works composed of them (the Compositio), the
+// audit and the export, the transcription and the reading (docs/modulos/SCRIPTORIUM.md). Its files share
+// core/scriptorium_interno.hpp; those of the works, core/manuscript_interno.hpp.
 #pragma once
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include <set>
 #include <map>
 namespace studium::scriptorium {

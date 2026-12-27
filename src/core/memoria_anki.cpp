@@ -1,7 +1,8 @@
 // The exchange with Anki (MEM-005), by its documented text format, "Notes in Plain Text": a header that names the
 // separator and the columns, and one note a line. Only cards go and come; the scheduling of each program is its
-// own, and neither the history nor the due dates cross. docs/ERUDITIO.md has the format and what is lost.
+// own, and neither the history nor the due dates cross. docs/requisitos/ERUDITIO.md has the format and what is lost.
 #include <algorithm>
+#include "core/alteracao.hpp"
 #include <map>
 #include <set>
 
@@ -315,7 +316,8 @@ std::vector<Command> anki_commands() {
           {"arquivo", "", "<caminho>", "o arquivo .org de Memoria/ que recebe os cartões"},
           {"confirmar", "", "", "importa de fato"}},
          Scope::Everywhere,
-         import_command},
+         import_command,
+         {.summary = true}},
     };
 }
 

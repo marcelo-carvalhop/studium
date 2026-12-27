@@ -1,5 +1,5 @@
 // The results of an experiment's run, as the person's script wrote them, checked before anything is published or
-// shown, and the descriptive statistics Studium computes itself. docs/INVESTIGATIO.md has the format and the
+// shown, and the descriptive statistics Studium computes itself. docs/modulos/INVESTIGATIO.md has the format and the
 // conventions.
 #pragma once
 #include <cstddef>
@@ -37,8 +37,8 @@ Results read(const std::string& folder);
 Results parse_json(std::string_view bytes, std::string_view file = "resultados.json");
 Results parse_csv(std::string_view bytes, std::string_view file = "estatisticas.csv");
 
-// Descriptive statistics with the conventions of docs/INVESTIGATIO.md: the sample standard deviation (n − 1), the
-// median of the sorted values, the quartiles by linear interpolation between order statistics (the "inclusive"
+// Descriptive statistics with the conventions of docs/modulos/INVESTIGATIO.md: the sample standard deviation (n − 1),
+// the median of the sorted values, the quartiles by linear interpolation between order statistics (the "inclusive"
 // method, type 7 of R and the default of NumPy), IQR = Q3 − Q1. Missing values are counted, never used.
 struct Summary {
     long long n = 0, missing = 0;

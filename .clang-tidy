@@ -1,0 +1,6 @@
+# Análise estática do Studium: só o analisador do Clang, que acha caminhos de erro (uso depois de liberar, nulo,
+# vazamento), e nenhuma regra de estilo; o estilo é do .clang-format. A CI roda nos caminhos críticos:
+#   clang-tidy-18 -p build-sanitized src/base/files.cpp ...
+Checks: '-*,clang-analyzer-*'
+WarningsAsErrors: 'clang-analyzer-*'
+HeaderFilterRegex: 'src/.*'

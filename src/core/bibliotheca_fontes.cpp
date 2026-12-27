@@ -4,6 +4,7 @@
 // back from a verified backup. Web captures keep the page as it came and, beside it, a copy that opens without the
 // network, with the resources that could be brought (BIB-005).
 #include <algorithm>
+#include "core/alteracao.hpp"
 #include <cctype>
 #include <cstdio>
 #include <map>

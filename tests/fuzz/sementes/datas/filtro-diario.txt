@@ -1,0 +1,1 @@
+cristal; formato=diario; ano=2027

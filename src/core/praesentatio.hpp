@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "base/date.hpp"
 
 namespace studium::praesentatio {
@@ -134,7 +134,17 @@ struct Recipient {
     std::string file;  // the person's, or "" when built in
 };
 std::vector<Recipient> recipients(const Workspace& workspace);
+// Throws when there is none, and when the person's file of that name cannot be used: the built-in one never takes
+// its place in silence.
 Recipient recipient(const Workspace& workspace, std::string_view id);
+// What keeps a recipient profile from being used, by its strict form: a key it does not know, a value of the wrong
+// kind, a destination, a format, a detail or a kind of item that does not exist. Empty when it can be used.
+std::vector<std::string> recipient_problems(const Json& profile);
+// The person's files in Templates/Destinatarios that cannot be used, each with its first problem.
+struct RefusedRecipient {
+    std::string file, id, problem;
+};
+std::vector<RefusedRecipient> refused_recipients(const Workspace& workspace);
 
 // For blind review (PRE-002): the figures take neutral names, figuras/figura-1.png, and the text follows them.
 Compiled anonymized(Compiled compiled);

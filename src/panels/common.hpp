@@ -32,6 +32,8 @@ std::string size_text(uintmax_t bytes);  // 1,2 kB
 std::string change_text(int added, int removed);
 // "Davis_2007_Controller_Area_Network (1).pdf" -> "Davis 2007 Controller Area Network": a title to start from.
 std::string title_from_file(std::string_view name);
+// A path as the command line reads it: between quotes, with the quotes and the backslashes escaped.
+std::string quoted_path(std::string_view path);
 
 // Agenda table: the same columns and operations in the overview, the agenda and the day panel.
 ui::Table entry_table();

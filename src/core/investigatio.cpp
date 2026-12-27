@@ -1,4 +1,6 @@
 #include "core/investigatio.hpp"
+#include "core/agenda.hpp"
+#include "core/alteracao.hpp"
 #include "core/investigatio_interno.hpp"
 #include "core/resultados.hpp"
 #include "base/csv.hpp"
@@ -1138,7 +1140,8 @@ std::vector<Command> commands() {
           {"confirmar", "", "", "confirma o perfil local num projeto que veio de uma cópia"},
           {"parametros", "", "<nome=valor;...>", "os parâmetros desta execução, entre os do protocolo"}},
          Scope::Everywhere,
-         start},
+         start,
+         {.background = [](const Arguments& a) { return a.has("aguardar"); }}},
         {"investigatio experimento cancela",
          "",
          "<id>",

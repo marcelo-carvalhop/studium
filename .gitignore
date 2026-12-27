@@ -1,9 +1,19 @@
 build/
 build-*/
+cmake-build-*/
 *.o
 *.elc
 .cache/
 compile_commands.json
+CMakeUserPresets.json
 .DS_Store
 
 /dist/
+
+# What libFuzzer leaves where it runs without -artifact_prefix (tools/fuzz.sh keeps its own in build/fuzz).
+crash-*
+leak-*
+timeout-*
+oom-*
+slow-unit-*
+*.profraw

@@ -2,7 +2,7 @@
 // the person over the list of what the period had; a personal index of people, places and themes, linked from the
 // entries by Org ids; relations between entries; collections of writings; the export of a chosen part, and the
 // backup of the diary alone. Everything stays in Diarium/, in Org the person reads without the Studium, and none of
-// it reaches a project, the network or another program. docs/DIARIUM.md has the formats.
+// it reaches a project, the network or another program. docs/modulos/DIARIUM.md has the formats.
 #include <algorithm>
 #include <map>
 #include <optional>
@@ -844,7 +844,9 @@ std::vector<Command> personal_commands() {
          {},
          Scope::Everywhere,
          collection_rename},
-        {"diario exporta", "", "<pasta de destino>",
+        {"diario exporta",
+         "",
+         "<pasta de destino>",
          "Exporta só as entradas escolhidas, com os campos escolhidos; sem --confirmar, mostra o que sairia",
          both({{"entradas", "", "<a,b,...>", "estas entradas, por arquivo ou data"},
                {"colecao", "", "<coleção>", "as entradas de uma coleção"},
@@ -855,7 +857,9 @@ std::vector<Command> personal_commands() {
                {"como", "", "<org|md|txt>", "o formato do arquivo; org se omitido"},
                {"confirmar", "", "", "grava de fato"},
                {"json", "", "", "saída em JSON"}}),
-         Scope::Everywhere, export_command},
+         Scope::Everywhere,
+         export_command,
+         {.summary = true}},
         {"diario backup", "", "<pasta de destino>",
          "Grava um backup só do diário, verificável e cifrável como os outros",
          both({{"para", "", "<chave>", "cifra com o age para estas chaves"},

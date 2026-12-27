@@ -1,4 +1,5 @@
 #include "core/revisao.hpp"
+#include "core/alteracao.hpp"
 
 #include <algorithm>
 #include <cstdio>

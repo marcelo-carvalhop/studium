@@ -1014,4 +1014,43 @@ std::vector<std::pair<std::string_view, Date>> suggested_milestones(const Nature
     return out;
 }
 
+QuickEntry parse_quick_entry(std::string_view input, Date today) {
+    std::vector<std::string> words;
+    for (std::string& w : text::split(text::trim(input), ' '))
+        if (!w.empty()) words.push_back(std::move(w));
+    QuickEntry out;
+    const auto drop_links = [&] {
+        while (words.size() > 1) {
+            const std::string w = text::plain(words.back());
+            if (w != "as" && w != "em" && w != "dia" && w != "no" && w != "na" && w != "ate" && w != "para" && w != "-")
+                break;
+            words.pop_back();
+        }
+    };
+    for (int pass = 0; pass < 2; ++pass) {
+        if (!out.time && words.size() > 1) {
+            if (const auto t = parse_time(words.back())) {
+                out.time = t;
+                words.pop_back();
+                drop_links();
+            }
+        }
+        if (!out.date) {
+            for (size_t n = std::min<size_t>(5, words.size() > 1 ? words.size() - 1 : 0); n >= 1; --n) {
+                std::string tail;
+                for (size_t i = words.size() - n; i < words.size(); ++i) tail += (tail.empty() ? "" : " ") + words[i];
+                if (const auto d = Date::parse(tail, today)) {
+                    out.date = d;
+                    words.resize(words.size() - n);
+                    drop_links();
+                    break;
+                }
+            }
+        }
+    }
+    out.title = text::join(words, " ");
+    if (text::starts_with(text::plain(out.title), "reuniao")) out.kind = EntryKind::Meeting;
+    return out;
+}
+
 }  // namespace studium

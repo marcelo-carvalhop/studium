@@ -1,4 +1,5 @@
 #include "core/promocao.hpp"
+#include "core/alteracao.hpp"
 
 #include "base/date.hpp"
 #include "base/files.hpp"

@@ -1,0 +1,47 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {"major": 3, "minor": 21, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "padrao",
+      "displayName": "Release, com o compilador do sistema",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"}
+    },
+    {
+      "name": "clang",
+      "displayName": "Release, com o Clang",
+      "binaryDir": "${sourceDir}/build-clang",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "CMAKE_CXX_COMPILER": "clang++"}
+    },
+    {
+      "name": "depuracao",
+      "displayName": "Debug, sem otimização",
+      "binaryDir": "${sourceDir}/build-debug",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug", "STUDIUM_STATIC_RUNTIME": "OFF"}
+    },
+    {
+      "name": "sanitizadores",
+      "displayName": "AddressSanitizer e UndefinedBehaviorSanitizer",
+      "binaryDir": "${sourceDir}/build-asan",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "STUDIUM_STATIC_RUNTIME": "OFF", "STUDIUM_SANITIZE": "ON"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "padrao", "configurePreset": "padrao"},
+    {"name": "clang", "configurePreset": "clang"},
+    {"name": "depuracao", "configurePreset": "depuracao"},
+    {"name": "sanitizadores", "configurePreset": "sanitizadores"}
+  ],
+  "testPresets": [
+    {"name": "padrao", "configurePreset": "padrao", "output": {"outputOnFailure": true}},
+    {"name": "clang", "configurePreset": "clang", "output": {"outputOnFailure": true}},
+    {"name": "depuracao", "configurePreset": "depuracao", "output": {"outputOnFailure": true}},
+    {
+      "name": "sanitizadores",
+      "configurePreset": "sanitizadores",
+      "output": {"outputOnFailure": true},
+      "environment": {"ASAN_OPTIONS": "detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1", "STUDIUM_INSTRUMENTED": "1"}
+    }
+  ]
+}

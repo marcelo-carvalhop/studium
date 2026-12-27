@@ -3,6 +3,7 @@
 // hypotheses rest on (INV-012). Everything is written in the Org files of the project, by sections and lines the
 // person can also write by hand; nothing here runs the person's code.
 #include <algorithm>
+#include "core/alteracao.hpp"
 #include <map>
 #include <set>
 

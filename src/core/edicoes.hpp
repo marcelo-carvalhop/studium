@@ -1,6 +1,6 @@
 // Immutable editorial editions, published only after every retained byte is sealed.
 #pragma once
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include <set>
 
 namespace studium::edicoes {
@@ -18,6 +18,9 @@ struct Edition {
     std::string id, date, format, revision, problem;
 };
 std::vector<Edition> list(const Workspace&, const std::string& project, const std::string& work);
+// A file of a template kept in an edition ("modelo/..."), as the Exemplaria accepts it: up to nine levels of plain
+// names, none hidden, none leaving the folder.
+bool resource_path(std::string_view path);
 // Reject known external resources and active content in a standalone SVG.
 void validate_svg(std::string_view bytes);
 std::string bibliography(std::string_view raw, const std::set<std::string>& keys);

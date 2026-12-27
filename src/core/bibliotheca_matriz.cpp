@@ -3,6 +3,7 @@
 // text is (nota:<id>), with the evidence behind it. A reference retired from the catalogue, or a row taken out of the
 // matrix, keeps what was written about it. One file per matrix, Bibliotheca/Matrizes/<id>.json.
 #include <algorithm>
+#include "core/alteracao.hpp"
 #include <map>
 #include <set>
 

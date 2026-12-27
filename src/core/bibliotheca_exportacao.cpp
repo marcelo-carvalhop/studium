@@ -1,6 +1,7 @@
 // The ways the references go out: CSL JSON and RIS of one record, the CSL styles (listed and installed), and the
 // export of a selection in BibTeX, BibLaTeX, RIS, CSL JSON, a bibliography by a style, or CSV.
 #include "core/bibliotheca.hpp"
+#include "core/alteracao.hpp"
 #include "core/bibliotheca_interno.hpp"
 #include "core/history.hpp"
 #include "core/markup.hpp"

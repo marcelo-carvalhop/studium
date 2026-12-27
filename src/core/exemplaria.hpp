@@ -14,7 +14,7 @@ struct Entry {
     std::string selector, name, engine, kind, license, state;
 };
 bool valid_selector(std::string_view selector);
-bool resource_path(std::string_view path);
+using edicoes::resource_path;  // the names a template may give its files
 std::vector<Entry> list(const Workspace&);
 Choice choice(const Workspace&, std::string_view);
 std::vector<Command> commands();

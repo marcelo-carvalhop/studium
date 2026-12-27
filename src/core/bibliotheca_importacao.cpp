@@ -1,6 +1,7 @@
 // The ways a reference comes in: by identifier (DOI, PMID, ISBN, arXiv) with or without its source, from a PDF,
 // from a whole file of another manager (BibTeX, BibLaTeX, RIS, CSL JSON), and the open-access location of a DOI.
 #include "core/bibliotheca.hpp"
+#include "core/alteracao.hpp"
 #include "core/bibliotheca_interno.hpp"
 #include "core/history.hpp"
 #include "core/markup.hpp"

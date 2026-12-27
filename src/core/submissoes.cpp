@@ -1,4 +1,5 @@
 #include "core/submissoes.hpp"
+#include "core/alteracao.hpp"
 
 #include <algorithm>
 #include <sys/stat.h>

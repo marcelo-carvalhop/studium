@@ -184,4 +184,13 @@ std::string day_summary(const Session& s, Date day, Date today) {
     return out;
 }
 
+std::string quoted_path(std::string_view path) {
+    std::string out = "\"";
+    for (char ch : path) {
+        if (ch == '\"' || ch == '\\') out += '\\';
+        out += ch;
+    }
+    return out + "\"";
+}
+
 }  // namespace studium::panels

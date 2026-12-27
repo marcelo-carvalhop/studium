@@ -31,7 +31,7 @@ O Studium não tem senha própria e nunca lê uma senha. A assinatura das cópia
 - A chave que o Studium cria (`~/.ssh/id_ed25519_studium`, Ed25519) nasce 0600, como as do próprio `ssh-keygen`; a senha é opcional e escolhida pela pessoa.
 - As chaves conhecidas ficam em `~/Studium/.studium/chaves.json` (0600): só chaves públicas, nomes, datas e as suas decisões sobre cada uma.
 - Uma chave passa a conhecida só por uma cópia cuja assinatura confere. Ela entra como **vista**: o Studium a reconhece da próxima vez, mas confiar nela é uma decisão sua, que se registra com `chave confirma` (de preferência depois de conferir a impressão digital com a pessoa, por outro canal) e se desfaz com `chave revoga`. Uma cópia assinada por uma chave revogada é recusada; outra chave para um nome conhecido, ou outro nome para uma chave conhecida, fica **aguardando confirmação** e é dita a cada cópia.
-- Assinar não cifra: uma cópia assinada se abre e se lê como uma sem assinatura. O que a assinatura dá é a autoria de quem exportou e a prova de que nada mudou depois ([COPIA.md](COPIA.md)).
+- Assinar não cifra: uma cópia assinada se abre e se lê como uma sem assinatura. O que a assinatura dá é a autoria de quem exportou e a prova de que nada mudou depois ([COPIA.md](modulos/COPIA.md)).
 - A senha de um backup cifrado é pedida pelo próprio `age`, no terminal; a chave que o abre (age ou SSH) é lida pelo `age`. O Studium não vê nenhuma das duas.
 
 ## Programas chamados
@@ -102,7 +102,7 @@ Um resto do trabalho guarda o texto inteiro de onde veio, e continua lá quando 
 
 ## O que sai do projeto
 
-Desde a 0.19.0, o que a Praesentatio publica é a prévia que a pessoa viu, byte a byte: a publicação confere o SHA-256 de cada arquivo da prévia, das fontes e do que o pacote daria agora, e recusa se algo mudou. Detalhes em [PRAESENTATIO.md](PRAESENTATIO.md) e [EDITIO.md](EDITIO.md).
+Desde a 0.19.0, o que a Praesentatio publica é a prévia que a pessoa viu, byte a byte: a publicação confere o SHA-256 de cada arquivo da prévia, das fontes e do que o pacote daria agora, e recusa se algo mudou. Detalhes em [PRAESENTATIO.md](modulos/PRAESENTATIO.md) e [EDITIO.md](requisitos/EDITIO.md).
 
 - **Metadados das figuras.** PNG, JPEG, GIF e SVG passam por uma limpeza numa cópia (`core/limpeza`): saem EXIF (com o GPS), XMP, IPTC, comentários, os blocos de texto do PNG, a data, os atributos e os metadados de editores do SVG e o que vem depois do fim da imagem; ficam o perfil de cor, a orientação e o que desenha. O original não muda; o manifesto diz o que saiu de cada uma, com as duas impressões digitais. Um formato que a limpeza não lê (PDF, TIFF, WebP) não passa por limpo: espera `--aceitar-sem-limpeza`, que fica escrito no manifesto. Um SVG com script, `foreignObject`, entidades, `javascript:`, atributos de evento ou buscas externas (`href`, `src`, `url()`, `@import` para fora) bloqueia: abrir a figura executaria ou buscaria algo.
 - **Edição anônima.** Sem autoria no documento nem nos metadados do PDF (sem data, sem identificador do arquivo), as figuras renomeadas e a lista do que no texto ainda pode identificar quem escreveu (nomes, sobrenomes, instituição, orientação, e-mail, ORCID, agradecimentos, autocitações), também nos bytes de arquivos que a limpeza não lê. É uma lista para conferir, não uma garantia: o texto e o assunto ainda podem dizer quem escreveu.
@@ -134,7 +134,7 @@ As medidas de desempenho de cada versão estão no [guia de design](DESIGN.md), 
 
 ## O que a gravação garante
 
-O detalhe, com os contratos de cada função e os testes que os conferem, está em [INTEGRIDADE.md](INTEGRIDADE.md).
+O detalhe, com os contratos de cada função e os testes que os conferem, está em [INTEGRIDADE.md](requisitos/INTEGRIDADE.md).
 
 - Um arquivo que não pôde ser lido inteiro (acima do limite, sem permissão, um link, um erro do disco) não é regravado: a operação para e diz qual arquivo e por quê. Uma falha de leitura nunca é tomada por um arquivo vazio.
 - Uma gravação que falha antes da troca deixa o arquivo como estava e nenhum temporário; depois da troca, se o sistema não confirmar que a pasta chegou ao disco, o Studium diz isso ao terminar o comando.
@@ -152,7 +152,7 @@ O detalhe, com os contratos de cada função e os testes que os conferem, está 
 - **Um arquivo importado com a tela de escolha (STU118) é movido:** sai da pasta de downloads depois que a referência e a versão estão gravadas; se algo falhar antes, ele fica onde estava. O Studium não segue vínculos simbólicos nessa tela, e um vínculo não se importa.
 - **Um projeto excluído** fica na Lixeira (`~/Studium/Lixeira`, só do dono) pelo prazo da Configuração geral, inteiro e com o histórico. Para dados sensíveis, `lixeira apaga <projeto> --confirmar` não espera o prazo. Apagar tira os arquivos do sistema de arquivos; não sobrescreve o disco, e um SSD ou um sistema com diário pode guardar blocos antigos: para isso, a cifra do disco é a proteção certa. As cópias `.studium` já gravadas e as cópias de segurança seguem existindo.
 - **O que sai por outras portas:** a área de transferência, o histórico do terminal, uma cópia `.studium` mandada a alguém, um PDF exportado. A cópia é do dono ao nascer; para onde ela vai depois é decisão de quem a leva.
-- **A autoria numa cópia sem assinatura** é evidência de alteração, não impossibilidade: quem reescrever o histórico inteiro de forma coerente engana a conferência. Assinada, a cópia não sai em nome de outra pessoa sem a chave dela; e de quem é uma chave, na primeira vez, se confere pela impressão digital, com a pessoa ([COPIA.md](COPIA.md)).
+- **A autoria numa cópia sem assinatura** é evidência de alteração, não impossibilidade: quem reescrever o histórico inteiro de forma coerente engana a conferência. Assinada, a cópia não sai em nome de outra pessoa sem a chave dela; e de quem é uma chave, na primeira vez, se confere pela impressão digital, com a pessoa ([COPIA.md](modulos/COPIA.md)).
 - **A chave privada de alguém** assina por esse alguém. Ela é protegida pelas permissões do sistema e, se a pessoa quiser, por uma senha.
 
 ## Inspeção do que se distribui

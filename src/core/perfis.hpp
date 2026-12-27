@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "base/json.hpp"
 
 namespace studium::perfis {
@@ -22,7 +22,20 @@ struct Profile {
 };
 
 std::vector<Profile> profiles(const Workspace& workspace);  // built in, then the person's, which replace them
+// Throws when there is none, and when the person's file of that name cannot be used: the built-in one never takes
+// its place in silence.
 Profile profile(const Workspace& workspace, std::string_view id);
+
+// What keeps a profile from being used, by its strict form: a key it does not know, a value of the wrong kind, a
+// paper, a length or a type size LaTeX would not read as written, a rule of an unknown type or without what its
+// type needs. Empty when it can be used. Every built-in profile passes (perfis_embutidos_validos).
+std::vector<std::string> problems(const Json& profile);
+// The person's profile files in Templates/Perfis that cannot be used, each with its first problem: said by
+// `scriptorium perfis`, `scriptorium perfil mostra` and `studium diagnostico`, never skipped in silence.
+struct Refused {
+    std::string file, id, problem;
+};
+std::vector<Refused> refused(const Workspace& workspace);
 
 struct Check {
     std::string rule, text;
@@ -35,6 +48,10 @@ std::vector<Check> check(const Workspace& workspace, const std::string& project,
 
 // The variables of Pandoc for LaTeX and PDF: paper, margins, type and spacing, language.
 std::vector<std::string> latex_variables(const Profile& profile);
+// The same for a work that names a norm and no profile, as the export set it before there were profiles: A4, and
+// for ABNT and APA their margins, type and spacing. Kept apart from the profiles of the same norms, which differ
+// (APA's is on letter paper, in English), so that such a work keeps its pages.
+std::vector<std::string> legacy_variables(std::string_view norm);
 
 std::vector<Command> commands();
 

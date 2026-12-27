@@ -35,6 +35,125 @@ Preview repairs. Use --confirmar only after reviewing the proposed changes.
 .TP
 .B studium diagnostico
 Show availability of optional tools.
+.TP
+.B studium scriptorium exemplaria lista
+List local LaTeX templates and adapter revisions.
+.SH COMMAND GROUPS
+Each group gathers the commands of one subject; studium ajuda <group> lists its commands and options.
+.TP
+.B ir
+Open a project, module, document or screen by its address.
+.TP
+.B projeto
+Create, list, open and describe projects; co-authorship, CRediT roles, origin, export and import.
+.TP
+.B nota
+Documents from templates (old commands; use notae).
+.TP
+.B modelos
+List the document templates.
+.TP
+.B referencias
+List the references of the project BibTeX file.
+.TP
+.B busca
+Search the documents, with filters (tipo:, etiqueta:, autor:, desde: and others).
+.TP
+.B agenda
+Tasks, meetings, milestones and deadlines; series, dependencies, baseline, critical path, iCalendar.
+.TP
+.B versao
+Record, list, show, undo and restore project versions.
+.TP
+.B comandos
+The commands kept by the command line of the interface.
+.TP
+.B editor
+Emacs, Vim and Neovim integrations.
+.TP
+.B config
+Show, check, repair and change the configuration.
+.TP
+.B tutorial
+Create an isolated demonstration project and print the steps.
+.TP
+.B iniciar
+Prepare the workspace without replacing files.
+.TP
+.B indice
+What can be opened by name, and the search index (reconstroi, situacao).
+.TP
+.B caminho
+The directory of the workspace or of a project.
+.TP
+.B completar
+The Tab completion script for bash, zsh and fish.
+.TP
+.B tela
+Draw a screen as text, ANSI or SVG.
+.TP
+.B ajuda
+Explain the commands and the screens.
+.TP
+.B referencia
+The Bibliotheca: records, sources, import, export, CSL styles, curation and audit.
+.TP
+.B matriz
+Literature matrices.
+.TP
+.B notae
+Notes, links, versions, mirrors, decisions and the isolated execution of code blocks.
+.TP
+.B investigatio
+Objectives, hypotheses, experiments, runs, protocol and reproducible package.
+.TP
+.B scriptorium
+Texts, works, export, editions, submissions, profiles, LaTeX templates (Exemplaria) and the dictionary.
+.TP
+.B memoria
+Cards and spaced repetition (FSRS), cards from reading notes and Anki import.
+.TP
+.B praesentatio
+Packages, previews, publications, supervision meetings and recipient profiles.
+.TP
+.B diario
+The Diarium: personal writing outside the projects and the personal agenda.
+.TP
+.B copias
+Project copies received.
+.TP
+.B espaco
+Check, protect and clean the workspace.
+.TP
+.B chave
+The SSH key that signs copies, and the known keys.
+.TP
+.B chaves
+List the signing keys found.
+.TP
+.B lixeira
+Deleted projects, kept for 30 days.
+.TP
+.B recuperacao
+Interrupted operations and their resolution.
+.TP
+.B backup
+Backup of the whole workspace, age-encrypted or not; verification, restoration and retention.
+.TP
+.B integridade
+Check the workspace without changing it; repair with --confirmar.
+.TP
+.B diagnostico
+What this Studium can do here and what prevents it.
+.TP
+.B tarefas
+Background operations and their cancellation.
+.TP
+.B teclas
+Custom keys of each terminal profile.
+.TP
+.B teclado
+Show what the terminal sends for each key.
 .SH KEYS
 F1 (or ?) opens contextual help; F3 (or q) leaves the current screen;
 colon opens the command line. A destructive operation must be confirmed.
@@ -55,8 +174,3 @@ Default local workspace; installation and package removal do not delete it.
 .BR pandoc (1)
 .SH BUGS
 https://github.com/marcelo-carvalhop/studium/issues
-
-.SH EXEMPLARIA
-.TP
-.B studium scriptorium exemplaria lista
-List local LaTeX templates and adapter revisions.

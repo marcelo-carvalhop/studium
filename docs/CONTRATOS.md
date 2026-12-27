@@ -1,6 +1,6 @@
 # Contratos transversais de base e core
 
-Leia junto com [ARCHITECTURE](ARCHITECTURE.md), [INTEGRIDADE](INTEGRIDADE.md)
+Leia junto com [ARCHITECTURE](ARCHITECTURE.md), [INTEGRIDADE](requisitos/INTEGRIDADE.md)
 e [SEGURANCA](SEGURANCA.md). Este documento complementa os contratos dos
 cabeçalhos; não substitui a especificação individual dos formatos de dados.
 

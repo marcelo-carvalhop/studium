@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-#include "app/commands.hpp"
+#include "core/command.hpp"
 #include "core/origem.hpp"
 #include "core/workspace.hpp"
 

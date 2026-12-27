@@ -55,6 +55,13 @@ public:
     bool active() const;      // this project has its own repository
     void start(std::string_view author);
     void load(int limit = 1000);  // versions and pending changes
+    // A history whose reading threw (Git could not even start): no versions, and problem() says why. The interface
+    // reads in the background, where an exception has nowhere to go.
+    static History unreadable(std::string project_root, std::string why) {
+        History h(std::move(project_root));
+        h.problem_ = std::move(why);
+        return h;
+    }
 
     const std::vector<Version>& versions() const { return versions_; }
     // Why the versions could not be read (Git failed), in Git's words; "" when they were. No versions and a

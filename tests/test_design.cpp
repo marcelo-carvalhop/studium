@@ -2,8 +2,11 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <filesystem>
+#include <cctype>
 #include <functional>
 
+#include <map>
 #include <set>
 
 #include "check.hpp"
@@ -599,10 +602,212 @@ TEST(tokens_iguais_nos_editores) {
     }
 }
 
+// The manual pages name every group of commands of the registry, in Portuguese and in English; the completion of the
+// three shells asks the registry itself (studium __completar), so that a command added exists there too.
+TEST(manual_e_completacao_pelo_registro) {
+    std::set<std::string> groups;
+    for (const Command& c : commands())
+        if (c.name.front() != '_' && c.scope != Scope::Interface)
+            groups.insert(std::string(command_group(c).empty() ? c.name : command_group(c)));
+    for (const char* page : {"man/pt_BR/studium.1", "man/studium.1"}) {
+        const std::string text = files::read(kSource + "/" + page);
+        for (const std::string& g : groups)
+            if (text.find("\n.B " + g + "\n") == std::string::npos)
+                check::fail(page, 0, "o grupo de comandos " + g + " não está na página de manual");
+    }
+    for (const char* shell : {"shell/studium.bash", "shell/studium.zsh", "shell/studium.fish"})
+        if (files::read(kSource + "/" + shell).find("studium __completar") == std::string::npos)
+            check::fail(shell, 0, "a completação não pergunta ao registro");
+}
+
+// The documentation moves without losing its way: every relative link of a Markdown file of the repository reaches a
+// file, and every document under docs/ that the code, the tests and the tools name exists.
+TEST(documentacao_sem_links_quebrados) {
+    namespace fs = std::filesystem;
+    for (auto it = fs::recursive_directory_iterator(kSource); it != fs::recursive_directory_iterator(); ++it) {
+        const std::string name = it->path().filename().string();
+        if (it->is_directory() && (name.front() == '.' || text::starts_with(name, "build"))) {
+            it.disable_recursion_pending();
+            continue;
+        }
+        if (!it->is_regular_file()) continue;
+        const std::string ext = it->path().extension().string();
+        const std::string content = files::read(it->path().string(), 8u << 20);
+        const std::string shown = it->path().lexically_relative(kSource).string();
+        if (ext == ".md") {
+            for (size_t at = content.find("]("); at != std::string::npos; at = content.find("](", at + 2)) {
+                const size_t end = content.find_first_of(")# \n", at + 2);
+                if (end == std::string::npos) break;
+                const std::string target = content.substr(at + 2, end - at - 2);
+                if (content[end] == ' ' || content[end] == '\n') continue;  // code, not a link: f(int i)
+                if (target.empty() || target.find(':') != std::string::npos || target.front() == '/') continue;
+                if (!fs::exists(it->path().parent_path() / target))
+                    check::fail(shown.c_str(), 0, "link quebrado: " + target);
+            }
+        }
+        if (ext == ".md" || ext == ".cpp" || ext == ".hpp" || ext == ".py" || ext == ".sh" || ext == ".yml") {
+            for (size_t at = content.find("docs/"); at != std::string::npos; at = content.find("docs/", at + 5)) {
+                if (at > 0 && (std::isalnum(static_cast<unsigned char>(content[at - 1])) || content[at - 1] == '/' ||
+                               content[at - 1] == '.'))
+                    continue;
+                size_t end = at + 5;
+                while (end < content.size() && (std::isalnum(static_cast<unsigned char>(content[end])) ||
+                                                std::string_view("_/.-").find(content[end]) != std::string_view::npos))
+                    ++end;
+                std::string path = content.substr(at, end - at);
+                while (!path.empty() && path.back() == '.') path.pop_back();  // the end of a sentence
+                if (text::ends_with(path, ".md") && !fs::exists(fs::path(kSource) / path))
+                    check::fail(shown.c_str(), 0, "documento inexistente: " + path);
+            }
+        }
+    }
+}
+
+// The figures of the documentation are drawn by tools/telas.sh from the demonstration project: two of them alike,
+// byte for byte, means one address drew another screen (STU182 once drew STU180).
+TEST(figuras_distintas) {
+    std::map<std::string, std::string> seen;
+    for (const files::Entry& e : files::list(kSource + "/docs/telas")) {
+        if (files::extension(e.name) != ".svg") continue;
+        const std::string sha = files::sha256_of(kSource + "/docs/telas/" + e.name);
+        if (const auto it = seen.find(sha); it != seen.end())
+            check::fail(("docs/telas/" + e.name).c_str(), 0, "igual a " + it->second);
+        seen[sha] = e.name;
+    }
+}
+
+// ARCHITECTURE, Camadas: a layer includes only the layers above it. Two exceptions are said there: src/term draws
+// with the tokens of ui/theme, and App (app/app*.cpp) builds the panels (panels/panels.hpp); src/ui knows the domain
+// only by core/agenda. Inside src/core a module is a header and the files that share its first word (bibliotheca_*).
+// The foundation includes only itself, and the modules form no cycle, except the knowledge group, whose notes,
+// references, experiments, cards and texts link to each other both ways: that group may shrink, never grow.
+TEST(camadas_e_dependencias) {
+    const std::map<std::string, int> rank = {{"base", 0}, {"core", 1}, {"term", 2},
+                                             {"ui", 3},   {"app", 4},  {"panels", 5}};
+    const std::set<std::string> foundation = {"workspace", "catalog", "markup",     "history", "command",
+                                              "alteracao", "origem",  "assinatura", "genres",  "settings"};
+    const std::set<std::string> knowledge = {"bibliotheca", "investigatio", "memoria",
+                                             "notae",       "promocao",     "scriptorium"};
+    const auto module = [](const std::string& path) {  // "core/bibliotheca_importacao.cpp" -> "bibliotheca"
+        const std::string name = files::stem(path.substr(path.find('/') + 1));
+        return name.substr(0, name.find('_'));
+    };
+    std::map<std::string, std::set<std::string>> uses;  // among the modules of src/core
+    for (const auto& [layer, at] : rank) {
+        each_source("src/" + layer, [&](const std::string& path, const std::string& content) {
+            const std::string from = path.substr(4);  // "core/x.cpp"
+            for (const std::string& line : text::lines(content)) {
+                const std::string t = text::trim(line);
+                if (!text::starts_with(t, "#include \"")) continue;
+                const std::string to = t.substr(10, t.find('"', 10) - 10);
+                const std::string target = to.substr(0, to.find('/'));
+                const auto r = rank.find(target);
+                if (r == rank.end()) continue;  // embedded.hpp, generated
+                const bool allowed = r->second <= at || (layer == "term" && to == "ui/theme.hpp") ||
+                                     (text::starts_with(from, "app/app") && to == "panels/panels.hpp");
+                if (!allowed) check::fail(path.c_str(), 0, "inclui uma camada abaixo dela: " + to);
+                if (layer == "ui" && target == "core" && to != "core/agenda.hpp")
+                    check::fail(path.c_str(), 0, "src/ui conhece o domínio só pela agenda: " + to);
+                if (layer == "core" && target == "core" && module(from) != module(to))
+                    uses[module(from)].insert(module(to));
+            }
+        });
+    }
+    for (const auto& [m, targets] : uses)
+        if (foundation.count(m))
+            for (const std::string& t : targets)
+                if (!foundation.count(t)) check::fail(("core/" + m).c_str(), 0, "a fundação não inclui " + t);
+    // Cycles by Tarjan's strongly connected components.
+    std::map<std::string, int> index, low;
+    std::vector<std::string> stack;
+    std::set<std::string> on;
+    int counter = 0;
+    std::function<void(const std::string&)> visit = [&](const std::string& v) {
+        index[v] = low[v] = counter++;
+        stack.push_back(v);
+        on.insert(v);
+        for (const std::string& w : uses[v]) {
+            if (!index.count(w)) {
+                visit(w);
+                low[v] = std::min(low[v], low[w]);
+            } else if (on.count(w)) {
+                low[v] = std::min(low[v], index[w]);
+            }
+        }
+        if (low[v] != index[v]) return;
+        std::set<std::string> group;
+        for (std::string w; w != v;) {
+            w = stack.back();
+            stack.pop_back();
+            on.erase(w);
+            group.insert(w);
+        }
+        const bool known =
+            std::all_of(group.begin(), group.end(), [&](const std::string& g) { return knowledge.count(g); });
+        if (group.size() > 1 && !known)
+            check::fail("src/core", 0, "ciclo entre módulos: " + text::join({group.begin(), group.end()}, ", "));
+    };
+    for (const auto& [m, ignored] : std::map<std::string, std::set<std::string>>(uses))
+        if (!index.count(m)) visit(m);
+}
+
+// Section 5.1: a screen that throws, drawing or answering a key, says so in its own place; the frame, the command
+// line and F3 go on. Nothing a screen throws ends the interface, and a history that could not be read is said.
+TEST(tela_que_falha_nao_derruba_a_interface) {
+    Space space;
+    space.simple();
+    struct Failing : Panel {
+        bool drawing;
+        Failing(App& a, bool fails_drawing) : Panel(a), drawing(fails_drawing) {}
+        int code() const override { return 112; }
+        std::string title() const override { return "Falha"; }
+        void draw(Area body) override {
+            if (drawing) throw Error("leitura simulada que falhou");
+            body.put(0, 0, "Tela inteira.");
+        }
+        bool key(const Key& k) override {
+            if (k.is(U'x')) throw Error("tecla simulada que falhou");
+            return false;
+        }
+        std::vector<KeyHint> hints() const override { return {{"F3", "", "Voltar"}}; }
+        std::string status() const override {
+            if (!drawing) throw Error("estado simulado que falhou");
+            return {};
+        }
+    };
+    for (const auto& [w, h] : {std::pair{80, 24}, std::pair{100, 30}, std::pair{120, 36}}) {
+        Screen s(space.ws, w, h, "tcc");
+        const size_t depth = s.app.depth();
+        s.app.open(std::make_unique<Failing>(s.app, true));
+        CHECK(s.shows("Esta tela não pôde ser desenhada."));
+        CHECK(s.shows("leitura simulada que falhou"));
+        CHECK(s.shows("Comando ===>"));
+        s.press({"x"});  // the frame answers, not the screen
+        CHECK(!s.shows("tecla simulada"));
+        s.press({"F3"});
+        EQUAL(s.app.depth(), depth);
+
+        s.app.open(std::make_unique<Failing>(s.app, false));
+        CHECK(s.shows("Tela inteira."));
+        CHECK(s.shows("Erro: estado simulado que falhou"));  // the footer failed: the keys of the frame stay
+        CHECK(s.shows("F3=Voltar"));
+        s.press({"x"});
+        CHECK(s.app.depth() == depth + 1);
+        s.press({"F3"});
+        EQUAL(s.app.depth(), depth);
+    }
+    Screen s(space.ws, 100, 30, "tcc");
+    s.app.session().adopt(History::unreadable(s.app.session().root, "o Git não pôde ser iniciado"));
+    CHECK(s.shows("versões ilegíveis"));
+    s.press({"F6"});
+    CHECK(s.shows("O histórico não pôde ser lido: o Git não pôde ser iniciado."));
+}
+
 // Section 10: no part of the standard library that costs half a megabyte or recurses on the person's text.
 // std::regex adds about 560 kB to the executable and overflows the stack on long lines; std::filesystem
 // follows links that files::safe() refuses; streams bring the locale machinery. src/core/markup.hpp has
-// the scanners, src/base/files.hpp the file operations. Product code stays readable: at most 160 columns.
+// the scanners, src/base/files.hpp the file operations. Product code stays readable: at most 160 columns, at most
+// 2.000 lines a file, and every header opens with what its module is.
 TEST(codigo_enxuto_e_legivel) {
     for (const char* folder : {"src", "tests"}) {
         each_source(folder, [&](const std::string& path, const std::string& content) {
@@ -620,6 +825,12 @@ TEST(codigo_enxuto_e_legivel) {
                 ++number;
                 if (text::width(line) > 160) check::fail(path.c_str(), number, "linha com mais de 160 colunas");
             }
+            // A file that grows past 2.000 lines is split first, as the Bibliotheca was (bibliotheca_*.cpp, with what
+            // the parts share in bibliotheca_interno.hpp): a module is read file by file, not scrolled.
+            if (number > 2000) check::fail(path.c_str(), number, "arquivo com mais de 2.000 linhas: divida-o");
+            // A header says first what its module is; ARCHITECTURE lists them all.
+            if (files::extension(path) == ".hpp" && !text::starts_with(content, "//"))
+                check::fail(path.c_str(), 1, "cabeçalho sem o comentário que diz o que o módulo é");
         });
     }
 }

@@ -673,4 +673,19 @@ bool valid_utf8(std::string_view s) {
     return true;
 }
 
+bool language_tag(std::string_view tag) {
+    if (tag.empty()) return true;
+    if (tag.front() == '-' || tag.back() == '-' || tag.find("--") != std::string_view::npos) return false;
+    const auto parts = text::split(tag, '-');
+    if (parts.empty() || tag.size() > 35 || parts[0].size() < 2 || parts[0].size() > 3) return false;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        if (parts[i].empty() || parts[i].size() > 8) return false;
+        for (char ch : parts[i]) {
+            const bool letter = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+            if (!letter && !(i > 0 && ch >= '0' && ch <= '9')) return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace studium::text

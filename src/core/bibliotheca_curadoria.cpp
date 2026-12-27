@@ -3,6 +3,7 @@
 // what needs a look (BIB-009) and the choice of what an export takes (BIB-007). Nothing here changes a record
 // without the person asking for that change; a lookup only fills what is empty, and keeps what differs beside it.
 #include <algorithm>
+#include "core/alteracao.hpp"
 #include <map>
 #include <set>
 

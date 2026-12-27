@@ -33,7 +33,8 @@ cp -n templates/*.org "$seeds/org/" 2>/dev/null || true
 cp -n tests/fuzz/sementes/*.bib tests/fuzz/sementes/*.csv "$seeds/bibtex/" 2>/dev/null || true
 cp -n tests/fuzz/sementes/*.csv "$seeds/csv/" 2>/dev/null || true
 cp -n tests/fuzz/sementes/resultados.json tests/fuzz/sementes/*.csv "$seeds/resultados/" 2>/dev/null || true
-cp -n tests/fuzz/sementes/datas.txt tests/fuzz/sementes/filtros.txt "$seeds/datas/" 2>/dev/null || true
+cp -n tests/fuzz/sementes/datas.txt tests/fuzz/sementes/filtros.txt tests/fuzz/sementes/datas/* "$seeds/datas/" 2>/dev/null || true
+cp -n tests/fuzz/sementes/tar/* "$seeds/tar/" 2>/dev/null || true  # python3 -I tools/sementes.py refaz estas
 cp -n tests/fuzz/sementes/*.org "$seeds/texto/" 2>/dev/null || true
 cp -n tests/fuzz/sementes/*.ics "$seeds/agenda/" 2>/dev/null || true
 for zone in America/Sao_Paulo Europe/Berlin UTC; do

@@ -299,7 +299,8 @@ std::vector<Command> commands() {
          "Verifica as permissões do espaço e o que sobrou de editores e de arquivos temporários",
          {},
          Scope::Everywhere,
-         [](Context& c, const Arguments&) { return report_result(survey(c.workspace)); }},
+         [](Context& c, const Arguments&) { return report_result(survey(c.workspace)); },
+         {.summary = true}},
         {"espaco protege",
          "espaço protege",
          "",
@@ -347,7 +348,8 @@ std::vector<Command> commands() {
              r.json = Json::object().set("removidos", a.has("confirmar")).set("restos", items);
              r.changed = a.has("confirmar");
              return r;
-         }},
+         },
+         {.summary = true}},
     };
 }
 
