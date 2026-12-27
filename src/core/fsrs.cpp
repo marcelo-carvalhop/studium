@@ -187,7 +187,7 @@ constexpr std::array<double, kCount> kSpread = {6.43, 9.66, 17.58, 27.85, 0.57, 
                                                 0.3,  0.09, 0.16,  0.57,  0.25, 1.03, 0.31, 0.32, 0.14, 0.27};
 
 Weights optimize(const std::vector<History>& histories, const Weights& start, int total,
-                 const std::function<bool()>& stop) {
+                 const std::function<bool()>& stop, const std::function<void(int, int)>& progress) {
     constexpr int kEpochs = 5, kBatch = 512;
     constexpr double kRate = 0.04, kBeta1 = 0.9, kBeta2 = 0.999, kEpsilon = 1e-8, kGamma = 1.0;
     std::vector<size_t> order;
@@ -214,6 +214,7 @@ Weights optimize(const std::vector<History>& histories, const Weights& start, in
             const double share = double(counted) / total;
             const double rate = 0.5 * kRate * (1.0 + std::cos(std::numbers::pi * std::min(step, steps) / steps));
             ++step;
+            if (progress) progress(std::min(step, steps), steps);
             for (int i = 0; i < kCount; ++i) {
                 const size_t k = size_t(i);
                 const double penalty = kGamma * share * 2.0 * (w[k] - start[k]) / (kSpread[k] * kSpread[k]);
@@ -295,7 +296,8 @@ Score evaluate(const std::vector<History>& histories, const Weights& w, int from
     return out;
 }
 
-Report fit(const std::vector<History>& given, const Weights& baseline, int today, const std::function<bool()>& stop) {
+Report fit(const std::vector<History>& given, const Weights& baseline, int today, const std::function<bool()>& stop,
+           const std::function<void(int, int)>& progress) {
     Report r;
     r.weights = baseline;
     // What happened up to today, nothing after.
@@ -343,7 +345,7 @@ Report fit(const std::vector<History>& given, const Weights& baseline, int today
     Weights w = pretrain(training, defaults());
     r.mode = "iniciais";
     if (r.train >= kFull) {
-        w = optimize(training, w, r.train, stop);
+        w = optimize(training, w, r.train, stop, progress);
         r.mode = "completo";
     }
     r.train_before = evaluate(training, baseline);

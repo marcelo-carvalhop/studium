@@ -222,8 +222,8 @@ std::string stamp_now() {
 // each checked again as it is read: one that changed since its SHA-256 was taken stops the backup.
 class Producer {
 public:
-    Producer(const std::string& root, const Manifest& m, std::string manifest_text)
-        : root_(root), m_(m), manifest_(std::move(manifest_text)) {
+    Producer(const std::string& root, const Manifest& m, std::string manifest_text, const Step& step)
+        : root_(root), m_(m), manifest_(std::move(manifest_text)), step_(step) {
         pending_ = tar::header(kManifest, manifest_.size(), false, 0) + manifest_ + tar::padding(manifest_.size());
     }
     std::size_t operator()(char* buffer, std::size_t capacity) {
@@ -250,6 +250,9 @@ private:
             if (n > 0) {
                 read_ += n;
                 if (read_ > current().bytes) changed();
+                // Also inside a large file: a cancellation is heard within a few megabytes.
+                if (step_ && read_ % (4u << 20) < n)
+                    step_("gravação dos arquivos", static_cast<long>(item_), static_cast<long>(m_.items.size()));
                 hash_.update(std::string_view(buffer.data(), n));
                 buffer.resize(n);
                 pending_ = std::move(buffer);
@@ -259,6 +262,7 @@ private:
             input_.reset();
             pending_ = tar::padding(current().bytes);
             ++item_;
+            if (step_) step_("gravação dos arquivos", static_cast<long>(item_), static_cast<long>(m_.items.size()));
             if (!pending_.empty()) return true;
         }
         if (item_ < m_.items.size()) {
@@ -284,6 +288,7 @@ private:
     const std::string& root_;
     const Manifest& m_;
     std::string manifest_;
+    const Step& step_;
     std::string pending_;
     std::size_t offset_ = 0, folder_ = 0, item_ = 0;
     std::optional<Reader> input_;
@@ -607,7 +612,8 @@ std::vector<Recorded> history(const Workspace& w) {
     return out;
 }
 
-Made create(const Workspace& w, const std::string& destination, const Choice& c, const Protection& protection) {
+Made create(const Workspace& w, const std::string& destination, const Choice& c, const Protection& protection,
+            const Step& step) {
     const std::string root = real(w.root());
     const std::string dest = real(files::expand(destination));
     if (dest.empty() || !files::is_directory(dest))
@@ -633,7 +639,10 @@ Made create(const Workspace& w, const std::string& destination, const Choice& c,
     m.choice = c;
     m.folders = std::move(p.folders);
     m.left = p.left;
+    const long count = static_cast<long>(p.items.size());
+    long hashed = 0;
     for (Item& i : p.items) {
+        if (step) step("conferência dos arquivos", hashed++, count);
         std::uint64_t bytes = 0;
         i.sha256 = digest_of(files::join(w.root(), i.path), &bytes);
         i.bytes = bytes;
@@ -667,7 +676,7 @@ Made create(const Workspace& w, const std::string& destination, const Choice& c,
         }
         stages.push_back(std::move(age));
     }
-    Producer producer(w.root(), m, m.json().dump() + "\n");
+    Producer producer(w.root(), m, m.json().dump() + "\n", step);
     // With a passphrase, age asks for it in the terminal: the compressed archive waits in a private area first.
     std::optional<files::Temporary> clear;
     std::string written = part;
@@ -722,8 +731,13 @@ Made create(const Workspace& w, const std::string& destination, const Choice& c,
     return made;
 }
 
-Checked verify(const std::string& file, const std::string& identity) {
+Checked verify(const std::string& file, const std::string& identity, const Step& step) {
     Check c;
+    long read = 0;
+    if (step)
+        c.done = [&](const Item&) {
+            step("conferência dos arquivos", ++read, c.manifest ? static_cast<long>(c.manifest->items.size()) : 0);
+        };
     const auto [sha, bytes] = read_archive(file, identity, c);
     Checked out;
     out.file = file;
@@ -741,7 +755,7 @@ Checked verify(const std::string& file, const std::string& identity) {
 }
 
 Restored restore(const std::string& file, const std::string& target, const std::string& identity,
-                 const std::string& only) {
+                 const std::string& only, const Step& step) {
     const std::string where = files::absolute(files::expand(target));
     if (files::exists(where) || files::is_link(where))
         throw Error(files::shorten(where) + " já existe: a restauração vai para uma pasta nova, e nada é gravado "
@@ -779,7 +793,10 @@ Restored restore(const std::string& file, const std::string& target, const std::
     c.data = [&](std::string_view piece) {
         if (out) out->put(piece);
     };
+    long read = 0;
     c.done = [&](const Item& item) {
+        if (step)
+            step("restauração dos arquivos", ++read, c.manifest ? static_cast<long>(c.manifest->items.size()) : 0);
         if (!out) return;
         out->close();
         out->kept = true;
@@ -859,6 +876,14 @@ Pruned prune(const std::string& destination, int keep, bool confirm) {
 
 namespace {
 
+// The progress of a backup command (UI-CMD-011), and its cancellation: asked in STU010, it stops the reading or
+// the writing at the next file, before anything is published.
+Step reporting(Context& c, std::string_view stopped) {
+    return [&c, stopped](std::string_view what, long done, long total) {
+        if (c.stopped()) throw Error(std::string(stopped));
+        c.step(std::string(what), done, total);
+    };
+}
 Result said(std::string message) {
     Result r;
     r.changed = true;
@@ -916,7 +941,8 @@ std::vector<Command> commands() {
                  return r;
              }
              if (a.rest().empty()) throw Error("Informe a pasta de destino, fora do espaço de trabalho.");
-             const Made m = create(c.workspace, a.rest(), choice, protection_of(a));
+             const Made m = create(c.workspace, a.rest(), choice, protection_of(a),
+                                   reporting(c, "Backup cancelado: nada ficou no destino."));
              Result r = said("Backup gravado: " + files::shorten(m.file) + ", " + size_text(m.bytes) + ", " +
                              text::count(static_cast<long>(m.files), "arquivo", "arquivos") +
                              (m.encrypted ? ", cifrado pelo age." : ", sem cifra.") +
@@ -936,8 +962,9 @@ std::vector<Command> commands() {
          "Lê o backup inteiro e confere cada arquivo com o manifesto, sem restaurar nada",
          {{"identidade", "", "<arquivo>", "a chave que abre um backup cifrado para ela (age ou SSH)"}},
          Scope::Everywhere,
-         [](Context&, const Arguments& a) {
-             const Checked k = verify(files::expand(a.rest()), a.get("identidade"));
+         [](Context& c, const Arguments& a) {
+             const Checked k =
+                 verify(files::expand(a.rest()), a.get("identidade"), reporting(c, "Conferência cancelada."));
              Result r;
              r.message =
                  "Backup íntegro: " + text::count(static_cast<long>(k.manifest.items.size()), "arquivo", "arquivos") +
@@ -960,7 +987,7 @@ std::vector<Command> commands() {
           {"so", "", "<caminho>", "restaura só esta parte, como Proiecta/tcc"},
           {"prever", "", "", "confere e diz o que viria, sem gravar"}},
          Scope::Everywhere,
-         [](Context&, const Arguments& a) {
+         [](Context& c, const Arguments& a) {
              const std::string file = files::expand(a.word(0));
              if (a.has("prever")) {
                  const Checked k = verify(file, a.get("identidade"));
@@ -979,7 +1006,8 @@ std::vector<Command> commands() {
                  return r;
              }
              if (a.word(1).empty()) throw Error("Informe a pasta nova onde restaurar.");
-             const Restored got = restore(file, a.word(1), a.get("identidade"), a.get("so"));
+             const Restored got = restore(file, a.word(1), a.get("identidade"), a.get("so"),
+                                          reporting(c, "Restauração cancelada: nada foi restaurado."));
              return said("Backup restaurado em " + files::shorten(got.target) + ": " +
                          text::count(static_cast<long>(got.files), "arquivo", "arquivos") + ", " +
                          size_text(got.total) + ", cada um conferido. Para usá-lo: studium --root " +

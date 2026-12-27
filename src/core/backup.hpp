@@ -7,6 +7,7 @@
 // an SSH public key) or by a passphrase that age asks for in the terminal. Studium never sees the passphrase nor
 // reads a private key: age does both.
 #pragma once
+#include <functional>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -77,8 +78,12 @@ struct Made {
     std::vector<Left> left;
     bool encrypted = false;
 };
+// How far a long reading or writing went: the step and how many files of how many. It may throw to stop; a backup
+// stopped in the middle leaves nothing in the destination.
+using Step = std::function<void(std::string_view step, long done, long total)>;
 // Refuses a destination inside the workspace, one without room, and a workspace with an interrupted operation.
-Made create(const Workspace& w, const std::string& destination, const Choice& c, const Protection& p);
+Made create(const Workspace& w, const std::string& destination, const Choice& c, const Protection& p,
+            const Step& step = {});
 // --para and --senha, as the backup commands read them.
 Protection protection_of(const Arguments& a);
 
@@ -93,7 +98,7 @@ struct Checked {
 // Reads the whole backup and checks every file against the manifest. `identity` opens one encrypted for a
 // recipient (an age identity or the SSH private key, which only age reads); one encrypted by a passphrase is
 // opened by age in the terminal.
-Checked verify(const std::string& file, const std::string& identity = {});
+Checked verify(const std::string& file, const std::string& identity = {}, const Step& step = {});
 
 struct Restored {
     std::string target;
@@ -103,7 +108,7 @@ struct Restored {
 // Into a folder that does not exist yet, whole or not at all: every file is checked before the folder appears.
 // `only` restores one part ("Proiecta/tcc").
 Restored restore(const std::string& file, const std::string& target, const std::string& identity = {},
-                 const std::string& only = {});
+                 const std::string& only = {}, const Step& step = {});
 
 struct Listed {
     std::string file, created;

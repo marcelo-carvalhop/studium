@@ -954,6 +954,7 @@ Json validate(Context& c, const Choice& q) {
         put(folder, "referencias.bib", synthetic_bib);
         const auto pandoc = tool("pandoc");
         if (q.bibliography == "csl") put(folder, "estilo.csl", default_csl(pandoc));
+        c.step("conversão do documento sintético");
         auto fragment = convert(c, folder, pandoc_command(pandoc, q, true, false));
         auto bibliography = bibliography_call(q);
         if (q.bibliography == "csl" && q.maps("BIBLIOGRAFIA")) bibliography = take_references(fragment);
@@ -973,6 +974,7 @@ Json validate(Context& c, const Choice& q) {
                                                   {"ANEXOS", annexes},
                                                   {"BIBLIOGRAFIA", bibliography}})));
         std::string log;
+        c.step("compilação do documento sintético");
         check_pdf(compile_pdf(c, q, folder, log, "validacao"));
         record.set("resultado", "compatível").set("causa", "");
     } catch (const Error& e) {
@@ -1072,6 +1074,7 @@ Result render(Context& c, const Arguments& a, edicoes::Capture& cap, const Choic
         if (const auto i = wk.editorial.affiliations.find(name); i != wk.editorial.affiliations.end())
             affiliations.push_back(esc(name + ": " + i->second));
     }
+    c.step("conversão pelo Pandoc");
     std::string fragment = convert(c, cap.folder, pandoc_command(pandoc, q, cite, placed)), bibliography, annexes;
     if (native && cite) bibliography = bibliography_call(q);
     if (q.bibliography == "csl" && cite && q.maps("BIBLIOGRAFIA")) bibliography = take_references(fragment);
@@ -1114,6 +1117,7 @@ Result render(Context& c, const Arguments& a, edicoes::Capture& cap, const Choic
         .set("compilacao_isolada", fmt == "pdf")
         .set("certificacao", false);
     if (fmt == "pdf") {
+        c.step("compilação TeX isolada");
         std::string log;
         const auto pdf = compile_pdf(c, q, cap.folder, log, c.need_project());
         cap.put("compilacao.log", log);
@@ -1147,6 +1151,7 @@ Result publish(Context& c, const Arguments& a, bool preview) {
     opts.options["exemplar"] = selector;
     const auto r = scriptorium::frozen_export(c, opts, cap);
     if (r.failed()) throw Error(r.message);
+    c.step("selo do pacote");
     seal_bundle(cap);
     if (c.stopped()) throw Error("Exportação cancelada.");
     {

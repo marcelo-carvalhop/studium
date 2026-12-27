@@ -1195,6 +1195,7 @@ public:
                           {"Palavras", 9, true, 3},
                           {"Prontos", 9, true, 4}};
         table_.operations = {{'s', "ler"}, {'e', "editar"}, {'d', "retirar", true}};
+        table_.empty = "Nenhuma obra. n cria uma com os textos do projeto.";
         table_.explain("Obra", "a obra: um arquivo de chamadas em Scriptorium/Estrutura");
         table_.explain("Tipo", "o que a obra é: livro espera capítulos; artigo, seções");
         table_.explain("Textos", "textos de redação chamados pela obra");

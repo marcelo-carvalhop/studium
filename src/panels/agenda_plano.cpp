@@ -147,7 +147,7 @@ class Week : public Panel {
 public:
     explicit Week(App& a) : Panel(a), monday_(a.today() - a.today().weekday()) {
         table_.columns = {{"Quando", 12}, {"Assunto", 0}, {"Situação", 24, false, 1}};
-        table_.empty = "Nada nesta semana.";
+        table_.empty = "Nada nesta semana. l mostra a seguinte; h, a anterior.";
         refresh();
     }
 

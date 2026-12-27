@@ -17,7 +17,7 @@ class Contributions : public Panel {
 public:
     explicit Contributions(App& a) : Panel(a) {
         table_.columns = {{"Pessoa", 28, false, 0}, {"Na autoria", 16, false, 2}, {"Papéis", 0, false, 0, 20}};
-        table_.empty = "Ninguém na autoria do projeto.";
+        table_.empty = "Ninguém na autoria do projeto. n registra quem colaborou.";
         refresh();
     }
 

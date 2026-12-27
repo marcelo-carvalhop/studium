@@ -292,8 +292,8 @@ public:
                          {"p", 7, true, 1},           {"Distrib.", 10, false, 0}};
         files_table.columns = {{"Arquivo", 0}, {"Tipo", 12}, {"Tamanho", 12, true}};
         files_table.operations = {{'o', "abrir"}};
-        stats.empty = "Sem resultados estatísticos.";
-        files_table.empty = "Sem artefatos publicados.";
+        stats.empty = "Sem resultados estatísticos. x executa o experimento, isolado.";
+        files_table.empty = "Sem artefatos publicados. O que uma execução publicar aparece aqui.";
         refresh();
     }
     int code() const override { return 132; }

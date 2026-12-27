@@ -1,6 +1,6 @@
 # Arquitetura e roteiro
 
-Studium 0.15.0, Tutela.
+Studium 1.4.0, Exemplaria.
 
 ## Princípios
 
@@ -58,6 +58,9 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `core/submissoes` | As submissões: o registro, as rodadas congeladas com as impressões digitais, os pareceres e as respostas, e a conferência de tudo |
 | `core/perfis` | Os perfis de formatação (os embutidos e os da pessoa), as variáveis que eles dão ao LaTeX e a ficha de pré-verificação de uma obra |
 | `core/bibliotheca_metadados` | A consulta de metadados por DOI, PMID, ISBN e arXiv e a fusão com o registro (`core/bibliotheca_interno.hpp`) |
+| `core/bibliotheca_importacao` | As entradas: por identificador, com ou sem a fonte, de um PDF, de um arquivo inteiro de outro gerenciador (BibTeX, BibLaTeX, RIS, CSL JSON), e a localização aberta de um DOI |
+| `core/bibliotheca_exportacao` | As saídas: CSL JSON e RIS de um registro, os estilos CSL (lista e instalação) e a exportação de uma seleção |
+| `core/bibliotheca_auditoria` | A auditoria local (STU117): fontes, metadados, duplicatas e citações, sem a rede |
 | `core/bibliotheca_fontes` | A conferência de cada versão das fontes pelo SHA-256, com as somas num cache descartável; as âncoras inválidas; a recuperação de uma versão de uma cópia de segurança; a captura de uma página com os seus recursos |
 | `core/bibliotheca_cache` | As consultas bibliográficas guardadas no cache do usuário, com validade por tipo; a consulta que a usa (`lookup_kept`) |
 | `core/bibliotheca_curadoria` | A origem de cada campo e as divergências, as duplicatas e a fusão reversível, a situação editorial, a fila de curadoria e a escolha do que uma exportação leva |
@@ -80,7 +83,7 @@ Uma camada só inclui as que estão acima dela nesta lista. `src/core` pode ser 
 | `core/credito` | Os 14 papéis do CRediT (identificador, nome em português e em inglês, o que cada um quer dizer), os papéis em vigor de cada pessoa, lidos dos eventos da origem, a declaração de contribuição e os comandos `projeto papel` e `projeto papeis` |
 | `core/settings` | A tabela das configurações do espaço: nome, chave guardada, rótulo, seção, opções e ajuda. A Configuração geral, `config define` e `config mostra` a leem; `review` confere o arquivo sem alterá-lo, e `trusted` só dá um valor que pode ser usado por quem apaga (a Lixeira) |
 | `core/espaco` | A proteção do espaço: permissões, temporários de processos encerrados, cópias de editores, trocas, travas e vínculos; sem seguir vínculos e sem remover o que guarda algo da pessoa |
-| `app/commands` | O registro de comandos: nome, sinônimos, argumentos, ajuda e função; os grupos de comandos de cada tela (`command_groups`) |
+| `app/commands` | O registro de comandos: nome, sinônimos, argumentos, ajuda e função; os grupos de comandos de cada tela (`command_groups`) e os comandos do que cada tela mostra (`screen_commands`, a ajuda STU091); o andamento que um comando relata (`Context::step`, `ProgressReport`) |
 | `app/app` | Laço de eventos, pilha de painéis, moldura; a tradução das teclas próprias antes dos painéis; a sessão ao fechar e ao abrir |
 | `app/sessao` | A tela e a linha em que se parou, em `$XDG_STATE_HOME/studium/sessao.json`, por identificador, nunca por texto |
 | `app/teclas` | As ações gerais e as teclas próprias por perfil de terminal (`.studium/teclas.json`); `teclas` e `teclado testa` |
@@ -117,7 +120,7 @@ Modelos, integrações de editor e scripts de shell são embutidos no executáve
 4. `Session::reload` relê os arquivos; cada painel da pilha recebe `refresh()`.
 5. A moldura e o painel desenham em uma grade de células. Só as células que mudaram seguem para o terminal, em uma atualização sincronizada.
 
-O histórico do Git é lido em outra linha de execução e entregue ao laço principal; a compactação dos históricos roda numa linha de execução própria (`app/manutencao`), que recebe só o caminho do projeto. Nenhum outro dado é compartilhado entre linhas de execução.
+O histórico do Git é lido em outra linha de execução e entregue ao laço principal; a compactação dos históricos roda numa linha de execução própria (`app/manutencao`), que recebe só o caminho do projeto. Um comando lento da interface (a lista de `App::execute`) roda na sua, um de cada vez: o resultado volta por `post`, o pedido de cancelamento vai por `Context::stop` (só aos comandos que param sem deixar nada pela metade, a lista `cancellable` de `app/app.cpp`), e o passo que ele relata por `Context::step` fica numa cópia protegida por mutex, que o desenho lê e que acorda o laço no máximo cinco vezes por segundo. Nenhum outro dado é compartilhado entre linhas de execução. Uma fila de vários trabalhos ao mesmo tempo não existe de propósito: cada comando grava sob o bloqueio de escrita do espaço, e dois ao mesmo tempo só esperariam um pelo outro.
 
 Fora dos projetos, derivados: o índice da busca em `$XDG_CACHE_HOME/studium/indice/` e a sessão em `$XDG_STATE_HOME/studium/sessao.json` (sem as variáveis, `~/.cache/studium` e `~/.local/state/studium`). Os dois podem ser apagados a qualquer momento; o Studium os faz de novo. Ver [ORDINATIO.md](ORDINATIO.md).
 

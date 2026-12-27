@@ -593,6 +593,12 @@ std::string size(std::uintmax_t bytes) {
     return std::to_string(whole) + "," + std::to_string(tenths) + " " + units[unit];
 }
 
+std::string number(long n) {
+    std::string s = std::to_string(n < 0 ? -n : n);
+    for (int i = static_cast<int>(s.size()) - 3; i > 0; i -= 3) s.insert(static_cast<size_t>(i), ".");
+    return (n < 0 ? "-" : "") + s;
+}
+
 std::string count(long n, std::string_view singular, std::string_view plural) {
     return std::to_string(n) + " " + std::string(n == 1 || n == -1 ? singular : plural);
 }

@@ -1,5 +1,6 @@
 // What the parts of the Bibliotheca share among themselves: the metadata from outside, in
-// bibliotheca_metadados.cpp, and the normal form of identifiers, in bibliotheca.cpp. Not a public interface:
+// bibliotheca_metadados.cpp, the normal form of identifiers and the records, in bibliotheca.cpp, the imports and the
+// exports, in bibliotheca_importacao.cpp and bibliotheca_exportacao.cpp. Not a public interface:
 // core/bibliotheca.hpp is.
 #pragma once
 #include <cstdint>
@@ -78,6 +79,28 @@ std::string ris(const Record& r);
 std::string column(std::string_view label);  // the CSV column of a field label
 std::string style_id(std::string name);
 std::string reading_code(std::string state);
+std::vector<std::string> tags(const std::string& value);  // the tags of a field, each once
+void duplicates(const Workspace& w, const std::string& project, const Record& rec, bool allow);
+// What an import read from outside the project, as it was read; with --mover, the file leaves its folder.
+void remember_brought(const std::string& from, const files::Loaded& read);
+std::string move_away(const Arguments& a, const std::string& typed);
+// A source given by file or URL, copied into the record's folder; returns what to say about it.
+std::string source(Context& c, Record& rec, const std::string& file, const std::string& url);
+
+// The commands, by the file that holds them: bibliotheca_importacao.cpp and bibliotheca_exportacao.cpp.
+Result preview_identifier(Context& c, const Arguments& a);
+Result preview_doi(Context& c, const Arguments& a);
+Result import_doi(Context& c, const Arguments& a);
+Result import_identifier(Context& c, const Arguments& a);
+Result complete_doi(Context& c, const Arguments& a);
+Result lookup_open_access(Context& c, const Arguments& a);
+Result open_access_location(Context& c, const Arguments& a);
+Result import_pdf(Context& c, const Arguments& a);
+Result extract_pdf(Context& c, const Arguments& a);
+Result import_file(Context& c, const Arguments& a);
+Result style_list(Context& c, const Arguments& a);
+Result style_install(Context& c, const Arguments& a);
+Result export_records(Context& c, const Arguments& a);
 // Pairs of records that look like one work, by identifier, by a source's SHA-256, or by title, authorship and
 // year; records merged into another are left out (BIB-002).
 struct DuplicatePair {

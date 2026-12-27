@@ -34,17 +34,19 @@ public:
         return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"x", "", "Cancelar"}, {"r", "", "Resolver"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
-        return {{"Operações", "o que roda, o que parou no meio e os últimos backups, lidos do disco: o mesmo depois "
-                              "de fechar e abrir o Studium"},
-                {"em execução", "um experimento rodando em segundo plano; a tela não inventa porcentagem"},
-                {"publicando", "o programa terminou e os resultados entram no projeto; essa etapa não se corta"},
-                {"órfã", "uma execução cujo processo já não existe: parou sem dizer como"},
-                {"interrompida", "uma operação de vários arquivos que parou no meio; nada nela se perdeu"},
-                {"x", "cancela a execução, ou registra a órfã como interrompida; Enter confirma"},
-                {"r", "conclui ou desfaz a operação interrompida (recuperacao resolve); Enter confirma"},
-                {"s", "abre o registro da execução, ou diz o que a recuperação faria"},
-                {"Situação", "quantas estão em andamento e quantas esperam uma decisão sua (órfãs, interrompidas)"},
-                {"Comandos", "tarefas lista, tarefas cancela, recuperacao lista, backup lista"}};
+        return {
+            {"Operações", "o que roda, o que parou no meio e os últimos backups, lidos do disco: o mesmo depois "
+                          "de fechar e abrir o Studium"},
+            {"em execução", "um experimento rodando em segundo plano; a tela não inventa porcentagem"},
+            {"Andamento", "o passo do comando em curso e, quando ele conta, quantos de quantos; nunca uma estimativa"},
+            {"publicando", "o programa terminou e os resultados entram no projeto; essa etapa não se corta"},
+            {"órfã", "uma execução cujo processo já não existe: parou sem dizer como"},
+            {"interrompida", "uma operação de vários arquivos que parou no meio; nada nela se perdeu"},
+            {"x", "cancela a execução, ou registra a órfã como interrompida; Enter confirma"},
+            {"r", "conclui ou desfaz a operação interrompida (recuperacao resolve); Enter confirma"},
+            {"s", "abre o registro da execução, ou diz o que a recuperação faria"},
+            {"Situação", "quantas estão em andamento e quantas esperam uma decisão sua (órfãs, interrompidas)"},
+            {"Comandos", "tarefas lista, tarefas cancela, recuperacao lista, backup lista"}};
     }
     std::string place() const override { return table_.selected_key(); }
     bool restore(std::string_view key) override { return table_.select(key); }
@@ -52,7 +54,11 @@ public:
     std::string help() const override {
         if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
         if (all_.empty()) return "";
-        return all_[static_cast<size_t>(table_.cursor)].detail;
+        const operacoes::Operation& o = all_[static_cast<size_t>(table_.cursor)];
+        // The command of the interface says where it is, as it goes (UI-CMD-011).
+        if (o.kind == operacoes::Operation::Kind::command)
+            if (const auto report = app.progress()) return text::clip(report->text() + ". " + o.detail, 76);
+        return o.detail;
     }
 
     void refresh() override {
@@ -109,6 +115,15 @@ public:
         // The colour is on the rows, never on the count (docs/DESIGN.md 3.2).
         ui::field(a, 0, 0, 16, half, "Situação", said.empty() ? "nada em andamento" : text::join(said, "; "));
         ui::field(a, a.w() - half, 0, 14, half, "Último backup", last_backup_, Ink::Label);
+        // What the command in course reported last: its step and, with a total, a gauge beside the count.
+        if (const auto report = app.busy() ? app.progress() : std::nullopt) {
+            const int gauge = report->percent() >= 0 ? std::min(20, a.w() / 5) : 0;
+            ui::field(a, 0, 1, 16, a.w(), "Andamento", gauge ? " " : report->text());
+            if (gauge) {
+                ui::gauge(a, 18, 1, gauge, report->percent() / 100.0);
+                a.put(18 + gauge + 2, 1, text::clip(report->text(), a.w() - gauge - 20), {Ink::Text});
+            }
+        }
         ui::section(a, 0, 2, a.w(), "OPERAÇÕES",
                     all_.empty() ? "" : text::count(static_cast<long>(all_.size()), "item", "itens"), true);
         table_.draw(a.sub(0, 3, a.w(), a.h() - 3), true, [this](int row) { table_.cursor = row; });
@@ -193,7 +208,7 @@ class Diagnosis : public Panel {
 public:
     explicit Diagnosis(App& a) : Panel(a) {
         items_.columns = {{"Grupo", 12, false, 3}, {"Item", 24}, {"Situação", 13}, {"Encontrado", 0, false, 1, 20}};
-        items_.empty = "Nada a dizer.";
+        items_.empty = "O diagnóstico não trouxe itens. r o faz de novo.";
         findings_.columns = {
             {"Gravidade", 11}, {"Projeto", 14, false, 2}, {"O que é", 0, false, 0, 24}, {"Código", 26, false, 3}};
         findings_.operations = {{'r', "reparar", true}};

@@ -448,6 +448,14 @@ TEST(mem_007_ajuste_validado) {
     CHECK(good.validation > 0 && good.train > good.validation);
     CHECK(good.after.loss < good.before.loss && good.after.brier < good.before.brier);
     EQUAL(fsrs::fit(data).weights == good.weights, true);
+    // UI-CMD-011: the optimizer counts its steps, up to the total it announced, and gives the same parameters.
+    int reached = 0, steps = 0;
+    const fsrs::Report heard = fsrs::fit(data, fsrs::defaults(), INT_MAX, {}, [&](int done, int total) {
+        CHECK(done > reached && done <= total);
+        reached = done;
+        steps = total;
+    });
+    CHECK(steps > 0 && reached == steps && heard.weights == good.weights);
     // Too little.
     const fsrs::Report few = fsrs::fit(simulate(unlike, 1, 3));
     EQUAL(few.mode, std::string("insuficiente"));

@@ -266,7 +266,7 @@ studium backup lista /media/disco/backups
 studium backup poda /media/disco/backups --manter 5 --confirmar
 ```
 
-A restauração confere todos os arquivos antes de a pasta aparecer, e nunca escreve sobre uma pasta que existe; `--so Proiecta/tcc` restaura uma parte. A poda nunca remove um backup danificado nem o último íntegro. O diagnóstico (`=027`) diz quando foi o último backup. Detalhes, formato e limites em [docs/TUTELA.md](docs/TUTELA.md).
+Num terminal, o backup, a conferência e a restauração dizem numa linha da saída de erros quantos arquivos de quantos já passaram; a linha some antes do resultado, e num script nada aparece. Na interface, o mesmo vai para a linha de mensagem e para `=010`, onde `x` cancela: nada fica no destino. A restauração confere todos os arquivos antes de a pasta aparecer, e nunca escreve sobre uma pasta que existe; `--so Proiecta/tcc` restaura uma parte. A poda nunca remove um backup danificado nem o último íntegro. O diagnóstico (`=027`) diz quando foi o último backup. Detalhes, formato e limites em [docs/TUTELA.md](docs/TUTELA.md).
 
 ### Diagnóstico, integridade e operações
 

@@ -62,6 +62,19 @@ std::string Arguments::rest(size_t from) const {
     return out;
 }
 
+int ProgressReport::percent() const {
+    if (total <= 0) return -1;
+    return static_cast<int>(std::clamp<long long>(static_cast<long long>(done) * 100 / total, 0, 100));
+}
+std::string ProgressReport::text() const {
+    std::string out = step;
+    if (total > 0)
+        out += (out.empty() ? "" : ", ") + text::number(done) + " de " + text::number(total) + " (" +
+               std::to_string(percent()) + " %)";
+    else if (done > 0)
+        out += (out.empty() ? "" : ", ") + text::number(done);
+    return out;
+}
 std::string Context::need_project() const {
     if (!project.empty()) return project;
     const auto all = workspace.projects();

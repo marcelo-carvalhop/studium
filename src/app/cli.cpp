@@ -1,8 +1,10 @@
 // The shell side of the program: parsing, completion and printing.
 #include <signal.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <chrono>
 #include <clocale>
 #include <cstdio>
 #include <cstdlib>
@@ -30,6 +32,47 @@
 namespace studium {
 
 namespace {
+
+// Where a long command is, on one line of the error stream of a terminal that it rewrites (UI-CMD-011): at most
+// five times a second, and at once when the step changes. The line goes away when the count is complete and before
+// the result is printed; scripts and pipes see nothing of it.
+class ProgressLine {
+public:
+    void show(const ProgressReport& p) {
+        const long long now =
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
+                .count();
+        const bool complete = p.total > 0 && p.done >= p.total;
+        if (complete) {
+            clear();
+            return;
+        }
+        if (p.step == step_ && now - shown_ < 200) return;
+        step_ = p.step;
+        shown_ = now;
+        winsize size{};
+        const int width = ::ioctl(STDERR_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_col > 20 ? size.ws_col : 80;
+        const std::string line = text::clip("studium: " + p.text(), width - 1);
+        std::fprintf(stderr, "\r%s\x1b[K", line.c_str());
+        std::fflush(stderr);
+        visible_ = true;
+    }
+    void clear() {
+        if (!visible_) return;
+        std::fputs("\r\x1b[K", stderr);
+        std::fflush(stderr);
+        visible_ = false;
+    }
+    ProgressLine() = default;
+    ProgressLine(const ProgressLine&) = delete;
+    ProgressLine& operator=(const ProgressLine&) = delete;
+    ~ProgressLine() { clear(); }
+
+private:
+    std::string step_;
+    long long shown_ = 0;
+    bool visible_ = false;
+};
 
 using Words = std::vector<std::string>;
 
@@ -338,6 +381,8 @@ int dispatch(Words words) {
 
     if (workspace.initialized()) log::start(workspace.root());
     History::pack_threshold = pack_threshold(workspace);
+    ProgressLine progress;
+    if (::isatty(STDERR_FILENO)) context.progress = [&](const ProgressReport& p) { progress.show(p); };
     const Result r = [&] {
         try {
             return command->run(context, arguments);
@@ -347,6 +392,7 @@ int dispatch(Words words) {
             throw;
         }
     }();
+    progress.clear();
     // On the error stream: --json keeps its standard output for data only.
     if (const std::string note = unconfirmed_note(); !note.empty()) std::fprintf(stderr, "%s\n", note.c_str());
     const bool navigation =

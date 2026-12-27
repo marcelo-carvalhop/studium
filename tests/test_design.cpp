@@ -334,6 +334,56 @@ TEST(ajuda_inteira_em_80_colunas) {
     }
 }
 
+// Section 6.3 (UI-TXT-004): an empty table says the fact and the next step. Every table of a panel sets its own
+// text, and no screen of a project without data shows the default of the component.
+TEST(estados_vazios_dizem_o_proximo_passo) {
+    each_source("src/panels", [&](const std::string& path, const std::string& whole) {
+        // Each class on its own: two panels of a file may name their tables alike.
+        std::vector<std::string> classes;
+        for (size_t from = 0, next = 0; from < whole.size(); from = next) {
+            next = whole.find("\nclass ", from + 1);
+            if (next == std::string::npos) next = whole.size();
+            classes.push_back(whole.substr(from, next - from));
+        }
+        for (const std::string& content : classes) {
+            size_t at = 0;
+            while ((at = content.find("ui::Table ", at)) != std::string::npos) {
+                at += 10;
+                const size_t end = content.find_first_of(";=({", at);
+                if (end == std::string::npos || content[end] != ';') continue;  // a parameter or a returned value
+                for (std::string name : text::split(content.substr(at, end - at), ',')) {
+                    name = std::string(text::trim(name));
+                    if (name.empty() || name.find_first_of(" &*()") != std::string::npos) continue;
+                    const bool own = content.find(name + ".empty =") != std::string::npos ||
+                                     content.find(name + "(entry_table())") != std::string::npos ||
+                                     content.find(name + "(version_table())") != std::string::npos;
+                    // Drawn only with rows (STU180, what is not registered yet).
+                    if (!own && !(path == "src/panels/versions.cpp" && name == "pending_"))
+                        check::fail(path.c_str(), 0, "tabela sem estado vazio próprio: " + name);
+                }
+            }
+        }
+    });
+    // A project with almost nothing, and the complete one: some screens refuse to open without data, and say why.
+    for (const bool complete : {false, true}) {
+        Space space;
+        if (complete)
+            space.complete();
+        else
+            space.simple();
+        for (const auto& address : kAddresses) {
+            Screen s(space.ws, 100, 30);
+            try {
+                if (address[0] != '=') s.app.go("tcc");
+                s.app.go(address);
+            } catch (const Error&) {
+                continue;
+            }
+            if (s.shows("Nenhum registro.")) check::fail(address.c_str(), 0, "estado vazio sem o próximo passo");
+        }
+    }
+}
+
 // Section 8.1: F1 lists the commands of what each screen shows; every entry names commands that exist, and
 // every screen with an entry exists.
 TEST(comandos_de_cada_tela_existem) {

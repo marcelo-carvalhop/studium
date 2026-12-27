@@ -1503,6 +1503,7 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
         throw Error("A ficha ou composição mudou durante a compilação. Repita a exportação.");
     if (m.authors != publication.authors) throw Error("A autoria mudou durante a compilação. Repita a exportação.");
     // Audit the exact compiled content and hold the selected bibliography for the converter.
+    c.step("auditoria da obra");  // the stages of an export are named, not counted (UI-CMD-011)
     std::set<std::string> audited_keys;
     std::string audited_bibliography;
     {
@@ -1568,6 +1569,7 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
             frozen->info.set("perfil_versao", profile->version).set("perfil_variaveis", std::move(variables));
         }
     }
+    c.step("composição do texto");
     std::string out = "#+TITLE: " + m.title + "\n";
     if (!language.empty()) out += "#+LANGUAGE: " + language + "\n";
     if (fmt == "org")
@@ -2188,10 +2190,13 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
             files::copy_verified(dir + "/" + name, to);
         }
     }
+    c.step(fmt == "pdf" && latexmk.empty() ? "conversão e compilação pelo Pandoc" : "conversão pelo Pandoc");
     process::Output res = run_tool(cmd);
-    if (res.ok() && !latexmk.empty())
+    if (res.ok() && !latexmk.empty()) {
+        c.step("compilação pelo latexmk");
         res = run_tool(
             {latexmk, "-pdf", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", "manuscrito.tex"});
+    }
     const std::string isolation = why.empty() ? "" : " Sem isolamento: " + why + ".";
     // What the converter received and said stays for a look when it fails; the previous export is untouched.
     const auto failed = [&](const std::string& why) {

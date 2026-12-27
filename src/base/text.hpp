@@ -50,6 +50,7 @@ std::string join(const std::vector<std::string>& parts, std::string_view separat
 
 // "1 documento", "3 documentos". The interface never writes "item(ns)".
 std::string count(long n, std::string_view singular, std::string_view plural);
+std::string number(long n);              // 4.210: the thousands with a point (DESIGN 7.2)
 std::string size(std::uintmax_t bytes);  // "1,2 MB": decimal units, as file managers show them
 std::string base64(std::string_view bytes, bool padding = true);
 bool from_base64(std::string_view text, std::string& out);  // false on anything that is not base64

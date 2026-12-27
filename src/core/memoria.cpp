@@ -1737,7 +1737,9 @@ Result fit_command(Context& c, const Arguments& a) {
     const std::vector<fsrs::History> all = histories(c.workspace);
     // The baseline is what schedules now: the published parameters, or the fit in use.
     const Parameters current = parameters(root);
-    const fsrs::Report fit = fsrs::fit(all, current.w, Moment::now().date.days, [&] { return c.stopped(); });
+    const fsrs::Report fit = fsrs::fit(
+        all, current.w, Moment::now().date.days, [&] { return c.stopped(); },
+        [&](int done, int total) { c.step("ajuste dos parâmetros", done, total); });
     const std::string kept = current.fitted ? "Seguem os parâmetros do ajuste de " + current.date + "."
                                             : "Seguem os parâmetros publicados do FSRS-6.";
     const std::string future =

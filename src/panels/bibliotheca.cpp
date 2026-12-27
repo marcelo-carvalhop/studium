@@ -686,6 +686,7 @@ class Timeline : public Panel {
 public:
     Timeline(App& a, std::string key) : Panel(a), key_(std::move(key)) {
         table_.columns = {{"Data", 10}, {"Hora", 5}, {"Alteração"}};
+        table_.empty = "Nenhum evento desta referência. Na ficha (F3), e altera e L registra a leitura.";
         refresh();
     }
     int code() const override { return 114; }
@@ -728,6 +729,7 @@ class Styles : public Panel {
 public:
     Styles(App& a) : Panel(a) {
         table_.columns = {{"Norma", 14}, {"Estilo CSL"}, {"Situação", 16}};
+        table_.empty = "Nenhum estilo. referencia estilo instala <norma> --arquivo <arquivo.csl> instala um.";
         refresh();
     }
     int code() const override { return 116; }

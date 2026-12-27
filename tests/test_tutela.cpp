@@ -203,6 +203,52 @@ TEST(tut_008_backup_completo_e_restaurado) {
 // TUT-008, TUT-010: a destination inside the workspace, a workspace with an interrupted operation and a damaged
 // file are refused; a refused or failed backup leaves nothing in the destination, and a refused restoration no
 // folder.
+// UI-CMD-011: a long command says where it is by counts it has, never by an estimate, and a backup stopped by
+// its report in the middle leaves nothing in the destination.
+TEST(ui_cmd_011_andamento_contado_e_cancelamento) {
+    const ProgressReport counted{"gravação dos arquivos", 412, 1030};
+    EQUAL(counted.percent(), 40);
+    EQUAL(counted.text(), std::string("gravação dos arquivos, 412 de 1.030 (40 %)"));
+    const ProgressReport named{"conversão pelo Pandoc"};
+    CHECK(named.percent() == -1 && named.text() == "conversão pelo Pandoc");
+    Space s;
+    s.simple();
+    Scratch out;
+    const std::string dest = out.path + "/backups";
+    files::make_directories(dest);
+    std::vector<std::pair<std::string, long>> heard;
+    long total = 0;
+    const backup::Made m = backup::create(s.ws, dest, {}, {}, [&](std::string_view step, long done, long all) {
+        heard.emplace_back(std::string(step), done);
+        total = all;
+    });
+    CHECK(!heard.empty() && total == static_cast<long>(m.files));
+    CHECK(heard.back().first == "gravação dos arquivos" && heard.back().second == total);
+    for (size_t i = 1; i < heard.size(); ++i)
+        if (heard[i].first == heard[i - 1].first) CHECK(heard[i].second >= heard[i - 1].second);
+    long checked = 0;
+    backup::verify(m.file, {}, [&](std::string_view, long done, long all) {
+        checked = done;
+        CHECK(all == total);
+    });
+    EQUAL(checked, total);
+    // Asked to stop at the tenth file written: nothing is left in the destination.
+    const auto before = files::list(dest).size();
+    CHECK(refusal([&] {
+              backup::create(s.ws, dest, {}, {}, [](std::string_view step, long done, long) {
+                  if (step == "gravação dos arquivos" && done == 10) throw Error("Backup cancelado.");
+              });
+          }).find("cancelado") != std::string::npos);
+    EQUAL(files::list(dest).size(), before);
+    // Context::step costs nothing without a listener, and reaches one when there is.
+    Context c{s.ws, "tcc", false};
+    c.step("sem ninguém", 1, 2);
+    std::string got;
+    c.progress = [&](const ProgressReport& p) { got = p.text(); };
+    c.step("registros", 3, 4);
+    EQUAL(got, std::string("registros, 3 de 4 (75 %)"));
+}
+
 TEST(tut_010_backup_recusado_sem_rastro) {
     Space s;
     s.simple();

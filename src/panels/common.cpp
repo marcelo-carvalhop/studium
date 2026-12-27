@@ -36,11 +36,7 @@ std::string when(Moment m, Date today) {
 
 std::string when(long long unix_seconds, Date today) { return when(Moment::from_unix(unix_seconds), today); }
 
-std::string number(long n) {
-    std::string s = std::to_string(n < 0 ? -n : n);
-    for (int i = static_cast<int>(s.size()) - 3; i > 0; i -= 3) s.insert(static_cast<size_t>(i), ".");
-    return (n < 0 ? "-" : "") + s;
-}
+std::string number(long n) { return text::number(n); }
 
 std::string size_text(uintmax_t bytes) { return text::size(bytes); }
 

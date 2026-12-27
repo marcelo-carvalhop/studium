@@ -133,3 +133,11 @@ calcula percentual global de conformidade a partir dessas categorias.
 | UI-VER-004 — Medidas de usabilidade úteis | P1 | N | Não realizada medição humana controlada de tarefas. | Não reavaliado | — | Testes de usabilidade com mantenedor. |
 | UI-VER-005 — Cenários de regressão e dados extremos | P0 | P | Testes autoria múltipla, fonte privada, rodapé, rótulo ausente, erro e anonimização; suíte anterior. | Parcial reforçado | Escala, resize, FAT/exFAT, ENOSPC e recuperação testados; demais testes de domínio passaram. | Fixture editorial integrada e cobertura explícita de todos os cenários de aceitação. |
 | UI-VER-006 — Artefatos e ajuda sincronizados | P1 | P | Documentação atualizada, guia de painel e registro CLI. | Não reavaliado | — | Sincronização/revisão de todo manual e mídia do projeto. |
+
+## Atualização na revisão da 1.4.0
+
+| Requisito | Situação | Evidência | Lacuna |
+|---|---|---|---|
+| UI-CMD-011 — Feedback de processamento | Atendido para os comandos que contam | `Context::step` e `ProgressReport`; linha de mensagem, estado (`EM ANDAMENTO 40 % (=010)`) e STU010 com medidor; no shell, uma linha da saída de erros só num terminal. Contam: backup cria, verifica e restaura (arquivos), importação de arquivo da Bibliotheca (registros), ajuste da Memoria (passos); nomeiam o passo: exportação do manuscrito, Exemplaria e prova sintética. Cancelamento em STU010 estendido a todo comando que lê `Context::stop`, com o backup parado em poucos megabytes. Testes `ui_cmd_011_andamento_contado_e_cancelamento`, `mem_007_ajuste_validado` e ensaio manual em PTY (backup de 200 MB cancelado sem rastro no destino). | Indexação, publicação da Praesentatio e consultas de rede ainda não relatam passos. |
+| UI-TXT-004 — Estados vazios com utilidade | Atendido para as tabelas | Toda tabela de painel tem texto próprio com o fato e o próximo passo; teste `estados_vazios_dizem_o_proximo_passo`, que encontrou e corrigiu STU114, STU116 e STU147 sem texto e melhorou seis outros (STU000, STU027, STU102, STU132, STU165, módulos). | Campos vazios de fichas continuam com o traço da seção 6.2, sem próximo passo. |
+

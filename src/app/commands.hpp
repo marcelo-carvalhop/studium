@@ -24,6 +24,16 @@ struct Arguments {
     std::string rest(size_t from = 0) const;  // remaining words, joined
 };
 
+// Where a slow command is (UI-CMD-011): the step it is on and, when it knows them, how many of how many are done.
+// The command reports it from its own thread; the interface and the shell show the last report. A count, never an
+// estimate: without a total there is no percentage.
+struct ProgressReport {
+    std::string step;          // "gravação dos arquivos", "conversão pelo Pandoc"
+    long done = 0, total = 0;  // total 0: how many is not known
+    int percent() const;       // -1 without a total
+    std::string text() const;  // "gravação dos arquivos, 412 de 1.030 (40 %)"
+};
+
 struct Context {
     Workspace& workspace;
     std::string project;       // current project, or ""
@@ -32,6 +42,12 @@ struct Context {
     // the middle reads it between steps, and leaves everything as it was.
     const std::atomic<bool>* stop = nullptr;
     bool stopped() const { return stop && stop->load(); }
+    // Set by the interface, and by the shell in a terminal, for a command that takes long. step() costs nothing
+    // when no one listens.
+    std::function<void(const ProgressReport&)> progress = {};
+    void step(std::string what, long done = 0, long total = 0) const {
+        if (progress) progress(ProgressReport{std::move(what), done, total});
+    }
 
     std::string need_project() const;  // throws with instructions when there is none
 };

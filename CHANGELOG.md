@@ -13,6 +13,16 @@
   regras do perfil editorial com modelo; rastreabilidade EXM-001 a EXM-017.
 - F1 abre a ajuda da tela (STU091), com teclas, campos e só os comandos dela;
   F1 outra vez, a referência (STU090). ← e → explicam as colunas das tabelas.
+- Andamento dos comandos lentos (UI-CMD-011): o passo e, quando o comando conta,
+  quantos de quantos, na linha de mensagem, no estado, em STU010 com medidor e,
+  num terminal, na saída de erros do shell. Backup, conferência e restauração,
+  importação de arquivo da Bibliotheca e ajuste da Memoria contam; exportações
+  nomeiam o passo. STU010 cancela todo comando que para sem deixar nada pela
+  metade, o backup inclusive.
+- Estados vazios (UI-TXT-004): toda tabela diz o fato e o próximo passo, e um
+  teste impede o texto padrão do componente.
+- Bibliotheca dividida sem mudar comandos nem formatos: importações, exportações
+  e auditoria em arquivos próprios.
 - Consulte [Exemplaria](docs/EXEMPLARIA.md) e [notas de lançamento](docs/RELEASE_NOTES_1.4.md).
 
 ## 1.3.0 — Dictionarium

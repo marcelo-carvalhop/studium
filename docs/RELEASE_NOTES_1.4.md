@@ -32,6 +32,12 @@ do PDF isolado no Linux Mint.
   comandos do que ela mostra; F1 outra vez, a referência completa (STU090).
   Nas tabelas, ← e → explicam a coluna.
 - A rastreabilidade EXM-001 a EXM-017 está em [Exemplaria](EXEMPLARIA.md).
+- Comandos lentos dizem onde estão: o passo e, quando contam, quantos de
+  quantos, sem estimativa; STU010 mostra um medidor e cancela também o backup,
+  a conferência, a restauração e as exportações (UI-CMD-011).
+- Toda tabela vazia diz o fato e o próximo passo (UI-TXT-004).
+- O núcleo da Bibliotheca foi dividido em importação, exportação e auditoria,
+  sem mudar comandos nem formatos.
 
 Consulte [Exemplaria](EXEMPLARIA.md) para comandos, dependências,
 restrições de segurança e roteiro de homologação. A compilação não

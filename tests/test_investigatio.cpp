@@ -90,8 +90,10 @@ TEST(execucao_assincrona_real) {
     if (fixture::run_options().count("local")) argv.emplace_back("--local");
     auto out = process::capture(argv);
     CHECK(out.ok());
+    // The run goes on in the background: up to 30 s, because a loaded machine (the PDF tests beside it under ctest -j)
+    // can hold the isolated Python for more than the usual second; the loop leaves as soon as it is done.
     bool complete = false;
-    for (int i = 0; i < 100; ++i) {
+    for (int i = 0; i < 600; ++i) {
         if (investigatio::get(s.ws, "tcc", "EXP01").status == "executado") {
             complete = true;
             break;

@@ -147,6 +147,7 @@ STU010 (`=010`) e `studium tarefas lista` mostram, nesta ordem: o comando lento 
 
 | Identificador | Exemplo | Ação |
 |---|---|---|
+| comando da interface | `interface` | `x` cancela os que param sem deixar nada pela metade (backup, conferência e restauração, exportações, Exemplaria, ajuste da Memoria); o campo Andamento mostra o passo e, quando ele conta, um medidor |
 | execução | `tcc/EXP01/run03` | `tarefas cancela <id> --confirmar`, `x`; o registro em `s` |
 | operação interrompida | `20270321-221500-4242-1` | `recuperacao resolve <id> --confirmar`, `r`; o que faria em `s` |
 | backup | `studium-backup-20270318-221500.tar.gz` | `studium backup verifica <arquivo>` |

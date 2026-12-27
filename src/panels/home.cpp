@@ -37,7 +37,7 @@ public:
         table_.empty = "Nenhum projeto. Tecle n para criar o primeiro.";
         next_.columns = {{"", 1},     {"Data", 10},    {"Hora", 5, false, 3}, {"Projeto", 18, false, 2},
                          {"Assunto"}, {"Situação", 16}};
-        next_.empty = "Nada agendado nos próximos trinta dias.";
+        next_.empty = "Nada agendado nos próximos trinta dias. A abre a agenda pessoal.";
         refresh();
     }
 

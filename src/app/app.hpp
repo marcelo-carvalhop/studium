@@ -92,6 +92,8 @@ public:
     const std::optional<Busy>& busy() const { return busy_; }
     // Asks the slow command in course to stop; false when there is none, or it cannot stop in the middle.
     bool cancel_busy();
+    // The last step the slow command in course reported (UI-CMD-011), if it reported one.
+    std::optional<ProgressReport> progress() const;
 
 private:
     bool guessing_ = false;  // go_nearby() is opening what it found
@@ -139,6 +141,9 @@ private:
     bool command_busy_ = false;
     std::atomic<bool> command_stop_{false};
     std::optional<Busy> busy_;
+    mutable std::mutex progress_mutex_;  // the worker writes progress_, the loop reads it to draw
+    std::optional<ProgressReport> progress_;
+    std::atomic<long long> progress_posted_{0};
     bool loading_ = false;
     bool load_again_ = false;
     std::mutex mutex_;

@@ -74,7 +74,8 @@ struct Report {
 };
 // `stop`, when given, is asked between the batches of the fitting; when it says yes, fit() throws Error and
 // nothing is returned.
+// `progress` hears each step of the optimizer and how many there are, for the interface (UI-CMD-011).
 Report fit(const std::vector<History>& histories, const Weights& baseline = defaults(), int today = INT_MAX,
-           const std::function<bool()>& stop = {});
+           const std::function<bool()>& stop = {}, const std::function<void(int, int)>& progress = {});
 
 }  // namespace studium::fsrs

@@ -47,6 +47,23 @@ long long milliseconds() {
         .count();
 }
 
+// The commands that read Context::stop between their steps and stop without changing anything (STU010, x).
+bool cancellable(std::string_view name) {
+    static constexpr std::string_view names[] = {"memoria ajusta",
+                                                 "backup cria",
+                                                 "backup verifica",
+                                                 "backup restaura",
+                                                 "scriptorium exemplaria importa",
+                                                 "scriptorium exemplaria exporta",
+                                                 "scriptorium exemplaria confere",
+                                                 "scriptorium exportar-manuscrito",
+                                                 "scriptorium composicao previa",
+                                                 "scriptorium edicao congela",
+                                                 "scriptorium edicao confere",
+                                                 "scriptorium edicao abre"};
+    return std::find(std::begin(names), std::end(names), name) != std::end(names);
+}
+
 }  // namespace
 
 App::App(Workspace workspace) : workspace_(std::move(workspace)), launcher_(*this) {
@@ -949,13 +966,29 @@ bool App::execute(const Command& command, const Arguments& arguments) {
             auto project = anywhere ? context.project : context.need_project();
             command_busy_ = true;
             command_stop_ = false;
-            busy_ = Busy{std::string(command.name), project, iso_now(), command.name == "memoria ajusta"};
-            say(Tone::Info, busy_->cancellable ? "Operação em andamento. =010 mostra o que roda; x lá a cancela."
-                                               : "Operação em andamento. Aguarde; =010 mostra o que roda.");
+            busy_ = Busy{std::string(command.name), project, iso_now(), cancellable(command.name)};
+            {
+                const std::lock_guard lock(progress_mutex_);
+                progress_.reset();
+            }
+            // The line of the command in course takes the message line: what it does now, as it goes (UI-CMD-011).
+            say(Tone::Info, "");
             command_worker_ = std::thread([this, command, arguments, project, workspace = workspace_]() mutable {
                 try {
                     Context ctx{workspace, project, true};
                     ctx.stop = &command_stop_;
+                    // Each report wakes the loop at most five times a second: the screen shows the last one.
+                    ctx.progress = [this](const ProgressReport& report) {
+                        {
+                            const std::lock_guard lock(progress_mutex_);
+                            progress_ = report;
+                        }
+                        const long long now = milliseconds();
+                        if (now - progress_posted_.load() >= 200) {
+                            progress_posted_ = now;
+                            post([] {});
+                        }
+                    };
                     Result r = [&] {
                         try {
                             return command.run(ctx, arguments);
@@ -1010,6 +1043,11 @@ bool App::cancel_busy() {
     if (!busy_ || !busy_->cancellable) return false;
     command_stop_ = true;
     return true;
+}
+
+std::optional<ProgressReport> App::progress() const {
+    const std::lock_guard lock(progress_mutex_);
+    return progress_;
 }
 
 bool App::view_file(const std::string& file) {
@@ -1299,7 +1337,12 @@ void App::draw_footer(Area screen) {
         const std::string prefix = tone_ == Tone::Error ? "Erro: " : tone_ == Tone::Warn ? "Aviso: " : "";
         screen.put(2, message_line, text::clip(prefix + message_, w - 4), {ink});
     } else if (busy_) {
-        screen.put(2, message_line, text::clip("Em andamento: " + busy_->command + ". =010 acompanha.", w - 4),
+        const auto report = progress();
+        const std::string step = report ? report->text() : "";
+        screen.put(2, message_line,
+                   text::clip("Em andamento: " + busy_->command + (step.empty() ? "" : ", " + step) +
+                                  (busy_->cancellable ? ". =010 acompanha e cancela." : ". =010 acompanha."),
+                              w - 4),
                    {Ink::Label});
     } else {
         screen.put(2, message_line, text::clip(current.help(), w - 4), {Ink::Muted});
@@ -1359,9 +1402,13 @@ void App::draw_footer(Area screen) {
         const int at = screen.put(2, h - 1, "Studium " + std::string(kVersion), {Ink::Text, Ink::Band, kBold}) + 3;
         screen.put(at, h - 1, text::clip(files::shorten(workspace_.root()), w / 2), {Ink::Muted, Ink::Band});
     }
+    // A percentage only from a count the command gave (DESIGN 5.1): never an estimate.
+    std::string underway = "EM ANDAMENTO (=010)";
+    if (const auto report = busy_ ? progress() : std::nullopt; report && report->percent() >= 0)
+        underway = "EM ANDAMENTO " + std::to_string(report->percent()) + " % (=010)";
     screen.put_right(w - 2, h - 1,
                      text::clip(launcher_.active() ? "COMANDO"
-                                : busy_            ? "EM ANDAMENTO (=010)"
+                                : busy_            ? underway
                                                    : text::trim(current.status()),
                                 current.code() == 144 ? w - 8 : w / 3),
                      {Ink::Label, Ink::Band});

@@ -19,7 +19,7 @@ public:
         table_.operations = {{'e', "editar"}};
         table_.empty = "Nenhum documento. Tecle n para criar.";
         references_.columns = {{"Chave", 20}, {"Ano", 4}, {"Autoria", 28, false, 2}, {"Título"}};
-        references_.empty = "Nenhuma referência em Bibliotheca/referencias.bib.";
+        references_.empty = "Nenhuma referência em Bibliotheca/referencias.bib. Na Bibliotheca (1), F2 cadastra.";
         refresh();
     }
 
