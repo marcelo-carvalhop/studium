@@ -151,7 +151,7 @@ void project_checks(const Workspace& w, const Project& p, Audit& a) {
         }
     }
     try {
-        for (const bib::AuditIssue& i : bib::audit(w, p.id).issues)
+        for (const bib::AuditIssue& i : bib::audit(w, p.id, notae::broken_anchors(w, p.id)).issues)
             if (!i.has_reference)
                 a.add("INT.CITACAO.SEM.REFERENCIA", Severity::warn, p.id, i.document,
                       "a citação de " + i.key + " não tem referência na Bibliotheca", "a bibliografia sai incompleta",

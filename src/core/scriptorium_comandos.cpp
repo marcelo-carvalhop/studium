@@ -4,14 +4,11 @@
 #include "core/alteracao.hpp"
 
 #include "core/espaco.hpp"
-#include "core/markup.hpp"
 #include "base/diff.hpp"
 #include "base/files.hpp"
-#include "base/csv.hpp"
 #include "base/sha256.hpp"
 #include "base/text.hpp"
 #include "core/notae.hpp"
-#include "core/bibliotheca.hpp"
 #include "core/genres.hpp"
 #include "core/history.hpp"
 #include <algorithm>

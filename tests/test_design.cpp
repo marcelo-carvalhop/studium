@@ -602,6 +602,40 @@ TEST(tokens_iguais_nos_editores) {
     }
 }
 
+// The registry as a script meets it, against tests/registro.txt: the name, the aliases, the arguments, where the
+// command runs, how it runs (Course) and its options, in the order of the help. The help does not show the course,
+// and a command that moves from one module to another must keep it, or a script reads something else. After an
+// intended change: ATUALIZAR=1 build/tests/test_design registro, and reread the file.
+TEST(registro_dos_comandos) {
+    std::string shown;
+    for (const Command& c : commands()) {
+        std::vector<std::string> course, options;
+        if (c.course.background) course.push_back(c.course.background(Arguments{}) ? "fundo" : "fundo-condicional");
+        if (c.course.cancellable) course.push_back("cancelavel");
+        if (c.course.summary) course.push_back("resumo");
+        for (const Option& o : c.options)
+            options.push_back(std::string(o.name) + (o.alias.empty() ? "" : "/" + std::string(o.alias)) +
+                              (o.value.empty() ? "" : "="));
+        const char* scope = c.scope == Scope::Everywhere ? "todos" : c.scope == Scope::Shell ? "shell" : "interface";
+        shown += std::string(c.name) + "\t" + std::string(c.aliases) + "\t" + std::string(c.arguments) + "\t" + scope +
+                 "\t" + text::join(course, " ") + "\t" + text::join(options, " ") + "\n";
+    }
+    const std::string file = kSource + "/tests/registro.txt";
+    if (std::getenv("ATUALIZAR")) {
+        files::write_atomic(file, shown);
+        return;
+    }
+    const auto got = text::lines(shown), want = text::lines(files::read(file));
+    for (size_t i = 0; i < std::max(got.size(), want.size()); ++i) {
+        const std::string g = i < got.size() ? got[i] : "", w = i < want.size() ? want[i] : "";
+        if (g != w) {
+            check::fail(file.c_str(), static_cast<int>(i + 1),
+                        "o registro mudou\n        esperado: " + w + "\n        obtido:   " + g);
+            return;
+        }
+    }
+}
+
 // The manual pages name every group of commands of the registry, in Portuguese and in English; the completion of the
 // three shells asks the registry itself (studium __completar), so that a command added exists there too.
 TEST(manual_e_completacao_pelo_registro) {
@@ -679,15 +713,13 @@ TEST(figuras_distintas) {
 // ARCHITECTURE, Camadas: a layer includes only the layers above it. Two exceptions are said there: src/term draws
 // with the tokens of ui/theme, and App (app/app*.cpp) builds the panels (panels/panels.hpp); src/ui knows the domain
 // only by core/agenda. Inside src/core a module is a header and the files that share its first word (bibliotheca_*).
-// The foundation includes only itself, and the modules form no cycle, except the knowledge group, whose notes,
-// references, experiments, cards and texts link to each other both ways: that group may shrink, never grow.
+// The foundation includes only itself, and the modules form no cycle: what a module shows of one above it is handed
+// down to it by core/conhecimento, never asked from below.
 TEST(camadas_e_dependencias) {
     const std::map<std::string, int> rank = {{"base", 0}, {"core", 1}, {"term", 2},
                                              {"ui", 3},   {"app", 4},  {"panels", 5}};
     const std::set<std::string> foundation = {"workspace", "catalog", "markup",     "history", "command",
                                               "alteracao", "origem",  "assinatura", "genres",  "settings"};
-    const std::set<std::string> knowledge = {"bibliotheca", "investigatio", "memoria",
-                                             "notae",       "promocao",     "scriptorium"};
     const auto module = [](const std::string& path) {  // "core/bibliotheca_importacao.cpp" -> "bibliotheca"
         const std::string name = files::stem(path.substr(path.find('/') + 1));
         return name.substr(0, name.find('_'));
@@ -742,9 +774,7 @@ TEST(camadas_e_dependencias) {
             on.erase(w);
             group.insert(w);
         }
-        const bool known =
-            std::all_of(group.begin(), group.end(), [&](const std::string& g) { return knowledge.count(g); });
-        if (group.size() > 1 && !known)
+        if (group.size() > 1)
             check::fail("src/core", 0, "ciclo entre módulos: " + text::join({group.begin(), group.end()}, ", "));
     };
     for (const auto& [m, ignored] : std::map<std::string, std::set<std::string>>(uses))

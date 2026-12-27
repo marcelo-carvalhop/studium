@@ -2,6 +2,7 @@
 // versions and mirrors, and the commands that make and change them (docs/modulos/NOTAE.md).
 #pragma once
 #include "core/agenda.hpp"
+#include "core/bibliotheca.hpp"
 #include "core/command.hpp"
 
 namespace studium::notae {
@@ -51,7 +52,27 @@ struct Link {
     std::string way, kind, title, project, target, state, open;
     bool broken = false;
 };
-std::vector<Link> link_table(const Workspace&, const std::string& project, const Note&, bool other_projects = false);
+// What the modules above the Notae know of the notes, and the notes cannot ask them (ARCHITECTURE, Camadas): the
+// texts of the Scriptorium promoted from a note, and the links into the notes from the hypotheses of the
+// Investigatio and from the cards of the Memoria. core/conhecimento gathers it; the table and the audit of the links
+// take it as it comes.
+struct Outside {
+    std::map<std::string, std::string> promoted;  // a text, by its path in the project → the note it came from
+    struct Into {
+        std::string note, file;  // the note by its id, or else by its file in the project
+        std::string kind, title, target, state;
+    };
+    std::vector<Into> into;  // in the order they are shown, after the notes' own
+};
+std::vector<Link> link_table(const Workspace&, const std::string& project, const Note&, const Outside&,
+                             bool other_projects = false);
+Result links(Context&, const Arguments&, const Outside&);       // notae vinculos
+Result link_audit(Context&, const Arguments&, const Outside&);  // notae vinculos confere
+// The notes anchored to a version of a source that is no longer that version (BIB-006): what the audit of the
+// Bibliotheca, its check of the sources, the links of a note and the review queue say.
+std::vector<bib::BrokenAnchor> broken_anchors(const Workspace&, const std::string& project);
+// referencia nota and referencia ensaio: a note of a reference, made in its folder, Notae/Referencias/<chave>.
+Result linked_note(Context&, const Arguments&, bool essay);
 std::vector<Task> tasks(const Workspace&, const std::string&, std::string_view id = {});
 std::vector<Event> history(const Workspace&, const std::string&, std::string_view id = {});
 bool matches(const Note&, const Arguments&);
@@ -63,9 +84,6 @@ std::pair<std::string, std::vector<std::string>> version_for_pin(const Workspace
                                                                  const std::string& id, const std::string& label);
 std::vector<std::string> agenda_event(const std::string& root, const Entry& e, std::string action);
 std::vector<std::string> note_edited(const std::string& root, const std::string& path);
-// Register the already-created legacy-compatible file from Bibliotheca.
-std::string register_linked(const std::string& root, const std::string& path, const std::string& title,
-                            const std::string& type, const std::string& reference);
 // The text as it may leave the project: without private regions, comments, property drawers, internal keywords,
 // heading tags and links to notes. Used by the export of Notae and by Praesentatio. Throws on an unclosed region.
 std::string publishable(std::string_view raw, std::string_view format);  // format: org, markdown, latex

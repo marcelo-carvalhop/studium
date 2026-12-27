@@ -3,13 +3,11 @@
 #include "core/notae.hpp"
 #include "core/alteracao.hpp"
 #include "core/notae_interno.hpp"
-#include "core/isolamento.hpp"
 #include "core/markup.hpp"
 #include "core/bibliotheca.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
 #include "base/transaction.hpp"
-#include "base/process.hpp"
 #include <cstdlib>
 #include <charconv>
 #include "base/text.hpp"

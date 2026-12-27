@@ -568,7 +568,7 @@ TEST(bib_006_fontes_conferidas) {
     CHECK(check.rows[0][3] == "alterada");
     EQUAL(bib::get(s.ws, "tcc", "est2027").get("sha256"), before.get("sha256"));
     bool audit_source = false, audit_anchor = false;
-    for (const auto& i : bib::audit(s.ws, "tcc").issues) {
+    for (const auto& i : bib::audit(s.ws, "tcc", notae::broken_anchors(s.ws, "tcc")).issues) {
         audit_source = audit_source || (i.category == "Fonte" && i.detail.find("alterada") != std::string::npos);
         audit_anchor = audit_anchor || (i.category == "Âncora" && i.detail.find(note) != std::string::npos);
     }
@@ -583,7 +583,7 @@ TEST(bib_006_fontes_conferidas) {
     }
     // A backup made while the source was right brings it back, checked; what was in its place stays beside it.
     files::write_atomic(folder + "/0001.txt", "Primeira versão da fonte.\n");
-    CHECK(bib::broken_anchors(s.ws, "tcc").empty());
+    CHECK(notae::broken_anchors(s.ws, "tcc").empty());
     const fixture::Temporary disk;
     cmd(s, "backup cria", {disk.path});
     std::string backup;
@@ -746,7 +746,7 @@ TEST(bib_002_fusao_e_reversao) {
     // A text that cites the old key is told, not broken.
     files::write_new(root_of(s) + "/Scriptorium/cap.org", "#+TITLE: Cap\n\nComo em [cite:@lamport78].\n");
     bool told = false;
-    for (const auto& i : bib::audit(s.ws, "tcc").issues)
+    for (const auto& i : bib::audit(s.ws, "tcc", notae::broken_anchors(s.ws, "tcc")).issues)
         told = told || i.detail.find("incorporada em lamport1978") != std::string::npos;
     CHECK(told);
     THROWS(cmd(s, "referencia funde", {"lamport1978", "lamport78"}, {{"confirmar", "sim"}}));  // already merged
@@ -781,7 +781,7 @@ esac
     cmd(s, "scriptorium nova", {"Cap"});
     files::write_atomic(root_of(s) + "/Scriptorium/cap.org", "#+TITLE: Cap\n\nComo em [cite:@ret2026].\n");
     bool audit = false;
-    for (const auto& i : bib::audit(s.ws, "tcc").issues)
+    for (const auto& i : bib::audit(s.ws, "tcc", notae::broken_anchors(s.ws, "tcc")).issues)
         audit = audit || i.detail.find("retratação citada") != std::string::npos;
     CHECK(audit);
     bool composition = false;
@@ -799,7 +799,7 @@ esac
         {{"fonte", "https://example.invalid/errata"}, {"data", "2026-02-01"}});
     EQUAL(bib::get(s.ws, "tcc", "sem2026").data.find("editorial")->str("origem"), std::string("manual"));
     bool dated = false;  // a sentence writes the date as the screen does (docs/DESIGN.md, 7.2)
-    for (const auto& i : bib::audit(s.ws, "tcc").issues)
+    for (const auto& i : bib::audit(s.ws, "tcc", notae::broken_anchors(s.ws, "tcc")).issues)
         dated = dated ||
                 i.detail == "errata registrada em 01/02/2026 (https://example.invalid/errata): confira antes de citar.";
     CHECK(dated);

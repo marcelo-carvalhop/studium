@@ -3,7 +3,6 @@
 #include "core/alteracao.hpp"
 #include "core/investigatio_interno.hpp"
 #include "core/resultados.hpp"
-#include "base/csv.hpp"
 #include "base/files.hpp"
 #include "base/process.hpp"
 #include "base/sha256.hpp"

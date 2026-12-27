@@ -16,8 +16,9 @@ estática usa o `.clang-tidy` da raiz: `clang-tidy-18 -p build src/base/files.cp
 
 Os testes também conferem a forma do código: as camadas e os ciclos entre os módulos
 (`camadas_e_dependencias`), no máximo 2.000 linhas por arquivo e um comentário no início de cada cabeçalho
-(`codigo_enxuto_e_legivel`), os links da documentação (`documentacao_sem_links_quebrados`) e a página de
-manual com todos os grupos de comandos (`manual_e_completacao_pelo_registro`). Um módulo que cresce se divide
+(`codigo_enxuto_e_legivel`), os links da documentação (`documentacao_sem_links_quebrados`), a página de
+manual com todos os grupos de comandos (`manual_e_completacao_pelo_registro`) e o registro inteiro, com o modo de
+execução de cada comando, contra `tests/registro.txt` (`registro_dos_comandos`; `ATUALIZAR=1` o regrava). Um módulo que cresce se divide
 como a Bibliotheca: `bibliotheca_*.cpp` e o que as partes dividem em `bibliotheca_interno.hpp`.
 
 Um pacote de fontes sai de `bash tools/release-fontes.sh`, que usa `git archive`: sai só o que o Git guarda,

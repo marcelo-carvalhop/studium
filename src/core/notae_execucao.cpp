@@ -4,8 +4,6 @@
 #include "core/notae.hpp"
 #include "core/alteracao.hpp"
 #include "core/isolamento.hpp"
-#include "core/markup.hpp"
-#include "core/bibliotheca.hpp"
 #include "base/files.hpp"
 #include "base/transaction.hpp"
 #include "base/process.hpp"

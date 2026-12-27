@@ -30,7 +30,7 @@
                                                     projeto coautoria <nome>        Acrescenta uma coautoria ao
   EM QUALQUER TELA ─────────────────────────────                                    projeto; a autoria original não
 
-  Studium 1.4.0 Exemplaria. No shell: studium ajuda
+  Studium 1.5.0 Firmitas. No shell: studium ajuda
   Comando ===> _______________________________________________________________________________________________________
   F1=Ajuda  F3=Voltar  F7=Acima  b=Filtrar
-  Studium 1.4.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                      AJUDA início
+  Studium 1.5.0   /tmp/studium-teste-XXXXXX/Pesquisa                                                      AJUDA início

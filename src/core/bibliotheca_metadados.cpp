@@ -3,8 +3,6 @@
 #include "core/bibliotheca.hpp"
 #include "core/history.hpp"
 #include "core/markup.hpp"
-#include "core/notae.hpp"
-#include "base/files.hpp"
 #include "base/sha256.hpp"
 #include "base/transaction.hpp"
 #include "base/process.hpp"

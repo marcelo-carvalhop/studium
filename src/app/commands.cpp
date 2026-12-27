@@ -4,6 +4,7 @@
 #include "app/commands.hpp"
 #include "app/commands_interno.hpp"
 #include "core/bibliotheca.hpp"
+#include "core/conhecimento.hpp"
 #include "core/copia.hpp"
 #include "core/assinatura.hpp"
 #include "core/credito.hpp"
@@ -15,11 +16,9 @@
 #include "core/integridade.hpp"
 #include "core/recuperacao.hpp"
 #include "core/espaco.hpp"
-#include "core/settings.hpp"
 #include "core/diarium.hpp"
 #include "core/planejamento.hpp"
 #include "core/notae.hpp"
-#include "core/origem.hpp"
 #include "core/perfis.hpp"
 #include "core/revisao.hpp"
 #include "core/scriptorium.hpp"
@@ -30,22 +29,21 @@
 #include "core/memoria.hpp"
 #include "core/praesentatio.hpp"
 #include "core/indice.hpp"
+#include "core/matriz.hpp"
 
 #include <algorithm>
+#include <stdexcept>
 #include <map>
 #include <optional>
 #include <ctime>
 #include <cstdlib>
 
 #include "app/app.hpp"
-#include "app/editors.hpp"
 #include "app/session.hpp"
 #include "base/files.hpp"
-#include "base/process.hpp"
 #include "base/text.hpp"
 #include "base/transaction.hpp"
 #include "embedded.hpp"
-#include "core/fundacao.hpp"
 
 namespace studium {
 
@@ -127,6 +125,18 @@ History open_history(const Context& c) {
 
 // ------------------------------------------------------------------ general
 
+// A command that core/conhecimento declares, for it needs a module above its own, goes back to its place: right
+// after the one it follows in the help. One that follows nothing known is a mistake of the registry, and no command
+// can be found until it is mended.
+void place(std::vector<Command>& registered, conhecimento::Placed placed) {
+    const auto at =
+        std::find_if(registered.begin(), registered.end(), [&](const Command& c) { return c.name == placed.after; });
+    if (at == registered.end())
+        throw std::logic_error("registro: " + std::string(placed.command.name) + " segue " + std::string(placed.after) +
+                               ", que não existe");
+    registered.insert(at + 1, std::move(placed.command));
+}
+
 }  // namespace detail
 
 const std::vector<Command>& commands() {
@@ -137,6 +147,8 @@ const std::vector<Command>& commands() {
             registered.insert(registered.end(), part.begin(), part.end());
         auto extra = bib::commands();
         registered.insert(registered.end(), extra.begin(), extra.end());
+        auto matrices = matriz::commands();
+        registered.insert(registered.end(), matrices.begin(), matrices.end());
         auto note_commands = notae::commands();
         registered.insert(registered.end(), note_commands.begin(), note_commands.end());
         auto inv = investigatio::commands();
@@ -191,6 +203,7 @@ const std::vector<Command>& commands() {
         registered.insert(registered.end(), index.begin(), index.end());
         auto own_keys = teclas::commands();
         registered.insert(registered.end(), own_keys.begin(), own_keys.end());
+        for (conhecimento::Placed& placed : conhecimento::commands()) detail::place(registered, std::move(placed));
         return registered;
     }();
     return all;

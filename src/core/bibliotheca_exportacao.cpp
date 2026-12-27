@@ -4,8 +4,6 @@
 #include "core/alteracao.hpp"
 #include "core/bibliotheca_interno.hpp"
 #include "core/history.hpp"
-#include "core/markup.hpp"
-#include "core/notae.hpp"
 #include "base/csv.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
@@ -200,7 +198,7 @@ std::string column(std::string_view label) {
     return out;
 }
 
-Result export_records(Context& c, const Arguments& a) {
+Result export_records(Context& c, const Arguments& a, const Citing& citing) {
     auto r = root(c);
     auto format = a.word(0, "bibtex");
     std::string data, ext;
@@ -213,7 +211,7 @@ Result export_records(Context& c, const Arguments& a) {
         for (const Field& f : fields()) table.back().push_back(column(f.label));
         for (const char* extra : {"leitura", "retirada", "sem_fonte"}) table.back().push_back(extra);
     }
-    const Selection chosen = selection(c, a);
+    const Selection chosen = selection(c, a, citing);
     (void)missing;
     // The catalogue's filters narrow what was chosen; --sem-fonte here includes the pending ones, as it did in 0.16,
     // and is not the list's "only the pending ones".
@@ -306,3 +304,11 @@ Result export_records(Context& c, const Arguments& a) {
 }
 
 }  // namespace studium::bib::detail
+
+namespace studium::bib {
+
+Result export_references(Context& c, const Arguments& a, const Citing& citing) {
+    return detail::export_records(c, a, citing);
+}
+
+}  // namespace studium::bib

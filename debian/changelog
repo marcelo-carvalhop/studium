@@ -1,3 +1,16 @@
+studium (1.5.0-1) unstable; urgency=medium
+
+  * Report counted progress for slow commands and cancel the ones that stop
+    cleanly, backups included.
+  * Keep the interface running when a screen fails to draw; say unreadable
+    histories.
+  * Check formatting and recipient profiles strictly and never replace a
+    refused one with the built-in of the same name.
+  * Remove the dependency cycles among the knowledge modules; keep every
+    command, key, screen and file format.
+
+ -- Marcelo Carvalho <marcelocarvalho.p@gmail.com>  Sun, 27 Dec 2026 09:00:00 -0300
+
 studium (1.4.0-1) unstable; urgency=medium
 
   * Add local versioned LaTeX publication templates and adapters.

@@ -46,3 +46,13 @@ A implementação de 1.3.0 (Dictionarium) está reunida numa entrega, com
 validação dos editores e da CI. A implementação 1.4.0 (Exemplaria) consolida o catálogo local e o fluxo
 de adaptação. Consulte [Exemplaria](docs/modulos/EXEMPLARIA.md); a compilação PDF
 isolada e a CI são gates da liberação.
+
+## 1.5.0 — Firmitas
+
+Consolidação antes de crescer: andamento contado e cancelamento dos comandos
+lentos, interface que sobrevive a uma tela que falha, perfis com forma
+estrita, arquivos menores e módulos sem ciclos de dependência, sem mudar
+comandos, teclas, telas nem formatos. Consulte as
+[notas de lançamento](docs/releases/RELEASE_NOTES_1.5.md); a CI e a homologação
+no Mint são gates da liberação, como na 1.4. A simplificação da organização do
+texto na Compositio está em estudo e só entra depois de decidida.

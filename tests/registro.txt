@@ -1,0 +1,418 @@
+ir	go;abrir	[endereço]	todos		
+projeto novo	projeto nova;project new	<título>	todos		id= natureza= inicio= entrega= marcos orientacao= instituicao= departamento= programa= area= pergunta= resumo/description= palavras= norma= sem-versoes
+projeto lista	project list;projetos		todos		
+projeto abre	projeto abrir	[projeto]	todos		
+projeto mostra	project show	[projeto]	shell		
+projeto edita	project open	[projeto]	todos		
+projeto ficha		[projeto]	todos		
+nota nova	note new;nota novo;documento novo	<título>	todos		modelo/template= abrir/open
+nota lista	note list;documentos		todos		modulo/module=
+nota abre	note open;nota abrir;edita	<caminho>	todos		
+modelos	templates list;templates		shell		
+referencias	refs		todos		
+busca	search;buscar	<expressão>	todos		limite/limit= pagina= todos diario sem-acentos
+agenda nova	agenda novo;agenda new;agendar	<assunto> <data> [hora]	todos		marco reuniao nota entrega obs= repete= intervalo= ate= inicio= duracao=
+agenda lista	agenda list		todos		todas
+agenda identifica		<id>	todos		
+agenda conclui	agenda concluir;agenda done	<id>	todos		ocorrencia serie
+agenda adia	agenda move;agenda adiar	<id> <data>	todos		motivo= ocorrencia serie
+agenda remove	agenda remover	<id>	todos		
+agenda entrega		<data>	todos		
+versao registra	versao registrar;versao nova;registrar	[descrição]	todos		
+comandos lista	comandos listar		todos		
+comandos limpa	comandos limpar		todos		
+versao compacta	versao compactar		todos		
+versao desfaz	versao desfazer		todos		confirmar
+versao lista	versoes		todos		limite/limit=
+versao mostra	versao ver	<versão>	todos		
+versao restaura	versao restaurar	<versão> <arquivo>	todos		
+versao inicia	versao iniciar		todos		
+editor estado	editor		shell		
+editor instala	editor instalar	[emacs|vim|nvim|todos]	shell		
+editor remove	editor remover	[emacs|vim|nvim|todos]	shell		
+editor define	config set-editor	<comando>	todos		
+config mostra	config show;configuracoes;config		todos		
+config verifica	config confere		todos		
+config repara	config reparar		todos		confirmar
+config define	config set	<chave> <valor>	todos		
+tutorial iniciar			shell		
+iniciar	init		shell		autor/author= editor=
+indice			shell		
+caminho	path	[projeto]	shell		
+completar		<bash|zsh|fish>	shell		
+tela		<código>	shell		tamanho/size= formato/format= teclas/keys=
+ajuda	help	[comando]	todos		
+__data		<data> [base]	shell		
+sair	quit;q;exit		interface		
+referencia nova		<título>	todos	fundo-condicional	tipo/type= titulo/title= autor/author= data/date= publicador/publisher= periodico/journal= obra/booktitle= editor= tradutor/translator= edicao/edition= volume= numero/number= paginas/pages= serie/series= instituicao/institution= local/address= idioma/language= doi= isbn= issn= pmid= pmcid= arxiv= url= meio/howpublished= versao/version= organizacao/organization= capitulo/chapter= universidade/school= patente/patentnumber= lccn= oclc= isrn= evento/eventtitle= data-evento/eventdate= local-evento/location= direitos/copyright= resumo/abstract= etiquetas/tags= observacao/note= duplicata chave= arquivo= captura= mover
+referencia adota		<chave>	todos	fundo-condicional	tipo/type= titulo/title= autor/author= data/date= publicador/publisher= periodico/journal= obra/booktitle= editor= tradutor/translator= edicao/edition= volume= numero/number= paginas/pages= serie/series= instituicao/institution= local/address= idioma/language= doi= isbn= issn= pmid= pmcid= arxiv= url= meio/howpublished= versao/version= organizacao/organization= capitulo/chapter= universidade/school= patente/patentnumber= lccn= oclc= isrn= evento/eventtitle= data-evento/eventdate= local-evento/location= direitos/copyright= resumo/abstract= etiquetas/tags= observacao/note= duplicata chave= arquivo= captura= mover
+referencia altera		<chave>	todos		tipo/type= titulo/title= autor/author= data/date= publicador/publisher= periodico/journal= obra/booktitle= editor= tradutor/translator= edicao/edition= volume= numero/number= paginas/pages= serie/series= instituicao/institution= local/address= idioma/language= doi= isbn= issn= pmid= pmcid= arxiv= url= meio/howpublished= versao/version= organizacao/organization= capitulo/chapter= universidade/school= patente/patentnumber= lccn= oclc= isrn= evento/eventtitle= data-evento/eventdate= local-evento/location= direitos/copyright= resumo/abstract= etiquetas/tags= observacao/note= duplicata
+referencia ficha		<chave>	todos		
+referencia fonte		<chave>	todos		versao=
+referencia atualiza		<chave>	todos	fundo	arquivo= captura= duplicata mover
+referencia retira		<chave>	todos		
+referencia restaura		<chave>	todos		
+referencia historico		<chave>	todos		
+referencia etiqueta		<chave> <etiqueta>	todos		remove
+referencia etiquetas			todos		
+referencia nota		<chave> <título>	todos		abrir
+referencia ensaio		<chave> <título>	todos		abrir
+referencia leitura		<chave> <estado>	todos		
+referencia auditoria			todos	resumo	chaves= citadas documento= obra= etiqueta= autor= ano= tipo= leitura=
+referencia consulta-id		<tipo> <identificador>	shell	resumo	atualiza sem-rede
+referencia importa-id		<tipo> <identificador>	todos	fundo	atualiza sem-rede chave= arquivo= duplicata mover
+referencia acesso-aberto		<chave>	todos	fundo	email= atualiza sem-rede
+referencia abre-acesso-aberto		<chave>	todos		
+referencia consulta-doi		<doi>	shell	resumo	atualiza sem-rede
+referencia importa-doi		<doi>	todos	fundo	atualiza sem-rede chave= arquivo= duplicata mover
+referencia completa		<chave>	todos	fundo	atualiza sem-rede doi= pmid= isbn= arxiv= duplicata
+referencia importa-pdf		<arquivo>	todos	fundo	online titulo= tipo= chave= duplicata mover titulo-padrao=
+referencia extrai		<chave>	todos	fundo	online duplicata
+referencia importa		<arquivo>	todos	fundo resumo	formato= prever duplicata mover
+referencia lista			todos		ativas etiqueta= busca= autor= periodico= tipo= ano= de= ate= sem-fonte nao-consultadas leitura= incompletas editorial ordem= decrescente limite= pagina=
+referencia exporta		<formato>	todos	fundo-condicional	saida= estilo= planilha separador= retiradas sem-fonte chaves= citadas documento= obra= etiqueta= autor= ano= tipo= leitura=
+referencia estilos			todos		
+referencia estilo instala		<norma>	todos	fundo	arquivo=
+referencia fontes confere	referencia confere-fontes	[chave]	todos		problemas
+referencia recupera		<chave>	todos		versao= copia= identidade=
+referencia cache situacao			todos		
+referencia cache limpa			todos		confirmar
+referencia proveniencia		<chave>	todos		
+referencia confirma		<chave> <campo>...	todos		
+referencia aceita		<chave> <campo>...	todos		
+referencia recusa		<chave> <campo>...	todos		
+referencia duplicatas			todos		
+referencia funde		<principal> <outra>	todos		campos= todos confirmar
+referencia separa		<chave>	todos		confirmar
+referencia editorial		<chave> <situação>	todos		fonte= identificador= data= nota=
+referencia editorial consulta		<chave>	todos		registra atualiza sem-rede
+referencia curadoria			todos		tipo=
+matriz nova		<título>	todos		colunas= id=
+matriz lista			todos		
+matriz mostra		<matriz>	todos		filtro= ordem= retiradas
+matriz inclui		<matriz> <chave>...	todos		
+matriz retira		<matriz> <chave>	todos		
+matriz restaura		<matriz> <chave>	todos		
+matriz define		<matriz> <chave> <coluna> [texto]	todos		nota= limpa
+matriz coluna		<matriz> <rótulo>	todos		
+matriz exporta		<matriz> <csv|org|latex>	todos		filtro= ordem= retiradas planilha confirmar
+notae resultado		<id> <execução> [arquivo]	todos		
+notae executa		<id>	todos		linguagem=
+notae renderiza		<id>	todos		abrir
+notae estado		<id> <estado>	todos		motivo=
+notae estados			todos		
+notae ancora		<id>	todos		pagina= paragrafo= tempo= versao=
+notae evidencia		<id>	todos		
+notae versao salva		<id> <descrição>	todos		motivo=
+notae versao lista		<id>	todos		
+notae versao abre		<id> <versão>	todos		
+notae versao restaura		<id> <versão>	todos		confirmar
+notae espelha		<manuscrito>	todos		rigor provisorias saida=
+notae verifica		[manuscrito]	todos		
+notae sincroniza		<manuscrito>	todos		saida=
+notae indice		<título>	todos		id= filtro=
+notae indice lista		<id>	todos		
+notae captura		<texto>	todos		tipo= texto= etiquetas= referencia= origem= data= prazo
+notae decisao		<título>	todos		escolha= motivo= alternativas= data= evidencia= hipotese= objetivo= experimento= prazo= etiquetas=
+notae nova		<título>	todos		id= tipo= etiquetas= referencia= pagina= formato= agenda= texto= modelo= abrir
+notae adota		<caminho>	todos		id= tipo= etiquetas= referencia= pagina= titulo=
+notae altera		<id>	todos		titulo= tipo= etiquetas= pagina= filtro=
+notae lista			todos		tipo= formato= referencia= etiqueta= busca= ativas arquivadas legadas estado= de= ate= escolha= hipotese= objetivo= experimento= agenda=
+notae ficha		<id>	todos		
+notae abre		<id>	todos		
+notae edita		<id>	todos		
+notae arquiva		<id>	todos		
+notae restaura		<id>	todos		
+notae vincula		<id> <outra-nota>	todos		remove
+notae vincula-agenda		<id> <entrada>	todos		
+notae tarefa		<id> [assunto]	todos		data= hora= prazo
+notae agenda		<id> [assunto]	todos		data= hora= prazo tipo=
+notae tarefas		[id]	todos		
+notae historico		[id]	todos		
+notae diario		[data]	todos		formato= abrir
+notae registra		<id>	todos		
+notae chamada		<id>	todos		
+notae trecho		<id>	shell		rigor provisorias
+notae compila		<manuscrito>	todos		rigor provisorias saida=
+notae tipos			todos		
+notae relaciona		<nota> <outra>	todos		tipo= motivo= ancora= projeto-alvo= remove
+notae relacoes	notae relações	<nota>	todos		tipo=
+notae vinculos	notae vínculos	<nota>	todos		todos
+notae vinculos confere	notae vínculos confere		todos	resumo	
+notae vinculos corrige	notae vínculos corrige	<nota> <antigo> <novo>	todos	resumo	confirmar
+notae independente		<nota>	todos		remove
+notae move		<nota> <novo caminho>	todos	resumo	confirmar
+notae versao compara	notae versão compara	<nota> <versão> [outra]	todos		
+notae revisao	notae revisão		todos		estado= dias= etiqueta= capitulo=
+notae indice grupos	notae índice grupos	<índice>	todos		agrupar=
+notae modelos	notae modelo lista		todos		
+notae modelo copia		<tipo ou modelo>	todos		formato= como= editar
+notae modelo mostra		<tipo ou modelo>	todos		formato=
+notae decisao altera	notae decisão altera	<decisão>	todos		motivo= alternativas= hipotese= objetivo= experimento= prazo=
+notae decisoes	notae decisões		todos		hipotese= objetivo= experimento= escolha= de= ate=
+investigatio objetivo novo		<enunciado>	todos		
+investigatio hipotese nova		<enunciado>	todos		objetivo=
+investigatio hipotese estado		<id> <situação>	todos		
+investigatio experimento novo		<título>	todos		hipotese= jupyter prazo= baseline= seed= python= protocolo= tipo= sem-codigo
+investigatio experimento roda		<id>	todos	fundo-condicional	aguardar local confirmar parametros=
+investigatio experimento cancela		<id>	todos		confirmar
+investigatio experimento worker		<id>	shell		token= local parametros= semente= sem-publicar lote=
+investigatio experimento lista			todos		
+investigatio experimento prazo		<id> <data>	todos		
+investigatio agenda sincroniza			todos		
+investigatio experimento retira		<id>	todos		confirmar
+investigatio experimento restaura		<id>	todos		confirmar
+investigatio experimento versao		<id>	todos		
+investigatio experimento edita		<id>	todos		
+investigatio experimento abre		<id>	todos		
+investigatio artefato abre		<id> <arquivo>	todos		
+investigatio diario registra		<observação>	todos		experimento= tipo= anomalia
+investigatio protocolo confere		<id>	todos		
+investigatio protocolo congela	investigatio protocolo preregistra	<id>	todos		
+investigatio protocolo emenda		<id> <justificativa>	todos		momento=
+investigatio protocolo historico		<id>	todos		
+investigatio ambiente confere		<id>	todos		confirmar
+investigatio hipotese evidencia		<id> <evidência>	todos		remove
+investigatio execucao lista		<id>	todos		
+investigatio execucao mostra		<id> <execução>	todos		
+investigatio execucao compara		<id> <execução> <execução>	todos		formato= confirmar
+investigatio execucao ativa		<id> <execução>	todos		confirmar
+investigatio lote prever		<id>	todos		grade= repeticoes= sementes=
+investigatio lote inicia		<id>	todos		grade= repeticoes= sementes= local confirmar para-na-falha aguardar
+investigatio lote situacao		<id> [lote]	todos		
+investigatio lote pausa		<id> <lote>	todos		
+investigatio lote retoma		<id> <lote>	todos		aguardar
+investigatio lote cancela		<id> <lote>	todos		confirmar
+investigatio lote worker		<id>	shell		lote=
+investigatio pacote		<id>	todos		execucao= sem-dados confirmar
+investigatio vinculos confere			todos		
+scriptorium composicao ficha			todos		idioma= resumo= palavras-chave= objetivo= perfil= exemplar= prazo= meta= revisao= obra=
+scriptorium composicao afiliacao		<autor>	todos		valor= retirar obra=
+scriptorium autoria lista			todos		obra=
+scriptorium autoria define		<nome> ...	todos		obra=
+scriptorium autoria herda			todos		obra=
+scriptorium novas		<título> ...	todos		
+scriptorium compoe		<arquivo>	todos		acao= pai= raiz subarvore obra=
+scriptorium composicao fragmentos		<arquivo>	todos		
+scriptorium composicao fragmento		<arquivo> <CUSTOM_ID>	todos		obra= pai= papel=
+scriptorium composicao grupo		<título>	todos		obra= id= papel= pai=
+scriptorium composicao sumario		<níveis>	todos		obra=
+scriptorium composicao elemento		<elemento>	todos		obra=
+scriptorium composicao grava			todos		obra=
+scriptorium composicao intitula		<título>	todos		obra=
+scriptorium composicao migra			todos		obra= todas confirmar
+scriptorium composicao papeis			todos		
+scriptorium composicao papel		<arquivo> <papel>	todos		obra=
+scriptorium composicao titulo-texto		<arquivo> <título>	todos		obra= herdar
+scriptorium composicao norma		<estilo>	todos		obra=
+scriptorium composicao audita			todos	resumo	obra= rigor
+scriptorium composicao aceita		<id>	todos		obra= motivo=
+scriptorium composicao lista			todos		obra=
+scriptorium composicao nova	scriptorium obra nova	<título>	todos		tipo= de=
+scriptorium composicao tipo	scriptorium obra tipo	<tipo>	todos		obra=
+scriptorium composicoes	scriptorium obras		todos		
+scriptorium composicao retira	scriptorium obra retira		todos		obra= confirmar
+scriptorium biblioteca			todos		tipo=
+scriptorium rodape insere		<arquivo> <rótulo> <texto>	todos		linha= coluna= nota=
+scriptorium inserir		<arquivo> <id>	todos		linha= coluna=
+scriptorium exportar-manuscrito			todos	fundo cancelavel	formato= norma= modelo= confirmar sem-isolamento rigor perfil= exemplar= pacote= autorizar-modelo obra=
+scriptorium composicao previa			todos	fundo cancelavel	norma= perfil= exemplar= autorizar-modelo rigor sem-isolamento abrir obra=
+scriptorium dicionario		[consulta]	todos		api= obra= tipo= limite= arquivo= todos
+scriptorium dicionario usos		<id>	todos		api= obra=
+scriptorium dicionario valida		<arquivo>	todos		api= stdin
+scriptorium dicionario rodape		<nota> <rótulo>	shell		api=
+scriptorium edicao congela		<id>	todos	fundo cancelavel	obra= formato= perfil= norma= modelo= exemplar= autorizar-modelo rigor sem-isolamento
+scriptorium edicoes			todos		obra=
+scriptorium edicao confere		<id>	todos	fundo cancelavel	obra=
+scriptorium edicao abre		<id>	todos	fundo cancelavel	obra=
+scriptorium promove		<nota>	todos		titulo= id= formato= confirmar revisao=
+scriptorium promocoes			todos		nota=
+scriptorium compara		<texto|@obra> [versão] [outra]	todos		conteudo
+scriptorium objetos		[texto]	todos		obra=
+scriptorium glossario			todos		obra=
+scriptorium indice			todos		obra=
+scriptorium transclusoes		[texto]	todos		obra=
+scriptorium transclusao fixa		<texto> <linha>	todos		
+scriptorium transclusao atualiza		<texto> <linha>	todos		
+scriptorium transclusao viva		<texto> <linha>	todos		
+scriptorium listar			todos		
+scriptorium nova		<título>	todos		id= posicao= formato=
+scriptorium formatos			todos		
+scriptorium formato		<arquivo> <formato>	todos		
+scriptorium estado		<arquivo> <estado>	todos		
+scriptorium remover		<arquivo>	todos		confirmar
+scriptorium restaurar		<arquivo>	todos		
+scriptorium versao		<arquivo>	todos		
+scriptorium ler		<arquivo>	todos		
+scriptorium transcricao		<arquivo>	todos		caderno= origem= linha= bloco= acao=
+scriptorium figura		<arquivo> <número>	todos		
+scriptorium exportar		<arquivo>	todos		confirmar
+scriptorium comentario novo	praesentatio parecer novo	<alvo> <linha>	todos		texto= trecho= categoria= autor=
+scriptorium comentarios	praesentatio pareceres	[alvo]	todos		contra= estado=
+scriptorium comentario responde	praesentatio parecer responde	<id>	todos		texto= evidencia=
+scriptorium comentario resolve	praesentatio parecer resolve	<id>	todos		
+scriptorium comentario reabre		<id>	todos		
+scriptorium comentario reancora	praesentatio parecer reancora	<id> <linha>	todos		arquivo= trecho=
+scriptorium comentario nota		<id>	todos		texto=
+scriptorium comentario importa	praesentatio parecer importa	<alvo> <arquivo.csv>	todos		autor=
+scriptorium comentario exporta	praesentatio parecer exporta	[alvo]	todos		estado= ids=
+scriptorium submissao nova		<destino>	todos		obra= id= tipo= arquivos= requisitos=
+scriptorium submissao enviada		<id>	todos		identificador= data=
+scriptorium submissao estado		<id> <estado>	todos		motivo=
+scriptorium submissao parecer		<id> <arquivo>	todos		
+scriptorium submissao resposta		<id> <arquivo>	todos		
+scriptorium submissao rodada		<id>	todos		arquivos=
+scriptorium submissoes			todos		
+scriptorium submissao mostra		<id>	todos		
+scriptorium submissao verifica		<id>	todos		
+scriptorium exemplaria lista			todos		
+scriptorium exemplaria instala		<generico|artigo|academico>	todos		
+scriptorium exemplaria importa		<id/versao> <arquivo>	todos	fundo cancelavel	licenca= origem= principal= nome= tipo= idioma= motor= manifesto
+scriptorium exemplaria inspeciona		<id/versao>	todos		
+scriptorium exemplaria adapta		<id/versao/adaptador> <arquivo.tex>	todos	fundo	licenca= origem= bibliografia= divisao= confirmar sha256=
+scriptorium exemplaria confere		<id/versao/adaptador>	todos	fundo cancelavel	compilar
+scriptorium exemplaria exporta		<id/versao/adaptador>	todos	fundo cancelavel	obra= pacote= formato= norma= rigor autorizar-modelo
+scriptorium perfis			todos		
+scriptorium perfil mostra		<perfil>	todos		
+scriptorium perfil confere		<perfil>	todos		obra=
+scriptorium perfil copia		<perfil>	todos		como=
+memoria ajusta	memoria ajustar		todos	fundo cancelavel	padrao
+memoria parametros			todos		
+memoria novo	memoria nova	<pergunta>	todos		resposta= tipo= origem= ref=
+memoria gera	memoria gerar	[fichamento]	todos		ref=
+memoria revisa	memoria revisar;memoria sessao		todos		
+memoria lista	memoria listar		todos		dificeis esquecidos hoje situacao= assunto= origem= ref= json
+memoria suspende		<cartão>	todos		motivo=
+memoria retoma		<cartão>	todos		
+memoria recomeca		<cartão>	todos		confirmar
+memoria avalia		<cartão> <1|2|3|4>	todos		sessao
+memoria mostra		<cartão>	todos		
+memoria remove		<cartão>	todos		confirmar
+memoria ids	memoria identificadores		todos	resumo	confirmar json
+memoria estatistica	memoria estatisticas		todos		de= ate= assunto= json
+memoria plano			todos		data= assunto=
+memoria exporta anki			todos		saida= assunto= confirmar
+memoria importa		<arquivo>	todos	resumo	campos= arquivo= confirmar
+praesentatio novo	praesentatio nova	<título>	todos		destino= formato= modelo= data= anonimo perfil=
+praesentatio modelos			todos		
+praesentatio modelo novo	praesentatio modelo cria	<nome>	todos		instituicao= destino= formato= de=
+praesentatio lista	praesentatio listar		todos		json auditoria
+praesentatio inclui	praesentatio incluir	<pacote> [item]	todos		legenda= tipo= json
+praesentatio retira		<pacote> <item>	todos		
+praesentatio audita	praesentatio auditar	<pacote>	todos		json anonimo
+praesentatio mostra		<pacote>	todos		formato=
+praesentatio altera		<pacote>	todos		titulo= destino= formato= data=
+praesentatio promove		<pacote>	todos	fundo resumo	formato= confirmar anonimo aceitar-sem-limpeza
+praesentatio reabre		<pacote>	todos		
+praesentatio mudancas		<pacote>	todos		desde= inclui= contexto= grava
+praesentatio destinatarios			todos		json
+praesentatio perfil		<pacote> <perfil|nenhum>	todos		
+praesentatio verifica		[pacote]	todos	resumo	
+praesentatio compara		<pacote> [publicação] [outra]	todos	resumo	
+praesentatio prepara	praesentatio previa	<pacote>	todos	fundo resumo	formato= anonimo aceitar-sem-limpeza
+praesentatio publica	praesentatio publicar	<pacote>	todos	fundo resumo	formato= confirmar anonimo aceitar-sem-limpeza
+praesentatio remove		<pacote>	todos		confirmar
+praesentatio reuniao nova		<título>	todos		data= hora= participantes= pauta= materiais=
+praesentatio reuniao compromisso		<reunião> <título>	todos		prazo= responsavel=
+praesentatio reunioes			todos		
+praesentatio reuniao ata		<reunião>	todos		so=
+diario hoje			todos		editar formato=
+diario nova	diario novo;diario entrada	[título]	todos		data= formato= etiquetas= editar
+diario busca	diario procura	[palavras]	todos		etiqueta= formato= ano=
+diario leva	diario levar	<entrada> <projeto>	todos		secao= linhas= titulo= tipo= vinculo confirmar
+diario lista	diario entradas		todos		ano= formato= etiqueta= de= ate= periodo= data= colecao=
+diario mostra		<entrada>	todos		
+diario edita	diario editar	<entrada>	todos		
+diario materiais			todos		projeto= tipo=
+diario insere	diario inserir	<entrada> <material>	todos		linha=
+diario completa		<entrada>	todos		
+diario retira	diario remove;diario remover	<entrada>	todos		confirmar
+diario restaura	diario restaurar	<entrada>	todos		
+diario nota nova	diario lembrete	<assunto> <data> [hora]	todos		obs=
+diario nota lista	diario notas		todos		todas
+diario nota adia	diario nota move	<id> <data>	todos		
+diario nota remove	diario nota remover	<id>	todos		
+diario revisao	diario revisão	<semana|mes|ano>	todos		data= editar json
+diario indice novo		<pessoa|lugar|tema> <nome>	todos		id= json
+diario indice lista	diario indice		todos		tipo=
+diario indice mostra		<id>	todos		
+diario indice renomeia		<id> <nome>	todos		
+diario indice confere			todos		
+diario relaciona		<entrada> <outra>	todos		como= remove
+diario relacoes	diario relações	<entrada>	todos		
+diario colecao nova	diario coleção nova	<título>	todos		id= descricao= json
+diario colecao lista	diario colecoes;diario coleções		todos		
+diario colecao mostra		<coleção>	todos		
+diario colecao inclui		<coleção> <entrada>	todos		posicao=
+diario colecao tira		<coleção> <entrada>	todos		
+diario colecao move		<entrada> <de> <para>	todos		posicao=
+diario colecao ordena		<coleção> <entrada> <posição>	todos		
+diario colecao renomeia		<coleção> <título>	todos		
+diario exporta		<pasta de destino>	todos	resumo	entradas= colecao= de= ate= etiqueta= campos= como= confirmar json
+diario backup		<pasta de destino>	todos		para= senha prever json
+projeto exporta	projeto exportar;projeto copia		todos		destino=
+projeto importa	projeto importar	<arquivo>	todos		como= de-novo
+projeto confere	projeto conferir	<arquivo>	todos		
+projeto origem			todos		
+projeto coautoria		<nome>	todos		
+copias lista	copias		todos		
+espaco verifica	espaco;espaço verifica		todos	resumo	
+espaco protege	espaço protege		todos		
+espaco limpa	espaço limpa		todos	resumo	confirmar
+chave mostra	chave		todos		
+chave cria			todos		sem-senha
+chave usa		<caminho|automatica|nenhuma>	todos		
+chaves	chave lista;chaves lista		todos		
+chave confirma		<impressão digital>	todos		confirmar
+chave revoga		<impressão digital>	todos		confirmar
+chave esquece		<impressão digital>	todos		confirmar
+projeto papel		<pessoa> <papel>...	todos		retira apenas colaborador
+projeto papeis	projeto contribuicoes;projeto credito;projeto credit		todos		declaracao ingles lista
+projeto exclui	projeto excluir;projeto apaga	[projeto]	todos		confirmar
+lixeira lista	lixeira		todos		
+lixeira restaura	lixeira restaurar	<entrada>	todos		como=
+lixeira apaga	lixeira apagar	<entrada>	todos		confirmar
+lixeira esvazia	lixeira esvaziar		todos		confirmar
+recuperacao lista	recuperacao		todos		
+recuperacao verifica		<operação>	todos		
+recuperacao resolve	recuperacao conclui	<operação>	todos		confirmar prever
+backup cria	backup	<pasta de destino>	todos	fundo cancelavel	diario lixeira copias para= senha prever
+backup verifica	backup confere	<arquivo>	todos	fundo cancelavel	identidade=
+backup restaura		<arquivo> <pasta nova>	todos	fundo cancelavel	identidade= so= prever
+backup lista		<pasta>	todos		
+backup poda		<pasta>	todos		manter= confirmar
+integridade verifica	integridade		todos		
+integridade repara			todos		confirmar prever codigo=
+diagnostico	doctor;diagnóstico		todos		exportar=
+tarefas lista	tarefas;operacoes;operações		todos		
+tarefas cancela		<identificador>	todos		confirmar
+agenda serie	agenda série;agenda ocorrencias	<id>	todos	resumo	de= ate=
+agenda excecao	agenda exceção	<id> <data>	todos		remove
+agenda depende		<id> <da qual depende>	todos		motivo= remove
+agenda dependencias	agenda dependências	[id]	todos		
+agenda impacto		<id>	todos	resumo	data=
+agenda planeja		<id>	todos		inicio= duracao= modulo=
+agenda real		<id>	todos		inicio= fim=
+agenda base	agenda linha-de-base	[id]	todos	resumo	confirmar
+agenda desvios			todos	resumo	
+agenda cronograma			todos		de= ate=
+agenda caminho	agenda caminho-critico		todos	resumo	uteis
+agenda replaneja			todos	resumo	uteis confirmar motivo=
+agenda semana			todos	resumo	data=
+agenda tempo			todos		
+agenda tempo inicia		[id]	todos		modulo= descricao=
+agenda tempo pausa			todos		em=
+agenda tempo retoma			todos		
+agenda tempo encerra			todos		em=
+agenda tempo lanca	agenda tempo lança	[id]	todos		de= ate= modulo= descricao=
+agenda tempo lista		[id]	todos		modulo=
+agenda tempo corrige		[id] <nº>	todos		de= ate= motivo= modulo=
+agenda tempo relatorio	agenda tempo relatório		todos	resumo	de= ate= por=
+agenda exporta ics		<arquivo.ics>	todos		de= ate= notas confirmar substitui
+agenda importa ics		<arquivo.ics>	todos	resumo	confirmar atualizar
+indice reconstroi	indice reconstrói;indice refaz		todos	fundo	todos diario
+indice situacao	indice situação;indice estado		todos		todos diario json
+teclas lista	teclas listar		todos		perfil= json
+teclas define	teclas definir	<ação> <tecla>	todos		perfil= substitui
+teclas padrao	teclas padrão		todos		perfil=
+teclado testa	teclado testar		shell		

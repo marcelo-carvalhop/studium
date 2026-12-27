@@ -20,6 +20,9 @@ std::string digest(std::string_view body);                         // SHA-256 of
 Note get_managed(const std::string& root, std::string_view id);    // throws when there is no such note
 std::string read_body(const std::string& root, const Note& n);     // the text, up to 2 MiB
 void save(const std::string& root, const Note& n, std::string event);
+// The record of a note whose file was just written in the folder of a reference (referencia nota, ensaio).
+std::string register_linked(const std::string& root, const std::string& path, const std::string& title,
+                            const std::string& type, const std::string& reference);
 
 Result run_note(Context& c, const Arguments& a, bool formula);  // notae executa, notae renderiza
 Result open_result(Context& c, const Arguments& a);             // notae resultado

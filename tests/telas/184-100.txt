@@ -4,7 +4,7 @@
   Obra  . . . : manuscrito
 
   Op  Edição                                   Criada            Formato  Revisão       Manifesto
-  __  entrega-01                               2027-03-22 13:42  org      b62721a5a8aa  Legível
+  __  entrega-01                               2027-03-22 13:42  org      5e7253236646  Legível
 
 
 
@@ -24,7 +24,7 @@
 
 
 
-  Revisão: b62721a5a8aa09d0b559b8e088a27c7531b54c5538a5591a3dad92ad418ebb7c
+  Revisão: 5e725323664657ce667b184db7db44ab1dacd1abf7d309cb17d787595e6da9aa
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  F2=Congelar  F3=Voltar
   tcc   sem histórico                                                                  EDIÇÕES 1/1

@@ -3,8 +3,6 @@
 #include "core/notae.hpp"
 #include "core/alteracao.hpp"
 #include "core/notae_interno.hpp"
-#include "core/isolamento.hpp"
-#include "core/markup.hpp"
 #include "core/bibliotheca.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
@@ -502,6 +500,85 @@ std::pair<std::string, std::vector<std::string>> version_for_pin(const Workspace
     }
     return {files::stem(path), {path, metadata(n.id)}};
 }
+
+std::vector<bib::BrokenAnchor> broken_anchors(const Workspace& w, const std::string& p) {
+    std::vector<bib::BrokenAnchor> out;
+    std::map<std::string, bib::Record> refs;
+    for (bib::Record& r : bib::list(w, p)) refs.emplace(r.key, std::move(r));
+    std::vector<Note> notes;
+    try {
+        notes = list(w, p);
+    } catch (const Error&) {
+        return out;
+    }
+    const auto anchored = [](const Note& n) {
+        const Json* a = n.data.find("anchor");
+        return a && a->is_object() && !n.reference.empty() ? a : nullptr;
+    };
+    // The sums of the sources are read once, and only for the references some note is anchored to.
+    std::set<std::string> keys;
+    std::vector<bib::Record> sources;
+    for (const Note& n : notes)
+        if (const auto it = refs.find(n.reference); anchored(n) && it != refs.end() && keys.insert(it->first).second)
+            sources.push_back(it->second);
+    const auto states = bib::all_source_states(w, p, sources);
+    for (const Note& n : notes) {
+        const Json* a = anchored(n);
+        if (!a) continue;
+        const std::string file = a->str("file"), sha = a->str("sha256");
+        std::string why;
+        if (!refs.count(n.reference))
+            why = "a referência " + n.reference + " não está no catálogo";
+        else {
+            bool known = false;
+            for (const bib::SourceState& s : states.at(n.reference))
+                if (s.file == file && s.sha256 == sha) {
+                    known = true;
+                    if (s.state != "íntegra") why = "a versão " + files::name(file) + " está " + s.state;
+                }
+            if (!known) why = "a versão " + files::name(file) + " não está entre as fontes da referência";
+        }
+        if (!why.empty()) out.push_back({n.id, n.reference, file, why});
+    }
+    return out;
+}
+
+Result linked_note(Context& c, const Arguments& a, bool essay) {
+    const std::string r = project(c);
+    const bib::Record rec = bib::get(c.workspace, c.project, a.word(0));
+    if (rec.legacy) throw Error("Registro legado sem fonte. Use referencia adota <chave> --arquivo <caminho>.");
+    auto title = a.rest(1);
+    if (title.empty() || text::has_control(title)) throw Error("Informe o título do texto.");
+    auto dir = "Notae/Referencias/" + rec.key + (essay ? "/Ensaios" : "/Notas");
+    files::make_directories(files::safe(r, dir));
+    auto slug = text::slug(title);
+    if (slug.empty()) throw Error("Título sem identificador válido.");
+    auto rel = dir + "/" + slug + ".org";
+    files::write_new(files::safe(r, rel),
+                     "#+TITLE: " + title + "\n#+STUDIUM_REFERENCE: " + rec.key +
+                         "\n#+STUDIUM_KIND: " + (essay ? "ensaio" : "nota") + "\n#+STUDIUM_VISIBILITY: private\n\n" +
+                         (essay ? "* Tese\n\n* Argumentação\n\n* Evidências e discussão\n\n* Conclusão\n"
+                                : "* Observações\n\n* Questões\n") +
+                         "\n");
+    std::string registration;
+    try {
+        registration = register_linked(r, rel, title, essay ? "ensaio" : "nota", rec.key);
+    } catch (...) {
+        files::remove_file(files::safe(r, rel));
+        throw;
+    }
+    // The line of the reference's history ("nota criada: ..."), as for a note made by notae nova --referencia.
+    std::vector<std::string> changed = {rel};
+    for (std::string& timeline : bib::note_created(r, rel, title)) changed.push_back(std::move(timeline));
+    changed.push_back(registration);
+    record_change(c, "Notae: " + title, changed);
+    Result x;
+    x.changed = true;
+    x.message = "Texto vinculado: " + rel;
+    if (a.has("abrir")) x.edit = files::safe(r, rel);
+    return x;
+}
+
 namespace {
 
 Result snapshot(Context& c, const Arguments& a) {

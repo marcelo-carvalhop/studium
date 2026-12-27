@@ -3,7 +3,6 @@
 // what needs a look (BIB-009) and the choice of what an export takes (BIB-007). Nothing here changes a record
 // without the person asking for that change; a lookup only fills what is empty, and keeps what differs beside it.
 #include <algorithm>
-#include "core/alteracao.hpp"
 #include <map>
 #include <set>
 
@@ -11,9 +10,9 @@
 #include "base/files.hpp"
 #include "base/text.hpp"
 #include "base/transaction.hpp"
+#include "core/alteracao.hpp"
 #include "core/bibliotheca_interno.hpp"
 #include "core/markup.hpp"
-#include "core/scriptorium.hpp"
 
 namespace studium::bib {
 
@@ -510,7 +509,7 @@ Result curation(Context& c, const Arguments& a) {
 
 // --- What an export takes (BIB-007) ---
 
-Selection selection(Context& c, const Arguments& a) {
+Selection selection(Context& c, const Arguments& a, const Citing& citing) {
     Selection s;
     std::set<std::string> keys;
     for (const std::string& k : text::split(a.get("chaves"), ','))
@@ -518,48 +517,9 @@ Selection selection(Context& c, const Arguments& a) {
     std::set<std::string> cited;
     const bool by_citation = a.has("citadas") || a.has("documento") || a.has("obra");
     if (by_citation) {
-        const std::string root = c.workspace.project_path(c.project);
-        std::vector<std::string> docs;
-        if (a.has("documento")) {
-            if (!text::starts_with(a.get("documento"), "Scriptorium/"))
-                throw UsageError("O documento fica em Scriptorium/.");
-            docs.push_back(a.get("documento"));
-        } else if (a.has("obra")) {
-            const auto wk = scriptorium::work(c.workspace, c.project, a.get("obra"));
-            const bool anchored =
-                std::any_of(wk.sections.begin(), wk.sections.end(), [](const scriptorium::Section& s) {
-                    return s.included && scriptorium::fragment_address(s.path);
-                });
-            if (anchored) {
-                const auto m = scriptorium::compile(c.workspace, c.project, scriptorium::work_address(wk.slug));
-                if (m.error) throw Error("Obra com erros de compilação; confira a auditoria.");
-                for (const auto& b : m.blocks) {
-                    using K = scriptorium::Kind;
-                    if (b.kind == K::Text || b.kind == K::Heading || b.kind == K::Verse || b.kind == K::Quote ||
-                        b.kind == K::Table)
-                        for (const auto& k : markup::cited_keys(b.content, false)) cited.insert(k);
-                    if (b.kind == K::Figure)
-                        for (const auto& k : markup::cited_keys(b.figure.caption + " " + b.figure.source, false))
-                            cited.insert(k);
-                }
-                s.notes.push_back(text::count(cited.size(), "chave citada", "chaves citadas") + " na obra compilada.");
-            } else
-                for (const auto& sec : wk.sections)
-                    if (sec.included && scriptorium::manuscript_path(sec.path)) docs.push_back(sec.path);
-        } else
-            for (const auto& d : c.workspace.documents(c.project, "Scriptorium")) docs.push_back(d.path);
-        for (const std::string& d : docs) {
-            const std::string ext = files::extension(d);
-            const files::Loaded l = files::load(files::safe(root, d), 2u << 20);
-            if (!l.ok()) {
-                if (a.has("documento")) throw Error("Documento não encontrado: " + d + ".");
-                continue;
-            }
-            for (const std::string& k : markup::cited_keys(l.bytes, ext == ".tex")) cited.insert(k);
-        }
-        if (!a.has("obra") || !docs.empty() || s.notes.empty())
-            s.notes.push_back(text::count(cited.size(), "chave citada", "chaves citadas") + " em " +
-                              text::count(docs.size(), "documento", "documentos"));
+        Citations found = citing(a);
+        cited = std::move(found.keys);
+        s.notes = std::move(found.notes);
     }
     const std::string tag = text::plain(a.get("etiqueta"));
     std::map<std::string, Record> by_key;

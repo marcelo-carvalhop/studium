@@ -10,18 +10,7 @@
 #include "panels/panels.hpp"
 #include <map>
 #include <set>
-#include "app/editors.hpp"
-#include "core/assinatura.hpp"
-#include "core/copia.hpp"
-#include "core/espaco.hpp"
-#include "core/lixeira.hpp"
-#include "core/memoria.hpp"
-#include "core/settings.hpp"
-#include "core/notae.hpp"
-#include "base/files.hpp"
-#include "base/process.hpp"
 #include "ui/form.hpp"
-#include "core/fundacao.hpp"
 #include "panels/formulario.hpp"
 
 namespace studium::panels {

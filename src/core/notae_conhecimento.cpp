@@ -3,9 +3,8 @@
 // a reason, written by the person; moving a note without losing a link; the difference between versions; models of
 // the person; the queue of claims to look at again; and decisions with alternatives, what they bear on and a date
 // to review them. Nothing is inferred: every link, relation and state is what the person wrote. docs/modulos/NOTAE.md
-// has the formats.
+// has the formats. What the modules above the Notae say of the notes comes in an Outside (core/conhecimento).
 #include <algorithm>
-#include "core/alteracao.hpp"
 #include <functional>
 #include <map>
 #include <set>
@@ -17,13 +16,10 @@
 #include "base/text.hpp"
 #include "base/transaction.hpp"
 #include "core/agenda.hpp"
+#include "core/alteracao.hpp"
 #include "core/bibliotheca.hpp"
-#include "core/investigatio.hpp"
 #include "core/markup.hpp"
-#include "core/memoria.hpp"
 #include "core/notae.hpp"
-#include "core/promocao.hpp"
-#include "core/scriptorium.hpp"
 #include "core/notae_interno.hpp"
 
 namespace studium::notae {
@@ -232,7 +228,7 @@ struct Graph {
     }
 };
 
-Graph graph(const Workspace& w, const std::string& project) {
+Graph graph(const Workspace& w, const std::string& project, const Outside& outside) {
     Graph g;
     const std::string root = w.project_path(project);
     const Date today = Moment::now().date;
@@ -260,7 +256,7 @@ Graph graph(const Workspace& w, const std::string& project) {
         if (fresh) it->second = reference_state(w, project, key);
         return it->second;
     };
-    for (const bib::BrokenAnchor& b : bib::broken_anchors(w, project)) g.anchors[b.note] = b.why;
+    for (const bib::BrokenAnchor& b : broken_anchors(w, project)) g.anchors[b.note] = b.why;
     for (const Note& n : g.notes) {
         auto& out = g.out[n.id];
         std::string body;
@@ -345,13 +341,9 @@ Graph graph(const Workspace& w, const std::string& project) {
             continue;
         const files::Loaded l = files::load(files::join(root, d.path));
         if (!l.ok()) continue;
-        if (scriptorium::manuscript_path(d.path)) try {
-                if (const auto record = scriptorium::promotion_record(l.bytes); record && g.note(record->note))
-                    g.in[record->note].push_back(link("entrada", "promoção editorial", d.title, d.path,
-                                                      "cópia independente", "arquivo:" + d.path));
-            } catch (const Error&) {
-                // The editorial provenance audit reports malformed records.
-            }
+        if (const auto it = outside.promoted.find(d.path); it != outside.promoted.end() && g.note(it->second))
+            g.in[it->second].push_back(
+                link("entrada", "promoção editorial", d.title, d.path, "cópia independente", "arquivo:" + d.path));
         for (const std::string& id : calls(l.bytes)) {
             if (g.note(id))
                 g.in[id].push_back(link("entrada", "chamada", d.title, d.path, "ativa", "arquivo:" + d.path));
@@ -362,28 +354,13 @@ Graph graph(const Workspace& w, const std::string& project) {
             if (const auto it = g.by_path.find(f.path); it != g.by_path.end())
                 g.in[it->second].push_back(link("entrada", "link", d.title, d.path, "ativa", "arquivo:" + d.path));
     }
-    try {
-        for (const investigatio::Hypothesis& h : investigatio::hypotheses(w, project))
-            for (const std::string& e : investigatio::evidences_of(w, project, h.id))
-                if (text::starts_with(e, "nota:") && g.note(e.substr(5)))
-                    g.in[e.substr(5)].push_back(link("entrada",
-                                                     h.objective_record ? "evidência do objetivo" : "evidência",
-                                                     h.title, h.id, h.status, ""));
-    } catch (const Error&) {
-        // an unreadable Investigatio is said by its own screens
+    // Into the notes from the modules above them: hypotheses that take a note as evidence, cards made from one.
+    for (const Outside::Into& x : outside.into) {
+        std::string id = x.note;
+        if (id.empty())
+            if (const auto it = g.by_path.find(x.file); it != g.by_path.end()) id = it->second;
+        if (g.note(id)) g.in[id].push_back(link("entrada", x.kind, x.title, x.target, x.state, ""));
     }
-    try {
-        std::set<std::string> seen;
-        for (const memoria::Card& card : memoria::load(root).cards)
-            if (const auto it = g.by_path.find(card.origin); it != g.by_path.end()) {
-                const std::string id = card.base.empty() ? card.id : card.base;
-                if (seen.insert(it->second + "/" + id).second)
-                    g.in[it->second].push_back(
-                        link("entrada", "cartão",
-                             text::clip(text::lines(card.base.empty() ? card.question : card.text).front(), 60), id,
-                             "ativo", ""));
-            }
-    } catch (const Error&) {}
     return g;
 }
 
@@ -471,10 +448,10 @@ Result relations_command(Context& c, const Arguments& a) {
     return r;
 }
 
-Result links_command(Context& c, const Arguments& a) {
+Result links_command(Context& c, const Arguments& a, const Outside& outside) {
     project(c);
     const Note n = get(c.workspace, c.project, a.word(0));
-    const std::vector<Link> rows = link_table(c.workspace, c.project, n, a.has("todos"));
+    const std::vector<Link> rows = link_table(c.workspace, c.project, n, outside, a.has("todos"));
     Result r;
     r.heads = {"Sentido", "Tipo", "Título", "Projeto", "Alvo", "Situação"};
     r.json = Json::array();
@@ -498,9 +475,9 @@ Result links_command(Context& c, const Arguments& a) {
     return r;
 }
 
-Result audit_command(Context& c, const Arguments&) {
+Result audit_command(Context& c, const Arguments&, const Outside& outside) {
     project(c);
-    const Graph g = graph(c.workspace, c.project);
+    const Graph g = graph(c.workspace, c.project, outside);
     Result r;
     r.heads = {"Nota", "Constatação", "Caminho", "O que fazer"};
     r.json = Json::array();
@@ -855,7 +832,7 @@ Result queue_command(Context& c, const Arguments& a) {
         for (const std::string& id : calls(l.bytes)) in_chapter.insert(id);
     }
     std::set<std::string> anchors;
-    for (const bib::BrokenAnchor& b : bib::broken_anchors(c.workspace, c.project)) anchors.insert(b.note);
+    for (const bib::BrokenAnchor& b : broken_anchors(c.workspace, c.project)) anchors.insert(b.note);
     Result r;
     r.heads = {"Nota", "Título", "Estado", "Desde", "Dias", "Por quê"};
     r.json = Json::array();
@@ -1036,6 +1013,9 @@ std::string latex_escaped(std::string_view value) {
 
 }  // namespace
 
+Result links(Context& c, const Arguments& a, const Outside& outside) { return links_command(c, a, outside); }
+Result link_audit(Context& c, const Arguments& a, const Outside& outside) { return audit_command(c, a, outside); }
+
 std::vector<Model> person_models(const Workspace& w) {
     std::vector<Model> out;
     const std::string folder = files::join(w.root(), std::string(kModels));
@@ -1204,8 +1184,9 @@ std::vector<Relation> relations(const Workspace& w, const std::string& project, 
     return out;
 }
 
-std::vector<Link> link_table(const Workspace& w, const std::string& project, const Note& n, bool other_projects) {
-    Graph g = graph(w, project);
+std::vector<Link> link_table(const Workspace& w, const std::string& project, const Note& n, const Outside& outside,
+                             bool other_projects) {
+    Graph g = graph(w, project, outside);
     std::vector<Link> rows = g.out[n.id];
     for (Link& l : g.in[n.id]) rows.push_back(std::move(l));
     if (other_projects)
@@ -1497,21 +1478,6 @@ std::vector<Command> knowledge_commands() {
          {{"tipo", "", "<tipo>", "só um tipo"}},
          Scope::Everywhere,
          relations_command},
-        {"notae vinculos",
-         "notae vínculos",
-         "<nota>",
-         "Os vínculos de uma nota, de entrada e de saída, com a situação de cada um",
-         {{"todos", "", "", "também as relações escritas noutros projetos"}},
-         Scope::Everywhere,
-         links_command},
-        {"notae vinculos confere",
-         "notae vínculos confere",
-         "",
-         "Órfãs, vínculos quebrados, âncoras alteradas, chamadas aninhadas e etiquetas",
-         {},
-         Scope::Everywhere,
-         audit_command,
-         {.summary = true}},
         {"notae vinculos corrige",
          "notae vínculos corrige",
          "<nota> <antigo> <novo>",

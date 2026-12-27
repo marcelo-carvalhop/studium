@@ -1,7 +1,6 @@
 // The export of a work (SCR-010): the audit first, the composition, Pandoc and latexmk, isolated, with what each format
 // cannot carry said; the frozen export of an edition.
 #include "core/manuscript_interno.hpp"
-#include "core/dicionario.hpp"
 #include "core/alteracao.hpp"
 #include "core/markup.hpp"
 #include "core/edicoes.hpp"
@@ -9,18 +8,13 @@
 #include "core/scriptorium.hpp"
 #include "core/bibliotheca.hpp"
 #include "core/catalog.hpp"
-#include "core/notae.hpp"
 #include "core/promocao.hpp"
-#include "core/investigatio.hpp"
 #include "core/isolamento.hpp"
-#include "core/genres.hpp"
-#include "core/origem.hpp"
 #include "core/perfis.hpp"
 #include "core/agenda.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
 #include "base/transaction.hpp"
-#include "core/espaco.hpp"
 #include "base/text.hpp"
 #include "base/process.hpp"
 #include <algorithm>

@@ -1,6 +1,7 @@
 // STU117 — local, read-only audit of the project's bibliographic records.
 #include "base/text.hpp"
 #include "core/bibliotheca.hpp"
+#include "core/notae.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
 
@@ -38,7 +39,8 @@ public:
                                      : text::clip(audit_.issues[static_cast<size_t>(table_.cursor)].detail, 76);
     }
     void refresh() override {
-        audit_ = bib::audit(app.workspace(), app.session().id());
+        const std::string& project = app.session().id();
+        audit_ = bib::audit(app.workspace(), project, notae::broken_anchors(app.workspace(), project));
         table_.rows.clear();
         for (auto& i : audit_.issues) {
             table_.rows.push_back({{{i.key, Ink::Cite},

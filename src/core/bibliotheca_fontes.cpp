@@ -4,7 +4,6 @@
 // back from a verified backup. Web captures keep the page as it came and, beside it, a copy that opens without the
 // network, with the resources that could be brought (BIB-005).
 #include <algorithm>
-#include "core/alteracao.hpp"
 #include <cctype>
 #include <cstdio>
 #include <map>
@@ -14,9 +13,9 @@
 #include "base/process.hpp"
 #include "base/sha256.hpp"
 #include "base/text.hpp"
+#include "core/alteracao.hpp"
 #include "core/backup.hpp"
 #include "core/bibliotheca_interno.hpp"
-#include "core/notae.hpp"
 
 namespace studium::bib {
 namespace {
@@ -143,39 +142,6 @@ std::map<std::string, std::vector<SourceState>> all_source_states(const Workspac
     return out;
 }
 
-std::vector<BrokenAnchor> broken_anchors(const Workspace& w, const std::string& p) {
-    std::vector<BrokenAnchor> out;
-    std::map<std::string, Record> refs;
-    for (Record& r : list(w, p)) refs[r.key] = std::move(r);
-    Sums sums(w.project_path(p));
-    std::vector<notae::Note> notes;
-    try {
-        notes = notae::list(w, p);
-    } catch (const Error&) {
-        return out;
-    }
-    for (const notae::Note& n : notes) {
-        const Json* a = n.data.find("anchor");
-        if (!a || !a->is_object() || n.reference.empty()) continue;
-        const std::string file = a->str("file"), sha = a->str("sha256");
-        const auto it = refs.find(n.reference);
-        std::string why;
-        if (it == refs.end())
-            why = "a referência " + n.reference + " não está no catálogo";
-        else {
-            bool known = false;
-            for (const SourceState& s : states_with(sums, it->second))
-                if (s.file == file && s.sha256 == sha) {
-                    known = true;
-                    if (s.state != "íntegra") why = "a versão " + files::name(file) + " está " + s.state;
-                }
-            if (!known) why = "a versão " + files::name(file) + " não está entre as fontes da referência";
-        }
-        if (!why.empty()) out.push_back({n.id, n.reference, file, why});
-    }
-    return out;
-}
-
 std::string source_sentence(const SourceState& s) {
     const std::string name = files::name(s.file) + (s.current ? " (a versão em uso)" : "");
     if (s.state == "ausente") return "Fonte " + name + " ausente.";
@@ -185,9 +151,7 @@ std::string source_sentence(const SourceState& s) {
     return "Fonte " + name + ": " + s.state + ".";
 }
 
-namespace {
-
-Result check_sources(Context& c, const Arguments& a) {
+Result check_sources(Context& c, const Arguments& a, const std::vector<BrokenAnchor>& anchors) {
     const std::string r = detail::root(c);
     Sums sums(r);
     Result x;
@@ -211,7 +175,7 @@ Result check_sources(Context& c, const Arguments& a) {
                             .set("situacao", s.state));
         }
     }
-    for (const BrokenAnchor& b : broken_anchors(c.workspace, c.project)) {
+    for (const BrokenAnchor& b : anchors) {
         if (a.words.size() && b.reference != a.word(0)) continue;
         ++problems;
         x.rows.push_back({b.reference, "âncora de " + b.note, "", b.why});
@@ -226,6 +190,8 @@ Result check_sources(Context& c, const Arguments& a) {
                           : "todas como foram incorporadas.");
     return x;
 }
+
+namespace {
 
 // A version of a source brought back from a verified backup: only when the file there is exactly the one recorded.
 // What is in its place now is kept beside it, never removed.
@@ -272,13 +238,6 @@ Result recover(Context& c, const Arguments& a) {
 
 std::vector<Command> source_commands() {
     return {
-        {"referencia fontes confere",
-         "referencia confere-fontes",
-         "[chave]",
-         "Confere cada versão das fontes pelo SHA-256 registrado, e as âncoras das notas",
-         {{"problemas", "", "", "mostra só o que não confere"}},
-         Scope::Everywhere,
-         check_sources},
         {"referencia recupera",
          "",
          "<chave>",

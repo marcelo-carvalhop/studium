@@ -1,25 +1,13 @@
 // STU160: the whole schedule. STU162: one day, with what was planned and what was recorded.
 #include <algorithm>
 
-#include "base/files.hpp"
 #include "base/text.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
 #include <map>
 #include <set>
-#include "app/editors.hpp"
-#include "core/assinatura.hpp"
-#include "core/copia.hpp"
-#include "core/credito.hpp"
-#include "core/espaco.hpp"
-#include "core/lixeira.hpp"
-#include "core/memoria.hpp"
-#include "core/settings.hpp"
 #include "core/notae.hpp"
-#include "core/origem.hpp"
-#include "base/process.hpp"
 #include "ui/form.hpp"
-#include "core/fundacao.hpp"
 #include "panels/formulario.hpp"
 
 namespace studium::panels {

@@ -1,37 +1,9 @@
 // The screens and what opens them: the table of panels (panel_names), the targets of the launcher and of
 // `studium indice`, the command groups of each screen and the commands of what it shows (STU091).
 #include "app/commands_interno.hpp"
-#include "core/dicionario.hpp"
-#include "core/exemplaria.hpp"
 #include "base/sha256.hpp"
 #include "app/commands.hpp"
 #include "core/bibliotheca.hpp"
-#include "core/copia.hpp"
-#include "core/assinatura.hpp"
-#include "core/credito.hpp"
-#include "core/lixeira.hpp"
-#include "app/diagnostico.hpp"
-#include "app/operacoes.hpp"
-#include "app/teclas.hpp"
-#include "core/backup.hpp"
-#include "core/integridade.hpp"
-#include "core/recuperacao.hpp"
-#include "core/espaco.hpp"
-#include "core/settings.hpp"
-#include "core/diarium.hpp"
-#include "core/planejamento.hpp"
-#include "core/notae.hpp"
-#include "core/origem.hpp"
-#include "core/perfis.hpp"
-#include "core/revisao.hpp"
-#include "core/scriptorium.hpp"
-#include "core/edicoes.hpp"
-#include "core/promocao.hpp"
-#include "core/submissoes.hpp"
-#include "core/investigatio.hpp"
-#include "core/memoria.hpp"
-#include "core/praesentatio.hpp"
-#include "core/indice.hpp"
 
 #include <algorithm>
 #include <map>
@@ -40,14 +12,9 @@
 #include <cstdlib>
 
 #include "app/app.hpp"
-#include "app/editors.hpp"
 #include "app/session.hpp"
-#include "base/files.hpp"
-#include "base/process.hpp"
-#include "base/text.hpp"
 #include "base/transaction.hpp"
 #include "embedded.hpp"
-#include "core/fundacao.hpp"
 
 namespace studium {
 

@@ -24,6 +24,7 @@
 #include "core/memoria.hpp"
 #include "fixture.hpp"
 #include "core/fundacao.hpp"
+#include "core/conhecimento.hpp"
 
 using namespace studium;
 using fixture::Screen;
@@ -753,10 +754,10 @@ TEST(not_001_vinculos_nos_dois_sentidos_e_mover) {
     CHECK(!files::exists(root_of(s) + "/Notae/Acervo/b.org") && files::exists(root_of(s) + "/Notae/Temas/b.org"));
     EQUAL(note_of(s, "b").path, std::string("Notae/Temas/b.org"));
     CHECK(has(body_of(s, "a"), "[[file:../Temas/b.org][a outra]]"));
-    const std::vector<notae::Link> into_b = notae::link_table(s.ws, "tcc", note_of(s, "b"));
+    const std::vector<notae::Link> into_b = conhecimento::link_table(s.ws, "tcc", note_of(s, "b"));
     CHECK(link_in(into_b, "entrada", "vínculo", "a") && link_in(into_b, "entrada", "fundamentada por", "a"));
     CHECK(link_in(into_b, "entrada", "link", "a") && link_in(into_b, "entrada", "chamada", "Scriptorium/capitulo.org"));
-    const std::vector<notae::Link> out_of_a = notae::link_table(s.ws, "tcc", note_of(s, "a"));
+    const std::vector<notae::Link> out_of_a = conhecimento::link_table(s.ws, "tcc", note_of(s, "a"));
     const notae::Link* cited = link_in(out_of_a, "saída", "citação", "@inexistente");
     CHECK(cited && cited->broken && cited->state == "ausente");
     CHECK(link_in(out_of_a, "saída", "vínculo", "b") && !link_in(out_of_a, "saída", "vínculo", "b")->broken);
@@ -842,8 +843,9 @@ TEST(not_003_relacoes_tipadas) {
         if (x.name == "notae relaciona")
             x.run(other, Arguments{{"fora", "a"},
                                    {{"tipo", "complementa"}, {"motivo", "Mesmo método"}, {"projeto-alvo", "tcc"}}});
-    CHECK(!link_in(notae::link_table(s.ws, "tcc", note_of(s, "a")), "entrada", "complementada por", "fora"));
-    CHECK(link_in(notae::link_table(s.ws, "tcc", note_of(s, "a"), true), "entrada", "complementada por", "fora"));
+    CHECK(!link_in(conhecimento::link_table(s.ws, "tcc", note_of(s, "a")), "entrada", "complementada por", "fora"));
+    CHECK(
+        link_in(conhecimento::link_table(s.ws, "tcc", note_of(s, "a"), true), "entrada", "complementada por", "fora"));
     cmd(s, "notae relaciona", {"a", "b"}, {{"tipo", "contradiz"}, {"remove", ""}});
     EQUAL(cmd(s, "notae relacoes", {"a"}, {{"tipo", "contradiz"}}).rows.size(), size_t(0));
 }
@@ -993,7 +995,7 @@ TEST(not_007_captura_e_decisoes) {
     cmd(s, "notae captura", {"Ideia do capítulo"}, {{"tipo", "fichamento"}, {"origem", "Scriptorium/capitulo.org"}});
     const notae::Note captured = note_of(s, "ideia-do-capitulo");
     EQUAL(captured.type, std::string("fichamento"));
-    CHECK(link_in(notae::link_table(s.ws, "tcc", captured), "saída", "captura", "Scriptorium/capitulo.org"));
+    CHECK(link_in(conhecimento::link_table(s.ws, "tcc", captured), "saída", "captura", "Scriptorium/capitulo.org"));
     THROWS(cmd(s, "notae captura", {"Fora"}, {{"origem", "../../etc/passwd"}}));
     // From the Scriptorium and the Bibliotheca, the capture begins with where it came from.
     Screen texts(s.ws, 100, 30, "tcc/scriptorium");

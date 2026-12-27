@@ -5,8 +5,6 @@
 #include "core/bibliotheca_interno.hpp"
 #include "core/history.hpp"
 #include "core/markup.hpp"
-#include "core/notae.hpp"
-#include "base/csv.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
 #include "base/transaction.hpp"

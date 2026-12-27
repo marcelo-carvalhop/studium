@@ -3,6 +3,7 @@
 // share among themselves is in core/bibliotheca_interno.hpp.
 #pragma once
 #include <map>
+#include <set>
 #include "core/command.hpp"
 
 namespace studium::bib {
@@ -50,7 +51,26 @@ struct Audit {
     int citations = 0;
     bool complete = true;
 };
-Audit audit(const Workspace&, const std::string& project);
+// A note anchored to a version of a source that is no longer that version. The Notae find them
+// (notae::broken_anchors); the audit and the check of the sources show them beside their own findings.
+struct BrokenAnchor {
+    std::string note, reference, file, why;
+};
+Audit audit(const Workspace&, const std::string& project, const std::vector<BrokenAnchor>& anchors);
+// What the texts of the Scriptorium cite, and what was counted ("12 chaves citadas em 3 documentos"): the options
+// --citadas, --documento and --obra choose by it. The Bibliotheca does not know how a work is made; whoever calls
+// it says how to find the citations (core/conhecimento, by the Scriptorium), and is asked only when one of those
+// options is given.
+struct Citations {
+    std::set<std::string> keys;
+    std::vector<std::string> notes;
+};
+using Citing = std::function<Citations(const Arguments&)>;
+// The Bibliotheca's part of three commands that core/conhecimento declares: referencia auditoria, with the audit
+// already made; referencia exporta; referencia fontes confere, with the anchors of the notes.
+Result audit_report(Context&, const Arguments&, const Audit&, const Citing&);
+Result export_references(Context&, const Arguments&, const Citing&);
+Result check_sources(Context&, const Arguments&, const std::vector<BrokenAnchor>& anchors);
 // referencias.bib as the records make it (the person's own lines kept), and whether the file on disk is that;
 // both throw when a record cannot be read. regenerate writes it, when it differs, and records the version;
 // returns the path written, or "".
@@ -69,11 +89,6 @@ std::vector<SourceState> source_states(const Workspace&, const std::string& proj
 std::map<std::string, std::vector<SourceState>> all_source_states(const Workspace&, const std::string& project,
                                                                   const std::vector<Record>&, bool fresh = false);
 std::string source_sentence(const SourceState&);  // "Fonte 0002.pdf alterada desde a incorporação: ..."
-// The notes anchored to a version of a source that is no longer that version.
-struct BrokenAnchor {
-    std::string note, reference, file, why;
-};
-std::vector<BrokenAnchor> broken_anchors(const Workspace&, const std::string& project);
 // Where each field came from and what the person did with it (BIB-003): "manual", "declarado", "extraído, a
 // conferir", "conferido", or "divergente", with the other value in `other`.
 struct FieldOrigin {

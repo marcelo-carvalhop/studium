@@ -2,9 +2,6 @@
 #include "core/alteracao.hpp"
 #include "core/bibliotheca_interno.hpp"
 #include "core/history.hpp"
-#include "core/markup.hpp"
-#include "core/notae.hpp"
-#include "base/csv.hpp"
 #include "base/files.hpp"
 #include "base/sha256.hpp"
 #include "base/transaction.hpp"
@@ -897,40 +894,61 @@ Result list_tags(Context& c, const Arguments&) {
     if (c.interactive) r.message = labels.empty() ? "Nenhuma etiqueta." : text::join(labels, ", ");
     return r;
 }
-Result linked(Context& c, const Arguments& a, bool essay) {
-    auto rec = managed(c, a);
-    auto title = a.rest(1);
-    if (title.empty() || text::has_control(title)) throw Error("Informe o título do texto.");
-    auto dir = "Notae/Referencias/" + rec.key + (essay ? "/Ensaios" : "/Notas");
-    const auto r = root(c);
-    files::make_directories(path(r, dir));
-    auto slug = text::slug(title);
-    if (slug.empty()) throw Error("Título sem identificador válido.");
-    auto rel = dir + "/" + slug + ".org";
-    files::write_new(path(r, rel), "#+TITLE: " + title + "\n#+STUDIUM_REFERENCE: " + rec.key + "\n#+STUDIUM_KIND: " +
-                                       (essay ? "ensaio" : "nota") + "\n#+STUDIUM_VISIBILITY: private\n\n" +
-                                       (essay ? "* Tese\n\n* Argumentação\n\n* Evidências e discussão\n\n* Conclusão\n"
-                                              : "* Observações\n\n* Questões\n") +
-                                       "\n");
-    std::string registration;
-    try {
-        registration = notae::register_linked(r, rel, title, essay ? "ensaio" : "nota", rec.key);
-    } catch (...) {
-        files::remove_file(path(r, rel));
-        throw;
-    }
-    append_event(r, rec.key, std::string(essay ? "ensaio criado: " : "nota criada: ") + title);
-    record_change(c, "Notae: " + title, {rel, timeline(rec.key), registration});
-    Result x;
-    x.changed = true;
-    x.message = "Texto vinculado: " + rel;
-    if (a.has("abrir")) x.edit = path(r, rel);
-    return x;
-}
 }  // namespace detail
 using namespace detail;
 
 std::string bibtex_entry(const Record& record, bool biblatex) { return bibtex(record, biblatex); }
+
+Result audit_report(Context& c, const Arguments& args, const Audit& a, const Citing& citing) {
+    root(c);
+    // A scope, as the export has (BIB-009): the findings about the references chosen, retired and pending
+    // ones included, and about the ones merged into them. A citation of a key the catalogue does not have
+    // stays: no filter can place it.
+    std::optional<std::set<std::string>> scope;
+    size_t chosen = 0;
+    for (const char* o : {"chaves", "citadas", "documento", "obra", "etiqueta", "autor", "ano", "tipo", "leitura"})
+        if (args.has(o)) {
+            Arguments all = args, filters = args;
+            all.options["retiradas"] = "";
+            all.options["sem-fonte"] = "";
+            filters.options.erase("sem-fonte");
+            scope.emplace();
+            for (const Record& r : selection(c, all, citing).records)
+                if (matches(r, filters)) scope->insert(r.key);
+            chosen = scope->size();
+            break;
+        }
+    std::set<std::string> known;
+    if (scope)
+        for (const Record& r : list(c.workspace, c.project)) {
+            known.insert(r.key);
+            if (scope->count(r.data.str("fundida_em"))) scope->insert(r.key);
+        }
+    Result x;
+    x.heads = {"Chave", "Categoria", "Constatação"};
+    x.json = Json::object();
+    Json findings = Json::array();
+    size_t shown = 0;
+    for (const auto& i : a.issues) {
+        if (scope && known.count(i.key) && !scope->count(i.key)) continue;
+        ++shown;
+        x.rows.push_back({i.key, i.category, i.detail});
+        findings.push(Json::object()
+                          .set("key", i.key)
+                          .set("category", i.category)
+                          .set("detail", i.detail)
+                          .set("document", i.document));
+    }
+    x.json.set("documents", a.documents)
+        .set("citations", a.citations)
+        .set("complete", a.complete)
+        .set("findings", findings);
+    x.message = text::count(shown, "constatação", "constatações") + ", " +
+                text::count(a.documents, "documento", "documentos") + " do Scriptorium" +
+                (scope ? "; escopo: " + text::count(chosen, "referência", "referências") + "." : ".");
+    if (c.interactive && !scope) x.open = c.project + "/referencia-auditoria";
+    return x;
+}
 const std::vector<Field>& fields() {
     static const std::vector<Field> v = {{"type", "Tipo", "IDENTIFICAÇÃO"},
                                          {"title", "Título", ""},
@@ -1285,20 +1303,6 @@ std::vector<Command> commands() {
          Scope::Everywhere,
          set_tag},
         {"referencia etiquetas", "", "", "Lista etiquetas das referências ativas", {}, Scope::Everywhere, list_tags},
-        {"referencia nota",
-         "",
-         "<chave> <título>",
-         "Cria nota vinculada",
-         {{"abrir", "", "", "abre no editor"}},
-         Scope::Everywhere,
-         [](Context& c, const Arguments& a) { return linked(c, a, false); }},
-        {"referencia ensaio",
-         "",
-         "<chave> <título>",
-         "Cria ensaio vinculado",
-         {{"abrir", "", "", "abre no editor"}},
-         Scope::Everywhere,
-         [](Context& c, const Arguments& a) { return linked(c, a, true); }},
         {"referencia leitura",
          "",
          "<chave> <estado>",
@@ -1306,73 +1310,6 @@ std::vector<Command> commands() {
          {},
          Scope::Everywhere,
          set_reading},
-        {"referencia auditoria",
-         "",
-         "",
-         "Verifica fontes, metadados, duplicatas e citações locais",
-         {{"chaves", "", "<a,b,...>", "só estas referências"},
-          {"citadas", "", "", "só as citadas nos textos do Scriptorium"},
-          {"documento", "", "<arquivo>", "só as citadas neste texto"},
-          {"obra", "", "<obra>", "só as citadas nos textos desta obra"},
-          {"etiqueta", "", "<texto>", "só as com esta etiqueta"},
-          {"autor", "", "<texto>", "autoria"},
-          {"ano", "", "<AAAA>", "ano"},
-          {"tipo", "", "<tipo>", "tipo documental"},
-          {"leitura", "", "<estado>", "estado de leitura"}},
-         Scope::Everywhere,
-         [](Context& c, const Arguments& args) {
-             root(c);
-             auto a = audit(c.workspace, c.project);
-             // A scope, as the export has (BIB-009): the findings about the references chosen, retired and pending
-             // ones included, and about the ones merged into them. A citation of a key the catalogue does not have
-             // stays: no filter can place it.
-             std::optional<std::set<std::string>> scope;
-             size_t chosen = 0;
-             for (const char* o :
-                  {"chaves", "citadas", "documento", "obra", "etiqueta", "autor", "ano", "tipo", "leitura"})
-                 if (args.has(o)) {
-                     Arguments all = args, filters = args;
-                     all.options["retiradas"] = "";
-                     all.options["sem-fonte"] = "";
-                     filters.options.erase("sem-fonte");
-                     scope.emplace();
-                     for (const Record& r : selection(c, all).records)
-                         if (matches(r, filters)) scope->insert(r.key);
-                     chosen = scope->size();
-                     break;
-                 }
-             std::set<std::string> known;
-             if (scope)
-                 for (const Record& r : list(c.workspace, c.project)) {
-                     known.insert(r.key);
-                     if (scope->count(r.data.str("fundida_em"))) scope->insert(r.key);
-                 }
-             Result x;
-             x.heads = {"Chave", "Categoria", "Constatação"};
-             x.json = Json::object();
-             Json findings = Json::array();
-             size_t shown = 0;
-             for (auto& i : a.issues) {
-                 if (scope && known.count(i.key) && !scope->count(i.key)) continue;
-                 ++shown;
-                 x.rows.push_back({i.key, i.category, i.detail});
-                 findings.push(Json::object()
-                                   .set("key", i.key)
-                                   .set("category", i.category)
-                                   .set("detail", i.detail)
-                                   .set("document", i.document));
-             }
-             x.json.set("documents", a.documents)
-                 .set("citations", a.citations)
-                 .set("complete", a.complete)
-                 .set("findings", findings);
-             x.message = text::count(shown, "constatação", "constatações") + ", " +
-                         text::count(a.documents, "documento", "documentos") + " do Scriptorium" +
-                         (scope ? "; escopo: " + text::count(chosen, "referência", "referências") + "." : ".");
-             if (c.interactive && !scope) x.open = c.project + "/referencia-auditoria";
-             return x;
-         },
-         {.summary = true}},
         {"referencia consulta-id",
          "",
          "<tipo> <identificador>",
@@ -1561,28 +1498,6 @@ std::vector<Command> commands() {
              }
              return x;
          }},
-        {"referencia exporta",
-         "",
-         "<formato>",
-         "Exporta BibTeX, BibLaTeX, RIS, CSL JSON, CSL ou CSV",
-         {{"saida", "", "<caminho>", "arquivo em Bibliotheca/Exportacoes"},
-          {"estilo", "", "<norma>", "estilo CSL"},
-          {"planilha", "", "", "CSV para planilha: texto que pareça fórmula recebe ' na frente"},
-          {"separador", "", "<,|;|tab>", "separador do CSV; vírgula se omitido"},
-          {"retiradas", "", "", "inclui retiradas"},
-          {"sem-fonte", "", "", "inclui fontes pendentes deliberadamente"},
-          {"chaves", "", "<a,b,...>", "só estas referências"},
-          {"citadas", "", "", "só as citadas nos textos do Scriptorium"},
-          {"documento", "", "<arquivo>", "só as citadas neste texto"},
-          {"obra", "", "<obra>", "só as citadas nos textos desta obra"},
-          {"etiqueta", "", "<texto>", "só as com esta etiqueta"},
-          {"autor", "", "<texto>", "autoria"},
-          {"ano", "", "<AAAA>", "ano"},
-          {"tipo", "", "<tipo>", "tipo documental"},
-          {"leitura", "", "<estado>", "estado de leitura"}},
-         Scope::Everywhere,
-         export_records,
-         {.background = [](const Arguments& a) { return a.word(0) == "csl"; }}},
         {"referencia estilos", "", "", "Lista repositório de estilos", {}, Scope::Everywhere, style_list},
         {"referencia estilo instala",
          "",
@@ -1592,7 +1507,7 @@ std::vector<Command> commands() {
          Scope::Everywhere,
          style_install,
          {.background = [](const Arguments& a) { return !a.has("arquivo"); }}}};
-    for (std::vector<Command> more : {source_commands(), cache_commands(), curation_commands(), matrix_commands()})
+    for (std::vector<Command> more : {source_commands(), cache_commands(), curation_commands()})
         for (Command& x : more) out.push_back(std::move(x));
     return out;
 }

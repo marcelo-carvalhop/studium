@@ -2,19 +2,29 @@
 // columns the person names. Every cell is written by the person: a short text, or a link to the note where the long
 // text is (nota:<id>), with the evidence behind it. A reference retired from the catalogue, or a row taken out of the
 // matrix, keeps what was written about it. One file per matrix, Bibliotheca/Matrizes/<id>.json.
+#include "core/matriz.hpp"
+
 #include <algorithm>
-#include "core/alteracao.hpp"
 #include <map>
 #include <set>
 
 #include "base/csv.hpp"
+#include "base/date.hpp"
 #include "base/files.hpp"
 #include "base/text.hpp"
-#include "core/bibliotheca_interno.hpp"
+#include "core/alteracao.hpp"
+#include "core/bibliotheca.hpp"
 #include "core/notae.hpp"
 
-namespace studium::bib {
+namespace studium::matriz {
 namespace {
+
+using bib::Record;
+
+std::string root(Context& c) {
+    c.project = c.need_project();
+    return c.workspace.project_path(c.project);
+}
 
 constexpr const char* kFolder = "Bibliotheca/Matrizes";
 constexpr size_t kCell = 500;
@@ -86,10 +96,10 @@ Json dump(const Matrix& m) {
 }
 
 Matrix load(Context& c, const std::string& id, files::Loaded* raw) {
-    const std::string r = detail::root(c);
+    const std::string r = root(c);
     const std::string safe_id = text::slug(id);
     if (safe_id.empty() || safe_id != id) throw UsageError("Matriz: o identificador que matriz lista mostra.");
-    *raw = files::load_for_change(detail::path(r, file_of(id)), 8u << 20);
+    *raw = files::load_for_change(files::safe(r, file_of(id)), 8u << 20);
     if (raw->missing()) throw Error("Matriz não encontrada: " + id + ". matriz lista mostra as do projeto.");
     try {
         return parse(Json::parse_strict(raw->bytes));
@@ -98,9 +108,9 @@ Matrix load(Context& c, const std::string& id, files::Loaded* raw) {
     }
 }
 void store(Context& c, const Matrix& m, const files::Loaded& before, const std::string& what) {
-    const std::string r = detail::root(c);
-    files::make_directories(detail::path(r, kFolder));
-    files::replace(detail::path(r, file_of(m.id)), dump(m).dump() + "\n", before);
+    const std::string r = root(c);
+    files::make_directories(files::safe(r, kFolder));
+    files::replace(files::safe(r, file_of(m.id)), dump(m).dump() + "\n", before);
     record_change(c, "Bibliotheca: matriz " + m.id + " — " + what, {file_of(m.id)});
 }
 std::string column_of(const Matrix& m, std::string_view written) {
@@ -120,7 +130,7 @@ Matrix::Row* row_of(Matrix& m, const std::string& key) {
 }
 
 Result create(Context& c, const Arguments& a) {
-    const std::string r = detail::root(c);
+    const std::string r = root(c);
     const std::string title = text::trim(a.rest());
     if (title.empty() || title.size() > 200 || text::has_control(title))
         throw UsageError("Título da matriz: uma linha.");
@@ -139,9 +149,9 @@ Result create(Context& c, const Arguments& a) {
         m.columns.emplace_back(id, label);
     }
     if (m.columns.empty()) throw UsageError("Diga as colunas: --colunas \"Tema;Método;Resultados\".");
-    const std::string target = detail::path(r, file_of(m.id));
+    const std::string target = files::safe(r, file_of(m.id));
     if (files::exists(target)) throw Error("Já existe a matriz " + m.id + ".");
-    files::make_directories(detail::path(r, kFolder));
+    files::make_directories(files::safe(r, kFolder));
     files::write_new(target, dump(m).dump() + "\n");
     record_change(c, "Bibliotheca: matriz " + m.id + " criada", {file_of(m.id)});
     Result x;
@@ -152,13 +162,13 @@ Result create(Context& c, const Arguments& a) {
 }
 
 Result list_matrices(Context& c, const Arguments&) {
-    const std::string r = detail::root(c);
+    const std::string r = root(c);
     Result x;
     x.heads = {"Matriz", "Título", "Referências", "Colunas"};
     x.json = Json::array();
-    for (const files::Entry& f : files::list(detail::path(r, kFolder))) {
+    for (const files::Entry& f : files::list(files::safe(r, kFolder))) {
         if (!f.regular || files::extension(f.name) != ".json") continue;
-        const files::Loaded l = files::load(detail::path(r, std::string(kFolder) + "/" + f.name), 8u << 20);
+        const files::Loaded l = files::load(files::safe(r, std::string(kFolder) + "/" + f.name), 8u << 20);
         try {
             const Matrix m = parse(Json::parse_strict(l.bytes));
             const long in = std::count_if(m.rows.begin(), m.rows.end(), [](auto& row) { return !row.out; });
@@ -179,7 +189,7 @@ Result include(Context& c, const Arguments& a) {
     Matrix m = load(c, a.word(0), &raw);
     std::vector<std::string> added;
     for (size_t i = 1; i < a.words.size(); ++i) {
-        const Record rec = get(c.workspace, c.project, a.words[i]);
+        const Record rec = bib::get(c.workspace, c.project, a.words[i]);
         if (rec.legacy) throw Error(rec.key + " é um registro legado: adote-o antes (referencia adota).");
         if (Matrix::Row* r = row_of(m, rec.key)) {
             if (!r->out) throw Error(rec.key + " já está na matriz.");
@@ -261,7 +271,7 @@ Result add_column(Context& c, const Arguments& a) {
 // matrix (or by a column), with the rows a filter keeps.
 csv::Rows table_of(Context& c, const Matrix& m, const Arguments& a, std::vector<std::string>* notes) {
     std::map<std::string, Record> refs;
-    for (Record& r : list(c.workspace, c.project)) refs[r.key] = std::move(r);
+    for (Record& r : bib::list(c.workspace, c.project)) refs[r.key] = std::move(r);
     csv::Rows rows;
     std::vector<std::string> head = {"chave", "referência"};
     for (const auto& [id, label] : m.columns) head.push_back(label);
@@ -380,12 +390,12 @@ Result export_matrix(Context& c, const Arguments& a) {
         data += "\\hline\n\\end{tabular}\n";
     } else
         throw UsageError("Formato: csv, org ou latex.");
-    const std::string r = detail::root(c);
+    const std::string r = root(c);
     const std::string rel = "Bibliotheca/Exportacoes/matriz-" + m.id + "." + ext;
-    files::make_directories(detail::path(r, "Bibliotheca/Exportacoes"));
-    if (files::exists(detail::path(r, rel)) && !a.has("confirmar"))
+    files::make_directories(files::safe(r, "Bibliotheca/Exportacoes"));
+    if (files::exists(files::safe(r, rel)) && !a.has("confirmar"))
         throw Error(rel + " já existe; para escrever por cima: --confirmar");
-    files::write_atomic(detail::path(r, rel), data);
+    files::write_atomic(files::safe(r, rel), data);
     record_change(c, "Bibliotheca: matriz " + m.id + " exportada (" + format + ")", {rel});
     Result x;
     x.changed = true;
@@ -395,7 +405,7 @@ Result export_matrix(Context& c, const Arguments& a) {
 
 }  // namespace
 
-std::vector<Command> matrix_commands() {
+std::vector<Command> commands() {
     const Option show_filter = {"filtro", "", "<coluna=texto>", "só as linhas cuja célula tem o texto"};
     const Option show_order = {"ordem", "", "<coluna>", "ordena pela coluna"};
     const Option show_out = {"retiradas", "", "", "inclui as linhas tiradas da matriz"};
@@ -459,4 +469,4 @@ std::vector<Command> matrix_commands() {
     };
 }
 
-}  // namespace studium::bib
+}  // namespace studium::matriz

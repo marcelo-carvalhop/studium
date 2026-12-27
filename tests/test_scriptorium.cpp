@@ -11,6 +11,7 @@
 #include "core/perfis.hpp"
 #include "core/origem.hpp"
 #include "base/process.hpp"
+#include "core/conhecimento.hpp"
 using namespace studium;
 using namespace studium::scriptorium;
 using namespace std::string_literals;
@@ -1453,7 +1454,7 @@ TEST(compositio_promocao_editorial) {
     CHECK(listed.json.items().size() == 1);
     EQUAL(listed.json.items().front().str("situacao"), "conferida");
     CHECK(!listed.json.items().front().flag("texto_editado"));
-    const auto links = notae::link_table(s.ws, "tcc", notae::get(s.ws, "tcc", "metodo"));
+    const auto links = conhecimento::link_table(s.ws, "tcc", notae::get(s.ws, "tcc", "metodo"));
     CHECK(std::any_of(links.begin(), links.end(),
                       [&](const auto& l) { return l.kind == "promoção editorial" && l.open == "arquivo:" + path; }));
     const auto w = work(s.ws, "tcc");

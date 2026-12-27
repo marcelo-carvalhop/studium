@@ -12,19 +12,8 @@
 #include <cstdlib>
 #include <map>
 
-#include "app/editors.hpp"
-#include "core/bibliotheca.hpp"
-#include "core/diarium.hpp"
-#include "core/lixeira.hpp"
-#include "core/recuperacao.hpp"
-#include "core/settings.hpp"
-#include "core/notae.hpp"
-#include "core/scriptorium.hpp"
-#include "core/investigatio.hpp"
-#include "core/praesentatio.hpp"
 #include "base/files.hpp"
 #include "base/log.hpp"
-#include "base/process.hpp"
 #include "base/text.hpp"
 #include "panels/panels.hpp"
 

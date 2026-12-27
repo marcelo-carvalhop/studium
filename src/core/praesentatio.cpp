@@ -15,7 +15,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "base/csv.hpp"
 #include "base/error.hpp"
 #include "base/files.hpp"
 #include "base/json.hpp"
@@ -29,9 +28,6 @@
 #include "core/investigatio.hpp"
 #include "core/limpeza.hpp"
 #include "core/markup.hpp"
-#include "core/notae.hpp"
-#include "core/origem.hpp"
-#include "core/genres.hpp"
 #include "embedded.hpp"
 
 namespace studium::praesentatio {

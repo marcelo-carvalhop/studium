@@ -12,15 +12,6 @@
 #include "panels/panels.hpp"
 #include <map>
 #include <set>
-#include "app/editors.hpp"
-#include "core/copia.hpp"
-#include "core/credito.hpp"
-#include "core/espaco.hpp"
-#include "core/memoria.hpp"
-#include "core/settings.hpp"
-#include "core/notae.hpp"
-#include "core/origem.hpp"
-#include "base/process.hpp"
 #include "ui/form.hpp"
 #include "core/fundacao.hpp"
 #include "panels/formulario.hpp"

@@ -3,16 +3,10 @@
 #include "panels/panels.hpp"
 #include "panels/common.hpp"
 #include "core/scriptorium.hpp"
-#include "core/dicionario.hpp"
 #include "core/edicoes.hpp"
 #include "core/exemplaria.hpp"
-#include "core/genres.hpp"
-#include "core/origem.hpp"
-#include "core/bibliotheca.hpp"
-#include "core/perfis.hpp"
 #include "base/sha256.hpp"
 #include "base/text.hpp"
-#include "base/files.hpp"
 #include "ui/form.hpp"
 #include <algorithm>
 #include <map>

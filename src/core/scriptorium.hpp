@@ -2,9 +2,10 @@
 // audit and the export, the transcription and the reading (docs/modulos/SCRIPTORIUM.md). Its files share
 // core/scriptorium_interno.hpp; those of the works, core/manuscript_interno.hpp.
 #pragma once
-#include "core/command.hpp"
-#include <set>
 #include <map>
+#include <set>
+#include "core/bibliotheca.hpp"
+#include "core/command.hpp"
 namespace studium::scriptorium {
 // Verse keeps its line breaks; Quote is prose set apart; Rule separates scenes ("-----").
 enum class Kind { Text, Heading, Table, Formula, Code, Figure, Error, Verse, Quote, Rule };
@@ -244,5 +245,9 @@ std::vector<bool> editorial_lines(std::string_view raw);
 bool public_note_excerpt(const Workspace&, const std::string& project, const std::string& path, std::string_view);
 std::string figure_number(int n);
 std::string section_path(std::string_view title, std::string_view id);
+// What the texts cite, for the Bibliotheca's choice by citation (BIB-007): every text of the Scriptorium
+// (--citadas), one of them (--documento) or the texts of a work (--obra), the work compiled when it takes parts of
+// texts. Throws when the document or the work is not there, or the work does not compile.
+bib::Citations citations(const Workspace&, const std::string& project, const Arguments&);
 std::vector<Command> commands();
 }  // namespace studium::scriptorium

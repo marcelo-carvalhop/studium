@@ -11,7 +11,6 @@
 #include <cstdlib>
 #include <map>
 
-#include "app/editors.hpp"
 #include "core/bibliotheca.hpp"
 #include "core/diarium.hpp"
 #include "core/lixeira.hpp"

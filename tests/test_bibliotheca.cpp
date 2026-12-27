@@ -10,6 +10,7 @@
 #include <fstream>
 #include <utime.h>
 #include "core/history.hpp"
+#include "core/notae.hpp"
 using namespace studium;
 using fixture::Screen;
 using fixture::Space;
@@ -710,7 +711,7 @@ TEST(auditoria_somente_leitura) {
     files::write_new(r + "/Scriptorium/auditoria.md", "[@can2027] e contato exemplo@site.org.");
     auto before = files::read(r + "/Bibliotheca/referencias.bib");
     auto hist = files::read(r + "/" + bib::timeline("can2027"));
-    auto audit = bib::audit(s.ws, "tcc");
+    auto audit = bib::audit(s.ws, "tcc", notae::broken_anchors(s.ws, "tcc"));
     CHECK(audit.documents >= 3);
     CHECK(audit.citations >= 7);
     CHECK(audit.complete);

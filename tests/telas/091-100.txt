@@ -27,4 +27,4 @@
   Altera a composição sem modificar os textos.
   Comando ===> ___________________________________________________________________________________
   F1=Referência  F3=Voltar
-  Studium 1.4.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 COMANDOS 1/29
+  Studium 1.5.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 COMANDOS 1/29

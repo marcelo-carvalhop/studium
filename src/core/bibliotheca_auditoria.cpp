@@ -12,7 +12,7 @@
 namespace studium::bib {
 using namespace detail;
 
-Audit audit(const Workspace& w, const std::string& project) {
+Audit audit(const Workspace& w, const std::string& project, const std::vector<BrokenAnchor>& anchors) {
     Audit out;
     auto records = list(w, project);
     auto r = w.project_path(project);
@@ -78,7 +78,7 @@ Audit audit(const Workspace& w, const std::string& project) {
                 issue(*it->second, "Duplicata",
                       "Possível duplicata: " + other + " (" + d.reason + "). Confira com referencia funde.");
         }
-    for (const BrokenAnchor& b : broken_anchors(w, project))
+    for (const BrokenAnchor& b : anchors)
         out.issues.push_back(
             {b.reference, "Âncora", "Nota " + b.note + ": " + b.why + ".", {}, by_key.count(b.reference) > 0});
     // Deliberately limited citation recognition: bracketed Org/Pandoc citations

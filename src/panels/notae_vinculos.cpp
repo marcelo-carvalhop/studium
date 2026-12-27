@@ -1,8 +1,9 @@
 // STU127, the links of a note (NOT-001): what it points to and what points to it, in one table, each with the
 // state of the other side; Enter opens that side. The question it answers: "o que se apoia nesta nota, e em que
-// ela se apoia?". The rows come from notae::link_table, read in refresh(); nothing here writes.
+// ela se apoia?". The rows come from conhecimento::link_table, read in refresh(); nothing here writes.
 
 #include "base/text.hpp"
+#include "core/conhecimento.hpp"
 #include "core/notae.hpp"
 #include "panels/common.hpp"
 #include "panels/panels.hpp"
@@ -28,7 +29,7 @@ public:
 
     void refresh() override {
         note_ = notae::get(app.workspace(), app.session().id(), id_);
-        rows_ = notae::link_table(app.workspace(), app.session().id(), note_, all_);
+        rows_ = conhecimento::link_table(app.workspace(), app.session().id(), note_, all_);
         broken_ = 0;
         table_.rows.clear();
         for (const notae::Link& l : rows_) {

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(studium VERSION 1.4.0 LANGUAGES CXX)
+project(studium VERSION 1.5.0 LANGUAGES CXX)
 set(STUDIUM_VERSION_SUFFIX "")
 set(STUDIUM_RELEASE "${PROJECT_VERSION}${STUDIUM_VERSION_SUFFIX}")
 include(GNUInstallDirs)

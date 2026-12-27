@@ -1,18 +1,10 @@
 # Mudanças
 
-## 1.4.0 — Exemplaria
+## 1.5.0 — Firmitas
 
-- Catálogo local de modelos LaTeX, variantes, originais e adaptadores versionados.
-- Importação limitada de arquivos, diretórios e ZIP; inspeção lexical e manifestos.
-- Vínculo por obra, autorização explícita, conversão de fontes e PDF em isolamento.
-- Pacotes editáveis e edições congeladas com insumos, checksums e logs.
-- STU185 e integração com Compositio, ficha editorial e exportação.
-- Revisão: definições mínimas para o corpo do Pandoc em modelos de terceiros;
-  bibliografia BibTeX com natbib; prova sintética e situação dos adaptadores;
-  conflitos entre modelo e composição; selo de origem, licença e versão;
-  regras do perfil editorial com modelo; rastreabilidade EXM-001 a EXM-017.
-- F1 abre a ajuda da tela (STU091), com teclas, campos e só os comandos dela;
-  F1 outra vez, a referência (STU090). ← e → explicam as colunas das tabelas.
+Consolidação: o que a 1.4 acrescentou fica mais firme por dentro, sem mudar
+comandos, teclas, telas nem formatos.
+
 - Andamento dos comandos lentos (UI-CMD-011): o passo e, quando o comando conta,
   quantos de quantos, na linha de mensagem, no estado, em STU010 com medidor e,
   num terminal, na saída de erros do shell. Backup, conferência e restauração,
@@ -45,6 +37,29 @@
   com um índice em `docs/README.md`); os relatórios históricos não são mais
   instalados. Página de manual com todos os grupos de comandos; `CMakePresets.json`,
   `.clang-tidy`, alvo `uninstall` e sementes novas para o fuzzing.
+- Os módulos do conhecimento não formam mais ciclo: cada um vê só os que estão
+  abaixo dele, e o que mostra de um módulo acima chega como dado, reunido por
+  `core/conhecimento` (as âncoras das notas na auditoria da Bibliotheca, as
+  citações dos textos na exportação, as hipóteses, os cartões e os textos
+  promovidos nos vínculos de uma nota). As matrizes de literatura são um módulo
+  próprio. O teste de camadas não admite mais exceção.
+- O registro inteiro (nomes, apelidos, argumentos, escopo, curso e opções de
+  cada comando) é conferido contra `tests/registro.txt`.
+- Consulte as [notas de lançamento](docs/releases/RELEASE_NOTES_1.5.md).
+
+## 1.4.0 — Exemplaria
+
+- Catálogo local de modelos LaTeX, variantes, originais e adaptadores versionados.
+- Importação limitada de arquivos, diretórios e ZIP; inspeção lexical e manifestos.
+- Vínculo por obra, autorização explícita, conversão de fontes e PDF em isolamento.
+- Pacotes editáveis e edições congeladas com insumos, checksums e logs.
+- STU185 e integração com Compositio, ficha editorial e exportação.
+- Revisão: definições mínimas para o corpo do Pandoc em modelos de terceiros;
+  bibliografia BibTeX com natbib; prova sintética e situação dos adaptadores;
+  conflitos entre modelo e composição; selo de origem, licença e versão;
+  regras do perfil editorial com modelo; rastreabilidade EXM-001 a EXM-017.
+- F1 abre a ajuda da tela (STU091), com teclas, campos e só os comandos dela;
+  F1 outra vez, a referência (STU090). ← e → explicam as colunas das tabelas.
 - Consulte [Exemplaria](docs/modulos/EXEMPLARIA.md) e [notas de lançamento](docs/releases/RELEASE_NOTES_1.4.md).
 
 ## 1.3.0 — Dictionarium

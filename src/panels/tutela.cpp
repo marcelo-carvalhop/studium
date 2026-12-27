@@ -6,7 +6,6 @@
 
 #include "app/diagnostico.hpp"
 #include "app/operacoes.hpp"
-#include "base/files.hpp"
 #include "base/text.hpp"
 #include "core/integridade.hpp"
 #include "core/backup.hpp"

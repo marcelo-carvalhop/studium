@@ -100,7 +100,6 @@ Result extract_pdf(Context& c, const Arguments& a);
 Result import_file(Context& c, const Arguments& a);
 Result style_list(Context& c, const Arguments& a);
 Result style_install(Context& c, const Arguments& a);
-Result export_records(Context& c, const Arguments& a);
 // Pairs of records that look like one work, by identifier, by a source's SHA-256, or by title, authorship and
 // year; records merged into another are left out (BIB-002).
 struct DuplicatePair {
@@ -149,18 +148,17 @@ Lookup lookup_kept(const Workspace& w, const std::string& kind, const std::strin
                    std::string* note);
 std::vector<Command> cache_commands();
 
-// --- Curation (BIB-002, 003, 007, 008, 009), in bibliotheca_curadoria.cpp, and the matrix (BIB-001) ---
+// --- Curation (BIB-002, 003, 007, 008, 009), in bibliotheca_curadoria.cpp ---
 std::string label_of_state(std::string_view editorial);  // "retratação"
 // What an export takes: by keys, tag, the filters of the catalogue, the citations of the texts (all, one
-// document or one work); with what was left out, and why, in `notes`.
+// document or one work, as `citing` finds them); with what was left out, and why, in `notes`.
 struct Selection {
     std::vector<Record> records;
     std::vector<std::string> notes;
 };
-Selection selection(Context& c, const Arguments& a);
+Selection selection(Context& c, const Arguments& a, const Citing& citing);
 // The fields of the records that a format does not keep: "Série (2)".
 std::vector<std::string> losses(const std::vector<Record>& records, std::string_view format);
 std::vector<Command> curation_commands();
-std::vector<Command> matrix_commands();
 
 }  // namespace studium::bib

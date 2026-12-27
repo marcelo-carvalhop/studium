@@ -1,6 +1,5 @@
 // The commands of the works of a project: scriptorium composicao, obra, secao, exportar-manuscrito and their kin.
 #include "core/manuscript_interno.hpp"
-#include "core/dicionario.hpp"
 #include "core/alteracao.hpp"
 #include "core/markup.hpp"
 #include "core/edicoes.hpp"
@@ -10,8 +9,6 @@
 #include "core/catalog.hpp"
 #include "core/notae.hpp"
 #include "core/promocao.hpp"
-#include "core/investigatio.hpp"
-#include "core/isolamento.hpp"
 #include "core/genres.hpp"
 #include "core/origem.hpp"
 #include "core/perfis.hpp"
@@ -21,7 +18,6 @@
 #include "base/transaction.hpp"
 #include "core/espaco.hpp"
 #include "base/text.hpp"
-#include "base/process.hpp"
 #include <algorithm>
 #include <charconv>
 #include <chrono>

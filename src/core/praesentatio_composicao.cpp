@@ -31,7 +31,6 @@
 #include "core/markup.hpp"
 #include "core/notae.hpp"
 #include "core/origem.hpp"
-#include "core/genres.hpp"
 #include "embedded.hpp"
 
 namespace studium::praesentatio {

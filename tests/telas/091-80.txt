@@ -21,4 +21,4 @@
   Lista versões e adaptadores locais de publicação.
   Comando ===> _______________________________________________________________
   F1=Referência  F3=Voltar
-  Studium 1.4.0   /tmp/studium-teste-XXXXXX/Pesquisa              COMANDOS 1/8
+  Studium 1.5.0   /tmp/studium-teste-XXXXXX/Pesquisa              COMANDOS 1/8
