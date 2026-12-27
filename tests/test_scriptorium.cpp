@@ -132,9 +132,24 @@ TEST(formulario_ordem_e_ajuda) {
     Screen screen(s.ws, 120, 36, "tcc/scriptorium");
     screen.press({"n"});
     EQUAL(screen.code(), 141);
+    CHECK(screen.shows("Obra") && screen.shows("onde a forma do texto pede"));
+    // From the texts, a new one goes into the main work, and the composition opens on it.
     screen.type("Nova seção").press({"ctrl+s"});
-    EQUAL(screen.code(), 145);
+    EQUAL(screen.code(), 143);
     CHECK(files::is_file(s.ws.project_path("tcc") + "/Scriptorium/nova-secao.org"));
+    CHECK(screen.shows("Nova seção") && screen.shows("Na obra: Scriptorium/nova-secao.org"));
+    const auto in = [&](const std::string& path) {
+        for (const auto& sec : work(s.ws, "tcc").sections)
+            if (sec.path == path) return sec.included;
+        return false;
+    };
+    CHECK(in("Scriptorium/nova-secao.org"));
+    // "nenhuma" leaves it only in the Scriptorium, as the shell does without --obra; the reader opens it.
+    screen.press({"F3"});  // the composition opens over the texts, as M does
+    EQUAL(screen.code(), 140);
+    screen.press({"n"}).type("Avulsa").press({"tab", "tab", "left", "ctrl+s"});
+    EQUAL(screen.code(), 145);
+    CHECK(files::is_file(s.ws.project_path("tcc") + "/Scriptorium/avulsa.org") && !in("Scriptorium/avulsa.org"));
     cmd(s, "scriptorium nova", {"Primeira"}, {{"posicao", "1"}});
     EQUAL(list(s.ws, "tcc").front().title, std::string("Primeira"));
     screen.press({"F1"});
@@ -842,9 +857,8 @@ TEST(compositio_tui_nova_pesquisa_e_retirada) {
             s.ws.configure({{"simbolos", symbols}});
             Screen sc(s.ws, w, h, "tcc/composicao");
             EQUAL(sc.code(), 143);
-            CHECK(sc.shows("Nenhuma chamada"));
-            sc.press({"tab", "tab"});
-            CHECK(sc.shows("DISPONÍVEIS 1/1"));
+            CHECK(sc.shows("Obra vazia"));
+            CHECK(sc.shows("DISPONÍVEIS 1/1"));  // an empty work opens on the texts that can go into it
             sc.press({"i"});
             auto wk = work(s.ws, "tcc");
             CHECK(wk.sections.front().included && !wk.sections.front().id.empty());
@@ -1188,7 +1202,7 @@ TEST(compositio_fragmento_tui) {
             cmd(s, "scriptorium composicao nova", {name});
             const auto slug = text::slug(name);
             Screen sc(s.ws, width, height, "tcc/composicao/" + slug);
-            sc.press({"tab", "tab", "P"});
+            sc.press({"P"});  // an empty work opens on the texts that can go into it
             CHECK(sc.shows("FRAGMENTOS"));
             CHECK(sc.shows("#met"));
             sc.press({"i"});

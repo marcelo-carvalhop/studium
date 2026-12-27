@@ -4,8 +4,8 @@ A área 4 trabalha sobre seções Org na raiz de `Scriptorium/`. O conteúdo cie
 
 | Tela | Função |
 |---|---|
-| STU140 | Estrutura: formato, palavras, estimativa A4/B5, cópia e estado de cada texto |
-| STU141 | Criação: título, identificador e posição |
+| STU140 | Textos: onde cada um está na obra principal, formato, palavras, estimativa A4/B5, cópia e estado |
+| STU141 | Criação: título, identificador e a obra em que o texto entra |
 | STU142 | Bibliotecas de redação: materiais para inserir |
 | STU143 | Compositio: as chamadas da obra, a auditoria e os textos de fora |
 | STU145 | Leitura, foco entre blocos e acesso à origem |
@@ -14,7 +14,7 @@ A área 4 trabalha sobre seções Org na raiz de `Scriptorium/`. O conteúdo cie
 | STU147 | Obras do projeto: cada composição sobre os mesmos textos |
 | STU148 | Autoria editorial: seleção e ordem dos autores de uma obra |
 
-Em STU140: s/Enter lê, c retoma a transcrição, e/F4 edita, v/F6 registra versão, d seguido de Enter retira sem apagar. `S` muda o estado do texto (rascunho, revisão, pronto); o papel editorial é definido em STU143. P abre a navegação de outros arquivos. x exporta o texto compilado. Para restaurar, use o comando `scriptorium restaurar Scriptorium/secao.org`.
+Em STU140: s/Enter lê, c retoma a transcrição, e/F4 edita, v/F6 registra versão, d seguido de Enter retira sem apagar. A coluna Obra diz onde cada texto está na obra principal (`2.1`, como na composição) ou `fora`; os textos aparecem na ordem da obra, e os de fora no fim. `i` põe o texto da linha na obra principal, onde a sua forma pede; `M` abre a composição nele. `S` muda o estado do texto (rascunho, revisão, pronto); o papel editorial é definido em STU143. P abre a navegação de outros arquivos. x exporta o texto compilado. Para restaurar, use o comando `scriptorium restaurar Scriptorium/secao.org`.
 
 ## Formatos de texto legados
 
@@ -133,6 +133,32 @@ studium -p tcc scriptorium restaurar Scriptorium/metodologia.org
 
 A expansão de citações na transcrição é autor-data, com localizador Org quando fornecido. Não substitui processamento CSL completo; a exportação conserva as chaves para processamento bibliográfico posterior.
 
+## Organizar a obra
+
+A obra é a árvore de STU143: cada linha é uma chamada a um texto do Scriptorium (ou a um grupo, ou a um elemento que o Studium gera), e a coluna Ordem dá o número que ela terá: `1`, `2`, `2.1`. Os textos continuam nos seus arquivos; a obra só os chama.
+
+**Pôr um texto na obra.** De três modos:
+
+- Criá-lo já nela: `n` (ou F2) em STU143 abre STU141 com a obra e o lugar (logo depois da chamada da linha, no mesmo nível); `n` em STU140 também pergunta a obra, a principal por padrão, e o põe onde a sua forma pede (antes da conclusão). "nenhuma" o deixa só no Scriptorium.
+- Pô-lo nela depois: `i` em STU140, onde a coluna Obra diz `fora`, ou `i` em DISPONÍVEIS, a zona de baixo de STU143, com os textos que estão fora. Uma obra vazia abre ali.
+- Pelo esqueleto do tipo da obra: `scriptorium composicao esqueleto` põe o que a norma pede para começar e a obra ainda não tem. Numa monografia, num TCC, numa dissertação, numa tese ou num relatório (NBR 14724): capa, folha de rosto, resumo, sumário, introdução, conclusão e referências; num artigo (NBR 6022): resumo, introdução, conclusão e referências; num livro: sumário, introdução, conclusão e referências; num capítulo de livro: introdução, conclusão e referências. Um texto que já existe (pelo papel, pelo título ou pelo nome do arquivo) entra; só o que falta é criado, e o que a obra já tem fica como está.
+
+**Capítulos, seções e subseções.** `>` põe a chamada dentro da de cima: o capítulo vira uma seção dela, a seção vira subseção. `<` faz o contrário. `u` e `b` mudam a ordem entre irmãs, sempre com o que está abaixo; `M` leva a chamada para dentro de outra ou para a raiz. A coluna Papel diz o que cada nível é naquela obra quando o texto não declara papel próprio: numa monografia, numa tese ou num livro, capítulo, seção e subseção; num artigo ou num relatório, seção e subseção. Os títulos de dentro de um texto (`* Seção`, `** Subseção`) descem com ele: um capítulo pode ser um texto só, com as seções por dentro, ou um texto por seção, rebaixados abaixo dele. `h` mostra o sumário: as chamadas e, abaixo de cada texto, os títulos de dentro dele, com o número e o nível que terão na obra; F4 num desses títulos abre o texto na linha dele, porque é lá que ele muda. No sumário a obra não muda: `h` volta às chamadas, como nos catálogos, onde `h` mostra e esconde.
+
+**O texto que abre um capítulo.** Quando as seções de um capítulo são textos próprios, o que se escreve antes delas é a introdução do capítulo. Se o capítulo é um texto, ela é o próprio texto: as seções ficam abaixo dele (`>`). Se o capítulo é um grupo (`H`, um título sem arquivo), F4 nele prepara `scriptorium composicao introducao`: o grupo ganha um texto, `Scriptorium/<id>.org`, com o título do grupo, e passa a ser esse texto, com a mesma chamada, o mesmo nível e as mesmas seções abaixo. Nada se escreve no arquivo da obra, que só tem chamadas.
+
+**No shell**, cada ação tem a sua palavra, além de `scriptorium compoe … --acao …`: `scriptorium composicao inclui`, `exclui`, `sobe`, `desce`, `rebaixa`, `promove` e `move`, todas com `--obra`. Cada uma diz onde a chamada ficou ("Na obra, em 2.1: Amostras.").
+
+```sh
+studium -p tcc scriptorium composicao esqueleto
+studium -p tcc scriptorium nova "Método" --obra manuscrito --depois Scriptorium/introducao.org
+studium -p tcc scriptorium nova "Amostras" --obra manuscrito --depois Scriptorium/metodo.org
+studium -p tcc scriptorium composicao rebaixa Scriptorium/amostras.org
+studium -p tcc scriptorium composicao grupo "Parte experimental" --papel capitulo
+studium -p tcc scriptorium composicao introducao grupo:parte-experimental --abrir
+studium -p tcc scriptorium composicao move Scriptorium/metodo.org --pai Scriptorium/parte-experimental.org
+```
+
 ## Composição final
 
 A obra é um arquivo único feito só de chamadas aos textos, que continuam nos seus arquivos: `Scriptorium/Estrutura/manuscrito.org`. Nenhum texto é copiado. O Emacs (`C-c C-e`) e o Pandoc exportam esse arquivo como ele está, e o Studium o lê do mesmo modo.
@@ -164,9 +190,9 @@ A obra é um arquivo único feito só de chamadas aos textos, que continuam nos 
 
 Cada texto entra pelo seu título, como título de primeiro nível da obra; `:lines` deixa de fora o cabeçalho do texto (um exportador juntaria todos os títulos e autores num só), e `:minlevel 2` põe as seções do texto abaixo do título dele. O resumo e as referências, elementos pré e pós-textuais da NBR 14724, saem sem número (`:UNNUMBERED: t`, que o Emacs e o Pandoc respeitam); capítulos, seções e a conclusão são numerados. As linhas da bibliografia só aparecem quando algum texto incluído cita com `[cite:…]`.
 
-STU143 (M em STU140) tem três zonas, como a composição de um pacote em STU172:
+STU143 (M em STU140) tem três zonas, como a composição de um pacote em STU172. F1 mostra as teclas pelo que se faz: pôr textos na obra, ordem e níveis, a chamada, a obra, a auditoria, fazer a obra e o arquivo da obra.
 
-- **Chamadas**: textos, grupos e elementos gerados, na ordem. `u` e `b` mudam a ordem; `r` e Enter retiram a chamada e sua subárvore (os textos ficam); `s` lê o texto ou, para um grupo, a obra; Enter lê a obra inteira.
+- **Chamadas**: textos, grupos e elementos gerados, na ordem. `u` e `b` mudam a ordem; `r` e Enter retiram a chamada e sua subárvore (os textos ficam); `s` lê o texto ou, para um grupo, a obra; Enter lê a obra inteira; `n` cria um texto logo depois da chamada da linha; F4 edita o texto, e num grupo prepara o texto de introdução dele.
 - **Auditoria**: cada achado no arquivo e na linha (Enter lê, `e` abre o editor ali). Críticos, que impedem a exportação: chamada para arquivo ausente, erro de compilação, citação de chave que a Bibliotheca não tem ou retirada, figura ausente ou duplicada, rótulo repetido, chamada a objeto ou termo que não existe, transclusão quebrada, circular ou fora do projeto, nota cujo estado não permite reutilizar. Avisos: chave antiga de uma referência incorporada, fonte ausente, situação editorial, nota sem estado epistêmico, versão fixada com versão mais nova, resultado de experimento não executado ou desatualizado, pendência de fundamentação, definição de glossário não usada, sigla ambígua, texto que ainda não está pronto, ordem dos elementos, mistura de capítulos e seções, resumo fora da NBR 6028, texto sem `#+TITLE` e chamadas desatualizadas.
 - **Disponíveis**: textos fora da obra e chamadas retiradas. `i` (ou Enter) inclui ou restaura a subárvore. O resumo vai depois do que abre a obra, a conclusão no fim, os demais antes da conclusão.
 

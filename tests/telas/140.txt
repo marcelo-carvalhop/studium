@@ -4,8 +4,8 @@
   Estimativa  . . : A4: 1 folha, B5: 1 folha
   Transcrição . . : 0 de 7 blocos
 
-  ESTRUTURA DO MANUSCRITO ──────────────────────────────────────────────────────────────── 1 seção
-  Op    Ordem  Título                              Formato       Palavras       Cópia  Estado
+  TEXTOS DE REDAÇÃO ─────────────────────────────────────────────────────── 1 texto, todos na obra
+  Op     Obra  Título                              Formato       Palavras       Cópia  Estado
   __        1  Fundamentação teórica               texto               25           —  em redação
 
 

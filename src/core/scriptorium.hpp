@@ -211,11 +211,19 @@ struct Material {
 std::vector<Section> composition(const Workspace&, const std::string&);  // work(...).sections
 Work work(const Workspace&, const std::string&, std::string_view slug = kMainWork);
 std::vector<std::string> work_slugs(const Workspace&, const std::string&);  // the main one first
+// The number of each call included in a work, as its tree gives it: "2", "2.1", by path.
+std::map<std::string, std::string> call_numbers(const Work&);
+// What a level is in a work of a kind: in a book, a thesis or a monograph, capítulo, seção, subseção; in an
+// article or a report, seção, subseção; deeper, "nível 4". What a text with no role of its own is at that level.
+std::string structural_name(std::string_view kind, int level);
 std::string work_address(std::string_view slug);  // "@principal", or "@artigo" for compile() and the reader
 std::string work_text(const Work&, std::string_view author, bool cites);  // what the composition file holds
 std::vector<Finding> audit(const Workspace&, const std::string&, const Work&);
 std::vector<Material> library(const Workspace&, const std::string&);
 std::vector<Command> manuscript_commands();
+// A text just written, put into a work: right after the call `after` and at its level, or, without it, where its
+// form belongs. Writes the composition file and returns its path; the caller records both (scriptorium nova).
+std::string compose_new(Context&, std::string_view work, const std::string& path, std::string_view after);
 bool manuscript_path(std::string_view path);
 // Editorial addresses are separate from physical paths. Only Org CUSTOM_ID anchors are accepted.
 struct Fragment {

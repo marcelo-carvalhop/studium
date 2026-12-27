@@ -28,7 +28,8 @@
 <text x="212.00" y="128.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="128.60" textLength="9.00" fill="#928374">:</text>
 <text x="248.00" y="128.60" textLength="324.00" fill="#665c54">____________________________________</text>
-<text x="32.00" y="148.60" textLength="63.00" fill="#a89984">Posição</text>
+<text x="32.00" y="148.60" textLength="36.00" fill="#a89984">Obra</text>
+<text x="86.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="104.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="122.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="140.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
@@ -37,9 +38,19 @@
 <text x="194.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="212.00" y="148.60" textLength="9.00" fill="#665c54">.</text>
 <text x="230.00" y="148.60" textLength="9.00" fill="#928374">:</text>
-<text x="248.00" y="148.60" textLength="9.00" fill="#ebdbb2">0</text>
-<text x="257.00" y="148.60" textLength="81.00" fill="#665c54">_________</text>
-<text x="32.00" y="668.60" textLength="270.00" fill="#928374">Título da seção do manuscrito.</text>
+<text x="248.00" y="148.60" textLength="324.00" fill="#ebdbb2">Sincronização lógica em redes CAN FD</text>
+<text x="32.00" y="168.60" textLength="45.00" fill="#a89984">Lugar</text>
+<text x="86.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="104.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="122.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="140.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="158.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="176.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="194.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="212.00" y="168.60" textLength="9.00" fill="#665c54">.</text>
+<text x="230.00" y="168.60" textLength="9.00" fill="#928374">:</text>
+<text x="248.00" y="168.60" textLength="414.00" fill="#928374">onde a forma do texto pede: antes da conclusão</text>
+<text x="32.00" y="668.60" textLength="396.00" fill="#928374">Título do texto; o nome do arquivo vem dele.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>

@@ -401,10 +401,12 @@ std::vector<Command> commands() {
         {"scriptorium nova",
          "",
          "<título>",
-         "Cria uma seção Org",
+         "Cria um texto Org; com --obra, já dentro da obra",
          {{"id", "", "<id>", "identificador"},
           {"posicao", "", "<n>", "ordem da seção"},
-          {"formato", "", "<formato>", "texto, capitulo, secao, diario, ensaio, conto, poema, resumo, conclusao"}},
+          {"formato", "", "<formato>", "texto, capitulo, secao, diario, ensaio, conto, poema, resumo, conclusao"},
+          {"obra", "", "<obra>", "põe o texto nesta obra (manuscrito, a principal), onde a sua forma pede"},
+          {"depois", "", "<chamada>", "com --obra: logo depois desta chamada, no mesmo nível"}},
          Scope::Everywhere,
          [](Context& c, const Arguments& a) {
              auto p = c.need_project(), title = single_line(a.word(0), "Título"),
@@ -412,6 +414,31 @@ std::vector<Command> commands() {
              const genres::Genre* genre = genres::find(a.get("formato", "texto"));
              if (!genre) throw Error("Formato desconhecido: " + a.get("formato") + ". Consulte: scriptorium formatos");
              if (files::stem(path).empty() || path == "Scriptorium/.org") throw Error("Identificador inválido.");
+             if (a.has("depois") && !a.has("obra")) throw UsageError("--depois é um lugar numa obra: diga --obra.");
+             if (a.has("obra")) {
+                 // In a work, the order is the work's: no other text is renumbered, and the new one has no
+                 // #+ORDEM of its own.
+                 if (a.has("posicao"))
+                     throw UsageError("--posicao é a ordem dos textos fora das obras; numa obra, use --depois.");
+                 c.project = p;
+                 const auto target = files::safe(root(c.workspace, p), path);
+                 if (files::exists(target)) throw Error("Já existe uma seção com esse identificador.");
+                 files::make_directories(files::safe(root(c.workspace, p), "Scriptorium"));
+                 std::string head = "#+TITLE: " + title + "\n";
+                 if (genre->key != "texto") head += "#+STUDIUM_FORMATO: " + std::string(genre->key) + "\n";
+                 files::write_new(target, head + "\n" + genres::skeleton(*genre, c.workspace.project(p).nature));
+                 std::string composition;
+                 try {
+                     composition = compose_new(c, a.get("obra"), path, a.get("depois"));
+                 } catch (...) {
+                     files::remove_file(target);
+                     throw;
+                 }
+                 record_change(c, "Scriptorium: nova seção, " + title + ", na obra", {path, composition});
+                 auto r = changed("Na obra: " + path + ". F4 o edita; > o põe dentro do de cima.");
+                 r.open = p + "/composicao/" + a.get("obra") + "/" + path;
+                 return r;
+             }
              auto order = integer(a.get("posicao", "0"), -1);
              if (order < 0) throw Error("Posição: informe um inteiro não negativo.");
              auto dir = files::safe(root(c.workspace, p), "Scriptorium");

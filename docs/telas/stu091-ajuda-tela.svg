@@ -11,102 +11,98 @@
 <rect x="392.00" y="83.50" width="54.00" height="1.00" fill="#504945"/>
 <text x="482.00" y="88.60" textLength="171.00" fill="#fabd2f" font-weight="600">COMANDOS DESTA TELA</text>
 <rect x="662.00" y="83.50" width="306.00" height="1.00" fill="#504945"/>
-<text x="977.00" y="88.60" textLength="99.00" fill="#928374">29 comandos</text>
-<text x="32.00" y="108.60" textLength="27.00" fill="#ebdbb2">Tab</text>
-<text x="167.00" y="108.60" textLength="180.00" fill="#a89984">chamadas, auditoria,</text>
+<text x="977.00" y="88.60" textLength="99.00" fill="#928374">39 comandos</text>
+<text x="32.00" y="108.60" textLength="162.00" fill="#a89984">PÔR TEXTOS NA OBRA</text>
 <text x="482.00" y="108.60" textLength="63.00" fill="#928374">Comando</text>
 <text x="815.00" y="108.60" textLength="81.00" fill="#928374">O que faz</text>
 <rect x="482.00" y="114.00" width="594.00" height="20.00" fill="#3c3836"/>
-<text x="167.00" y="128.60" textLength="99.00" fill="#a89984">disponíveis</text>
-<text x="482.00" y="128.60" textLength="162.00" fill="#fbf1c7">scriptorium compoe</text>
-<text x="815.00" y="128.60" textLength="261.00" fill="#a89984">Altera a composição sem modi…</text>
-<text x="32.00" y="148.60" textLength="9.00" fill="#ebdbb2">R</text>
-<text x="167.00" y="148.60" textLength="207.00" fill="#a89984">na auditoria, alterna a</text>
-<text x="482.00" y="148.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao ficha</text>
-<text x="815.00" y="148.60" textLength="261.00" fill="#a89984">Consulta ou altera a ficha e…</text>
-<text x="167.00" y="168.60" textLength="261.00" fill="#a89984">conferência comum e rigorosa;</text>
-<text x="482.00" y="168.60" textLength="288.00" fill="#ebdbb2">scriptorium composicao afiliacao</text>
-<text x="815.00" y="168.60" textLength="261.00" fill="#a89984">Define ou retira uma afiliaç…</text>
-<text x="167.00" y="188.60" textLength="252.00" fill="#a89984">para exportar sob rigor, use</text>
-<text x="482.00" y="188.60" textLength="297.00" fill="#ebdbb2">scriptorium composicao fragmentos</text>
-<text x="815.00" y="188.60" textLength="261.00" fill="#a89984">Lista as âncoras CUSTOM_ID d…</text>
-<text x="167.00" y="208.60" textLength="63.00" fill="#a89984">--rigor</text>
-<text x="482.00" y="208.60" textLength="288.00" fill="#ebdbb2">scriptorium composicao fragmento</text>
-<text x="815.00" y="208.60" textLength="261.00" fill="#a89984">Inclui uma subárvore Org por…</text>
-<text x="32.00" y="228.60" textLength="9.00" fill="#ebdbb2">a</text>
-<text x="167.00" y="228.60" textLength="270.00" fill="#a89984">na auditoria, prepara o aceite</text>
-<text x="482.00" y="228.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao grupo</text>
-<text x="815.00" y="228.60" textLength="252.00" fill="#a89984">Cria um grupo editorial sem…</text>
-<text x="167.00" y="248.60" textLength="270.00" fill="#a89984">motivado do achado selecionado</text>
-<text x="482.00" y="248.60" textLength="270.00" fill="#ebdbb2">scriptorium composicao sumario</text>
-<text x="815.00" y="248.60" textLength="261.00" fill="#a89984">Define a profundidade do sum…</text>
-<text x="32.00" y="268.60" textLength="9.00" fill="#ebdbb2">i</text>
-<text x="167.00" y="268.60" textLength="270.00" fill="#a89984">inclui ou restaura a chamada e</text>
-<text x="482.00" y="268.60" textLength="279.00" fill="#ebdbb2">scriptorium composicao elemento</text>
-<text x="815.00" y="268.60" textLength="252.00" fill="#a89984">Põe na obra um elemento que…</text>
-<text x="167.00" y="288.60" textLength="234.00" fill="#a89984">suas subseções disponíveis</text>
-<text x="482.00" y="288.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao grava</text>
-<text x="815.00" y="288.60" textLength="252.00" fill="#a89984">Regrava o arquivo único com…</text>
+<text x="32.00" y="128.60" textLength="27.00" fill="#ebdbb2">Tab</text>
+<text x="167.00" y="128.60" textLength="189.00" fill="#a89984">chamadas, auditoria e</text>
+<text x="482.00" y="128.60" textLength="261.00" fill="#fbf1c7">scriptorium composicao inclui</text>
+<text x="815.00" y="128.60" textLength="261.00" fill="#a89984">Põe na obra um texto, ou uma…</text>
+<text x="167.00" y="148.60" textLength="243.00" fill="#a89984">disponíveis; em DISPONÍVEIS</text>
+<text x="482.00" y="148.60" textLength="261.00" fill="#ebdbb2">scriptorium composicao exclui</text>
+<text x="815.00" y="148.60" textLength="261.00" fill="#a89984">Tira a chamada da obra; o te…</text>
+<text x="167.00" y="168.60" textLength="252.00" fill="#a89984">ficam os textos fora da obra</text>
+<text x="482.00" y="168.60" textLength="243.00" fill="#ebdbb2">scriptorium composicao sobe</text>
+<text x="815.00" y="168.60" textLength="261.00" fill="#a89984">Sobe a chamada, com o que es…</text>
+<text x="32.00" y="188.60" textLength="9.00" fill="#ebdbb2">i</text>
+<text x="167.00" y="188.60" textLength="261.00" fill="#a89984">põe na obra o texto da linha,</text>
+<text x="482.00" y="188.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao desce</text>
+<text x="815.00" y="188.60" textLength="261.00" fill="#a89984">Desce a chamada, com o que e…</text>
+<text x="167.00" y="208.60" textLength="279.00" fill="#a89984">ou a chamada retirada com as de</text>
+<text x="482.00" y="208.60" textLength="270.00" fill="#ebdbb2">scriptorium composicao rebaixa</text>
+<text x="815.00" y="208.60" textLength="261.00" fill="#a89984">Põe a chamada dentro da irmã…</text>
+<text x="167.00" y="228.60" textLength="90.00" fill="#a89984">baixo dela</text>
+<text x="482.00" y="228.60" textLength="270.00" fill="#ebdbb2">scriptorium composicao promove</text>
+<text x="815.00" y="228.60" textLength="252.00" fill="#a89984">Tira a chamada de dentro da…</text>
+<text x="32.00" y="248.60" textLength="9.00" fill="#ebdbb2">n</text>
+<text x="59.00" y="248.60" textLength="18.00" fill="#ebdbb2">F2</text>
+<text x="167.00" y="248.60" textLength="270.00" fill="#a89984">cria um texto já na obra, logo</text>
+<text x="482.00" y="248.60" textLength="243.00" fill="#ebdbb2">scriptorium composicao move</text>
+<text x="815.00" y="248.60" textLength="261.00" fill="#a89984">Leva a chamada, com o que es…</text>
+<text x="167.00" y="268.60" textLength="270.00" fill="#a89984">depois da chamada da linha, no</text>
+<text x="482.00" y="268.60" textLength="297.00" fill="#ebdbb2">scriptorium composicao introducao</text>
+<text x="815.00" y="268.60" textLength="261.00" fill="#a89984">Dá a um grupo um texto de in…</text>
+<text x="167.00" y="288.60" textLength="99.00" fill="#a89984">mesmo nível</text>
+<text x="482.00" y="288.60" textLength="288.00" fill="#ebdbb2">scriptorium composicao esqueleto</text>
+<text x="815.00" y="288.60" textLength="261.00" fill="#a89984">Põe na obra o que o seu tipo…</text>
 <text x="32.00" y="308.60" textLength="63.00" fill="#ebdbb2">r Enter</text>
-<text x="167.00" y="308.60" textLength="279.00" fill="#a89984">retira a subárvore, preservando</text>
-<text x="482.00" y="308.60" textLength="279.00" fill="#ebdbb2">scriptorium composicao intitula</text>
-<text x="815.00" y="308.60" textLength="261.00" fill="#a89984">Dá título à obra da composiç…</text>
-<text x="167.00" y="328.60" textLength="279.00" fill="#a89984">configuração e textos originais</text>
-<text x="482.00" y="328.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao migra</text>
-<text x="815.00" y="328.60" textLength="261.00" fill="#a89984">Adota metadados legados e id…</text>
-<text x="32.00" y="348.60" textLength="9.00" fill="#ebdbb2">H</text>
-<text x="167.00" y="348.60" textLength="216.00" fill="#a89984">cria grupo editorial sem</text>
-<text x="482.00" y="348.60" textLength="261.00" fill="#ebdbb2">scriptorium composicao papeis</text>
-<text x="815.00" y="348.60" textLength="261.00" fill="#a89984">Lista os papéis editoriais p…</text>
-<text x="167.00" y="368.60" textLength="216.00" fill="#a89984">arquivo; --papel e --pai</text>
-<text x="482.00" y="368.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao papel</text>
-<text x="815.00" y="368.60" textLength="261.00" fill="#a89984">Define o papel do texto nest…</text>
-<text x="167.00" y="388.60" textLength="171.00" fill="#a89984">definem sua posição</text>
-<text x="482.00" y="388.60" textLength="315.00" fill="#ebdbb2">scriptorium composicao titulo-texto</text>
-<text x="815.00" y="388.60" textLength="261.00" fill="#a89984">Define o título da chamada n…</text>
+<text x="167.00" y="308.60" textLength="270.00" fill="#a89984">tira a chamada da obra, com as</text>
+<text x="482.00" y="308.60" textLength="144.00" fill="#ebdbb2">scriptorium nova</text>
+<text x="815.00" y="308.60" textLength="261.00" fill="#a89984">Cria um texto Org; com --obr…</text>
+<text x="167.00" y="328.60" textLength="252.00" fill="#a89984">de baixo; os textos ficam no</text>
+<text x="482.00" y="328.60" textLength="162.00" fill="#ebdbb2">scriptorium compoe</text>
+<text x="815.00" y="328.60" textLength="261.00" fill="#a89984">Altera a composição sem modi…</text>
+<text x="167.00" y="348.60" textLength="99.00" fill="#a89984">Scriptorium</text>
+<text x="482.00" y="348.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao ficha</text>
+<text x="815.00" y="348.60" textLength="261.00" fill="#a89984">Consulta ou altera a ficha e…</text>
+<text x="482.00" y="368.60" textLength="288.00" fill="#ebdbb2">scriptorium composicao afiliacao</text>
+<text x="815.00" y="368.60" textLength="261.00" fill="#a89984">Define ou retira uma afiliaç…</text>
+<text x="32.00" y="388.60" textLength="225.00" fill="#a89984">ORDEM, CAPÍTULOS E SEÇÕES</text>
+<text x="482.00" y="388.60" textLength="297.00" fill="#ebdbb2">scriptorium composicao fragmentos</text>
+<text x="815.00" y="388.60" textLength="261.00" fill="#a89984">Lista as âncoras CUSTOM_ID d…</text>
 <text x="32.00" y="408.60" textLength="27.00" fill="#ebdbb2">u b</text>
-<text x="167.00" y="408.60" textLength="243.00" fill="#a89984">sobe ou desce a chamada com</text>
-<text x="482.00" y="408.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao norma</text>
-<text x="815.00" y="408.60" textLength="261.00" fill="#a89984">Define o estilo CSL da obra;…</text>
-<text x="167.00" y="428.60" textLength="126.00" fill="#a89984">suas subseções</text>
-<text x="482.00" y="428.60" textLength="261.00" fill="#ebdbb2">scriptorium composicao audita</text>
-<text x="815.00" y="428.60" textLength="261.00" fill="#a89984">Confere citações, transclusõ…</text>
-<text x="32.00" y="448.60" textLength="27.00" fill="#ebdbb2">&lt; &gt;</text>
-<text x="167.00" y="448.60" textLength="252.00" fill="#a89984">promove ou rebaixa a chamada</text>
-<text x="482.00" y="448.60" textLength="261.00" fill="#ebdbb2">scriptorium composicao aceita</text>
-<text x="815.00" y="448.60" textLength="261.00" fill="#a89984">Aceita um aviso da auditoria…</text>
-<text x="167.00" y="468.60" textLength="162.00" fill="#a89984">com suas subseções</text>
-<text x="482.00" y="468.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao lista</text>
-<text x="815.00" y="468.60" textLength="261.00" fill="#a89984">Lista arquivos e ordem do ma…</text>
-<text x="32.00" y="488.60" textLength="9.00" fill="#ebdbb2">M</text>
-<text x="167.00" y="488.60" textLength="279.00" fill="#a89984">move a chamada e suas subseções</text>
-<text x="482.00" y="488.60" textLength="243.00" fill="#ebdbb2">scriptorium composicao nova</text>
-<text x="815.00" y="488.60" textLength="261.00" fill="#a89984">Cria outra obra com os mesmo…</text>
-<text x="167.00" y="508.60" textLength="261.00" fill="#a89984">para outro pai ou para a raiz</text>
-<text x="482.00" y="508.60" textLength="243.00" fill="#ebdbb2">scriptorium composicao tipo</text>
-<text x="815.00" y="508.60" textLength="261.00" fill="#a89984">Diz o que a obra é: livro (c…</text>
-<text x="32.00" y="528.60" textLength="9.00" fill="#ebdbb2">s</text>
-<text x="167.00" y="528.60" textLength="198.00" fill="#a89984">lê só o texto da linha</text>
-<text x="482.00" y="528.60" textLength="261.00" fill="#ebdbb2">scriptorium composicao retira</text>
-<text x="815.00" y="528.60" textLength="252.00" fill="#a89984">Retira uma obra que não é a…</text>
-<text x="32.00" y="548.60" textLength="45.00" fill="#ebdbb2">Enter</text>
-<text x="167.00" y="548.60" textLength="261.00" fill="#a89984">lê a obra inteira a partir da</text>
-<text x="482.00" y="548.60" textLength="261.00" fill="#ebdbb2">scriptorium composicao previa</text>
-<text x="815.00" y="548.60" textLength="261.00" fill="#a89984">Gera uma prévia PDF local se…</text>
-<text x="167.00" y="568.60" textLength="171.00" fill="#a89984">chamada selecionada</text>
-<text x="482.00" y="568.60" textLength="216.00" fill="#ebdbb2">scriptorium transclusoes</text>
-<text x="815.00" y="568.60" textLength="252.00" fill="#a89984">Lista as transclusões de um…</text>
-<text x="32.00" y="588.60" textLength="9.00" fill="#ebdbb2">V</text>
-<text x="167.00" y="588.60" textLength="270.00" fill="#a89984">gera prévia PDF local e abre o</text>
-<text x="482.00" y="588.60" textLength="252.00" fill="#ebdbb2">scriptorium transclusao fixa</text>
-<text x="815.00" y="588.60" textLength="252.00" fill="#a89984">Fixa a transclusão da linha…</text>
-<text x="167.00" y="608.60" textLength="243.00" fill="#a89984">visualizador; não substitui</text>
-<text x="482.00" y="608.60" textLength="288.00" fill="#ebdbb2">scriptorium transclusao atualiza</text>
-<text x="815.00" y="608.60" textLength="261.00" fill="#a89984">Leva a transclusão fixada da…</text>
-<text x="167.00" y="628.60" textLength="99.00" fill="#a89984">exportações</text>
-<text x="482.00" y="628.60" textLength="252.00" fill="#ebdbb2">scriptorium transclusao viva</text>
-<text x="815.00" y="628.60" textLength="261.00" fill="#a89984">Solta a transclusão fixada d…</text>
-<text x="32.00" y="668.60" textLength="396.00" fill="#928374">Altera a composição sem modificar os textos.</text>
+<text x="167.00" y="408.60" textLength="261.00" fill="#a89984">sobe ou desce a chamada entre</text>
+<text x="482.00" y="408.60" textLength="288.00" fill="#ebdbb2">scriptorium composicao fragmento</text>
+<text x="815.00" y="408.60" textLength="261.00" fill="#a89984">Inclui uma subárvore Org por…</text>
+<text x="167.00" y="428.60" textLength="279.00" fill="#a89984">as irmãs, com o que está abaixo</text>
+<text x="482.00" y="428.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao grupo</text>
+<text x="815.00" y="428.60" textLength="252.00" fill="#a89984">Cria um grupo editorial sem…</text>
+<text x="167.00" y="448.60" textLength="36.00" fill="#a89984">dela</text>
+<text x="482.00" y="448.60" textLength="270.00" fill="#ebdbb2">scriptorium composicao sumario</text>
+<text x="815.00" y="448.60" textLength="261.00" fill="#a89984">Define a profundidade do sum…</text>
+<text x="32.00" y="468.60" textLength="9.00" fill="#ebdbb2">&gt;</text>
+<text x="167.00" y="468.60" textLength="234.00" fill="#a89984">põe a chamada dentro da de</text>
+<text x="482.00" y="468.60" textLength="279.00" fill="#ebdbb2">scriptorium composicao elemento</text>
+<text x="815.00" y="468.60" textLength="252.00" fill="#a89984">Põe na obra um elemento que…</text>
+<text x="167.00" y="488.60" textLength="243.00" fill="#a89984">cima: o capítulo vira seção</text>
+<text x="482.00" y="488.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao grava</text>
+<text x="815.00" y="488.60" textLength="252.00" fill="#a89984">Regrava o arquivo único com…</text>
+<text x="167.00" y="508.60" textLength="243.00" fill="#a89984">dela, a seção vira subseção</text>
+<text x="482.00" y="508.60" textLength="279.00" fill="#ebdbb2">scriptorium composicao intitula</text>
+<text x="815.00" y="508.60" textLength="261.00" fill="#a89984">Dá título à obra da composiç…</text>
+<text x="32.00" y="528.60" textLength="9.00" fill="#ebdbb2">&lt;</text>
+<text x="167.00" y="528.60" textLength="270.00" fill="#a89984">tira a chamada de dentro da de</text>
+<text x="482.00" y="528.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao migra</text>
+<text x="815.00" y="528.60" textLength="261.00" fill="#a89984">Adota metadados legados e id…</text>
+<text x="167.00" y="548.60" textLength="270.00" fill="#a89984">cima: a subseção vira seção, a</text>
+<text x="482.00" y="548.60" textLength="261.00" fill="#ebdbb2">scriptorium composicao papeis</text>
+<text x="815.00" y="548.60" textLength="261.00" fill="#a89984">Lista os papéis editoriais p…</text>
+<text x="167.00" y="568.60" textLength="171.00" fill="#a89984">seção vira capítulo</text>
+<text x="482.00" y="568.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao papel</text>
+<text x="815.00" y="568.60" textLength="261.00" fill="#a89984">Define o papel do texto nest…</text>
+<text x="32.00" y="588.60" textLength="9.00" fill="#ebdbb2">M</text>
+<text x="167.00" y="588.60" textLength="243.00" fill="#a89984">leva a chamada e o que está</text>
+<text x="482.00" y="588.60" textLength="315.00" fill="#ebdbb2">scriptorium composicao titulo-texto</text>
+<text x="815.00" y="588.60" textLength="261.00" fill="#a89984">Define o título da chamada n…</text>
+<text x="167.00" y="608.60" textLength="234.00" fill="#a89984">abaixo dela para dentro de</text>
+<text x="482.00" y="608.60" textLength="252.00" fill="#ebdbb2">scriptorium composicao norma</text>
+<text x="815.00" y="608.60" textLength="261.00" fill="#a89984">Define o estilo CSL da obra;…</text>
+<text x="167.00" y="628.60" textLength="252.00" fill="#a89984">outra (--pai) ou para a raiz</text>
+<text x="482.00" y="628.60" textLength="261.00" fill="#ebdbb2">scriptorium composicao audita</text>
+<text x="815.00" y="628.60" textLength="261.00" fill="#a89984">Confere citações, transclusõ…</text>
+<text x="32.00" y="668.60" textLength="675.00" fill="#928374">Põe na obra um texto, ou uma chamada retirada; --pai a põe dentro de outra.</text>
 <text x="32.00" y="688.60" textLength="108.00" fill="#928374">Comando ===&gt;</text>
 <text x="149.00" y="688.60" textLength="927.00" fill="#665c54">_______________________________________________________________________________________________________</text>
 <text x="32.00" y="708.60" textLength="18.00" fill="#ebdbb2">F1</text>
@@ -118,5 +114,5 @@
 <rect x="14.00" y="714.00" width="1080.00" height="20.00" fill="#282828"/>
 <text x="32.00" y="728.60" textLength="117.00" fill="#ebdbb2" font-weight="600">Studium 1.5.0</text>
 <text x="176.00" y="728.60" textLength="243.00" fill="#928374">~/Studium</text>
-<text x="959.00" y="728.60" textLength="117.00" fill="#a89984">COMANDOS 1/29</text>
+<text x="959.00" y="728.60" textLength="117.00" fill="#a89984">COMANDOS 1/39</text>
 </svg>

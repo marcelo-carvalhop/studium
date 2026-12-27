@@ -632,7 +632,12 @@ std::unique_ptr<Panel> App::build(int code, const std::string& rest) {
         case 140: return panels::scriptorium_catalogue(*this);
         case 141: return panels::scriptorium_new(*this);
         case 142: return panels::scriptorium_library(*this);
-        case 143: return panels::scriptorium_composition(*this, rest.empty() ? "manuscrito" : rest);
+        case 143: {  // "composicao/artigo", or "composicao/artigo/Scriptorium/metodo.org" with the call chosen
+            const size_t slash = rest.find('/');
+            const std::string work = rest.substr(0, slash),
+                              focus = slash == std::string::npos ? "" : rest.substr(slash + 1);
+            return panels::scriptorium_composition(*this, work.empty() ? "manuscrito" : work, focus);
+        }
         case 147: return panels::scriptorium_works(*this);
         case 148: return panels::scriptorium_authors(*this, rest.empty() ? "manuscrito" : rest);
         case 149: return panels::scriptorium_editorial(*this, rest.empty() ? "manuscrito" : rest);

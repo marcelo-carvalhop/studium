@@ -1,30 +1,30 @@
   STU091                                AJUDA DA TELA STU143                 seg 22/03/2027  13:42
   ────────────────────────────────────────────────────────────────────────────────────────────────
   TECLAS DE COMPOSITIO — COMPOSIÇÃO FINAL ────────────────────────────────────────────────────────
-  Tab            chamadas, auditoria, disponíveis
-  R              na auditoria, alterna a conferência comum e rigorosa; para exportar sob rigor,
-                 use --rigor
-  a              na auditoria, prepara o aceite motivado do achado selecionado
-  i              inclui ou restaura a chamada e suas subseções disponíveis
-  r Enter        retira a subárvore, preservando configuração e textos originais
-  H              cria grupo editorial sem arquivo; --papel e --pai definem sua posição
-  u b            sobe ou desce a chamada com suas subseções
-  < >            promove ou rebaixa a chamada com suas subseções
+  PÔR TEXTOS NA OBRA
+  Tab            chamadas, auditoria e disponíveis; em DISPONÍVEIS ficam os textos fora da obra
+  i              põe na obra o texto da linha, ou a chamada retirada com as de baixo dela
+  n  F2          cria um texto já na obra, logo depois da chamada da linha, no mesmo nível
+  r Enter        tira a chamada da obra, com as de baixo; os textos ficam no Scriptorium
 
-  COMANDOS DESTA TELA ──────────────────────────────────────────────────────────────── 29 comandos
+  ORDEM, CAPÍTULOS E SEÇÕES
+  u b            sobe ou desce a chamada entre as irmãs, com o que está abaixo dela
+  >              põe a chamada dentro da de cima: o capítulo vira seção dela, a seção vira
+
+  COMANDOS DESTA TELA ──────────────────────────────────────────────────────────────── 39 comandos
   Comando                              O que faz
+  scriptorium composicao inclui        Põe na obra um texto, ou uma chamada retirada; --pai a põe…
+  scriptorium composicao exclui        Tira a chamada da obra; o texto fica no Scriptorium, e i a…
+  scriptorium composicao sobe          Sobe a chamada, com o que está abaixo dela, antes da irmã…
+  scriptorium composicao desce         Desce a chamada, com o que está abaixo dela, depois da irm…
+  scriptorium composicao rebaixa       Põe a chamada dentro da irmã de cima: o capítulo vira seçã…
+  scriptorium composicao promove       Tira a chamada de dentro da de cima, um nível acima: a sub…
+  scriptorium composicao move          Leva a chamada, com o que está abaixo dela, para dentro de…
+  scriptorium composicao introducao    Dá a um grupo um texto de introdução, que vem antes das se…
+  scriptorium composicao esqueleto     Põe na obra o que o seu tipo pede para começar: capa, resu…
+  scriptorium nova                     Cria um texto Org; com --obra, já dentro da obra
   scriptorium compoe                   Altera a composição sem modificar os textos
-  scriptorium composicao ficha         Consulta ou altera a ficha editorial da obra
-  scriptorium composicao afiliacao     Define ou retira uma afiliação pública de um autor da obra
-  scriptorium composicao fragmentos    Lista as âncoras CUSTOM_ID de um texto de redação
-  scriptorium composicao fragmento     Inclui uma subárvore Org por âncora persistente
-  scriptorium composicao grupo         Cria um grupo editorial sem arquivo próprio, para organiza…
-  scriptorium composicao sumario       Define a profundidade do sumário desta obra (1 a 6); G inc…
-  scriptorium composicao elemento      Põe na obra um elemento que o Studium gera na exportação:…
-  scriptorium composicao grava         Regrava o arquivo único com as chamadas dos textos incluíd…
-  scriptorium composicao intitula      Dá título à obra da composição final
-  scriptorium composicao migra         Adota metadados legados e identifica chamadas; --todas pla…
-  Altera a composição sem modificar os textos.
+  Põe na obra um texto, ou uma chamada retirada; --pai a põe dentro de outra.
   Comando ===> ___________________________________________________________________________________
   F1=Referência  F3=Voltar
-  Studium 1.5.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 COMANDOS 1/29
+  Studium 1.5.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 COMANDOS 1/39

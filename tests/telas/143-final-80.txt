@@ -20,5 +20,5 @@
 
   Scriptorium/resumo.org
   Comando ===> _______________________________________________________________
-  F1=Ajuda  F3=Voltar  u/b=Ordenar  x=Exportar
+  F1=Ajuda  F2=Novo texto  F3=Voltar  u/b=Ordenar
   tcc   sem histórico                                             CHAMADAS 1/2

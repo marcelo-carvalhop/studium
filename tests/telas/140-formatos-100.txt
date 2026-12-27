@@ -4,11 +4,11 @@
   Estimativa  . . : A4: 1 folha, B5: 1 folha
   Transcrição . . : 0 de 1 bloco
 
-  ESTRUTURA DO MANUSCRITO ─────────────────────────────────────────────────────────────── 3 seções
-  Op    Ordem  Título                              Formato       Palavras       Cópia  Estado
+  TEXTOS DE REDAÇÃO ────────────────────────────────────────────────────────── 3 textos, 2 na obra
+  Op     Obra  Título                              Formato       Palavras       Cópia  Estado
   __        1  Resumo                              resumo               1           —  em redação
   __        2  Introdução                          capítulo             —           —  pronto
-  __        3  Conclusão                           conclusão            —           —  em redação
+  __     fora  Conclusão                           conclusão            —           —  em redação
 
 
 

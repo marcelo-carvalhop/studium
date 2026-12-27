@@ -914,5 +914,26 @@ std::vector<std::string> work_slugs(const Workspace& w, const std::string& p) {
     return out;
 }
 std::vector<Section> composition(const Workspace& w, const std::string& p) { return work(w, p).sections; }
+std::map<std::string, std::string> call_numbers(const Work& work) {
+    std::map<std::string, std::string> out;
+    std::vector<int> ranks;
+    for (const Section& s : work.sections) {
+        if (!s.included) continue;
+        ranks.resize(size_t(std::clamp(s.level, 1, 6)), 0);
+        ++ranks.back();
+        std::vector<std::string> parts;
+        for (int n : ranks) parts.push_back(std::to_string(n));
+        out.emplace(s.path, text::join(parts, "."));
+    }
+    return out;
+}
+std::string structural_name(std::string_view kind, int level) {
+    const WorkKind* k = find_work_kind(kind);
+    static const std::vector<std::string_view> books = {"capítulo", "seção", "subseção"};
+    static const std::vector<std::string_view> articles = {"seção", "subseção"};
+    const auto& names = k && k->part == "capitulo" ? books : articles;
+    if (level >= 1 && size_t(level) <= names.size()) return std::string(names[size_t(level - 1)]);
+    return "nível " + std::to_string(level);
+}
 
 }  // namespace studium::scriptorium

@@ -1,11 +1,38 @@
 # Studium 1.5.0 — Firmitas
 
 Entrega de desenvolvimento, de consolidação: o que a 1.4 acrescentou fica mais
-firme por dentro. Nenhum comando, tecla, código de tela ou formato de arquivo
-mudou de nome ou saiu; um projeto da 1.4 abre como está, sem migração. A
-publicação depende da CI e da homologação no Linux Mint, como a da 1.4.
+firme por dentro, e organizar o texto na Compositio fica mais simples. Nenhum
+comando, tecla, código de tela ou formato de arquivo mudou de nome ou saiu; um
+projeto da 1.4 abre como está, sem migração. A publicação depende da CI e da
+homologação no Linux Mint, como a da 1.4.
 
-## O que a pessoa vê
+## Organizar o texto na Compositio
+
+- Um texto novo entra na obra: o formulário (STU141) mostra a obra, a principal
+  por padrão, e o lugar. Vindo da composição (`n` em STU143), ele entra logo
+  depois da chamada escolhida, no mesmo nível; "nenhuma" o deixa só no
+  Scriptorium, como antes.
+- STU140 diz onde cada texto está na obra principal (`2.1`, ou `fora`), na ordem
+  dela; `i` põe na obra o texto da linha, e `M` abre a composição nele. Uma obra
+  vazia abre nos textos disponíveis, com `i` à mão.
+- Capítulos, seções e subseções: `>` põe a chamada dentro da de cima, `<` a tira,
+  `u` e `b` mudam a ordem; a coluna Papel diz o que o nível faz do texto naquela
+  obra. `h` mostra o sumário: as chamadas e, abaixo de cada texto, os títulos de
+  dentro dele, numerados como sairão. A ajuda (F1) mostra as teclas pelo que se
+  faz.
+- O texto que abre um capítulo: um grupo (um título sem arquivo) recebe o seu
+  texto com F4, e o que se escreve nele vem antes das seções; o grupo vira esse
+  texto, com a mesma chamada, o mesmo nível e as mesmas seções.
+- `scriptorium composicao esqueleto` põe na obra o que o tipo dela pede para
+  começar (capa, folha de rosto, resumo, sumário, introdução, conclusão e
+  referências numa monografia; menos num artigo), usando os textos que já
+  existem.
+- No shell, `scriptorium nova --obra … --depois …` e uma palavra para cada ação de
+  `scriptorium compoe`: `scriptorium composicao inclui`, `exclui`, `sobe`,
+  `desce`, `rebaixa`, `promove` e `move`. Consulte
+  [Organizar a obra](../modulos/SCRIPTORIUM.md#organizar-a-obra).
+
+## O que mais a pessoa vê
 
 - Comandos lentos dizem onde estão: o passo e, quando contam, quantos de
   quantos, sem estimativa; STU010 mostra um medidor e cancela também o backup,

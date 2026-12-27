@@ -30,6 +30,373 @@ namespace studium::scriptorium {
 
 using namespace works;
 
+namespace {
+
+// scriptorium compoe, and the words that say its actions (scriptorium composicao inclui, sobe, ...): a change
+// of the order, the level or the presence of a call, never of a text.
+Result compose(Context& c, const Arguments& a) {
+    auto current = work(c.workspace, c.need_project(), chosen(c, a));
+    if (!current.problems.empty()) throw Error("Corrija as chamadas inválidas no arquivo da composição.");
+    auto& v = current.sections;
+    auto it = std::find_if(v.begin(), v.end(), [&](auto& s) { return matches(s, a.word(0)); });
+    if (it == v.end()) throw Error("Arquivo não encontrado.");
+    auto action = a.get("acao");
+    identify(current);
+    if (a.has("pai") && action != "incluir" && action != "mover") throw Error("--pai exige incluir ou mover.");
+    if (a.has("pai") && a.has("raiz")) throw Error("Escolha --pai ou --raiz.");
+    if (action == "mover" && !a.has("pai") && !a.has("raiz"))
+        throw Error("Indique --pai ou --raiz para mover a chamada.");
+    if (a.has("subarvore") && action != "incluir" && action != "excluir")
+        throw Error("--subarvore exige incluir ou excluir.");
+    if (action == "incluir") {
+        if (it->missing) throw Error("Arquivo ausente.");
+        if (it->included && a.has("pai")) throw Error("Chamada já incluída. Use --acao mover.");
+        if (!it->included) {
+            auto s = *it;
+            s.included = true;
+            std::vector<Section> branch;
+            if (a.has("subarvore")) {
+                std::map<std::string, std::vector<const Section*>> children;
+                for (const auto& row : v)
+                    if (!row.included && !row.parent_id.empty()) children[row.parent_id].push_back(&row);
+                const auto collect = [&](auto&& self, const Section& parent, int depth) -> void {
+                    if (depth > 6) throw Error("Subárvore retirada ultrapassa seis níveis.");
+                    const auto found = children.find(parent.id);
+                    if (found == children.end()) return;
+                    for (const Section* child : found->second) {
+                        if (child->missing) throw Error("Arquivo ausente: " + child->path);
+                        auto restored = *child;
+                        restored.included = true;
+                        restored.level = depth;
+                        restored.parent_id.clear();
+                        branch.push_back(std::move(restored));
+                        self(self, *child, depth + 1);
+                    }
+                };
+                collect(collect, s, 1);
+            }
+            std::set<std::string> restoring{s.id};
+            for (const auto& child : branch) restoring.insert(child.id);
+            // An unregistered candidate may have no ID; only remove its own row.
+            if (s.id.empty())
+                v.erase(it);
+            else
+                std::erase_if(v, [&](const Section& row) { return restoring.count(row.id) != 0; });
+            const auto end = std::find_if(v.begin(), v.end(), [](auto& x) { return !x.included; });
+            auto at = end;
+            if (a.has("pai") || (!s.parent_id.empty() && !a.has("raiz"))) {
+                const auto parent_key = a.get("pai", s.parent_id);
+                const auto parent = std::find_if(v.begin(), end, [&](const auto& x) { return matches(x, parent_key); });
+                if (parent == end)
+                    throw Error("Chamada pai não incluída: " + parent_key + ". Reinclua-a ou use --raiz.");
+                s.level = parent->level + 1;
+                at = std::find_if(parent + 1, end, [&](const auto& x) { return x.level <= parent->level; });
+            } else {
+                s.level = 1;
+                at = std::find_if(v.begin(), end, [&](auto& x) { return x.level == 1 && rank_of(x) > rank_of(s); });
+            }
+            s.parent_id.clear();
+            for (auto& child : branch) child.level += s.level;
+            branch.insert(branch.begin(), std::move(s));
+            v.insert(at, std::make_move_iterator(branch.begin()), std::make_move_iterator(branch.end()));
+        }
+    } else if (action == "excluir" || action == "subir" || action == "descer" || action == "promover" ||
+               action == "rebaixar" || action == "mover") {
+        if (!it->included && action == "excluir" && a.has("subarvore"))
+            return [] {
+                Result r;
+                r.message = "Chamada já retirada.";
+                return r;
+            }();
+        if (!it->included) throw Error("Inclua o arquivo primeiro.");
+        const auto n = std::find_if(v.begin(), v.end(), [](const auto& x) { return !x.included; });
+        const auto last = std::find_if(it + 1, n, [&](const auto& x) { return x.level <= it->level; });
+        if (action == "excluir") {
+            if (last != it + 1 && !a.has("subarvore"))
+                throw Error("A chamada possui subseções. Use --subarvore para retirar o conjunto.");
+            std::vector<Section> removed;
+            for (auto node = it; node != last; ++node) {
+                Section row = *node;
+                row.included = false;
+                if (row.level > 1) {
+                    auto parent = node;
+                    do {
+                        --parent;
+                    } while (parent != v.begin() && parent->level >= row.level);
+                    row.parent_id = parent->id;
+                }
+                removed.push_back(std::move(row));
+            }
+            v.erase(it, last);
+            v.insert(v.end(), std::make_move_iterator(removed.begin()), std::make_move_iterator(removed.end()));
+        } else if (action == "mover") {
+            std::vector<Section> branch(it, last);
+            if (a.has("pai") &&
+                std::any_of(branch.begin(), branch.end(), [&](const auto& row) { return matches(row, a.get("pai")); }))
+                throw Error("A chamada não pode ser movida para dentro da própria subárvore.");
+            v.erase(it, last);
+            const auto end = std::find_if(v.begin(), v.end(), [](const auto& x) { return !x.included; });
+            int level = 1;
+            auto at = end;
+            if (a.has("pai")) {
+                const auto parent =
+                    std::find_if(v.begin(), end, [&](const auto& x) { return matches(x, a.get("pai")); });
+                if (parent == end) throw Error("Chamada pai não incluída.");
+                level = parent->level + 1;
+                at = std::find_if(parent + 1, end, [&](const auto& x) { return x.level <= parent->level; });
+            } else {
+                at = std::find_if(v.begin(), end,
+                                  [&](const auto& x) { return x.level == 1 && rank_of(x) > rank_of(branch.front()); });
+            }
+            const int delta = level - branch.front().level;
+            for (auto& node : branch) node.level += delta;
+            v.insert(at, std::make_move_iterator(branch.begin()), std::make_move_iterator(branch.end()));
+        } else if (action == "subir") {
+            auto previous = it;
+            if (previous != v.begin()) {
+                --previous;
+                while (previous != v.begin() && previous->level > it->level) --previous;
+            }
+            if (previous != it && previous->level == it->level) std::rotate(previous, it, last);
+        } else if (action == "descer") {
+            if (last != n && last->level == it->level) {
+                const auto next = std::find_if(last + 1, n, [&](const auto& x) { return x.level <= it->level; });
+                std::rotate(it, last, next);
+            }
+        } else if (action == "rebaixar") {
+            auto previous = it;
+            if (previous != v.begin()) {
+                --previous;
+                while (previous != v.begin() && previous->level > it->level) --previous;
+            }
+            if (previous == it || previous->level != it->level)
+                throw Error("Rebaixar exige uma chamada irmã anterior.");
+            for (auto child = it; child != last; ++child) ++child->level;
+        } else {
+            if (it->level == 1) throw Error("A chamada já está na raiz.");
+            // Move after all remaining siblings of the old parent, so their own parent does not change.
+            const int original = it->level;
+            const auto after_parent = std::find_if(last, n, [&](const auto& x) { return x.level < original; });
+            for (auto child = it; child != last; ++child) --child->level;
+            std::rotate(it, last, after_parent);
+        }
+    } else
+        throw Error("Ação inválida.");
+    save_work(c, current, "Scriptorium: composição final", action == "excluir");
+    // Where the call is now, in the numbers of the tree: what the person looks for after a change.
+    const auto now = std::find_if(v.begin(), v.end(), [&](const Section& s) { return matches(s, a.word(0)); });
+    if (now == v.end()) return changed("Composição atualizada.");
+    if (!now->included)
+        return changed("Fora da obra: " + now->display_title() +
+                       ". O texto continua no Scriptorium; i o põe de volta.");
+    const auto numbers = call_numbers(current);
+    const auto number = numbers.find(now->path);
+    return changed((action == "incluir" ? "Na obra, em " : now->display_title() + " em ") +
+                   (number == numbers.end() ? std::string("?") : number->second) +
+                   (action == "incluir" ? ": " + now->display_title() : std::string()) + ".");
+}
+
+// An action of scriptorium compoe said as a word of its own: scriptorium composicao inclui <texto>.
+Command compose_word(std::string_view name, std::string_view action, std::string_view arguments, std::string_view help,
+                     std::vector<Option> options) {
+    return {name, "", arguments, help, std::move(options), Scope::Everywhere, [action](Context& c, const Arguments& a) {
+                Arguments with = a;
+                with.options["acao"] = std::string(action);
+                return compose(c, with);
+            }};
+}
+
+// A text as the composition reads it from its file: its title, form, state and where its body starts.
+Section text_section(const Workspace& w, const std::string& p, const std::string& path) {
+    const auto h = genres::read_header(files::read(safe(w, p, path)));
+    Section s{path, h.title.empty() ? files::stem(path) : h.title, false, false};
+    s.genre = std::string(genres::genre_of(h).key);
+    s.state = std::string(genres::state_key(genres::state_of(h)));
+    s.title_line = h.title_line;
+    s.body_line = h.body_line;
+    return s;
+}
+
+// Writes the composition of a work changed in memory, after the files that `created` names; when it cannot be
+// written, those files go away, and nothing is left half done.
+void write_with(Context& c, Work& wk, const std::vector<std::string>& created, std::string why) {
+    std::vector<std::string> paths = created;
+    try {
+        const PreparedWork prepared = prepare_work(c, wk);
+        files::make_directories(files::parent(prepared.path));
+        files::replace(prepared.path, prepared.bytes, prepared.before);
+    } catch (...) {
+        for (const std::string& path : created) files::remove_file(safe(c.workspace, c.project, path));
+        throw;
+    }
+    paths.push_back(wk.file);
+    record_change(c, why, paths);
+}
+
+// scriptorium composicao introducao: a group (a part or a chapter with no file of its own) receives a text, in
+// Scriptorium/<id>.org, which takes its place with the same call, level and calls under it. What is written there
+// comes before them: the short text that opens a chapter whose sections are texts of their own.
+Result introduce(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    auto wk = work(c.workspace, c.project, chosen(c, a));
+    if (!wk.problems.empty()) throw Error("Corrija as chamadas inválidas no arquivo da composição.");
+    identify(wk);
+    auto& v = wk.sections;
+    const auto group = std::find_if(v.begin(), v.end(), [&](const Section& s) { return matches(s, a.word(0)); });
+    if (group == v.end()) throw Error("Chamada não encontrada: " + a.word(0) + ".");
+    if (!group_path(group->path))
+        throw Error(group->display_title() + " já é um texto: o que se escreve nele vem antes do que está abaixo.");
+    if (!group->included)
+        throw Error("Reinclua o grupo antes: scriptorium composicao inclui " + group->path + " --subarvore");
+    const std::string title = group->display_title();
+    const std::string path = section_path(title, a.get("id", group->path.substr(kGroup.size())));
+    if (!manuscript_path(path)) throw Error("Identificador inválido: " + path + ".");
+    if (files::exists(safe(c.workspace, c.project, path)))
+        throw Error("Já existe " + path + ". Escolha outro nome com --id.");
+    files::write_new(safe(c.workspace, c.project, path), "#+TITLE: " + title + "\n\n");
+    Section text;
+    try {
+        text = text_section(c.workspace, c.project, path);
+    } catch (...) {
+        files::remove_file(safe(c.workspace, c.project, path));
+        throw;
+    }
+    text.included = true;
+    text.id = group->id;
+    text.level = group->level;
+    text.composition_line = group->composition_line;
+    // A text has the roles of a chapter or a section; a part or a subsection is said by its level.
+    text.role = group->role == "capitulo" || group->role == "secao" ? group->role : std::string();
+    *group = std::move(text);
+    write_with(c, wk, {path}, "Scriptorium: texto do grupo " + title);
+    Result r = changed("Introdução de " + title + ": " + path + ", antes das seções.");
+    if (a.has("abrir")) r.edit = safe(c.workspace, c.project, path);
+    return r;
+}
+
+// What a work of a kind starts with: the elements the Studium makes and the texts that open, begin and close the
+// body, in the order of NBR 14724 (NBR 6022 for an article). What the work already has stays as it is.
+struct Part {
+    std::string_view key, title;
+    bool text;
+};
+std::vector<Part> skeleton_of(std::string_view kind) {
+    const Part capa{"capa", "Capa", false}, rosto{"folha-de-rosto", "Folha de rosto", false},
+        resumo{"resumo", "Resumo", true}, sumario{"sumario", "Sumário", false},
+        introducao{"introducao", "Introdução", true}, conclusao{"conclusao", "Conclusão", true},
+        referencias{"referencias", "Referências", false};
+    if (kind == "tcc" || kind == "monografia" || kind == "dissertacao" || kind == "tese" || kind == "relatorio")
+        return {capa, rosto, resumo, sumario, introducao, conclusao, referencias};
+    if (kind == "artigo") return {resumo, introducao, conclusao, referencias};
+    if (kind == "livro") return {sumario, introducao, conclusao, referencias};
+    if (kind == "capitulo") return {introducao, conclusao, referencias};
+    return {};
+}
+
+Result skeleton(Context& c, const Arguments& a) {
+    c.project = c.need_project();
+    auto wk = work(c.workspace, c.project, chosen(c, a));
+    if (!wk.problems.empty()) throw Error("Corrija as chamadas inválidas no arquivo da composição.");
+    const std::vector<Part> parts = skeleton_of(wk.kind);
+    if (parts.empty())
+        throw Error("O esqueleto vem do tipo da obra: K, ou scriptorium composicao tipo <tipo> (tcc, monografia, "
+                    "dissertacao, tese, artigo, livro, relatorio, capitulo).");
+    identify(wk);
+    auto& v = wk.sections;
+    const auto end = [&] { return std::find_if(v.begin(), v.end(), [](const Section& s) { return !s.included; }); };
+    const auto names = [](const Section& s, const Part& part) {
+        return s.editorial_role() == part.key || text::plain(s.display_title()) == text::plain(part.title) ||
+               s.path == "Scriptorium/" + std::string(part.key) + ".org";
+    };
+    std::vector<std::string> created, placed, kept;
+    for (const Part& part : parts) {
+        const std::string element = std::string(kElement) + std::string(part.key);
+        const auto is = [&](const Section& s) {
+            if (!part.text) return s.path == element;
+            return !element_path(s.path) && !group_path(s.path) && !s.missing && names(s, part);
+        };
+        if (std::any_of(v.begin(), end(), is)) continue;
+        Section s;
+        if (const auto out = std::find_if(end(), v.end(), is); out != v.end()) {  // retired, or a text outside
+            s = *out;
+            v.erase(out);
+        } else if (!part.text) {
+            s = element_section(*genres::element(part.key), true);
+        } else {
+            const std::string path = "Scriptorium/" + std::string(part.key) + ".org";
+            if (files::exists(safe(c.workspace, c.project, path))) {
+                kept.push_back(path);  // a file of that name, in the work as something else: the person's call
+                continue;
+            }
+            files::write_new(safe(c.workspace, c.project, path), "#+TITLE: " + std::string(part.title) + "\n\n");
+            created.push_back(path);
+            s = text_section(c.workspace, c.project, path);
+        }
+        if (part.text) s.role = std::string(part.key);
+        s.included = true;
+        s.level = 1;
+        s.parent_id.clear();
+        // Where its kind belongs; the introduction opens the body, before the texts already in it.
+        const int rank = rank_of(s);
+        const auto at = std::find_if(v.begin(), end(), [&](const Section& x) {
+            return x.level == 1 && (part.key == "introducao" ? rank_of(x) >= rank : rank_of(x) > rank);
+        });
+        v.insert(at, std::move(s));
+        placed.emplace_back(part.title);
+    }
+    const WorkKind* kind = find_work_kind(wk.kind);
+    const std::string of = kind ? text::fold(kind->label) : wk.kind;
+    if (placed.empty()) {
+        Result r;
+        r.message =
+            "A obra já tem o esqueleto de " + of + (kept.empty() ? "" : "; " + kept.front() + " fica como está") + ".";
+        return r;
+    }
+    write_with(c, wk, created, "Scriptorium: esqueleto da obra");
+    Result r = changed("Esqueleto de " + of + ": " + text::join(placed, ", ") +
+                       (created.empty() ? "" : "; " + text::count(created.size(), "texto novo", "textos novos")) +
+                       (kept.empty() ? "" : "; " + kept.front() + " já existe e fica como está") + ".");
+    r.json = Json::object();
+    Json made = Json::array(), in = Json::array();
+    for (const std::string& path : created) made.push(path);
+    for (const std::string& title : placed) in.push(title);
+    r.json.set("criados", made).set("incluidos", in);
+    return r;
+}
+
+}  // namespace
+
+std::string compose_new(Context& c, std::string_view slug, const std::string& path, std::string_view after) {
+    Arguments which;
+    which.options["obra"] = std::string(slug);
+    auto wk = work(c.workspace, c.need_project(), chosen(c, which));
+    if (!wk.problems.empty()) throw Error("Corrija as chamadas inválidas no arquivo da composição.");
+    identify(wk);
+    auto& v = wk.sections;
+    const auto found = std::find_if(v.begin(), v.end(), [&](const Section& s) { return s.path == path; });
+    if (found == v.end()) throw Error("Texto não encontrado: " + path + ".");
+    Section s = *found;
+    v.erase(found);
+    s.included = true;
+    s.parent_id.clear();
+    const auto end = std::find_if(v.begin(), v.end(), [](const Section& x) { return !x.included; });
+    auto at = end;
+    if (!after.empty()) {
+        const auto call = std::find_if(v.begin(), end, [&](const Section& x) { return matches(x, after); });
+        if (call == end) throw Error("Chamada não encontrada na obra: " + std::string(after) + ".");
+        s.level = call->level;
+        at = std::find_if(call + 1, end, [&](const Section& x) { return x.level <= call->level; });
+    } else {
+        s.level = 1;
+        at = std::find_if(v.begin(), end, [&](const Section& x) { return x.level == 1 && rank_of(x) > rank_of(s); });
+    }
+    v.insert(at, std::move(s));
+    const PreparedWork prepared = prepare_work(c, wk);
+    files::make_directories(files::parent(prepared.path));
+    files::replace(prepared.path, prepared.bytes, prepared.before);
+    return wk.file;
+}
+
 std::vector<Command> manuscript_commands() {
     return {
         {"scriptorium composicao ficha",
@@ -228,162 +595,30 @@ std::vector<Command> manuscript_commands() {
           {"subarvore", "", "", "retirar ou reincluir também as chamadas descendentes"},
           kWorkOption},
          Scope::Everywhere,
-         [](Context& c, const Arguments& a) {
-             auto current = work(c.workspace, c.need_project(), chosen(c, a));
-             if (!current.problems.empty()) throw Error("Corrija as chamadas inválidas no arquivo da composição.");
-             auto& v = current.sections;
-             auto it = std::find_if(v.begin(), v.end(), [&](auto& s) { return matches(s, a.word(0)); });
-             if (it == v.end()) throw Error("Arquivo não encontrado.");
-             auto action = a.get("acao");
-             identify(current);
-             if (a.has("pai") && action != "incluir" && action != "mover") throw Error("--pai exige incluir ou mover.");
-             if (a.has("pai") && a.has("raiz")) throw Error("Escolha --pai ou --raiz.");
-             if (action == "mover" && !a.has("pai") && !a.has("raiz"))
-                 throw Error("Indique --pai ou --raiz para mover a chamada.");
-             if (a.has("subarvore") && action != "incluir" && action != "excluir")
-                 throw Error("--subarvore exige incluir ou excluir.");
-             if (action == "incluir") {
-                 if (it->missing) throw Error("Arquivo ausente.");
-                 if (it->included && a.has("pai")) throw Error("Chamada já incluída. Use --acao mover.");
-                 if (!it->included) {
-                     auto s = *it;
-                     s.included = true;
-                     std::vector<Section> branch;
-                     if (a.has("subarvore")) {
-                         std::map<std::string, std::vector<const Section*>> children;
-                         for (const auto& row : v)
-                             if (!row.included && !row.parent_id.empty()) children[row.parent_id].push_back(&row);
-                         const auto collect = [&](auto&& self, const Section& parent, int depth) -> void {
-                             if (depth > 6) throw Error("Subárvore retirada ultrapassa seis níveis.");
-                             const auto found = children.find(parent.id);
-                             if (found == children.end()) return;
-                             for (const Section* child : found->second) {
-                                 if (child->missing) throw Error("Arquivo ausente: " + child->path);
-                                 auto restored = *child;
-                                 restored.included = true;
-                                 restored.level = depth;
-                                 restored.parent_id.clear();
-                                 branch.push_back(std::move(restored));
-                                 self(self, *child, depth + 1);
-                             }
-                         };
-                         collect(collect, s, 1);
-                     }
-                     std::set<std::string> restoring{s.id};
-                     for (const auto& child : branch) restoring.insert(child.id);
-                     // An unregistered candidate may have no ID; only remove its own row.
-                     if (s.id.empty())
-                         v.erase(it);
-                     else
-                         std::erase_if(v, [&](const Section& row) { return restoring.count(row.id) != 0; });
-                     const auto end = std::find_if(v.begin(), v.end(), [](auto& x) { return !x.included; });
-                     auto at = end;
-                     if (a.has("pai") || (!s.parent_id.empty() && !a.has("raiz"))) {
-                         const auto parent_key = a.get("pai", s.parent_id);
-                         const auto parent =
-                             std::find_if(v.begin(), end, [&](const auto& x) { return matches(x, parent_key); });
-                         if (parent == end)
-                             throw Error("Chamada pai não incluída: " + parent_key + ". Reinclua-a ou use --raiz.");
-                         s.level = parent->level + 1;
-                         at = std::find_if(parent + 1, end, [&](const auto& x) { return x.level <= parent->level; });
-                     } else {
-                         s.level = 1;
-                         at = std::find_if(v.begin(), end,
-                                           [&](auto& x) { return x.level == 1 && rank_of(x) > rank_of(s); });
-                     }
-                     s.parent_id.clear();
-                     for (auto& child : branch) child.level += s.level;
-                     branch.insert(branch.begin(), std::move(s));
-                     v.insert(at, std::make_move_iterator(branch.begin()), std::make_move_iterator(branch.end()));
-                 }
-             } else if (action == "excluir" || action == "subir" || action == "descer" || action == "promover" ||
-                        action == "rebaixar" || action == "mover") {
-                 if (!it->included && action == "excluir" && a.has("subarvore"))
-                     return [] {
-                         Result r;
-                         r.message = "Chamada já retirada.";
-                         return r;
-                     }();
-                 if (!it->included) throw Error("Inclua o arquivo primeiro.");
-                 const auto n = std::find_if(v.begin(), v.end(), [](const auto& x) { return !x.included; });
-                 const auto last = std::find_if(it + 1, n, [&](const auto& x) { return x.level <= it->level; });
-                 if (action == "excluir") {
-                     if (last != it + 1 && !a.has("subarvore"))
-                         throw Error("A chamada possui subseções. Use --subarvore para retirar o conjunto.");
-                     std::vector<Section> removed;
-                     for (auto node = it; node != last; ++node) {
-                         Section row = *node;
-                         row.included = false;
-                         if (row.level > 1) {
-                             auto parent = node;
-                             do {
-                                 --parent;
-                             } while (parent != v.begin() && parent->level >= row.level);
-                             row.parent_id = parent->id;
-                         }
-                         removed.push_back(std::move(row));
-                     }
-                     v.erase(it, last);
-                     v.insert(v.end(), std::make_move_iterator(removed.begin()),
-                              std::make_move_iterator(removed.end()));
-                 } else if (action == "mover") {
-                     std::vector<Section> branch(it, last);
-                     if (a.has("pai") && std::any_of(branch.begin(), branch.end(),
-                                                     [&](const auto& row) { return matches(row, a.get("pai")); }))
-                         throw Error("A chamada não pode ser movida para dentro da própria subárvore.");
-                     v.erase(it, last);
-                     const auto end = std::find_if(v.begin(), v.end(), [](const auto& x) { return !x.included; });
-                     int level = 1;
-                     auto at = end;
-                     if (a.has("pai")) {
-                         const auto parent =
-                             std::find_if(v.begin(), end, [&](const auto& x) { return matches(x, a.get("pai")); });
-                         if (parent == end) throw Error("Chamada pai não incluída.");
-                         level = parent->level + 1;
-                         at = std::find_if(parent + 1, end, [&](const auto& x) { return x.level <= parent->level; });
-                     } else {
-                         at = std::find_if(v.begin(), end, [&](const auto& x) {
-                             return x.level == 1 && rank_of(x) > rank_of(branch.front());
-                         });
-                     }
-                     const int delta = level - branch.front().level;
-                     for (auto& node : branch) node.level += delta;
-                     v.insert(at, std::make_move_iterator(branch.begin()), std::make_move_iterator(branch.end()));
-                 } else if (action == "subir") {
-                     auto previous = it;
-                     if (previous != v.begin()) {
-                         --previous;
-                         while (previous != v.begin() && previous->level > it->level) --previous;
-                     }
-                     if (previous != it && previous->level == it->level) std::rotate(previous, it, last);
-                 } else if (action == "descer") {
-                     if (last != n && last->level == it->level) {
-                         const auto next =
-                             std::find_if(last + 1, n, [&](const auto& x) { return x.level <= it->level; });
-                         std::rotate(it, last, next);
-                     }
-                 } else if (action == "rebaixar") {
-                     auto previous = it;
-                     if (previous != v.begin()) {
-                         --previous;
-                         while (previous != v.begin() && previous->level > it->level) --previous;
-                     }
-                     if (previous == it || previous->level != it->level)
-                         throw Error("Rebaixar exige uma chamada irmã anterior.");
-                     for (auto child = it; child != last; ++child) ++child->level;
-                 } else {
-                     if (it->level == 1) throw Error("A chamada já está na raiz.");
-                     // Move after all remaining siblings of the old parent, so their own parent does not change.
-                     const int original = it->level;
-                     const auto after_parent = std::find_if(last, n, [&](const auto& x) { return x.level < original; });
-                     for (auto child = it; child != last; ++child) --child->level;
-                     std::rotate(it, last, after_parent);
-                 }
-             } else
-                 throw Error("Ação inválida.");
-             save_work(c, current, "Scriptorium: composição final", action == "excluir");
-             return changed("Composição atualizada.");
-         }},
+         compose},
+        compose_word("scriptorium composicao inclui", "incluir", "<texto>",
+                     "Põe na obra um texto, ou uma chamada retirada; --pai a põe dentro de outra",
+                     {{"pai", "", "<id>", "dentro desta chamada, no fim das que já estão nela"},
+                      {"raiz", "", "", "na raiz, sem voltar ao pai de antes"},
+                      {"subarvore", "", "", "com as chamadas que estavam abaixo dela"},
+                      kWorkOption}),
+        compose_word("scriptorium composicao exclui", "excluir", "<chamada>",
+                     "Tira a chamada da obra; o texto fica no Scriptorium, e i a põe de volta",
+                     {{"subarvore", "", "", "com as chamadas que estão abaixo dela"}, kWorkOption}),
+        compose_word("scriptorium composicao sobe", "subir", "<chamada>",
+                     "Sobe a chamada, com o que está abaixo dela, antes da irmã de cima", {kWorkOption}),
+        compose_word("scriptorium composicao desce", "descer", "<chamada>",
+                     "Desce a chamada, com o que está abaixo dela, depois da irmã de baixo", {kWorkOption}),
+        compose_word("scriptorium composicao rebaixa", "rebaixar", "<chamada>",
+                     "Põe a chamada dentro da irmã de cima: o capítulo vira seção dela, a seção vira subseção",
+                     {kWorkOption}),
+        compose_word(
+            "scriptorium composicao promove", "promover", "<chamada>",
+            "Tira a chamada de dentro da de cima, um nível acima: a subseção vira seção, a seção vira capítulo",
+            {kWorkOption}),
+        compose_word("scriptorium composicao move", "mover", "<chamada>",
+                     "Leva a chamada, com o que está abaixo dela, para dentro de outra (--pai) ou para a raiz",
+                     {{"pai", "", "<id>", "dentro desta chamada"}, {"raiz", "", "", "para a raiz"}, kWorkOption}),
         {"scriptorium composicao fragmentos",
          "",
          "<arquivo>",
@@ -488,6 +723,15 @@ std::vector<Command> manuscript_commands() {
              save_work(c, wk, "Scriptorium: criar grupo editorial");
              return changed("Grupo editorial criado: " + path + ".");
          }},
+        {"scriptorium composicao introducao",
+         "scriptorium composição introdução",
+         "<grupo>",
+         "Dá a um grupo um texto de introdução, que vem antes das seções; o grupo vira esse texto",
+         {kWorkOption,
+          {"id", "", "<identificador>", "o nome do arquivo; o do grupo por padrão"},
+          {"abrir", "", "", "abre o texto no editor"}},
+         Scope::Everywhere,
+         introduce},
         {"scriptorium composicao sumario",
          "",
          "<níveis>",
@@ -537,6 +781,13 @@ std::vector<Command> manuscript_commands() {
              return changed(std::string(g->label) +
                             " na obra; o Studium o faz na exportação. u e b o movem, r o retira.");
          }},
+        {"scriptorium composicao esqueleto",
+         "",
+         "",
+         "Põe na obra o que o seu tipo pede para começar: capa, resumo, sumário, introdução, conclusão, referências",
+         {kWorkOption},
+         Scope::Everywhere,
+         skeleton},
         {"scriptorium composicao grava",
          "",
          "",

@@ -7,7 +7,7 @@
   CHAMADAS ───────────────────────────────── 1 texto, 1 grupo, 3 palavras, todos os textos prontos
   Op   Ordem  Arquivo                 Papel       Título                     Palavras  Estado
   __       1  grupo                   capítulo    Método experimental               —  estrutura
-  __     1.1  estimativa.org          texto         Estimativa de latência          3  pronto
+  __     1.1  estimativa.org          seção         Estimativa de latência          3  pronto
 
   AUDITORIA ────────────────────────────────────────────────────────────────────────────── 1 aviso
   Op  Nível    Arquivo                 Detalhe
@@ -24,7 +24,7 @@
 
 
 
-  grupo:metodo
+  grupo:metodo  · grupo sem texto: F4 lhe dá uma introdução
   Comando ===> ___________________________________________________________________________________
-  F1=Ajuda  F3=Voltar  u/b=Ordenar  A=Gravar chamadas
+  F1=Ajuda  F3=Voltar  A=Gravar chamadas  u/b=Ordenar
   tcc   sem histórico                                                                 CHAMADAS 1/2

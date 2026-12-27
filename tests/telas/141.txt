@@ -3,7 +3,8 @@
   NOVA SEÇÃO ─────────────────────────────────────────────────────────────────────────────────────
   Título  . . . . . . . : ______________________________________________________
   Identificador . . . . : ____________________________________
-  Posição . . . . . . . : 0_________
+  Obra  . . . . . . . . : IoT sobre CAN FD: sincronização lógica em red…
+  Lugar . . . . . . . . : onde a forma do texto pede: antes da conclusão
 
 
 
@@ -23,8 +24,7 @@
 
 
 
-
-  Título da seção do manuscrito.
+  Título do texto; o nome do arquivo vem dele.
   Comando ===> ___________________________________________________________________________________
   F1=Ajuda  Ctrl+S=Criar  Esc=Cancelar
   tcc   main   1 arquivo não registrado                                                 NOVA SEÇÃO

@@ -9,6 +9,7 @@
 #include "panels/panels.hpp"
 #include "ui/form.hpp"
 #include <algorithm>
+#include <map>
 
 namespace studium::panels {
 namespace {
@@ -34,10 +35,10 @@ ui::Value state_value(const Manuscript& m) {
 class Catalogue : public Panel {
 public:
     explicit Catalogue(App& a) : Panel(a) {
-        table.columns = {{"Ordem", 7, true},        {"Seção", 19, false, 4},   {"Título", 0, false, 0, 18},
+        table.columns = {{"Obra", 7, true},         {"Seção", 19, false, 4},   {"Título", 0, false, 0, 18},
                          {"Formato", 10, false, 1}, {"Palavras", 10, true, 2}, {"A4/B5", 8, true, 5},
                          {"Cópia", 10, true, 3},    {"Estado", 11, false, 0}};
-        table.explain("Ordem", "posição do texto no manuscrito");
+        table.explain("Obra", "lugar na obra principal, como 2.1; fora: ainda não está nela, i o põe");
         table.explain("Seção", "nome do arquivo de redação em Scriptorium");
         table.explain("Título", "título do texto, lido do próprio arquivo");
         table.explain("Formato", "forma do texto: capítulo, seção, resumo, poema; diz como se conta");
@@ -47,28 +48,31 @@ public:
         table.explain("Estado", "situação do texto: em redação, em revisão ou pronto");
         // No "v" here: v and F6 are the versions of the project on every screen (docs/DESIGN.md, 8.1).
         table.operations = {{'s', "ler"}, {'c', "transcrever"}, {'e', "editar"}, {'d', "retirar", true}};
-        table.empty = "Nenhuma seção. Tecle n para criar.";
+        table.empty = "Nenhum texto. n cria um, já na obra principal.";
         refresh();
     }
     int code() const override { return 140; }
     std::vector<std::pair<std::string, std::string>> fields() const override { return table.explained(); }
     std::string title() const override { return "Scriptorium"; }
     std::vector<KeyHint> hints() const override {
-        return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"},    {"F2", "n", "Nova"},     {"F4", "e", "Editar"},
-                {"Enter", "s", "Ler"}, {"c", "", "Transcrever"}, {"M", "", "Composição"}, {"B", "", "Biblioteca"}};
+        return {{"F1", "?", "Ajuda"},     {"F3", "q", "Voltar"},    {"F2", "n", "Nova"},
+                {"F4", "e", "Editar"},    {"i", "", "Pôr na obra"}, {"Enter", "s", "Ler"},
+                {"c", "", "Transcrever"}, {"M", "", "Composição"},  {"B", "", "Biblioteca"}};
     }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"", "ESCREVER"},
-                {"n  F2", "criar seção"},
+                {"n  F2", "criar um texto; o formulário diz em que obra ele entra, a principal por padrão"},
                 {"e  F4", "editar arquivo Org; uma seção vazia também abre"},
                 {"N", "criar vários arquivos independentes"},
                 {"B", "biblioteca de materiais para arquivo selecionado"},
                 {"", "LER E TRANSCREVER"},
                 {"s  Enter", "ler a seção compilada"},
                 {"c", "retomar sessão de transcrição"},
+                {"", "PÔR NA OBRA"},
+                {"i", "põe o texto na obra principal, onde a sua forma pede; a coluna Obra diz onde ele ficou"},
+                {"M", "abre a composição da obra (STU143) neste texto: ordem, capítulos, seções e papéis"},
                 {"", "ORGANIZAR"},
                 {"S", "estado do texto: rascunho, revisao ou pronto"},
-                {"M", "papéis editoriais são definidos na composição da obra"},
                 {"d  Enter", "retirar a seção; restaurar com scriptorium restaurar"},
                 {"P", "abrir os demais arquivos e diretórios"},
                 {"", "COMPOR E EXPORTAR"},
@@ -86,15 +90,35 @@ public:
         if (!mirror.empty()) return mirror;
         if (docs.empty()) return "";
         const Manuscript& m = docs[static_cast<size_t>(table.cursor)];
-        return m.path + "  " + measure(m);
+        return m.path + "  " + measure(m) + (numbers.count(m.path) ? "" : "  · fora da obra: i o põe nela");
     }
     void refresh() override {
+        const std::string keep = table.selected_key();  // the rows may change order: the text stays chosen
         auto p = app.session().id();
         mirror = notae::mirror_notice(app.workspace(), p);
         docs = scriptorium::list(app.workspace(), p);
+        // The texts in the order of the main work, then the ones outside it: where each one is, at a glance.
+        numbers.clear();
+        try {
+            const Work main = scriptorium::work(app.workspace(), p);
+            numbers = call_numbers(main);
+            std::map<std::string, size_t> at;
+            for (const Section& sec : main.sections)
+                if (sec.included) at.emplace(manuscript_path(sec.path) ? sec.path : source_path(sec.path), at.size());
+            std::stable_sort(docs.begin(), docs.end(), [&](const Manuscript& x, const Manuscript& y) {
+                const auto i = at.find(x.path), j = at.find(y.path);
+                return (i == at.end() ? at.size() : i->second) < (j == at.end() ? at.size() : j->second);
+            });
+            for (const Section& sec : main.sections)
+                if (sec.included && fragment_address(sec.path) && !numbers.count(source_path(sec.path)))
+                    numbers.emplace(source_path(sec.path), "trecho");
+        } catch (const Error&) {
+            // a composition that cannot be read is said in STU143; here the texts are listed as they are
+        }
+        in_work = 0;
+        for (const Manuscript& m : docs) in_work += numbers.count(m.path);
         table.rows.clear();
         long words = 0, figs = 0, a4 = 0, b5 = 0, done = 0, total = 0;
-        int ordinal = 0;
         for (auto& m : docs) {
             auto a = paginate(m, format(app.workspace(), p, "A4")), b = paginate(m, format(app.workspace(), p, "B5"));
             auto pr = progress(app.workspace(), p, m.path);
@@ -114,8 +138,9 @@ public:
             const ui::Value copy = t && d == t ? ui::Value{"transcrita", Ink::Good}
                                    : d         ? ui::Value{std::to_string(d * 100 / t) + " %", Ink::Record}
                                                : ui::Value{std::string(glyphs().dash), Ink::Faint};
+            const auto place = numbers.find(m.path);
             table.rows.push_back(
-                {{{std::to_string(++ordinal), Ink::Muted},
+                {{place == numbers.end() ? ui::Value{"fora", Ink::Faint} : ui::Value{place->second, Ink::Muted},
                   {files::stem(m.path), Ink::Link},
                   {m.title, Ink::Text},
                   {std::string(genre(m).brief), Ink::Label},
@@ -129,14 +154,19 @@ public:
         sheets = words ? "A4: " + count_pages(a4) + ", B5: " + count_pages(b5) : "";
         copied = std::to_string(done) + " de " + text::count(total, "bloco", "blocos");
         table.clamp();
+        if (!keep.empty()) table.select(keep);
     }
     void draw(Area a) override {
         const std::string none(glyphs().dash);
         ui::field(a, 0, 0, 16, a.w(), "Volume", summary.empty() ? none : summary);
         ui::field(a, 0, 1, 16, a.w(), "Estimativa", sheets.empty() ? none : sheets);
         ui::field(a, 0, 2, 16, a.w(), "Transcrição", copied);
-        ui::section(a, 0, 4, a.w(), "ESTRUTURA DO MANUSCRITO",
-                    docs.empty() ? "" : text::count(docs.size(), "seção", "seções"), true);
+        ui::section(a, 0, 4, a.w(), "TEXTOS DE REDAÇÃO",
+                    docs.empty()
+                        ? ""
+                        : text::count(docs.size(), "texto", "textos") + ", " +
+                              (in_work == docs.size() ? "todos na obra" : std::to_string(in_work) + " na obra"),
+                    true);
         table.draw(a.sub(0, 5, a.w(), a.h() - 5), true, [this](int row) { table.cursor = row; });
     }
     bool key(const Key& k) override {
@@ -149,7 +179,17 @@ public:
             return true;
         }
         if (k.is(U'M')) {
-            app.open(scriptorium_composition(app));
+            app.open(scriptorium_composition(app, "manuscrito", docs.empty() ? "" : docs[table.cursor].path));
+            return true;
+        }
+        if (k.is(U'i') && !docs.empty()) {
+            const std::string path = docs[table.cursor].path;
+            if (const auto number = numbers.find(path); number != numbers.end())
+                app.say(Tone::Info, number->second == "trecho"
+                                        ? "Um trecho deste texto já está na obra; M a abre."
+                                        : "Já está na obra, em " + number->second + ". M abre a composição nele.");
+            else
+                run_command(app, "scriptorium compoe", {path}, {{"acao", "incluir"}});
             return true;
         }
         if (k.is(U'B')) {
@@ -192,12 +232,18 @@ public:
 
 private:
     std::vector<Manuscript> docs;
+    std::map<std::string, std::string> numbers;  // a text of the main work → where it is: "2.1", "trecho"
+    size_t in_work = 0;
     ui::Table table;
     std::string summary, sheets, copied, mirror;
 };
+// STU141: a new text, and the work it goes into. From the composition (n in STU143) it goes right after the call
+// chosen there; from the texts (n in STU140), into the main work, where its form belongs. "nenhuma" leaves it only
+// in the Scriptorium, outside every work.
 class NewSection : public Panel {
 public:
-    explicit NewSection(App& a) : Panel(a) {
+    NewSection(App& a, std::string work, std::string after)
+        : Panel(a), work_(std::move(work)), after_(std::move(after)) {
         form.label_width = kFormLabel;
         auto add = [&](std::string key, std::string label, int width, std::string help) {
             ui::FormField f;
@@ -207,10 +253,8 @@ public:
             f.help = std::move(help);
             form.fields.push_back(std::move(f));
         };
-        add("title", "Título", 54, "Título da seção do manuscrito.");
+        add("title", "Título", 54, "Título do texto; o nome do arquivo vem dele.");
         add("id", "Identificador", 36, "Em branco, deriva do título.");
-        add("order", "Posição", 10, "Ordem numérica; 0 acrescenta ao fim.");
-        form.set("order", "0");
         for (int i : {0, 1})
             form.fields[i].echo = [](const ui::Form& f) {
                 return std::pair{f.value("title").empty() && f.value("id").empty()
@@ -218,18 +262,55 @@ public:
                                      : section_path(f.value("title"), f.value("id")),
                                  Ink::Muted};
             };
+        const std::string p = app.session().id();
+        ui::FormField obra;
+        obra.key = "obra";
+        obra.label = "Obra";
+        obra.kind = ui::FormField::Choice;
+        obra.width = 46;
+        obra.help = "A obra em que o texto entra; nenhuma o deixa só no Scriptorium.";
+        for (const std::string& slug : work_slugs(app.workspace(), p)) {
+            std::string title = slug;
+            try {
+                const Work w = scriptorium::work(app.workspace(), p, slug);
+                title = w.title;
+                if (slug == work_ && !after_.empty())
+                    for (const Section& sec : w.sections)
+                        if (sec.included && (sec.id == after_ || sec.path == after_))
+                            after_title_ = sec.display_title();
+            } catch (const Error&) {
+                // a work that cannot be read is said in STU143; the choice keeps its name
+            }
+            if (slug == work_) obra.option = int(obra.options.size());
+            obra.options.emplace_back(slug, title);
+        }
+        obra.options.emplace_back("", "nenhuma: só no Scriptorium");
+        form.fields.push_back(std::move(obra));
+        ui::FormField place;
+        place.key = "lugar";
+        place.label = "Lugar";
+        place.kind = ui::FormField::Fixed;
+        place.ink = Ink::Muted;
+        form.fields.push_back(std::move(place));
+        form.set("lugar", where());
     }
     int code() const override { return 141; }
-    std::vector<std::pair<std::string, std::string>> fields() const override { return form.explained(); }
+    std::vector<std::pair<std::string, std::string>> fields() const override {
+        auto out = form.explained();
+        out.emplace_back("Lugar", "onde o texto entra na obra: depois da chamada escolhida em STU143, ou onde a "
+                                  "forma dele pede; > em STU143 o faz subseção da chamada de cima");
+        return out;
+    }
     std::string title() const override { return "Nova seção de manuscrito"; }
     bool typing() const override { return true; }
     std::vector<KeyHint> hints() const override { return form_hints("Criar"); }
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return {{"Tab", "próximo campo"},
-                {"Ctrl+S", "criar seção e registrar versão"},
+                {"← →", "na Obra, escolhe a obra, ou nenhuma"},
+                {"Ctrl+S", "criar o texto, pô-lo na obra e registrar versão"},
                 {"F3", "cancelar criação"},
-                {"Composição", "definir o papel editorial do texto na obra (STU143)"},
-                {"Posição", "ordem numérica; empates pelo nome do arquivo"}};
+                {"Lugar", "depois da chamada escolhida na composição, no mesmo nível; > a faz subseção da de cima"},
+                {"Composição", "o papel, o título e a ordem do texto na obra ficam em STU143"}};
     }
     std::string status() const override { return "NOVA SEÇÃO"; }
     std::string help() const override { return form.error().empty() ? form.help() : form.error(); }
@@ -239,6 +320,7 @@ public:
     }
     bool key(const Key& k) override {
         auto e = form.handle(k);
+        form.set("lugar", where());
         if (e == ui::Form::Event::Cancel) {
             app.back();
             return true;
@@ -248,14 +330,25 @@ public:
                 form.fail("title", "Título: obrigatório.");
                 return true;
             }
-            run_command(app, "scriptorium nova", {form.value("title")},
-                        {{"id", form.value("id")}, {"posicao", form.value("order")}});
+            std::map<std::string, std::string, std::less<>> options = {{"id", form.value("id")}};
+            if (const std::string obra = form.value("obra"); !obra.empty()) {
+                options["obra"] = obra;
+                if (obra == work_ && !after_title_.empty()) options["depois"] = after_;
+            }
+            run_command(app, "scriptorium nova", {form.value("title")}, options);
             return true;
         }
         return e == ui::Form::Event::Handled;
     }
 
 private:
+    std::string where() const {
+        const std::string obra = form.value("obra");
+        if (obra.empty()) return "fora das obras; i, em STU140 ou STU143, o põe numa delas";
+        if (obra == work_ && !after_title_.empty()) return "depois de " + after_title_ + ", no mesmo nível";
+        return "onde a forma do texto pede: antes da conclusão";
+    }
+    std::string work_, after_, after_title_;
     ui::Form form;
 };
 ui::Line decorated(const Manuscript& m, const std::string& raw, Ink ink, bool expanded) {
@@ -643,7 +736,9 @@ private:
 };
 }  // namespace
 Made scriptorium_catalogue(App& app) { return std::make_unique<Catalogue>(app); }
-Made scriptorium_new(App& app) { return std::make_unique<NewSection>(app); }
+Made scriptorium_new(App& app, std::string work, std::string after) {
+    return std::make_unique<NewSection>(app, std::move(work), std::move(after));
+}
 Made scriptorium_reader(App& app, std::string path, bool transcribe, int line, std::string call) {
     return std::make_unique<ManuscriptPanel>(app, std::move(path), transcribe, line, std::move(call));
 }

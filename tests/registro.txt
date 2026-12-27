@@ -193,11 +193,20 @@ scriptorium autoria define		<nome> ...	todos		obra=
 scriptorium autoria herda			todos		obra=
 scriptorium novas		<título> ...	todos		
 scriptorium compoe		<arquivo>	todos		acao= pai= raiz subarvore obra=
+scriptorium composicao inclui		<texto>	todos		pai= raiz subarvore obra=
+scriptorium composicao exclui		<chamada>	todos		subarvore obra=
+scriptorium composicao sobe		<chamada>	todos		obra=
+scriptorium composicao desce		<chamada>	todos		obra=
+scriptorium composicao rebaixa		<chamada>	todos		obra=
+scriptorium composicao promove		<chamada>	todos		obra=
+scriptorium composicao move		<chamada>	todos		pai= raiz obra=
 scriptorium composicao fragmentos		<arquivo>	todos		
 scriptorium composicao fragmento		<arquivo> <CUSTOM_ID>	todos		obra= pai= papel=
 scriptorium composicao grupo		<título>	todos		obra= id= papel= pai=
+scriptorium composicao introducao	scriptorium composição introdução	<grupo>	todos		obra= id= abrir
 scriptorium composicao sumario		<níveis>	todos		obra=
 scriptorium composicao elemento		<elemento>	todos		obra=
+scriptorium composicao esqueleto			todos		obra=
 scriptorium composicao grava			todos		obra=
 scriptorium composicao intitula		<título>	todos		obra=
 scriptorium composicao migra			todos		obra= todas confirmar
@@ -236,7 +245,7 @@ scriptorium transclusao fixa		<texto> <linha>	todos
 scriptorium transclusao atualiza		<texto> <linha>	todos		
 scriptorium transclusao viva		<texto> <linha>	todos		
 scriptorium listar			todos		
-scriptorium nova		<título>	todos		id= posicao= formato=
+scriptorium nova		<título>	todos		id= posicao= formato= obra= depois=
 scriptorium formatos			todos		
 scriptorium formato		<arquivo> <formato>	todos		
 scriptorium estado		<arquivo> <estado>	todos		

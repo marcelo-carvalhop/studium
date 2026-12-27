@@ -3,8 +3,24 @@
 ## 1.5.0 — Firmitas
 
 Consolidação: o que a 1.4 acrescentou fica mais firme por dentro, sem mudar
-comandos, teclas, telas nem formatos.
+comandos, teclas, telas nem formatos; e a organização do texto na Compositio
+fica mais simples, sem mudar o formato das obras nem dos textos.
 
+- Compositio: um texto novo entra na obra que o formulário mostra (STU141): a
+  principal, ou, vindo de STU143 (`n`), logo depois da chamada escolhida; nenhuma
+  o deixa fora, como antes. STU140 diz onde cada texto está na obra (`2.1`, ou
+  `fora`), lista os textos na ordem dela e põe um texto na obra com `i`; `M` abre
+  a composição nele. Uma obra vazia abre nos textos disponíveis.
+- Compositio: um grupo recebe o seu texto de introdução, que vem antes das
+  seções (F4 no grupo, `scriptorium composicao introducao`), com a mesma chamada,
+  o mesmo nível e as mesmas seções; `scriptorium composicao esqueleto` põe na
+  obra o que o tipo dela pede para começar (NBR 14724, NBR 6022); a coluna Papel
+  diz o que cada nível é na obra (capítulo, seção, subseção); `h` mostra o
+  sumário, com os títulos de dentro de cada texto; a ajuda da STU143 agrupa as
+  teclas pelo que se faz.
+- Compositio no shell: `scriptorium nova --obra --depois`, e uma palavra para
+  cada ação de `scriptorium compoe` (`scriptorium composicao inclui`, `exclui`,
+  `sobe`, `desce`, `rebaixa`, `promove`, `move`), que diz onde a chamada ficou.
 - Andamento dos comandos lentos (UI-CMD-011): o passo e, quando o comando conta,
   quantos de quantos, na linha de mensagem, no estado, em STU010 com medidor e,
   num terminal, na saída de erros do shell. Backup, conferência e restauração,

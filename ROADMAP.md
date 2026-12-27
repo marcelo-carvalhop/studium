@@ -54,5 +54,7 @@ lentos, interface que sobrevive a uma tela que falha, perfis com forma
 estrita, arquivos menores e módulos sem ciclos de dependência, sem mudar
 comandos, teclas, telas nem formatos. Consulte as
 [notas de lançamento](docs/releases/RELEASE_NOTES_1.5.md); a CI e a homologação
-no Mint são gates da liberação, como na 1.4. A simplificação da organização do
-texto na Compositio está em estudo e só entra depois de decidida.
+no Mint são gates da liberação, como na 1.4. A Compositio fica mais simples de
+organizar, sem mudar formatos: o texto nasce na obra, STU140 diz onde cada texto
+está, um grupo recebe o seu texto de introdução, a obra começa pelo esqueleto
+do seu tipo, e cada ação da composição tem a sua palavra no shell.

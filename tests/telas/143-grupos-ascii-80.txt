@@ -7,7 +7,7 @@
   CHAMADAS ───────────── 1 texto, 1 grupo, 3 palavras, todos os textos prontos
   Op   Ordem  Papel       Título                                   Estado
   __       1  capítulo    Método experimental                      estrutura
-  __     1.1  texto         Estimativa de latência                 pronto
+  __     1.1  seção         Estimativa de latência                 pronto
 
   AUDITORIA ────────────────────────────────────────────────────────── 1 aviso
   Op  Nível    Arquivo                 Detalhe
@@ -18,7 +18,7 @@
   __  limites.org             texto       Limites experimentais    em redação
 
 
-  grupo:metodo
+  grupo:metodo  · grupo sem texto: F4 lhe dá uma introdução
   Comando ===> _______________________________________________________________
-  F1=Ajuda  F3=Voltar  u/b=Ordenar  A=Gravar chamadas
+  F1=Ajuda  F3=Voltar  A=Gravar chamadas  u/b=Ordenar
   tcc   sem histórico                                             CHAMADAS 1/2

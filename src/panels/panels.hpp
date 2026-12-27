@@ -61,7 +61,7 @@ Made investigatio_new(App& app);
 Made investigatio_detail(App& app, std::string id = {});
 Made investigatio_diary(App& app);
 Made scriptorium_library(App& app, std::string path = {}, int line = 0);
-Made scriptorium_composition(App& app, std::string work = "manuscrito");
+Made scriptorium_composition(App& app, std::string work = "manuscrito", std::string focus = {});
 Made scriptorium_works(App& app);
 Made scriptorium_exemplars(App& app, std::string work = "manuscrito");
 Made scriptorium_editions(App& app, std::string work = "manuscrito");
@@ -69,7 +69,7 @@ Made scriptorium_editorial(App& app, std::string work = "manuscrito");
 Made scriptorium_authors(App& app, std::string work = "manuscrito");
 Made scriptorium_export(App& app, std::string work = "manuscrito");
 Made scriptorium_catalogue(App& app);
-Made scriptorium_new(App& app);
+Made scriptorium_new(App& app, std::string work = "manuscrito", std::string after = {});
 Made scriptorium_reader(App& app, std::string path, bool transcribe = false, int line = 0, std::string call = {});
 Made memoria_catalogue(App& app);                           // STU150
 Made memoria_card_form(App& app);                           // STU151
