@@ -137,7 +137,7 @@ TEST(formulario_ordem_e_ajuda) {
     cmd(s, "scriptorium nova", {"Primeira"}, {{"posicao", "1"}});
     EQUAL(list(s.ws, "tcc").front().title, std::string("Primeira"));
     screen.press({"F1"});
-    EQUAL(screen.code(), 90);
+    EQUAL(screen.code(), 91);  // the help of the screen; F1 again, the reference (STU090)
 }
 TEST(bloco_nomeado_longo_e_configuracao) {
     Space s;

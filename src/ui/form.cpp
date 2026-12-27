@@ -39,6 +39,12 @@ void Form::fail(std::string_view key, std::string message) {
     error_ = std::move(message);
 }
 
+std::vector<std::pair<std::string, std::string>> Form::explained() const {
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const FormField& f : fields)
+        if (f.kind != FormField::Fixed && !f.help.empty()) out.emplace_back(f.label, f.help);
+    return out;
+}
 int Form::height() const {
     int lines = 0;
     for (const FormField& f : fields) lines += f.section.empty() ? 1 : lines ? 3 : 2;

@@ -37,12 +37,21 @@ public:
         table.columns = {{"Ordem", 7, true},        {"Seção", 19, false, 4},   {"Título", 0, false, 0, 18},
                          {"Formato", 10, false, 1}, {"Palavras", 10, true, 2}, {"A4/B5", 8, true, 5},
                          {"Cópia", 10, true, 3},    {"Estado", 11, false, 0}};
+        table.explain("Ordem", "posição do texto no manuscrito");
+        table.explain("Seção", "nome do arquivo de redação em Scriptorium");
+        table.explain("Título", "título do texto, lido do próprio arquivo");
+        table.explain("Formato", "forma do texto: capítulo, seção, resumo, poema; diz como se conta");
+        table.explain("Palavras", "palavras do texto, sem a marcação Org");
+        table.explain("A4/B5", "páginas estimadas em A4 e em B5");
+        table.explain("Cópia", "progresso da transcrição à mão (STU144): percentual ou transcrita");
+        table.explain("Estado", "situação do texto: em redação, em revisão ou pronto");
         // No "v" here: v and F6 are the versions of the project on every screen (docs/DESIGN.md, 8.1).
         table.operations = {{'s', "ler"}, {'c', "transcrever"}, {'e', "editar"}, {'d', "retirar", true}};
         table.empty = "Nenhuma seção. Tecle n para criar.";
         refresh();
     }
     int code() const override { return 140; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return table.explained(); }
     std::string title() const override { return "Scriptorium"; }
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"},    {"F2", "n", "Nova"},     {"F4", "e", "Editar"},
@@ -73,6 +82,7 @@ public:
     std::string help() const override {
         auto p = table.pending_text();
         if (!p.empty()) return p;
+        if (const std::string column = table.column_help(); !column.empty()) return column;
         if (!mirror.empty()) return mirror;
         if (docs.empty()) return "";
         const Manuscript& m = docs[static_cast<size_t>(table.cursor)];
@@ -210,6 +220,7 @@ public:
             };
     }
     int code() const override { return 141; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form.explained(); }
     std::string title() const override { return "Nova seção de manuscrito"; }
     bool typing() const override { return true; }
     std::vector<KeyHint> hints() const override { return form_hints("Criar"); }

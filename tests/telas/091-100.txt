@@ -1,0 +1,30 @@
+  STU091                                AJUDA DA TELA STU143                 seg 22/03/2027  13:42
+  ────────────────────────────────────────────────────────────────────────────────────────────────
+  TECLAS DE COMPOSITIO — COMPOSIÇÃO FINAL ────────────────────────────────────────────────────────
+  Tab            chamadas, auditoria, disponíveis
+  R              na auditoria, alterna a conferência comum e rigorosa; para exportar sob rigor,
+                 use --rigor
+  a              na auditoria, prepara o aceite motivado do achado selecionado
+  i              inclui ou restaura a chamada e suas subseções disponíveis
+  r Enter        retira a subárvore, preservando configuração e textos originais
+  H              cria grupo editorial sem arquivo; --papel e --pai definem sua posição
+  u b            sobe ou desce a chamada com suas subseções
+  < >            promove ou rebaixa a chamada com suas subseções
+
+  COMANDOS DESTA TELA ──────────────────────────────────────────────────────────────── 29 comandos
+  Comando                              O que faz
+  scriptorium compoe                   Altera a composição sem modificar os textos
+  scriptorium composicao ficha         Consulta ou altera a ficha editorial da obra
+  scriptorium composicao afiliacao     Define ou retira uma afiliação pública de um autor da obra
+  scriptorium composicao fragmentos    Lista as âncoras CUSTOM_ID de um texto de redação
+  scriptorium composicao fragmento     Inclui uma subárvore Org por âncora persistente
+  scriptorium composicao grupo         Cria um grupo editorial sem arquivo próprio, para organiza…
+  scriptorium composicao sumario       Define a profundidade do sumário desta obra (1 a 6); G inc…
+  scriptorium composicao elemento      Põe na obra um elemento que o Studium gera na exportação:…
+  scriptorium composicao grava         Regrava o arquivo único com as chamadas dos textos incluíd…
+  scriptorium composicao intitula      Dá título à obra da composição final
+  scriptorium composicao migra         Adota metadados legados e identifica chamadas; --todas pla…
+  Altera a composição sem modificar os textos.
+  Comando ===> ___________________________________________________________________________________
+  F1=Referência  F3=Voltar
+  Studium 1.4.0   /tmp/studium-teste-XXXXXX/Pesquisa                                 COMANDOS 1/29

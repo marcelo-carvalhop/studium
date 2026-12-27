@@ -253,7 +253,7 @@ TEST(navegacao_contextual_e_ajuda) {
     screen.press({"F2"});
     EQUAL(screen.code(), 121);
     screen.press({"F1"});
-    EQUAL(screen.code(), 90);
+    EQUAL(screen.code(), 91);  // the help of the screen; F1 again, the reference (STU090)
     screen.press({"q"});
     screen.type("Nota criada pela TUI").press({"ctrl+s"});
     EQUAL(screen.code(), 122);

@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 
+#include "base/date.hpp"
 #include "base/files.hpp"
 #include "base/process.hpp"
 #include "base/sha256.hpp"
@@ -279,7 +280,8 @@ Json map_fields(std::string_view raw, std::string_view bib) {
     }
     for (const auto* f : {"TITULO", "AUTORES", "CORPO"})
         if (!found.count(f)) throw Error("Marcador obrigatório ausente: " + std::string(f));
-    if (bib == "biblatex" && !found.count("BIBLIOGRAFIA")) throw Error("BibLaTeX exige @@BIBLIOGRAFIA@@.");
+    if ((bib == "biblatex" || bib == "bibtex") && !found.count("BIBLIOGRAFIA"))
+        throw Error(std::string(bib == "bibtex" ? "BibTeX" : "BibLaTeX") + " exige @@BIBLIOGRAFIA@@.");
     if (raw.find("\\begin{document}") == std::string_view::npos ||
         raw.find("\\end{document}") == std::string_view::npos)
         throw Error("O adaptador deve conter um documento LaTeX completo.");
@@ -297,6 +299,13 @@ Json verified_manifest(const std::string& folder) {
     const auto* stored = m.find("arquivos");
     if (!stored || stored->dump(0) != actual.dump(0) || m.str("sha256") != sha256(actual.dump(0)))
         throw Error("Originais alterados; importe outra versão.");
+    // Origin, licence and version are sealed with the files; a manifest from before the seal is still read.
+    if (m.has("metadados_sha256")) {
+        auto plain = m;
+        plain.erase("metadados_sha256");
+        if (sha256(plain.dump(0)) != m.str("metadados_sha256"))
+            throw Error("Origem, licença ou versão do modelo alteradas; importe outra versão.");
+    }
     return m;
 }
 std::string esc(std::string_view value) {
@@ -339,8 +348,8 @@ std::string render_map(std::string_view raw, const std::map<std::string, std::st
         pos = end + 2;
     }
 }
-// Minimal preamble for the three original, libre examples. A third-party adapter must
-// provide the packages/macros its Pandoc fragment actually needs.
+// Minimal preamble for the three original, libre examples. What the Pandoc body needs
+// beyond it comes from with_fallbacks() at export, as for any third-party adapter.
 std::string generic(const std::string& family) {
     const bool academic = family == "academico";
     const bool article = family == "artigo";
@@ -352,23 +361,8 @@ std::string generic(const std::string& family) {
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage{graphicx,longtable,booktabs,array,amsmath,amssymb,hyperref,makeidx,xcolor}
+\usepackage{graphicx,longtable,booktabs,array,calc,amsmath,amssymb,hyperref,makeidx,xcolor}
 \makeindex
-\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
-\providecommand{\pandocbounded}[1]{#1}
-\providecommand{\passthrough}[1]{#1}
-\providecommand{\citeproctext}{}
-\newlength{\cslhangindent}
-\setlength{\cslhangindent}{1.5em}
-\newlength{\csllabelwidth}
-\setlength{\csllabelwidth}{3em}
-\newenvironment{CSLReferences}[2]{%
-\begin{list}{}{\setlength{\leftmargin}{\cslhangindent}\setlength{\itemindent}{-\cslhangindent}}%
-\def\bibitem[##1]##2{\item}}{\end{list}}
-\providecommand{\CSLBlock}[1]{#1\par}
-\providecommand{\CSLLeftMargin}[1]{#1}
-\providecommand{\CSLRightInline}[1]{#1}
-\providecommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
 \title{@@TITULO@@}
 \author{@@AUTORES@@}
 \date{}
@@ -446,6 +440,7 @@ void save_import(Context& c, const std::string& selector, const Arguments& a, bo
                  .set("arquivos", hashes)
                  .set("sha256", sha256(hashes.dump(0)))
                  .set("inspecao", report);
+    m.set("metadados_sha256", sha256(m.dump(0)));
     put(dir, "manifesto.json", m.dump() + "\n");
     if (builtin) {
         const auto raw = generic(ids[0]);
@@ -483,8 +478,9 @@ Result adapt(Context& c, const Arguments& a) {
     const auto source = files::load(files::absolute(a.word(1)));
     if (!source.ok()) throw Error("Forneça uma cópia .tex adaptada legível.");
     const auto bib = a.get("bibliografia", "csl"), division = a.get("divisao", "section");
-    if ((bib != "csl" && bib != "biblatex") || (division != "section" && division != "chapter" && division != "part"))
-        throw Error("Bibliografia: csl/biblatex; divisão: section/chapter/part.");
+    if ((bib != "csl" && bib != "biblatex" && bib != "bibtex") ||
+        (division != "section" && division != "chapter" && division != "part"))
+        throw Error("Bibliografia: csl, biblatex ou bibtex; divisão: section, chapter ou part.");
     const auto mapping = map_fields(source.bytes, bib);
     const files::Temporary inspection;
     put(inspection.path(), "modelo.tex", source.bytes);
@@ -520,6 +516,7 @@ Result adapt(Context& c, const Arguments& a) {
     files::rename_new(stage.path(), dest);
     return said("Adaptador registrado; originais preservados.", ad);
 }
+std::string state(const std::string& folder, const std::string& adapter);
 }  // namespace
 
 bool resource_path(std::string_view path) {
@@ -567,7 +564,7 @@ Choice choice(const Workspace& w, std::string_view s) {
     q.division = q.adapter.str("divisao");
     if (q.adapter.num("schema") != 1 || q.adapter.str("id") != s.substr(pos + 1) ||
         q.adapter.str("modelo_sha256") != q.manifest.str("sha256") || q.adapter.str("sha256") != sha256(q.adapted) ||
-        (q.bibliography != "csl" && q.bibliography != "biblatex") ||
+        (q.bibliography != "csl" && q.bibliography != "biblatex" && q.bibliography != "bibtex") ||
         (q.division != "section" && q.division != "chapter" && q.division != "part") || !q.adapter.find("mapa") ||
         q.adapter.find("mapa")->dump(0) != map_fields(q.adapted, q.bibliography).dump(0))
         throw Error("Adaptador alterado ou inválido; registre nova revisão.");
@@ -590,7 +587,7 @@ std::vector<Entry> list(const Workspace& w) {
                             if (a.directory && !a.link && id(a.name)) {
                                 any = true;
                                 out.push_back({selector + "/" + a.name, m.str("nome"), m.str("motor"), m.str("tipo"),
-                                               m.str("licenca"), "não conferido"});
+                                               m.str("licenca"), state(folder, a.name)});
                             }
                         if (!any)
                             out.push_back({selector, m.str("nome"), m.str("motor"), m.str("tipo"), m.str("licenca"),
@@ -613,6 +610,198 @@ void check_pdf(std::string_view pdf) {
     if (!pdf.starts_with("%PDF-") || pdf.size() < 100 || pdf.rfind("%%EOF") == std::string_view::npos)
         throw Error("O motor não produziu PDF completo.");
 }
+// Text between the first `prefix` and the next `suffix`, short and printable.
+std::string between(std::string_view log, std::string_view prefix, std::string_view suffix) {
+    const auto at = log.find(prefix);
+    if (at == std::string_view::npos) return {};
+    const auto start = at + prefix.size(), end = log.find(suffix, start);
+    if (end == std::string_view::npos || end - start > 120) return {};
+    return text::printable(log.substr(start, end - start));
+}
+// The engine's own words stay in the private log; this names the likely cause.
+std::string cause(std::string_view log) {
+    if (log.find("longtable not in 1-column mode") != std::string_view::npos)
+        return "tabela do corpo em modelo de duas colunas; use uma variante de uma coluna ou ajuste a tabela no .tex";
+    if (const auto file = between(log, "! LaTeX Error: File `", "'"); !file.empty())
+        return "falta o arquivo " + file + "; instale o pacote TeX correspondente ou inclua o arquivo no modelo";
+    if (const auto env = between(log, "! LaTeX Error: Environment ", " undefined"); !env.empty())
+        return "o modelo não define o ambiente " + env;
+    if (const auto cmd = between(log, "! LaTeX Error: Command ", " already defined"); !cmd.empty())
+        return "definição repetida de " + cmd + ": o modelo e um pacote definem o mesmo comando";
+    if (const auto pkg = between(log, "! LaTeX Error: Option clash for package ", "."); !pkg.empty())
+        return "opções conflitantes para o pacote " + pkg;
+    if (log.find("I found no \\bibstyle command") != std::string_view::npos)
+        return "BibTeX sem estilo; declare \\bibliographystyle no adaptador";
+    if (log.find("I couldn't open database file") != std::string_view::npos)
+        return "BibTeX não abriu a base de referências do pacote";
+    if (const auto at = log.find("Undefined control sequence"); at != std::string_view::npos) {
+        const auto row = log.rfind('\n', at), line = log.find("\nl.", at);
+        const size_t from = row == std::string_view::npos ? 0 : row + 1;
+        const auto origin = log.substr(from, at - from);
+        const auto file = files::name(std::string(origin.substr(0, origin.find(':'))));
+        if (line == std::string_view::npos) return "comando não definido em " + text::printable(file);
+        const auto context = log.substr(line + 3, log.find('\n', line + 3) - line - 3);
+        const auto number = context.substr(0, context.find(' '));
+        const auto slash = context.rfind('\\');
+        std::string name;
+        for (auto i = slash == std::string_view::npos ? context.size() : slash + 1;
+             i < context.size() && std::isalpha(static_cast<unsigned char>(context[i])); ++i)
+            name += context[i];
+        if (name == "chapter" || name == "part")
+            return "a classe não define \\" + name + "; registre outra revisão do adaptador com --divisao section";
+        return "comando não definido: \\" + (name.empty() ? std::string("?") : name) + " (" + text::printable(file) +
+               ", linha " + text::printable(number) + ")";
+    }
+    if (log.find("There were undefined") != std::string_view::npos ||
+        log.find(" undefined on input line") != std::string_view::npos)
+        return "citações ou referências sem destino depois de três passagens";
+    if (log.find("TeX capacity exceeded") != std::string_view::npos)
+        return "capacidade do TeX excedida; procure definição recursiva no modelo";
+    return {};
+}
+// Pandoc writes the body for its own template. A model from elsewhere does not know those
+// macros, so the generated manuscrito.tex gains fallbacks, each active only where neither the
+// model nor a package it loads defines the name. The model's files are never changed.
+std::string with_fallbacks(std::string body) {
+    const auto begin = body.find("\\begin{document}");
+    if (begin == std::string::npos) throw Error("O adaptador deve conter um documento LaTeX completo.");
+    const std::string_view after = std::string_view(body).substr(begin);
+    const auto uses = [&](std::string_view s) { return after.find(s) != std::string_view::npos; };
+    std::string preamble, late;
+    const auto require = [&](std::string_view name, std::string_view package) {
+        preamble += "\\@ifundefined{" + std::string(name) + "}{\\RequirePackage{" + std::string(package) + "}}{}\n";
+    };
+    const auto alias = [&](std::string_view name, std::string_view to) {
+        late +=
+            "\\@ifundefined{" + std::string(name) + "}{\\let\\" + std::string(name) + "\\" + std::string(to) + "}{}%\n";
+    };
+    if (uses("\\url{")) require("url", "url");
+    if (uses("\\includegraphics")) require("includegraphics", "graphicx");
+    if (uses("\\begin{longtable}")) require("longtable", "longtable");
+    if (uses("\\toprule") || uses("\\midrule") || uses("\\bottomrule")) require("toprule", "booktabs");
+    if (uses("\\arraybackslash")) require("arraybackslash", "array");
+    if (uses("\\real{")) require("real", "calc");
+    if (uses("\\st{") || uses("\\ul{")) require("st", "soul");
+    for (const auto* name : {"hypertarget", "hyperlink", "href"})
+        if (uses("\\" + std::string(name) + "{")) alias(name, "@secondoftwo");
+    if (uses("\\phantomsection")) alias("phantomsection", "relax");
+    if (uses("\\texorpdfstring")) alias("texorpdfstring", "@firstoftwo");
+    if (uses("\\pandocbounded")) alias("pandocbounded", "@firstofone");
+    if (uses("\\passthrough")) alias("passthrough", "@firstofone");
+    if (uses("\\citeproctext")) alias("citeproctext", "@empty");
+    // Natbib's commands fall back to the kernel's \cite where the model does not load natbib.
+    for (const auto* name : {"citep", "citet", "citealp", "citealt", "citeauthor", "citeyear", "citeyearpar"})
+        if (uses("\\" + std::string(name) + "{") || uses("\\" + std::string(name) + "[")) alias(name, "cite");
+    if (uses("\\tightlist"))
+        late +=
+            "\\@ifundefined{tightlist}{\\def\\tightlist{\\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}}{}%\n";
+    for (const auto* name : {"square", "boxtimes", "checkmark", "mathbb", "mathfrak"})
+        if (uses("\\" + std::string(name))) require(name, "amssymb");
+    // Pandoc's entries changed form across versions: paragraphs with \hypertarget (3.1) or
+    // \bibitem items (later). Paragraphs with hanging indent serve both.
+    if (uses("\\begin{CSLReferences}"))
+        preamble += R"TEX(\@ifundefined{cslhangindent}{\newlength{\cslhangindent}\setlength{\cslhangindent}{1.5em}}{}
+\@ifundefined{CSLReferences}{\newenvironment{CSLReferences}[2]{\par\setlength{\parindent}{0pt}%
+\ifodd #1\everypar{\hangindent=\cslhangindent\hangafter=1}\fi
+\setlength{\parskip}{#2\baselineskip}\def\bibitem[##1]##2{\par}}{\par}}{}
+\providecommand{\CSLBlock}[1]{#1\par}
+\providecommand{\CSLLeftMargin}[1]{#1}
+\providecommand{\CSLRightInline}[1]{#1}
+\providecommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+)TEX";
+    if (uses("\\citeproc{")) preamble += "\\providecommand{\\citeproc}[2]{#2}\n";
+    if (preamble.empty() && late.empty()) return body;
+    std::string block = "% Studium Exemplaria: definições mínimas exigidas pelo corpo convertido pelo Pandoc.\n"
+                        "% Cada uma vale só quando o modelo não a define; nada do modelo é substituído.\n"
+                        "\\makeatletter\n" +
+                        preamble;
+    if (!late.empty()) block += "\\AtBeginDocument{%\n" + late + "}\n";
+    block += "\\makeatother\n";
+    body.insert(begin, block);
+    return body;
+}
+// Two columns are declared by class option or by \\twocolumn in the adapter's own text.
+bool two_columns(const Choice& q) {
+    for (const auto& line : text::lines(q.adapted))
+        if (std::string_view(line).substr(0, line.find('%')).find("twocolumn") != std::string_view::npos) return true;
+    return false;
+}
+std::string default_csl(const std::string& pandoc) {
+    process::Options o;
+    o.timeout = std::chrono::seconds(10);
+    o.max_output = 2 << 20;
+    const auto style = process::run({pandoc, "--print-default-data-file", "default.csl"}, o);
+    if (!style.ok() || style.truncated || style.out.empty()) throw Error("CSL padrão não disponível.");
+    return style.out;
+}
+// The converter sees only the audited Org and the retained bibliography and style: in the
+// Bubblewrap isolation when it works, otherwise in Pandoc's own sandbox. No TeX runs here.
+std::string convert(Context& c, const std::string& folder, std::vector<std::string> cmd) {
+    process::Output converted;
+    if (isolamento::missing().empty() && !process::which("prlimit").empty()) {
+        tool("bwrap");
+        tool("prlimit");
+        isolamento::Job job;
+        job.argv = cmd;
+        job.work = folder;
+        job.work_read_only = true;
+        job.limits.wall = std::chrono::seconds(60);
+        job.limits.cpu_seconds = 45;
+        job.limits.memory = 2ull << 30;
+        job.max_output = 16ull << 20;
+        job.cancel = c.stop;
+        converted = isolamento::run(job);
+    } else {
+        if (!process::pandoc_sandbox()) throw Error("Conversão de fontes requer Pandoc com --sandbox ou Bubblewrap.");
+        cmd.push_back("--sandbox");
+        process::Options opt;
+        opt.directory = folder;
+        opt.timeout = std::chrono::seconds(60);
+        opt.max_output = 16ull << 20;
+        opt.cancel = c.stop;
+        opt.drop = {"HOME", "XDG_*", "PANDOC_*"};
+        opt.extra = {{"HOME", folder}, {"XDG_DATA_HOME", folder}};
+        converted = process::run(cmd, opt);
+    }
+    if (!converted.ok() || converted.truncated || converted.out.empty())
+        throw Error("Pandoc não converteu o corpo: " + text::clip(text::printable(converted.err), 360));
+    const auto diagnostic = text::fold(converted.err);
+    if (diagnostic.find("not found") != std::string::npos || diagnostic.find("could not fetch") != std::string::npos)
+        throw Error("Conversão com recurso ausente: " + text::clip(text::printable(converted.err), 360));
+    return converted.out;
+}
+// The Pandoc command for a body: fixed options, never a value read from the model.
+std::vector<std::string> pandoc_command(const std::string& pandoc, const Choice& q, bool cite, bool placed) {
+    std::vector<std::string> cmd{pandoc,        "--from=org",     "--to=latex", "--top-level-division=" + q.division,
+                                 "--wrap=none", "--no-highlight", "fonte.org"};
+    if (!cite) return cmd;
+    if (placed) cmd.push_back("--lua-filter=referencias.lua");
+    cmd.push_back("--bibliography=referencias.bib");
+    cmd.push_back(q.bibliography == "csl" ? "--citeproc" : q.bibliography == "bibtex" ? "--natbib" : "--biblatex");
+    if (q.bibliography == "csl") cmd.push_back("--csl=estilo.csl");
+    return cmd;
+}
+// Moves Pandoc's CSL list to the place the adapter reserved for it.
+std::string take_references(std::string& fragment) {
+    const auto start = fragment.find("\\begin{CSLReferences}");
+    const std::string close = "\\end{CSLReferences}";
+    const auto end = fragment.find(close, start);
+    if (start == std::string::npos || end == std::string::npos ||
+        fragment.find("\\begin{CSLReferences}", start + 1) != std::string::npos)
+        throw Error("Bibliografia CSL não reconhecida no fragmento; mantenha-a no corpo.");
+    auto from = start;
+    constexpr std::string_view anchor = "\\phantomsection\\label{refs}\n";
+    if (start >= anchor.size() && std::string_view(fragment).substr(start - anchor.size(), anchor.size()) == anchor)
+        from -= anchor.size();
+    auto out = fragment.substr(from, end + close.size() - from);
+    fragment.erase(from, end + close.size() - from);
+    return out;
+}
+std::string bibliography_call(const Choice& q) {
+    return q.bibliography == "biblatex" ? "\\printbibliography"
+           : q.bibliography == "bibtex" ? "\\bibliography{referencias}"
+                                        : "";
+}
 // A fixed recipe; no value supplied by TeX becomes a shell argument. All writes of
 // the untrusted engine are on the 512 MiB private tmpfs, never in the host package.
 const char* pdf_recipe = R"SH(
@@ -622,6 +811,7 @@ cp -R -- "$1/." /tmp/obra/
 cd /tmp/obra
 export TEXINPUTS='.:./modelo//:'
 export BIBINPUTS='.:./modelo//:'
+export BSTINPUTS='.:./modelo//:'
 export TEXMFHOME=/tmp/texhome TEXMFVAR=/tmp/texvar TEXMFCONFIG=/tmp/texconfig
 export openin_any=p openout_any=p
 run_tex() { "$2" -no-shell-escape -interaction=nonstopmode -halt-on-error -file-line-error -jobname=manuscrito manuscrito.tex >&2; }
@@ -629,6 +819,9 @@ run_tex() { "$2" -no-shell-escape -interaction=nonstopmode -halt-on-error -file-
 run_tex "$1" "$2"
 if [ "$3" = biblatex ] && [ -s manuscrito.bcf ]; then
     /usr/bin/biber manuscrito >&2
+fi
+if [ "$3" = bibtex ] && grep -q '\\bibdata' manuscrito.aux; then
+    /usr/bin/bibtex manuscrito >&2
 fi
 if [ -s manuscrito.idx ]; then
     /usr/bin/makeindex manuscrito.idx >&2
@@ -641,13 +834,16 @@ fi
 test -s manuscrito.pdf
 cat manuscrito.pdf
 )SH";
-std::string compile_pdf(Context& c, const Choice& q, const std::string& folder, std::string& logs) {
+// `failures` names the private folder for the last log: a project or "validacao".
+std::string compile_pdf(Context& c, const Choice& q, const std::string& folder, std::string& logs,
+                        const std::string& failures) {
     if (!isolamento::missing().empty())
         throw Error("Modelo LaTeX exige Bubblewrap operacional. " + isolamento::missing());
     tool("bwrap");
     tool("prlimit");
     const auto executable = tool(q.engine);
     if (q.bibliography == "biblatex") tool("biber");
+    if (q.bibliography == "bibtex") tool("bibtex");
     isolamento::Job job;
     job.argv = {"/bin/sh", "-c", pdf_recipe, "studium-exemplaria", folder, executable, q.bibliography};
     job.work = folder;
@@ -665,7 +861,7 @@ std::string compile_pdf(Context& c, const Choice& q, const std::string& folder, 
         const auto detail = res.err.size() > 1200 ? res.err.substr(res.err.size() - 1200) : res.err;
         std::string diagnostic;
         try {
-            const auto directory = files::safe(c.workspace.root(), ".studium/exemplaria-falhas/" + c.need_project());
+            const auto directory = files::safe(c.workspace.root(), ".studium/exemplaria-falhas/" + failures);
             files::make_directories(directory);
             const auto path = directory + "/ultimo.log";
             files::write_atomic(path, res.err);
@@ -673,7 +869,9 @@ std::string compile_pdf(Context& c, const Choice& q, const std::string& folder, 
         } catch (const Error&) {
             diagnostic = " Não foi possível guardar o log.";
         }
-        throw Error("Compilação isolada recusada: " + res.reason() + ". " + text::clip(text::printable(detail), 500) +
+        const auto why = cause(res.err);
+        throw Error("Compilação isolada recusada: " + res.reason() + "." +
+                    (why.empty() ? " " + text::clip(text::printable(detail), 500) : " Causa provável: " + why + ".") +
                     diagnostic);
     }
     check_pdf(res.out);
@@ -696,8 +894,148 @@ void seal_bundle(edicoes::Capture& cap) {
     put(cap.folder, "manifesto.json", manifest);
     put(cap.folder, "SHA256SUMS", seal + sha256(manifest) + "  manifesto.json\n");
 }
+// What an adapter must declare for its own bibliographic mode, whatever the work.
+void require_adapter(const Choice& q, bool cite) {
+    if (q.bibliography == "biblatex" && cite &&
+        (q.adapted.find("biblatex") == std::string::npos || q.adapted.find("referencias.bib") == std::string::npos))
+        throw Error("Adaptador BibLaTeX deve carregar biblatex e referencias.bib explicitamente.");
+    if (q.bibliography == "bibtex" && cite && q.adapted.find("\\bibliographystyle") == std::string::npos)
+        throw Error("Adaptador BibTeX deve declarar \\bibliographystyle{...} com o estilo do modelo.");
+    if (q.engine == "pdflatex" && q.adapted.find("{fontspec}") != std::string::npos)
+        throw Error("fontspec exige XeLaTeX ou LuaLaTeX.");
+}
+// Copies exactly the original versions read and verified now; a second SHA check is
+// made on the copied bytes, not on a later read of the source.
+template <typename Put> void copy_originals(const Choice& q, Put&& put_file) {
+    for (const auto& f : q.manifest.find("arquivos")->items()) {
+        const auto name = f.str("arquivo");
+        const auto raw = read(q.folder + "/originais", name, kFile);
+        if (sha256(raw) != f.str("sha256") || static_cast<long>(raw.size()) != f.num("bytes"))
+            throw Error("Recurso alterado durante exportação: " + name);
+        put_file("modelo/" + name, raw);
+    }
+}
+// A synthetic work with what the Compositio writes (sections, a list, a note, a link, a
+// citation with its reference and, where the model allows, a table and an annex). No
+// project is read; the record says which adapter, model and tools it held for.
+const char* synthetic_bib =
+    "@book{studium-validacao,\n  author = {Autoria Sintética},\n  title = {Documento de validação},\n"
+    "  publisher = {Studium},\n  year = {2027}\n}\n";
+std::string synthetic_org(bool table, bool annex) {
+    std::string org =
+        "#+TITLE: Documento sintético de validação\n\n* Introdução\n"
+        "Texto de validação com nota[fn:1] e citação [cite:@studium-validacao].\n\n"
+        "[fn:1] Nota sintética.\n\n- primeiro item\n- segundo item\n\n"
+        "Endereço: [[https://example.org/a_b][exemplo]].\n\n* Método\n** Subdivisão\nFórmula $E = mc^2$.\n\n";
+    if (table) org += "| Grandeza | Valor |\n|----------+-------|\n| A        | 1     |\n\n";
+    if (annex) org += "#+LATEX: \\studiumannexboundary\n* Anexo sintético\nTexto do anexo.\n";
+    return org;
+}
+std::string record_path(const Choice& q) {
+    return files::safe(q.folder, "validacoes/" + q.selector.substr(q.selector.rfind('/') + 1) + ".json");
+}
+Json validate(Context& c, const Choice& q) {
+    const bool table = !two_columns(q);
+    auto record = Json::object()
+                      .set("schema", 1)
+                      .set("adaptador_sha256", q.adapter.str("sha256"))
+                      .set("modelo_sha256", q.manifest.str("sha256"))
+                      .set("motor", q.engine)
+                      .set("bibliografia", q.bibliography)
+                      .set("tabela", table)
+                      .set("data", iso_now());
+    try {
+        require_adapter(q, true);
+        const files::Temporary work;
+        const auto folder = work.file("obra");
+        files::make_directories(folder);
+        copy_originals(q, [&](const std::string& name, std::string_view raw) { put(folder, name, raw); });
+        put(folder, "fonte.org", synthetic_org(table, q.maps("ANEXOS")));
+        put(folder, "referencias.bib", synthetic_bib);
+        const auto pandoc = tool("pandoc");
+        if (q.bibliography == "csl") put(folder, "estilo.csl", default_csl(pandoc));
+        auto fragment = convert(c, folder, pandoc_command(pandoc, q, true, false));
+        auto bibliography = bibliography_call(q);
+        if (q.bibliography == "csl" && q.maps("BIBLIOGRAFIA")) bibliography = take_references(fragment);
+        std::string annexes;
+        const std::string boundary = "\\studiumannexboundary";
+        if (const auto at = fragment.find(boundary); at != std::string::npos) {
+            annexes = fragment.substr(at + boundary.size());
+            fragment.erase(at);
+        }
+        put(folder, "manuscrito.tex",
+            with_fallbacks(render_map(q.adapted, {{"TITULO", "Documento sintético de validação"},
+                                                  {"AUTORES", "Autoria Sintética"},
+                                                  {"AFILIACOES", "Autoria Sintética: Instituição Sintética"},
+                                                  {"RESUMO", "Resumo sintético para conferir o modelo."},
+                                                  {"PALAVRAS_CHAVE", "validação; modelo"},
+                                                  {"CORPO", fragment},
+                                                  {"ANEXOS", annexes},
+                                                  {"BIBLIOGRAFIA", bibliography}})));
+        std::string log;
+        check_pdf(compile_pdf(c, q, folder, log, "validacao"));
+        record.set("resultado", "compatível").set("causa", "");
+    } catch (const Error& e) {
+        if (c.stopped()) throw;
+        record.set("resultado", "falhou").set("causa", text::clip(e.what(), 600));
+    }
+    const auto path = record_path(q);
+    files::make_directories(files::parent(path));
+    files::write_atomic(path, record.dump() + "\n");
+    return record;
+}
+// The state shown in lists: a record counts only for the adapter and model it compiled.
+std::string state(const std::string& folder, const std::string& adapter) {
+    try {
+        const auto ad = Json::parse_strict(read(folder, "adaptadores/" + adapter + "/adaptador.json"));
+        const auto m = Json::parse_strict(read(folder, "manifesto.json"));
+        const auto rec = Json::parse_strict(read(folder, "validacoes/" + adapter + ".json"));
+        if (rec.str("adaptador_sha256") != ad.str("sha256") || rec.str("modelo_sha256") != m.str("sha256"))
+            return "não conferido";
+        // dd/mm/aaaa, as every date in a table (DESIGN 7).
+        const auto iso = rec.str("data");
+        const auto day = iso.size() >= 10 ? iso.substr(8, 2) + "/" + iso.substr(5, 2) + "/" + iso.substr(0, 4) : iso;
+        if (rec.str("resultado") != "compatível") return "falhou " + day;
+        return (rec.flag("tabela", true) ? "compatível " : "parcial ") + day;
+    } catch (const Error&) {
+        return "não conferido";
+    }
+}
 }  // namespace
 
+std::vector<std::string> conflicts(const Choice& q, std::string_view org, bool cover, bool abstract_in_body,
+                                   bool keywords_in_body) {
+    std::vector<std::string> out;
+    const auto model = [&](std::string_view s) { return q.adapted.find(s) != std::string::npos; };
+    for (const auto& [command, what] : {std::pair<std::string_view, std::string_view>{"\\tableofcontents", "o sumário"},
+                                        {"\\listoffigures", "a lista de figuras"},
+                                        {"\\listoftables", "a lista de tabelas"},
+                                        {"\\printindex", "o índice"}})
+        if (model(command) && org.find(command) != std::string_view::npos)
+            out.push_back("o modelo e a composição geram " + std::string(what) + " (" + std::string(command) +
+                          "); retire o elemento da composição ou o comando do adaptador");
+    if (cover && (model("\\maketitle") || model("\\begin{titlepage}")))
+        out.push_back(
+            "o modelo e a composição geram a página de título; retire a capa ou a folha de rosto da composição");
+    if (abstract_in_body && model("\\begin{abstract}"))
+        out.push_back("o modelo tem resumo próprio sem @@RESUMO@@; o resumo da obra sairá também no corpo");
+    if (keywords_in_body && (model("\\keywords{") || model("\\begin{keywords}") || model("\\begin{keyword}")))
+        out.push_back("o modelo tem palavras-chave próprias sem @@PALAVRAS_CHAVE@@; as da obra sairão também no corpo");
+    if (q.bibliography == "csl" && (model("\\bibliography{") || model("\\printbibliography") ||
+                                    model("\\begin{thebibliography}") || model("\\addbibresource")))
+        out.push_back(
+            "o adaptador conserva comandos bibliográficos do modelo; no modo CSL as referências vêm da composição");
+    static const std::set<std::string> no_chapter = {"article", "amsart",    "scrartcl",  "IEEEtran", "elsarticle",
+                                                     "llncs",   "revtex4-1", "revtex4-2", "acmart"};
+    const auto* scan = q.adapter.find("inspecao");
+    if (const auto cls = scan ? scan->str("classe") : std::string(); q.division != "section" && no_chapter.count(cls))
+        out.push_back("a classe " + cls + " não tem \\" + q.division + "; registre o adaptador com --divisao section");
+    bool table = false;
+    for (const auto& line : text::lines(org)) table = table || text::trim(line).starts_with("|");
+    if (table && two_columns(q))
+        out.push_back("o corpo tem tabela e o modelo usa duas colunas, em que longtable não funciona");
+    return out;
+}
 Result render(Context& c, const Arguments& a, edicoes::Capture& cap, const Choice& q, const scriptorium::Work& wk,
               const scriptorium::Manuscript& m, bool cite, bool placed, bool paged_index) {
     if (!a.has("autorizar-modelo")) throw Error("Exemplar requer --autorizar-modelo para esta operação.");
@@ -705,14 +1043,13 @@ Result render(Context& c, const Arguments& a, edicoes::Capture& cap, const Choic
     if (fmt != "tex" && fmt != "pdf") throw Error("Exemplaria aplica-se apenas a LaTeX e PDF.");
     if (q.bibliography == "csl" && placed && q.maps("BIBLIOGRAFIA"))
         throw Error("Bibliografia já posicionada pela composição; use adaptador CSL sem @@BIBLIOGRAFIA@@.");
-    if (q.bibliography == "biblatex" && (!cap.info.str("norma").empty() || placed))
+    const bool native = q.bibliography == "biblatex" || q.bibliography == "bibtex";
+    if (native && (!cap.info.str("norma").empty() || placed))
         throw Error(
-            "BibLaTeX não combina com CSL selecionado nem com elemento Referências no corpo. Retire a norma/elemento ou use adaptador CSL.");
-    if (q.bibliography == "biblatex" && cite &&
-        (q.adapted.find("biblatex") == std::string::npos || q.adapted.find("referencias.bib") == std::string::npos))
-        throw Error("Adaptador BibLaTeX deve carregar biblatex e referencias.bib explicitamente.");
-    if (q.engine == "pdflatex" && q.adapted.find("{fontspec}") != std::string::npos)
-        throw Error("fontspec exige XeLaTeX ou LuaLaTeX.");
+            std::string(q.bibliography == "bibtex" ? "BibTeX" : "BibLaTeX") +
+            " não combina com CSL selecionado nem com elemento Referências no corpo. Retire a norma/elemento ou "
+            "use adaptador CSL.");
+    require_adapter(q, cite);
     if (paged_index && q.adapted.find("makeidx") == std::string::npos)
         throw Error("O índice da obra exige suporte a makeidx no adaptador.");
     if (!wk.kind.empty() && q.manifest.str("tipo") != "texto" && q.manifest.str("tipo") != wk.kind)
@@ -722,83 +1059,22 @@ Result render(Context& c, const Arguments& a, edicoes::Capture& cap, const Choic
         throw Error(
             "Para Exemplaria, converta as figuras SVG para PNG antes de exportar; nenhum gráfico será descartado.");
     if (!cite) cap.put("referencias.bib", "");
-    // No template has yet been passed to any program. The converter sees only the
-    // audited standalone Org and the retained bibliography/style. Its own sandbox
-    // is mandatory if Bubblewrap isn't usable; no TeX is executed in this step.
+    // No template has yet been passed to any program; no TeX is executed in this step.
     const auto pandoc = tool("pandoc");
-    std::vector<std::string> cmd{pandoc,        "--from=org", "--to=latex", "--top-level-division=" + q.division,
-                                 "--wrap=none", "fonte.org"};
-    if (cite) {
-        if (q.bibliography == "csl" && !files::is_file(cap.folder + "/estilo.csl")) {
-            process::Options o;
-            o.timeout = std::chrono::seconds(10);
-            o.max_output = 2 << 20;
-            const auto style = process::run({pandoc, "--print-default-data-file", "default.csl"}, o);
-            if (!style.ok() || style.truncated || style.out.empty()) throw Error("CSL padrão não disponível.");
-            cap.put("estilo.csl", style.out);
-        }
-        if (placed) {
-            cap.put("referencias.lua",
-                    "function Div(el) if el.classes:includes('refs') then el.identifier = 'refs' end return el end\n");
-            cmd.push_back("--lua-filter=referencias.lua");
-        }
-        cmd.push_back("--bibliography=referencias.bib");
-        cmd.push_back(q.bibliography == "csl" ? "--citeproc" : "--biblatex");
-        if (q.bibliography == "csl" && files::is_file(cap.folder + "/estilo.csl")) cmd.push_back("--csl=estilo.csl");
-    }
-    process::Output converted;
-    if (isolamento::missing().empty() && !process::which("prlimit").empty()) {
-        tool("bwrap");
-        tool("prlimit");
-        isolamento::Job job;
-        job.argv = cmd;
-        job.work = cap.folder;
-        job.work_read_only = true;
-        job.limits.wall = std::chrono::seconds(60);
-        job.limits.cpu_seconds = 45;
-        job.limits.memory = 2ull << 30;
-        job.max_output = 16ull << 20;
-        job.cancel = c.stop;
-        converted = isolamento::run(job);
-    } else {
-        if (!process::pandoc_sandbox()) throw Error("Conversão de fontes requer Pandoc com --sandbox ou Bubblewrap.");
-        cmd.push_back("--sandbox");
-        process::Options opt;
-        opt.directory = cap.folder;
-        opt.timeout = std::chrono::seconds(60);
-        opt.max_output = 16ull << 20;
-        opt.cancel = c.stop;
-        opt.drop = {"HOME", "XDG_*", "PANDOC_*"};
-        opt.extra = {{"HOME", cap.folder}, {"XDG_DATA_HOME", cap.folder}};
-        converted = process::run(cmd, opt);
-    }
-    if (!converted.ok() || converted.truncated || converted.out.empty())
-        throw Error("Pandoc não converteu o corpo: " + text::clip(text::printable(converted.err), 360));
-    const auto diagnostic = text::fold(converted.err);
-    if (diagnostic.find("not found") != std::string::npos || diagnostic.find("could not fetch") != std::string::npos)
-        throw Error("Conversão com recurso ausente: " + text::clip(text::printable(converted.err), 360));
+    if (cite && q.bibliography == "csl" && !files::is_file(cap.folder + "/estilo.csl"))
+        cap.put("estilo.csl", default_csl(pandoc));
+    if (cite && placed)
+        cap.put("referencias.lua",
+                "function Div(el) if el.classes:includes('refs') then el.identifier = 'refs' end return el end\n");
     std::vector<std::string> authors, affiliations;
     for (const auto& name : m.authors) {
         authors.push_back(esc(name));
         if (const auto i = wk.editorial.affiliations.find(name); i != wk.editorial.affiliations.end())
             affiliations.push_back(esc(name + ": " + i->second));
     }
-    std::string fragment = converted.out, bibliography, annexes;
-    if (q.bibliography == "biblatex" && cite) bibliography = "\\printbibliography";
-    if (q.bibliography == "csl" && cite && q.maps("BIBLIOGRAFIA")) {
-        const auto start = fragment.find("\\begin{CSLReferences}");
-        const std::string close = "\\end{CSLReferences}";
-        const auto end = fragment.find(close, start);
-        if (start == std::string::npos || end == std::string::npos ||
-            fragment.find("\\begin{CSLReferences}", start + 1) != std::string::npos)
-            throw Error("Bibliografia CSL não reconhecida no fragmento; mantenha-a no corpo.");
-        auto from = start;
-        constexpr std::string_view anchor = "\\phantomsection\\label{refs}\n";
-        if (start >= anchor.size() && fragment.substr(start - anchor.size(), anchor.size()) == anchor)
-            from -= anchor.size();
-        bibliography = fragment.substr(from, end + close.size() - from);
-        fragment.erase(from, end + close.size() - from);
-    }
+    std::string fragment = convert(c, cap.folder, pandoc_command(pandoc, q, cite, placed)), bibliography, annexes;
+    if (native && cite) bibliography = bibliography_call(q);
+    if (q.bibliography == "csl" && cite && q.maps("BIBLIOGRAFIA")) bibliography = take_references(fragment);
     const std::string boundary = "\\studiumannexboundary";
     if (const auto at = fragment.find(boundary); at != std::string::npos) {
         if (!q.maps("ANEXOS") || fragment.find(boundary, at + boundary.size()) != std::string::npos)
@@ -813,23 +1089,15 @@ Result render(Context& c, const Arguments& a, edicoes::Capture& cap, const Choic
         org.erase(marker, directive.size());
         files::write_atomic(cap.folder + "/fonte.org", org);
     }
-    const auto body = render_map(q.adapted, {{"TITULO", esc(m.title)},
-                                             {"AUTORES", text::join(authors, "; ")},
-                                             {"AFILIACOES", text::join(affiliations, "\\par\n")},
-                                             {"RESUMO", esc(wk.editorial.abstract)},
-                                             {"PALAVRAS_CHAVE", esc(wk.editorial.keywords)},
-                                             {"CORPO", fragment},
-                                             {"ANEXOS", annexes},
-                                             {"BIBLIOGRAFIA", bibliography}});
-    // Copy exactly the original versions read and verified now. A second SHA check
-    // is made on the copied bytes, not on a later read of the source.
-    for (const auto& f : q.manifest.find("arquivos")->items()) {
-        const auto name = f.str("arquivo");
-        const auto raw = read(q.folder + "/originais", name, kFile);
-        if (sha256(raw) != f.str("sha256") || static_cast<long>(raw.size()) != f.num("bytes"))
-            throw Error("Recurso alterado durante exportação: " + name);
-        cap.put("modelo/" + name, raw);
-    }
+    const auto body = with_fallbacks(render_map(q.adapted, {{"TITULO", esc(m.title)},
+                                                            {"AUTORES", text::join(authors, "; ")},
+                                                            {"AFILIACOES", text::join(affiliations, "\\par\n")},
+                                                            {"RESUMO", esc(wk.editorial.abstract)},
+                                                            {"PALAVRAS_CHAVE", esc(wk.editorial.keywords)},
+                                                            {"CORPO", fragment},
+                                                            {"ANEXOS", annexes},
+                                                            {"BIBLIOGRAFIA", bibliography}}));
+    copy_originals(q, [&](const std::string& name, std::string_view raw) { cap.put(name, raw); });
     cap.put("modelo-manifesto.json", q.manifest.dump() + "\n");
     cap.put("modelo-adaptador.json", q.adapter.dump() + "\n");
     cap.put("modelo-adaptador.tex", q.adapted);
@@ -847,7 +1115,7 @@ Result render(Context& c, const Arguments& a, edicoes::Capture& cap, const Choic
         .set("certificacao", false);
     if (fmt == "pdf") {
         std::string log;
-        const auto pdf = compile_pdf(c, q, cap.folder, log);
+        const auto pdf = compile_pdf(c, q, cap.folder, log, c.need_project());
         cap.put("compilacao.log", log);
         files::write_new(cap.folder + "/manuscrito.pdf", pdf);
     }
@@ -907,6 +1175,93 @@ Result publish(Context& c, const Arguments& a, bool preview) {
     }
     return result;
 }
+
+namespace {
+// The state of one adapter: integrity, dependencies, conflicts and, on request, a synthetic
+// document compiled in isolation (EXM-007, EXM-011).
+Result check_model(Context& c, const Arguments& a) {
+    const auto q = choice(c.workspace, a.word(0));
+    Result r;
+    r.heads = {"Item", "Situação"};
+    r.rows = {{"Originais", "SHA-256 conferido"},
+              {"Metadados", q.manifest.has("metadados_sha256") ? "origem, licença e versão seladas"
+                                                               : "sem selo (modelo anterior ao selo)"},
+              {"Adaptador", "SHA-256 e mapa conferidos"},
+              {"Motor " + q.engine, process::which(q.engine).empty() ? "ausente" : "encontrado"},
+              {"Pandoc", process::which("pandoc").empty() ? "ausente" : "encontrado"},
+              {"Bubblewrap", isolamento::missing().empty() ? "operacional" : isolamento::missing()},
+              {"Conformidade", "Conferir à mão"}};
+    Json dependencies = Json::array();
+    std::set<std::string> required, resources_needed;
+    for (const auto* report : {q.manifest.find("inspecao"), q.adapter.find("inspecao")}) {
+        if (!report) continue;
+        if (!report->str("classe").empty()) required.insert(report->str("classe") + ".cls");
+        if (const auto* classes = report->find("classes"))
+            for (const auto& cls : classes->items()) required.insert(cls.text() + ".cls");
+        if (const auto* paths = report->find("recursos"))
+            for (const auto& path : paths->items()) resources_needed.insert(path.text());
+        if (const auto* pkgs = report->find("pacotes"))
+            for (const auto& pkg : pkgs->items()) required.insert(pkg.text() + ".sty");
+    }
+    for (const auto& dep : required) {
+        if (dep.size() > 128 || !resource_path(dep) || dep.starts_with("-")) continue;
+        bool local =
+            std::any_of(q.paths.begin(), q.paths.end(), [&](const auto& name) { return files::name(name) == dep; });
+        std::string state = local ? "local" : "ausente ou não resolvido";
+        const auto kpse = process::which("kpsewhich");
+        if (!local && !kpse.empty()) {
+            process::Options o;
+            o.timeout = std::chrono::seconds(2);
+            o.max_output = 4096;
+            o.cancel = c.stop;
+            if (process::run({kpse, dep}, o).ok()) state = "encontrado";
+        }
+        r.rows.push_back({dep, state});
+        dependencies.push(Json::object().set("arquivo", dep).set("estado", state));
+    }
+    for (const auto& resource : resources_needed) {
+        bool found = std::any_of(q.paths.begin(), q.paths.end(), [&](const auto& p) {
+            const auto stem = p.substr(0, p.size() - files::extension(p).size());
+            return p == resource || stem == resource || files::name(p) == resource;
+        });
+        r.rows.push_back({text::printable(resource), found ? "local" : "verificar recurso"});
+        dependencies.push(Json::object().set("arquivo", resource).set("estado", found ? "local" : "verificar recurso"));
+    }
+    if (q.engine == "pdflatex" && required.count("fontspec.sty"))
+        r.rows.push_back({"fontspec", "incompatível com pdfLaTeX"});
+    if (q.bibliography == "biblatex")
+        r.rows.push_back({"Biber", process::which("biber").empty() ? "ausente" : "encontrado"});
+    if (q.bibliography == "bibtex")
+        r.rows.push_back({"BibTeX", process::which("bibtex").empty() ? "ausente" : "encontrado"});
+    Json found = Json::array();
+    for (const auto& conflict : conflicts(q, {}, false, false, false)) {
+        r.rows.push_back({"Conflito", conflict});
+        found.push(conflict);
+    }
+    if (two_columns(q)) r.rows.push_back({"Duas colunas", "tabelas do corpo exigem ajuste: longtable não funciona"});
+    r.json = Json::object()
+                 .set("modelo", q.manifest)
+                 .set("adaptador", q.adapter)
+                 .set("dependencias", dependencies)
+                 .set("conflitos", found)
+                 .set("isolamento", isolamento::missing());
+    if (a.has("compilar")) {
+        const auto record = validate(c, q);
+        const bool ok = record.str("resultado") == "compatível";
+        r.rows.push_back({"Documento sintético", ok ? (record.flag("tabela") ? "compilou" : "compilou sem tabela")
+                                                    : "falhou: " + record.str("causa")});
+        r.json.set("validacao", record);
+        r.message = ok ? "Documento sintético compilado; estado registrado. A conformidade editorial continua manual."
+                       : "O documento sintético não compilou; estado registrado. " + record.str("causa");
+        r.changed = true;
+        if (!ok) {
+            r.status = 1;
+            r.findings = true;
+        }
+    }
+    return r;
+}
+}  // namespace
 
 std::vector<Command> commands() {
     const Option license{"licenca", "", "<licença>", "licença informada pelo pesquisador"};
@@ -989,7 +1344,7 @@ std::vector<Command> commands() {
              "Mostra mapa ou registra uma cópia adaptada",
              {license,
               origin,
-              {"bibliografia", "", "<modo>", "csl ou biblatex"},
+              {"bibliografia", "", "<modo>", "csl, biblatex ou bibtex"},
               {"divisao", "", "<nível>", "section, chapter, part"},
               {"confirmar", "", "", "registra o plano conferido"},
               {"sha256", "", "<hash>", "hash do plano conferido"}},
@@ -1003,67 +1358,10 @@ std::vector<Command> commands() {
             {"scriptorium exemplaria confere",
              "",
              "<id/versao/adaptador>",
-             "Confere integridade, mapa e ferramentas disponíveis",
-             {},
+             "Confere integridade, mapa, conflitos e ferramentas; compila documento sintético",
+             {{"compilar", "", "", "compila documento sintético em isolamento e registra o estado"}},
              Scope::Everywhere,
-             [](Context& c, const Arguments& a) {
-                 const auto q = choice(c.workspace, a.word(0));
-                 Result r;
-                 r.heads = {"Item", "Situação"};
-                 r.rows = {{"Originais", "SHA-256 conferido"},
-                           {"Adaptador", "SHA-256 e mapa conferidos"},
-                           {"Motor " + q.engine, process::which(q.engine).empty() ? "ausente" : "encontrado"},
-                           {"Pandoc", process::which("pandoc").empty() ? "ausente" : "encontrado"},
-                           {"Bubblewrap", isolamento::missing().empty() ? "operacional" : isolamento::missing()},
-                           {"Conformidade", "Conferir à mão"}};
-                 Json dependencies = Json::array();
-                 std::set<std::string> required, resources_needed;
-                 for (const auto* report : {q.manifest.find("inspecao"), q.adapter.find("inspecao")}) {
-                     if (!report) continue;
-                     if (!report->str("classe").empty()) required.insert(report->str("classe") + ".cls");
-                     if (const auto* classes = report->find("classes"))
-                         for (const auto& cls : classes->items()) required.insert(cls.text() + ".cls");
-                     if (const auto* paths = report->find("recursos"))
-                         for (const auto& path : paths->items()) resources_needed.insert(path.text());
-                     if (const auto* pkgs = report->find("pacotes"))
-                         for (const auto& pkg : pkgs->items()) required.insert(pkg.text() + ".sty");
-                 }
-                 for (const auto& dep : required) {
-                     if (dep.size() > 128 || !resource_path(dep) || dep.starts_with("-")) continue;
-                     bool local = std::any_of(q.paths.begin(), q.paths.end(),
-                                              [&](const auto& name) { return files::name(name) == dep; });
-                     std::string state = local ? "local" : "ausente ou não resolvido";
-                     const auto kpse = process::which("kpsewhich");
-                     if (!local && !kpse.empty()) {
-                         process::Options o;
-                         o.timeout = std::chrono::seconds(2);
-                         o.max_output = 4096;
-                         o.cancel = c.stop;
-                         if (process::run({kpse, dep}, o).ok()) state = "encontrado";
-                     }
-                     r.rows.push_back({dep, state});
-                     dependencies.push(Json::object().set("arquivo", dep).set("estado", state));
-                 }
-                 for (const auto& resource : resources_needed) {
-                     bool found = std::any_of(q.paths.begin(), q.paths.end(), [&](const auto& p) {
-                         const auto stem = p.substr(0, p.size() - files::extension(p).size());
-                         return p == resource || stem == resource || files::name(p) == resource;
-                     });
-                     r.rows.push_back({text::printable(resource), found ? "local" : "verificar recurso"});
-                     dependencies.push(
-                         Json::object().set("arquivo", resource).set("estado", found ? "local" : "verificar recurso"));
-                 }
-                 if (q.engine == "pdflatex" && required.count("fontspec.sty"))
-                     r.rows.push_back({"fontspec", "incompatível com pdfLaTeX"});
-                 if (q.bibliography == "biblatex")
-                     r.rows.push_back({"Biber", process::which("biber").empty() ? "ausente" : "encontrado"});
-                 r.json = Json::object()
-                              .set("modelo", q.manifest)
-                              .set("adaptador", q.adapter)
-                              .set("dependencias", dependencies)
-                              .set("isolamento", isolamento::missing());
-                 return r;
-             }},
+             check_model},
             {"scriptorium exemplaria exporta",
              "",
              "<id/versao/adaptador>",

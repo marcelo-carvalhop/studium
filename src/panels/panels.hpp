@@ -19,22 +19,25 @@ Made home(App& app);                                                            
 Made new_project(App& app);                                                                 // STU001
 Made settings(App& app, bool first_run = false);                                            // STU020, STU021
 Made help(App& app, int from_code, std::vector<std::pair<std::string, std::string>> keys);  // STU090
-Made diarium_entries(App& app);                                                             // STU030
-Made diarium_new(App& app, std::optional<Date> day = {});                                   // STU031
-Made diarium_materials(App& app, std::string entry = {});                                   // STU032
-Made diarium_take(App& app, std::string entry);                                             // STU033
-Made protection(App& app);                                                                  // STU025
-Made known_keys(App& app);                                                                  // STU026
-Made trash(App& app);                                                                       // STU009
-Made operations(App& app);                                                                  // STU010
-Made diagnosis(App& app);                                                                   // STU027
-Made diarium_reader(App& app, std::string path);                                            // STU035
-Made diarium_agenda(App& app);                                                              // STU036
-Made copies(App& app);                                                                      // STU008
-Made project_copy(App& app);                                                                // STU107
-Made overview(App& app);                                                                    // STU100
-Made record(App& app);                                                                      // STU103
-Made contributions(App& app);                                                               // STU102
+Made screen_help(App& app, int from_code, std::string from_title,                           // STU091
+                 std::vector<std::pair<std::string, std::string>> keys,
+                 std::vector<std::pair<std::string, std::string>> fields);
+Made diarium_entries(App& app);                            // STU030
+Made diarium_new(App& app, std::optional<Date> day = {});  // STU031
+Made diarium_materials(App& app, std::string entry = {});  // STU032
+Made diarium_take(App& app, std::string entry);            // STU033
+Made protection(App& app);                                 // STU025
+Made known_keys(App& app);                                 // STU026
+Made trash(App& app);                                      // STU009
+Made operations(App& app);                                 // STU010
+Made diagnosis(App& app);                                  // STU027
+Made diarium_reader(App& app, std::string path);           // STU035
+Made diarium_agenda(App& app);                             // STU036
+Made copies(App& app);                                     // STU008
+Made project_copy(App& app);                               // STU107
+Made overview(App& app);                                   // STU100
+Made record(App& app);                                     // STU103
+Made contributions(App& app);                              // STU102
 Made roles_of(App& app, std::string person);  // STU108; "" for the person who uses Studium, or the first author
 Made bibliotheca(App& app, const Arguments& filter = {});
 Made bib_form(App& app, std::string key = {});

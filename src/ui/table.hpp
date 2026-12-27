@@ -17,12 +17,13 @@ namespace studium::ui {
 
 struct Column {
     std::string title;
-    int width = 0;        // 0: shares the remaining space
-    bool right = false;   // numbers and durations
-    int priority = 0;     // the highest ones disappear first when the panel is narrow
-    int minimum = 24;     // flexible columns: optional ones leave before this is squeezed
-    bool hidden = false;  // the same table in a panel whose title already says it
-    bool middle = false;  // file names: the middle leaves, so that the beginning and the extension stay
+    int width = 0;          // 0: shares the remaining space
+    bool right = false;     // numbers and durations
+    int priority = 0;       // the highest ones disappear first when the panel is narrow
+    int minimum = 24;       // flexible columns: optional ones leave before this is squeezed
+    bool hidden = false;    // the same table in a panel whose title already says it
+    bool middle = false;    // file names: the middle leaves, so that the beginning and the extension stay
+    std::string help = {};  // what the column means, at most 76 characters; set with Table::explain
 };
 
 struct Value {
@@ -76,6 +77,12 @@ public:
     // "1 operação pendente. Enter executa, Esc desfaz.", or what the last change of the rows undid.
     std::string pending_text() const;
     std::string position() const;  // "3/48"
+    // The column explained on the message line: ← and → walk the shown columns that have a help; past either end,
+    // none. A table without helps leaves ← and → to its panel.
+    int column = -1;
+    void explain(std::string_view title, std::string help);
+    std::string column_help() const;                                     // "Situação: o resultado da última prova"
+    std::vector<std::pair<std::string, std::string>> explained() const;  // title, help, for STU091
     std::string selected_key() const;
     bool select(std::string_view key);  // false when no row has it
 
@@ -93,6 +100,7 @@ private:
     std::string notice_;
     int offset_ = 0;
     int page_ = 10;
+    std::vector<bool> shown_;  // the columns that fitted in the last drawing
 };
 
 }  // namespace studium::ui

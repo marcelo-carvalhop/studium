@@ -1852,8 +1852,17 @@ Result export_main(Context& c, const Arguments& a, bool preview = false, edicoes
     if (exemplar && profile)
         losses.push_back(
             "o modelo LaTeX governa a diagramação; o perfil de página não é aplicado; CSL permanece independente");
-    if (exemplar && (placed.count("capa") || placed.count("folha-de-rosto")))
-        losses.push_back("capa/folha de rosto da composição mantidas no corpo; confira duplicação com o modelo");
+    if (exemplar)  // EXM-008: what both would generate, said before anything is written
+        for (auto& conflict :
+             exemplaria::conflicts(*exemplar, out, placed.count("capa") || placed.count("folha-de-rosto"),
+                                   !ed.abstract.empty() && !exemplar->maps("RESUMO"),
+                                   !ed.keywords.empty() && !exemplar->maps("PALAVRAS_CHAVE")))
+            losses.push_back(std::move(conflict));
+    if (exemplar && profile)  // EXM-017: the model sets the page; the profile's rules are still counted
+        for (const perfis::Check& x : perfis::check(c.workspace, p, *profile, slug))
+            if (x.result == "viola")
+                losses.push_back("perfil " + profile->id + ": " + x.text +
+                                 (x.detail.empty() ? "" : " (" + x.detail + ")"));
     if (latex && placed.count("sumario") && publication.toc_depth > 5)
         losses.push_back("o sumário LaTeX padrão inclui até cinco níveis");
     const std::string failures = preview ? files::safe(preview_dir, "falhas/" + slug + ".pdf")

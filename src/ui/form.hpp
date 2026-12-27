@@ -51,6 +51,8 @@ public:
     std::string current_key() const { return fields.empty() ? "" : fields[static_cast<size_t>(current)].key; }
     std::string help() const { return fields.empty() ? "" : fields[static_cast<size_t>(current)].help; }
     int height() const;  // lines needed to show everything
+    // Label and help of each field the cursor visits, for the help of the screen (STU091).
+    std::vector<std::pair<std::string, std::string>> explained() const;
     int label_width = 20;
 
 private:

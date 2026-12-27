@@ -336,6 +336,7 @@ __  ◆  01/04/2027  Metodologia definida        em 10 dias
 - Uma coluna de nomes de arquivo corta no meio (`middle`): o começo diz o que é, e o fim guarda o número da cópia e a extensão (`Davis_2007_Contr…revised (1).pdf`); o nome inteiro vai à linha de mensagem. É o caso de STU118, onde os nomes vêm da internet.
 - Sem linhas, a tabela diz o fato e o próximo passo: "Nada agendado. Tecle n para agendar."
 - Sem linhas de grade, sem zebra, sem ordenar por cor.
+- **Explicação da coluna.** `table.explain("Situação", "...")` diz o que uma coluna quer dizer, em no máximo 76 caracteres. Numa tabela com explicações, ← e → levam o cursor de coluna às colunas visíveis que têm uma: o título dela fica amarelo, como o rótulo do campo atual (6.7), e a explicação vai à linha de mensagem (`column_help()`, que o `help()` do painel devolve antes do resumo da linha). Depois da última, nenhuma; uma tabela sem explicações deixa ← e → ao painel. `explained()` dá os pares para `fields()`, e STU091 os lista. Explique as colunas cujo nome não basta: situações, estados, papéis, contagens.
 - Cada linha de uma lista principal leva a identidade do que mostra (`Row::key`: o identificador, a chave, o caminho). Quando a lista se refaz, o cursor e as operações pendentes seguem essa identidade, não a posição; a linha que saiu é dita na linha de mensagem (`pending_text`), e a operação pendente sobre ela é desfeita e dita, nunca passada à vizinha. Um cursor que o painel moveu ele mesmo fica onde o painel o pôs. `place()` e `restore()` do painel devolvem e escolhem essa identidade, para a sessão (ORD-007).
 
 #### Estado reversível de um registro
@@ -377,7 +378,7 @@ Use-a onde o tempo do projeto inteiro importa: STU001, STU100, STU160. Não a us
 
 - É um painel inteiro, com seções. Nunca uma janela.
 - A linha `____` mostra o tamanho esperado da resposta. Em repouso, o campo mostra o começo do texto, e `…` avisa que há mais.
-- O campo atual tem rótulo amarelo e fundo `campo`; a explicação dele aparece na linha de mensagem.
+- O campo atual tem rótulo amarelo e fundo `campo`; a explicação dele aparece na linha de mensagem. `explained()` devolve rótulo e explicação de cada campo que recebe o cursor, para o `fields()` do painel: STU091 os lista.
 - Datas e identificadores mostram, ao lado e **durante a digitação**, como foram entendidos: `30 set` vira `30/09/2027, quinta-feira, 192 dias`.
 - O que se deduz de um campo preenche os outros, à vista: em STU161, digitar `Reunião com a banca 26/03 14h` já define tipo, data e hora. Um campo alterado à mão deixa de acompanhar.
 - O erro aparece ao lado do campo, em `Alert`, e o cursor vai até ele.
@@ -484,7 +485,7 @@ As teclas de função têm o mesmo significado em todos os painéis. Cada uma te
 
 | Tecla | Letra | Emacs | Ação |
 |---|---|---|---|
-| F1 | `?` | | Ajuda, começando pelas teclas da tela atual |
+| F1 | `?` | | Ajuda da tela (STU091): suas teclas, seus campos e colunas e só os seus comandos; F1 outra vez, a referência completa (STU090) |
 | F2 | `n` | | Criar o que a tela contém |
 | F3 | `q`, Esc | `C-g` | Voltar |
 | F4 | `e` | | Editar no Emacs, Vim ou Neovim |
@@ -495,6 +496,7 @@ As teclas de função têm o mesmo significado em todos os painéis. Cada uma te
 | | `:` | `M-x` | Linha de comando |
 | | `j` `k` | `C-n` `C-p` | Próxima linha, linha anterior |
 | | `g` `G` | | Primeira, última |
+| ← → | | | Nas tabelas, explicam a coluna na linha de mensagem (6.3) |
 | Tab | | | Próxima zona |
 | Enter | | | Abrir; ou executar as operações pendentes |
 | Espaço | | | Marcar a linha |
@@ -506,9 +508,12 @@ As teclas de função têm o mesmo significado em todos os painéis. Cada uma te
 - F7 e F8 percorrem o que a zona mostra em páginas: linhas em uma tabela, meses no calendário, dias em STU162.
 - Um painel pode acrescentar letras. **Nunca** pode mudar o significado das que estão acima.
 - A exceção é a sessão de trabalho (função 4), que toma as teclas do seu ritmo enquanto dura: em STU144, Espaço e `j` avançam e `v` conclui a folha; em STU154, Espaço mostra a resposta e `1` a `4` avaliam. O rodapé mostra essas teclas enquanto valem, e F3 encerra a sessão.
-- O rodapé mostra só o que funciona agora, e no máximo quatro teclas: F1, F3 (ou Esc) e as duas primeiras ações que o painel lista em `hints()`; por isso cada painel põe ali primeiro o que mais se faz nele. As outras teclas estão em F1, agrupadas por função (STU090). A visão geral do projeto (STU100) e a tela inicial (STU000), onde o trabalho começa, mostram todas as que couberem. O teste `rodape_enxuto` confere.
+- O rodapé mostra só o que funciona agora, e no máximo quatro teclas: F1, F3 (ou Esc) e as duas primeiras ações que o painel lista em `hints()`; por isso cada painel põe ali primeiro o que mais se faz nele. As outras teclas estão em F1, agrupadas por função (STU091, e por inteiro em STU090). A visão geral do projeto (STU100) e a tela inicial (STU000), onde o trabalho começa, mostram todas as que couberem. O teste `rodape_enxuto` confere.
+- **Ajuda da tela (STU091).** F1 abre, sobre a tela atual, três listas: as teclas que ela declara em `guide()`, o que seus campos e colunas querem dizer (`fields()`) e os comandos do que ela mostra, cada um com a sua explicação. Os comandos vêm da tabela `screen_commands` (`app/commands.cpp`), que diz, por código de painel, quais comandos agem sobre o que a tela mostra; o teste `comandos_de_cada_tela_existem` confere que cada entrada aponta para comandos que existem. Enter leva o comando escolhido à linha de comando da tela de onde se veio, sem executar nada; a pessoa completa e confirma. F1 outra vez abre a referência completa (STU090), com os mesmos comandos primeiro, depois os do módulo e os demais.
+
+  ![Ajuda da tela STU143](telas/stu091-ajuda-tela.svg)
 - Tab e Enter não aparecem no rodapé: valem em toda tela (próxima zona; abrir ou executar). Quando Enter tem uma letra equivalente, o rodapé mostra a letra (`s=Ler`, `i=Importar`).
-- No guia do painel (`guide()`), um par sem tecla é o título de um grupo (`{"", "IMPORTAR"}`): é assim que STU090 separa as teclas por função.
+- No guia do painel (`guide()`), um par sem tecla é o título de um grupo (`{"", "IMPORTAR"}`): é assim que STU091 e STU090 separam as teclas por função.
 - Em um campo de texto, letras escrevem. Valem as teclas de edição do Emacs: `C-a`, `C-e`, `C-w`, `C-k`, `C-u`, `M-b`, `M-f`.
 
 ### 8.2 Operações na linha
@@ -561,7 +566,8 @@ STU 1 6 2
 | STU027 | Diagnóstico e integridade do espaço | | |
 | STU030 | Diarium | STU031, STU032, STU033 | Nova entrada, materiais dos projetos, levar ao projeto |
 | STU035 | Entrada do diário | STU036 | Agenda pessoal |
-| STU090 | Ajuda | STU180, STU182, STU184, STU185, STU186 | Versões, uma versão, edições congeladas, Exemplaria, recentes |
+| STU090 | Ajuda: referência completa | STU180, STU182, STU184, STU185, STU186 | Versões, uma versão, edições congeladas, Exemplaria, recentes |
+| STU091 | Ajuda da tela: teclas, campos e comandos dela (F1) | | |
 | STU100 | Visão geral | STU190 | Busca |
 | STU102 | Contribuições (papéis CRediT) | STU103 | Ficha do projeto |
 | STU105 | Leitura de projeto.org | STU107 | Cópia do projeto |
@@ -595,6 +601,7 @@ Letras que um painel acrescenta, além das de 8.1 e da coluna `Op`. Maiúsculas 
 | STU102 | Enter marca os papéis da pessoa (STU108); `i` a declaração em inglês ou em português; `n` alguém que colaborou sem autoria |
 | STU020 | Enter num campo de ação faz o que ele diz: cria a chave do Studium, lista as chaves conhecidas (STU026), instala as integrações, ajusta o FSRS, abre a proteção e as cópias |
 | STU090 | `b` mostra só os comandos com uma palavra no nome, na descrição ou nas opções; Esc mostra todos |
+| STU091 | Enter leva o comando da linha à linha de comando da tela anterior; Tab alterna teclas e comandos; F1 abre STU090 |
 | STU026 | Na linha, `a` confirma a chave, `x` a revoga e `d` a esquece (cada uma espera Enter); `c` configuração geral |
 | STU010 | Na linha, `x` cancela uma execução (ou registra a órfã como interrompida), `r` conclui ou desfaz uma operação interrompida, `s` e Enter abrem o registro da execução ou dizem o que a recuperação faria |
 | STU027 | `i` confere a integridade do espaço; `Tab` alterna o diagnóstico e a integridade; na linha de um achado, `r` faz o reparo que não pede decisão (Enter confirma) |
@@ -671,11 +678,12 @@ O caminho completo, do arquivo vazio ao teste. O modelo comentado é `src/panels
    | `draw(Area a)` | Como se organizam? Só desenha; nunca lê arquivo nem executa programa |
    | `key(const Key&)` | O que acontece? Devolve `false` para o que não for do painel |
    | `hints()`, `guide()` | O que posso fazer? Rodapé e ajuda |
-   | `status()`, `help()` | Onde está o cursor e o que ele significa? |
+   | `fields()` | O que querem dizer os campos e as colunas? `table.explained()` ou `form.explained()` (6.3, 6.7) |
+   | `status()`, `help()` | Onde está o cursor e o que ele significa? `help()` devolve primeiro `table.column_help()` |
 
 6. **Toda alteração de dados é um comando.** Crie-o no `commands()` do módulo e chame-o do painel com `run_command(app, "memoria avalia", {id, "3"})` (`src/panels/common.hpp`). Assim ele existe também no shell, no lançador e nos editores, e a falha aparece na linha de mensagem sem código a mais no painel.
 7. **Registre a versão.** Depois de gravar, `record_change(context, "Módulo: o que mudou", {arquivos})`. A mensagem começa pelo módulo.
-8. **Dê um endereço ao painel** em `panel_names()`, com `below` apontando a lista do módulo, e crie-o em `App::build()`.
+8. **Dê um endereço ao painel** em `panel_names()`, com `below` apontando a lista do módulo, e crie-o em `App::build()`. Ponha em `screen_commands` (`app/commands.cpp`) os comandos que agem sobre o que a tela mostra: é o que F1 lista nela (STU091).
 9. **Guarde os dados em texto.** Org para o que a pessoa lê e escreve (notas, cartões, pautas), BibTeX para referências, JSON só para identificação, configuração, estado calculado (`memoria_estado.json`) e manifestos. Se a pessoa não puder ler o arquivo sem o Studium, o formato está errado.
 10. **Teste.** Acrescente a tela a uma referência de `tests/test_panels.cpp`, em 80×24, 100×30 e 120×36 com `NO_COLOR=1`, gere-a (`ATUALIZAR=1 build/tests/test_panels referencia`) e **leia o arquivo gerado**. Acrescente o endereço a `kAddresses` e o código a `todo_codigo_se_digita` em `tests/test_design.cpp`, e o painel ao `orcamento_de_desempenho`.
 
@@ -818,6 +826,8 @@ Para que ninguém as desfaça sem saber por que foram tomadas.
 | Só projetos se excluem, e para uma Lixeira | Dentro de um projeto, o que sai se retira ou se arquiva, e as versões guardam o que houve: a rastreabilidade não perde nada. O projeto inteiro é a única coisa que sai do Studium, e vai com o histórico para a Lixeira, que o guarda pelo prazo da Configuração geral (30 dias) e o apaga ao abrir o programa depois disso. A origem registra a exclusão e a volta |
 | Papéis CRediT opcionais, como eventos da origem | Nada os pede: a ficha abre no título, como antes, e os papéis estão a um Enter. Cada papel dado ou retirado é um evento, com quem e quando, que viaja com a cópia e que as versões anteriores conservam; os papéis em vigor se leem dos eventos. Os nomes em português são os da tradução que o CRediT lista, e a declaração sai também em inglês, com os nomes do padrão |
 | Quatro teclas no rodapé; as outras em F1, por função | Uma linha com dezesseis teclas não ajuda a escolher nenhuma. O rodapé mostra a volta, a ajuda e as duas ações que mais se fazem ali; F1 mostra todas, agrupadas pelo que fazem, com os comandos do módulo ao lado. A visão geral e a tela inicial ficam com todas, porque são telas de partida |
+| F1 abre a ajuda da tela (STU091) antes da referência (STU090) | Na 1.4.0, os comandos de cada tela se perdiam entre os do módulo inteiro e os demais: o Scriptorium sozinho tem noventa. STU091 mostra só as teclas, os campos e os comandos do que a tela mostra, cada um explicado, e leva o comando escolhido à linha de comando; a referência inteira continua a uma tecla, F1 outra vez. A tabela `screen_commands` é revista com o painel, e um teste impede entrada órfã |
+| Colunas explicadas com ← e → | O nome de uma coluna nem sempre basta (Situação, Papel, Lapsos). A explicação vai à linha de mensagem, como a do campo de formulário, e não ocupa a tela; quem não precisa não vê nada a mais |
 | Tab e Enter fora do rodapé | Valem em toda tela, como num terminal qualquer; o espaço vai para o que é próprio da tela |
 | F6 abre as Versões | "Registrar versão" numa tecla não dizia o que era uma versão nem quando ela se faz. A tela das versões mostra o histórico, quando uma versão é registrada e quanto ele ocupa; F6 de novo registra. Abre sobre a tela atual, e F3 volta a ela |
 | Versões e documentos recentes em telas próprias | A visão geral responde onde o projeto está; o que mudou e quando tem as suas telas (STU180, STU186), e o espaço vai para a ficha e a agenda |

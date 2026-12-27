@@ -560,7 +560,7 @@ TEST(ux_001_teclas_proprias) {
     screen.press({"ctrl+o"});
     EQUAL(screen.code(), 151);  // the new card form, as F2
     screen.press({"esc"}).press({"F12"});
-    EQUAL(screen.code(), 90);
+    EQUAL(screen.code(), 91);
     run_named(c, "teclas padrao", {});
     CHECK(teclas::Map::load(s.ws.root(), "").chosen().empty());
     // A file that cannot be read gives the standard keys, and says it.

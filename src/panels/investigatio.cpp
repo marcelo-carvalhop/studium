@@ -32,9 +32,18 @@ class Catalogue : public Panel {
 public:
     Catalogue(App& a) : Panel(a) {
         ht.columns = {{"Código", 8}, {"Enunciado", 0}, {"Objetivo", 10, false, 1}, {"Situação", 15}};
+        ht.explain("Código", "identificador da hipótese, como H01");
+        ht.explain("Enunciado", "o que a hipótese afirma");
+        ht.explain("Objetivo", "objetivo da pesquisa a que a hipótese responde");
+        ht.explain("Situação", "em aberto, corroborada, não corroborada, refutada ou refutada crítica");
         ht.operations = {{'e', "editar"}};
         et.columns = {
             {"Código", 8}, {"Título", 0}, {"Hipótese", 9, false, 2}, {"Prazo", 12, false, 1}, {"Situação", 15}};
+        et.explain("Código", "identificador do registro científico, como EXP01");
+        et.explain("Título", "título do experimento ou registro");
+        et.explain("Hipótese", "hipótese que o registro testa");
+        et.explain("Prazo", "data combinada para concluir o registro");
+        et.explain("Situação", "planejado, executado ou cancelado; a execução ativa aparece no registro");
         // No "v" here: v and F6 are the versions of the project on every screen (docs/DESIGN.md, 8.1).
         et.operations = {
             {'s', "abrir"}, {'e', "editar"}, {'x', "executar"}, {'d', "retirar", true}, {'r', "restaurar", true}};
@@ -43,11 +52,22 @@ public:
         refresh();
     }
     int code() const override { return 130; }
+    std::vector<std::pair<std::string, std::string>> fields() const override {
+        auto out = ht.explained();
+        for (auto& pair : et.explained())
+            if (std::none_of(out.begin(), out.end(), [&](const auto& o) { return o.first == pair.first; }))
+                out.push_back(std::move(pair));
+        return out;
+    }
     std::string title() const override { return "Investigatio"; }
     std::string status() const override {
         return (exp ? "EXPERIMENTOS " : "HIPÓTESES ") + (exp ? et.position() : ht.position());
     }
-    std::string help() const override { return exp ? et.pending_text() : ht.pending_text(); }
+    std::string help() const override {
+        const ui::Table& t = exp ? et : ht;
+        if (const std::string pending = t.pending_text(); !pending.empty()) return pending;
+        return t.column_help();
+    }
     // "x:EXP01" or "h:H01": the zone and the row.
     std::string place() const override {
         const std::string k = exp ? et.selected_key() : ht.selected_key();
@@ -211,6 +231,7 @@ public:
         form.set("python", "python3");
     }
     int code() const override { return 131; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form.explained(); }
     std::string title() const override { return "Novo registro científico"; }
     bool typing() const override { return true; }
     std::string status() const override { return "NOVO REGISTRO"; }
@@ -276,6 +297,13 @@ public:
         refresh();
     }
     int code() const override { return 132; }
+    std::vector<std::pair<std::string, std::string>> fields() const override {
+        return {{"Hipótese", "hipótese que o registro testa"},
+                {"Comparação", "registro com que este se compara; — quando não há"},
+                {"Ambiente", "programas e semente registrados para reproduzir a execução"},
+                {"Situação", "planejado, executado ou cancelado, com a data da última execução"},
+                {"Resultados", "de que execução vêm as estatísticas mostradas"}};
+    }
     std::string title() const override { return "Ficha experimental"; }
     std::string status() const override {
         return artifacts_zone ? "ARTEFATOS " + files_table.position() : "RESULTADOS " + stats.position();

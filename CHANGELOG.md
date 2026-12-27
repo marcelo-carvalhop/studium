@@ -7,6 +7,12 @@
 - Vínculo por obra, autorização explícita, conversão de fontes e PDF em isolamento.
 - Pacotes editáveis e edições congeladas com insumos, checksums e logs.
 - STU185 e integração com Compositio, ficha editorial e exportação.
+- Revisão: definições mínimas para o corpo do Pandoc em modelos de terceiros;
+  bibliografia BibTeX com natbib; prova sintética e situação dos adaptadores;
+  conflitos entre modelo e composição; selo de origem, licença e versão;
+  regras do perfil editorial com modelo; rastreabilidade EXM-001 a EXM-017.
+- F1 abre a ajuda da tela (STU091), com teclas, campos e só os comandos dela;
+  F1 outra vez, a referência (STU090). ← e → explicam as colunas das tabelas.
 - Consulte [Exemplaria](docs/EXEMPLARIA.md) e [notas de lançamento](docs/RELEASE_NOTES_1.4.md).
 
 ## 1.3.0 — Dictionarium

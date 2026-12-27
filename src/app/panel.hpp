@@ -34,6 +34,9 @@ public:
     virtual std::string status() const { return {}; }  // zone and position: "AGENDA 2/7"
     virtual std::string help() const { return {}; }    // message line when there is no message
     virtual std::vector<std::pair<std::string, std::string>> guide() const { return {}; }  // keys for the help panel
+    // What the fields and columns of the screen mean, as label and explanation: listed by STU091, and shown on the
+    // message line while the cursor is on one of them.
+    virtual std::vector<std::pair<std::string, std::string>> fields() const { return {}; }
     virtual bool typing() const { return false; }  // the panel is receiving text
     virtual void refresh() {}                      // data changed on disk
     // The session (ORD-007): the identity of the row chosen (an identifier, a key, a path; never a text of the

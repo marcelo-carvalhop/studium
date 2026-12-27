@@ -366,6 +366,8 @@ TEST(configuracao_preserva_documentos) {
     EQUAL(space.ws.setting("author"), std::string("Nova autora"));
     EQUAL(files::read(file), content);
     s.press({"?"});
+    EQUAL(s.code(), 91);
+    s.press({"?"});
     EQUAL(s.code(), 90);
     CHECK(s.shows("NA TELA STU000"));
 }
@@ -541,6 +543,35 @@ void reference(const std::string& name, std::string shown, const std::string& te
     }
 }
 
+// F1: the keys, fields and commands of the screen (STU091); Enter takes a command to the command line of that
+// screen, nothing runs; F1 again is the whole reference.
+TEST(ajuda_da_tela_e_colunas_explicadas) {
+    Space space;
+    space.complete();
+    Screen s(space.ws, 120, 36, "tcc");
+    s.app.go("tcc/exemplaria");
+    EQUAL(s.code(), 185);
+    s.press({"right"});
+    CHECK(s.shows("Exemplar: id/versão/adaptador"));
+    s.press({"left", "F1"});
+    EQUAL(s.code(), 91);
+    CHECK(s.shows("COMANDOS DESTA TELA") && s.shows("scriptorium exemplaria lista"));
+    s.press({"tab", "F8"});  // the keys and fields scroll in their own zone
+    CHECK(s.shows("CAMPOS E COLUNAS") && s.shows("última prova sintética"));
+    s.press({"tab", "j", "enter"});
+    EQUAL(s.code(), 185);
+    CHECK(s.shows("scriptorium exemplaria instala"));
+    s.press({"esc"});
+    s.app.go("tcc/ficha");
+    s.press({"F1"});
+    CHECK(s.code() == 91 && s.shows("CAMPOS E COLUNAS"));
+    s.press({"F1"});
+    EQUAL(s.code(), 90);
+    CHECK(s.shows("NA TELA STU103"));
+    s.press({"F3", "F3"});
+    EQUAL(s.code(), 103);
+}
+
 TEST(referencia_das_telas) {
     Space space;
     const fixture::Programs programs(space.path);
@@ -555,6 +586,9 @@ TEST(referencia_das_telas) {
         {"001", "=001", 100, 30, {}},
         {"020", "=020", 100, 30, {}},
         {"090", "=090", 120, 36, {}},
+        {"091-80", "tcc/exemplaria", 80, 24, {"F1"}},
+        {"091-100", "tcc/composicao", 100, 30, {"F1"}},
+        {"091-120", "tcc/composicao", 120, 36, {"F1"}},
         {"100", "tcc", 100, 30, {}},
         {"100-pequena", "tcc", 80, 24, {}},
         {"100-grande", "tcc", 160, 48, {"tab"}},

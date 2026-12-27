@@ -5,30 +5,30 @@
   Enter  s       abre o projeto selecionado         projeto novo <título>           Cria um projeto
   n  F2          cria um projeto                    projeto lista                   Lista os projetos
   e  F4          edita projeto.org                  projeto abre [projeto]          Abre o projeto na interface
-  f              abre a ficha do projeto            projeto edita [projeto]         Abre projeto.org no editor
-  x              grava uma cópia do projeto         projeto ficha [projeto]         Altera a ficha: área, orientação,
-                 inteiro, para outra instância                                      pergunta, prazo
-                 (STU107)                           projeto exporta                 Grava uma cópia do projeto
-  d              exclui o projeto: vai inteiro                                      inteiro, com o histórico e a
-                 para a Lixeira, de onde volta                                      origem, num arquivo .studium
-                 (Enter confirma)                   projeto importa <arquivo>       Abre uma cópia .studium como
-  L              a Lixeira: projetos excluídos,                                     projeto deste espaço, depois de
-                 que voltam ou se apagam de vez                                     conferir tudo
-                 (STU009)                           projeto confere <arquivo>       Confere uma cópia .studium por
-  I              abre uma cópia recebida de                                         inteiro, sem importá-la
-                 outra instância (STU008)           projeto origem                  Mostra a autoria original, a data
-  D              diário pessoal (STU030)                                            de criação e o que aconteceu ao
-  A              agenda pessoal (STU036)                                            projeto
-  P              proteção do espaço: permissões     projeto coautoria <nome>        Acrescenta uma coautoria ao
-                 e restos de editores (STU025)                                      projeto; a autoria original não
-  c              configuração geral: identidade,                                    muda
-                 chave, editor, trabalho,           copias lista                    Lista as cópias de projetos em
-                 aparência (STU020)                                                 ~/Studium/Copias
-  Tab            alterna entre projetos e           projeto papel <pessoa> <papel…  Registra papéis CRediT de uma
-                 compromissos                                                       pessoa no projeto (opcional)
-  q  F3          encerra o Studium                  projeto papeis                  Papéis CRediT de cada pessoa e a
-                                                                                    declaração de contribuição
-  EM QUALQUER TELA ─────────────────────────────    projeto exclui [projeto]        Leva o projeto inteiro, com o
+  f              abre a ficha do projeto            projeto importa <arquivo>       Abre uma cópia .studium como
+  x              grava uma cópia do projeto                                         projeto deste espaço, depois de
+                 inteiro, para outra instância                                      conferir tudo
+                 (STU107)                           projeto exclui [projeto]        Leva o projeto inteiro, com o
+  d              exclui o projeto: vai inteiro                                      histórico, para a Lixeira
+                 para a Lixeira, de onde volta      busca <expressão>               Procura um texto nos documentos,
+                 (Enter confirma)                                                   com filtros: tipo:, etiqueta:,
+  L              a Lixeira: projetos excluídos,                                     autor:, desde:, ate:, estado:,
+                 que voltam ou se apagam de vez                                     id:, em:
+                 (STU009)
+  I              abre uma cópia recebida de         COMANDOS DO MÓDULO ───────────────────────────────────────────────
+                 outra instância (STU008)           projeto edita [projeto]         Abre projeto.org no editor
+  D              diário pessoal (STU030)            projeto ficha [projeto]         Altera a ficha: área, orientação,
+  A              agenda pessoal (STU036)                                            pergunta, prazo
+  P              proteção do espaço: permissões     projeto exporta                 Grava uma cópia do projeto
+                 e restos de editores (STU025)                                      inteiro, com o histórico e a
+  c              configuração geral: identidade,                                    origem, num arquivo .studium
+                 chave, editor, trabalho,           projeto confere <arquivo>       Confere uma cópia .studium por
+                 aparência (STU020)                                                 inteiro, sem importá-la
+  Tab            alterna entre projetos e           projeto origem                  Mostra a autoria original, a data
+                 compromissos                                                       de criação e o que aconteceu ao
+  q  F3          encerra o Studium                                                  projeto
+                                                    projeto coautoria <nome>        Acrescenta uma coautoria ao
+  EM QUALQUER TELA ─────────────────────────────                                    projeto; a autoria original não
 
   Studium 1.4.0 Exemplaria. No shell: studium ajuda
   Comando ===> _______________________________________________________________________________________________________

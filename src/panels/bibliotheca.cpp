@@ -44,12 +44,21 @@ public:
         table_.columns = {{"Chave", 18, false, 1},      {"Título", 0, false, 0, 18}, {"Autoria", 18, false, 3},
                           {"Ano", 4, false, 2},         {"Estado", 9, false, 0},     {"Leitura", 13, false, 1},
                           {"Últ. cons.", 10, false, 3}, {"Etiquetas", 17, false, 5}};
+        table_.explain("Chave", "chave de citação, usada como [cite:@chave] nos textos");
+        table_.explain("Título", "título da obra referenciada");
+        table_.explain("Autoria", "autoria como registrada na referência");
+        table_.explain("Ano", "ano de publicação");
+        table_.explain("Estado", "ativa, sem fonte, legada (sem cadastro), retirada, incorporada, ilegível");
+        table_.explain("Leitura", "estado de leitura que você registrou");
+        table_.explain("Últ. cons.", "data da última consulta de metadados por identificador");
+        table_.explain("Etiquetas", "etiquetas da referência");
         table_.operations = {
             {'s', "fonte"}, {'f', "ficha"}, {'e', "editar"}, {'d', "retirar", true}, {'r', "restaurar", true}};
         table_.empty = "Nenhuma referência. F2 cria um registro com sua fonte.";
         refresh();
     }
     int code() const override { return 110; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return table_.explained(); }
     std::string title() const override { return "Bibliotheca"; }
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"},  {"F2", "n", "Nova"},        {"i", "", "Importar"},
@@ -88,6 +97,7 @@ public:
         if (filtering_) return "Ex.: autor=Silva; tipo=article; ano=2020. Enter aplica; Esc limpa.";
         auto pending = table_.pending_text();
         if (!pending.empty()) return pending;
+        if (const std::string column = table_.column_help(); !column.empty()) return column;
         if (!filter_.empty()) return "Filtro aplicado. b altera; Esc no campo limpa.";
         return "Op: s fonte, f ficha, e editar, d retirar, r restaurar. b filtra.";
     }
@@ -335,6 +345,7 @@ public:
     }
     void focus(std::string_view field) { form_.focus(field); }
     int code() const override { return key_.empty() ? 111 : 113; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form_.explained(); }
     std::string title() const override { return key_.empty() ? "Nova referência" : "Alterar referência"; }
     std::vector<KeyHint> hints() const override { return form_hints("Gravar"); }
     std::vector<std::pair<std::string, std::string>> guide() const override {
@@ -388,6 +399,15 @@ class Detail : public Panel {
 public:
     Detail(App& a, std::string key) : Panel(a), key_(std::move(key)) { refresh(); }
     int code() const override { return 112; }
+    std::vector<std::pair<std::string, std::string>> fields() const override {
+        return {{"Título", "título da obra referenciada"},
+                {"Tipo", "tipo documental: artigo, livro, capítulo, tese e outros"},
+                {"Autoria", "autoria como registrada; o que diverge de consultas fica para conferir"},
+                {"Publicação", "data de publicação registrada"},
+                {"Leitura", "estado de leitura que você registrou"},
+                {"Etiquetas", "etiquetas para filtrar e agrupar referências"},
+                {"Versão em uso", "arquivo de fonte local em uso, com integridade e data"}};
+    }
     std::string title() const override { return "Ficha bibliográfica"; }
     std::vector<KeyHint> hints() const override {
         std::vector<KeyHint> out = {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}};

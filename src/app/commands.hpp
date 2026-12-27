@@ -133,6 +133,10 @@ struct PanelName {
 };
 const std::vector<PanelName>& panel_names();
 std::vector<std::string_view> command_groups(int code);  // the command groups of a screen: 112 has "referencia"
+// The commands of what a screen shows (STU091): entries are a whole name or its first words.
+std::vector<std::string_view> screen_commands(int code);
+bool command_starts(std::string_view name, std::string_view entry);  // "scriptorium exemplaria lista", "scriptorium"
+std::vector<const Command*> commands_of_screen(int code);            // resolved, in the order of the entries
 
 int run_shell(int argc, char** argv);  // entry point of the executable
 

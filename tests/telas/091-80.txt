@@ -1,0 +1,24 @@
+  STU091                      AJUDA DA TELA STU185                22/03  13:42
+  ────────────────────────────────────────────────────────────────────────────
+  TECLAS DE EXEMPLARIA — MODELOS DE PUBLICAÇÃO ───────────────────────────────
+  F2 n           instala generico, artigo ou academico
+  I              importa arquivo .tex, diretório ou ZIP local; licença e
+                 origem obrigatórias
+  a              confere o plano de adaptação declarativo de uma cópia .tex
+  c              confere originais, dependências e conflitos conhecidos do
+                 adaptador
+
+  COMANDOS DESTA TELA ───────────────────────────────────────────── 8 comandos
+  Comando                            O que faz
+  scriptorium exemplaria lista       Lista versões e adaptadores locais de pu…
+  scriptorium exemplaria instala     Instala um exemplo livre e seu adaptador
+  scriptorium exemplaria importa     Importa arquivo, diretório ou ZIP local…
+  scriptorium exemplaria inspeciona  Confere originais e apresenta análise le…
+  scriptorium exemplaria adapta      Mostra mapa ou registra uma cópia adapta…
+  scriptorium exemplaria confere     Confere integridade, mapa, conflitos e f…
+  scriptorium exemplaria exporta     Publica pacote LaTeX com insumos e manif…
+  scriptorium composicao ficha       Consulta ou altera a ficha editorial da…
+  Lista versões e adaptadores locais de publicação.
+  Comando ===> _______________________________________________________________
+  F1=Referência  F3=Voltar
+  Studium 1.4.0   /tmp/studium-teste-XXXXXX/Pesquisa              COMANDOS 1/8

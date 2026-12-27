@@ -109,11 +109,18 @@ public:
         table_.columns = {{"Pergunta", 0, false, 0, 40}, {"Tipo", 9, false, 2}, {"Origem", 22, false, 3},
                           {"Próxima", 10, false, 4},     {"Situação", 16},      {"Lapsos", 6, true, 1}};
         table_.operations = {{'s', "abrir"}, {'e', "editar"}, {'p', "suspender ou retomar"}, {'d', "remover", true}};
+        table_.explain("Pergunta", "primeira linha da pergunta do cartão");
+        table_.explain("Tipo", "cartão, questão ou exercício");
+        table_.explain("Origem", "nota ou fichamento de onde o cartão veio");
+        table_.explain("Próxima", "data da próxima revisão calculada pelo FSRS");
+        table_.explain("Situação", "novo, hoje, atrasado, em N dias ou suspenso");
+        table_.explain("Lapsos", "vezes em que a resposta foi esquecida depois de aprendida");
         table_.empty = "Nenhum cartão. Tecle n para criar, ou escreva #+MEMORIA: em uma nota.";
         refresh();
     }
 
     int code() const override { return 150; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return table_.explained(); }
     std::string title() const override { return "Memoria"; }
 
     std::vector<KeyHint> hints() const override {
@@ -142,6 +149,7 @@ public:
 
     std::string help() const override {
         if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
+        if (const std::string column = table_.column_help(); !column.empty()) return column;
         const auto& problems = app.session().deck.problems;
         if (!problems.empty()) return "Aviso: " + problems.front();
         if (rows_.empty()) return "";
@@ -320,6 +328,7 @@ public:
     }
 
     int code() const override { return 151; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form_.explained(); }
     std::string title() const override { return "Novo cartão de revisão"; }
     bool typing() const override { return true; }
     std::string status() const override { return "NOVO CARTÃO"; }

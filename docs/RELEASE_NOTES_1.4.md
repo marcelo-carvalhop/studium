@@ -12,6 +12,27 @@ do PDF isolado no Linux Mint.
 - Apoio às edições congeladas; bibliografia CSL ou BibLaTeX explicitamente
   selecionada; os demais formatos mantêm o fluxo existente.
 
+## Revisão da entrega
+
+- O PDF de um modelo de terceiros sem hyperref, amssymb ou booktabs
+  falhava com o corpo do Pandoc (`\hypertarget` indefinido), e a lista de
+  referências dos exemplos não compilava com o Pandoc 3.1 (citeproc em
+  parágrafos). O `manuscrito.tex` exportado ganha definições mínimas, só
+  para o que o modelo não define; o ambiente `CSLReferences` serve às duas
+  formas do Pandoc; blocos de código saem sem realce.
+- `--bibliografia bibtex`: modelos com `.bst` próprio e natbib (EXM-012).
+- `confere --compilar` e `p` em STU185 provam o adaptador com um documento
+  sintético; a situação (compatível, parcial, falhou) aparece na lista
+  (EXM-007, EXM-011).
+- Conflitos entre modelo e composição ditos antes da escrita, e causa
+  provável das recusas da compilação (EXM-008).
+- Origem, licença e versão do modelo seladas no manifesto (EXM-010).
+- Regras do perfil editorial contadas quando a obra usa um modelo (EXM-017).
+- F1 abre a ajuda da tela (STU091): suas teclas, campos e colunas e só os
+  comandos do que ela mostra; F1 outra vez, a referência completa (STU090).
+  Nas tabelas, ← e → explicam a coluna.
+- A rastreabilidade EXM-001 a EXM-017 está em [Exemplaria](EXEMPLARIA.md).
+
 Consulte [Exemplaria](EXEMPLARIA.md) para comandos, dependências,
 restrições de segurança e roteiro de homologação. A compilação não
 certifica conformidade com uma publicação. Não há download de modelos,

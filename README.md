@@ -287,13 +287,15 @@ studium tarefas cancela tcc/EXP01/run03 --confirmar
 
 | Tecla | Ação | Tecla | Ação |
 |---|---|---|---|
-| `F1` `?` | Teclas da tela, por função, e ajuda | `F6` `v` | Versões, onde se registra uma |
+| `F1` `?` | Ajuda da tela: teclas, campos e comandos dela; outra vez, a referência completa | `F6` `v` | Versões, onde se registra uma |
 | `F2` `n` | Criar | `F7` `F8` | Página acima, abaixo |
 | `F3` `q` | Voltar | `F9` `/` | Buscar no projeto |
 | `F4` `e` | Editar | `:` `M-x` | Linha de comando |
 | `F5` `6` | Calendário | `0` a `7` | Visão geral e módulos |
 
-O rodapé de cada tela mostra quatro teclas: `F1`, `F3` e as duas ações principais. `F1` abre a ajuda da tela, com todas as teclas dela agrupadas por função e, ao lado, os comandos do módulo; lá, `b` mostra só os comandos com uma palavra. `Tab` (próxima zona) e `Enter` (abrir) valem em toda tela e não ocupam o rodapé.
+O rodapé de cada tela mostra quatro teclas: `F1`, `F3` e as duas ações principais. `F1` abre a ajuda da tela (STU091): as teclas dela agrupadas por função, o que querem dizer seus campos e colunas e só os comandos do que ela mostra, cada um com a sua explicação. Escolha um comando e tecle `Enter`: ele vai para a linha de comando da tela de onde você veio, para completar e confirmar; nada é executado antes disso. `F1` outra vez abre a referência completa (STU090), com todos os comandos; lá, `b` mostra só os que têm uma palavra. Nas tabelas, `←` e `→` explicam a coluna na linha de mensagem. `Tab` (próxima zona) e `Enter` (abrir) valem em toda tela e não ocupam o rodapé.
+
+![Ajuda da tela da composição final](docs/telas/stu091-ajuda-tela.svg)
 
 **Teclas próprias.** Se o seu terminal guarda uma tecla de função para si (F10, F11), dê à ação outra tecla: `studium teclas define novo ctrl+o`, `studium teclas define ajuda f12`. Vale F1 a F12, Ctrl ou Alt com uma letra; as letras sozinhas são das telas e as combinações gerais (Ctrl+C, Ctrl+G, Ctrl+N…) ficam como estão. O rodapé passa a mostrar a sua tecla. `studium teclas lista` mostra tudo; `--perfil este` guarda só para este terminal (`$TERM`); `studium teclas padrao` volta ao começo. `studium teclado testa` mostra o que o terminal envia a cada tecla.
 

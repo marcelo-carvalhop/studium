@@ -55,12 +55,17 @@ public:
             {"Identificador", 23, false, 0, 14}, {"Título", 0, false, 0, 14}, {"Situação", 22, false, 0, 12}};
         table.operations = {{'s', "inserir"}};
         table.empty = "Nenhum material. Tab alterna a categoria.";
+        table.explain("Identificador", "a chamada que entra no texto, como cite:chave; s insere no cursor");
+        table.explain("Título", "como o material se apresenta no catálogo de redação");
+        table.explain("Situação", "disponível para inserir, legada (sem cadastro) ou com problema");
         refresh();
     }
     int code() const override { return 142; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return table.explained(); }
     std::string title() const override { return "Dictionarium — dicionário científico"; }
     std::string status() const override { return text::upper(categories[category]) + " " + table.position(); }
     std::string help() const override {
+        if (const std::string column = table.column_help(); !column.empty()) return column;
         if (!complete) return "Catálogo parcial. Refine a consulta pelo comando; consulte F1.";
         if (!items.empty() && table.cursor >= 0 && table.cursor < int(items.size()))
             return items[static_cast<size_t>(table.cursor)].path;
@@ -134,20 +139,38 @@ public:
                           {"Título", 0, false, 0, 18}, {"Palavras", 9, true, 3},  {"Estado", 11}};
         calls_.operations = {
             {'s', "ler"}, {'e', "editar"}, {'u', "subir"}, {'b', "descer"}, {'r', "retirar chamada e subseções", true}};
+        calls_.explain("Ordem", "posição da chamada no arquivo único da obra; u sobe, b desce");
+        calls_.explain("Arquivo", "texto de redação chamado; a obra chama o texto, não o copia");
+        calls_.explain("Papel", "função do texto nesta obra: capítulo, seção, resumo, anexo, elemento");
+        calls_.explain("Título", "título com que o texto entra nesta obra; o arquivo não muda");
+        calls_.explain("Palavras", "palavras do texto chamado, sem a marcação Org");
+        calls_.explain("Estado", "situação do texto: em redação, em revisão ou pronto");
         calls_.empty = "Nenhuma chamada. Tab leva aos disponíveis; i inclui.";
         audit_.columns = {{"Nível", 7}, {"Arquivo", 22, false, 1}, {"Detalhe", 0, false, 0, 30}};
         audit_.operations = {{'s', "ler"}, {'e', "editar"}};
         audit_.empty = "Nenhuma pendência registrada.";
+        audit_.explain("Nível", "crítico impede exportar; aviso é dito e, com --rigor, impede sem aceite");
+        audit_.explain("Detalhe", "o que a auditoria encontrou e onde corrigir");
         available_.columns = {{"Arquivo", 22, false, 2},
                               {"Papel", 10, false, 1},
                               {"Título", 0, false, 0, 18},
                               {"Palavras", 9, true, 3},
                               {"Estado", 11}};
+        available_.explain("Arquivo", "texto de redação chamado; a obra chama o texto, não o copia");
+        available_.explain("Papel", "função do texto nesta obra: capítulo, seção, resumo, anexo, elemento");
+        available_.explain("Título", "título com que o texto entra nesta obra; o arquivo não muda");
+        available_.explain("Palavras", "palavras do texto chamado, sem a marcação Org");
+        available_.explain("Estado", "situação do texto: em redação, em revisão ou pronto");
         available_.operations = {{'i', "incluir"}, {'s', "ler"}, {'e', "editar"}};
         available_.empty = "Todos os textos estão na composição. n cria um texto.";
         refresh();
     }
     int code() const override { return 143; }
+    std::vector<std::pair<std::string, std::string>> fields() const override {
+        auto out = calls_.explained();
+        for (auto& pair : audit_.explained()) out.push_back(std::move(pair));
+        return out;
+    }
     std::string title() const override { return "Compositio — composição final"; }
     std::string status() const override {
         switch (zone_) {
@@ -160,6 +183,8 @@ public:
         if (!issue_.empty()) return issue_;
         for (const ui::Table* t : {&calls_, &audit_, &available_})
             if (const std::string pending = t->pending_text(); !pending.empty()) return pending;
+        const ui::Table& here = zone_ == Calls ? calls_ : zone_ == Audit ? audit_ : available_;
+        if (const std::string column = here.column_help(); !column.empty()) return column;
         if (zone_ == Audit && !findings_.empty()) {
             const Finding& f = findings_[static_cast<size_t>(audit_.cursor)];
             return f.path + (f.line ? ":" + std::to_string(f.line) : "") + "  " + f.detail;
@@ -707,6 +732,7 @@ public:
         form.fields.back().kind = ui::FormField::Toggle;
     }
     int code() const override { return 146; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form.explained(); }
     std::string title() const override { return "Exportação do manuscrito"; }
     bool typing() const override { return true; }
     std::string status() const override { return "EXPORTAÇÃO"; }
@@ -807,6 +833,7 @@ public:
         }
     }
     int code() const override { return 149; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form.explained(); }
     std::string title() const override { return "Compositio — ficha editorial"; }
     bool typing() const override { return true; }
     std::string status() const override { return "FICHA EDITORIAL"; }
@@ -979,12 +1006,19 @@ public:
                           {"Manifesto", 10, false, 1}};
         table_.operations = {{'o', "abrir"}, {'c', "conferir"}};
         table_.empty = "Nenhuma edição. Tecle n para congelar.";
+        table_.explain("Edição", "identificador da edição congelada; nunca é substituída");
+        table_.explain("Criada", "quando a edição foi congelada");
+        table_.explain("Formato", "formato do manuscrito preservado: org, pdf, tex, odt, docx, html, txt");
+        table_.explain("Revisão", "versão do projeto de onde vieram os insumos");
+        table_.explain("Manifesto", "resultado da última conferência dos hashes da edição; c confere");
         refresh();
     }
     int code() const override { return 184; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return table_.explained(); }
     std::string title() const override { return "Scriptorium — edições congeladas"; }
     std::string status() const override { return "EDIÇÕES " + table_.position(); }
     std::string help() const override {
+        if (const std::string column = table_.column_help(); !column.empty()) return column;
         if (entries_.empty()) return {};
         const auto& e = entries_[static_cast<size_t>(table_.cursor)];
         return e.problem.empty() ? "Revisão: " + e.revision : e.problem;
@@ -1047,6 +1081,12 @@ private:
     ui::Table table_;
 };
 // STU185: catalogue metadata; original checks are explicit, never in draw().
+Ink situation_ink(std::string_view state) {
+    if (state.starts_with("compatível")) return Ink::Good;
+    if (state.starts_with("parcial")) return Ink::Warn;
+    if (state.starts_with("falhou") || state == "ilegível") return Ink::Alert;
+    return Ink::Muted;
+}
 class Exemplars : public Panel {
     std::string slug_;
     std::vector<exemplaria::Entry> entries_;
@@ -1055,12 +1095,26 @@ class Exemplars : public Panel {
 public:
     Exemplars(App& a, std::string slug) : Panel(a), slug_(check_id(slug)) {
         table_.columns = {
-            {"Exemplar", 0, false, 0, 23}, {"Motor", 10}, {"Licença", 19, false, 2}, {"Situação", 16, false, 1}};
-        table_.operations = {{'s', "selecionar"}, {'c', "conferir"}, {'a', "adaptar"}};
+            {"Exemplar", 0, false, 0, 23}, {"Motor", 10}, {"Licença", 19, false, 2}, {"Situação", 22, false, 1}};
+        table_.operations = {{'s', "selecionar"}, {'c', "conferir"}, {'p', "provar"}, {'a', "adaptar"}};
         table_.empty = "Nenhum exemplar. F2 instala um exemplo local; I importa.";
+        table_.explain("Exemplar", "id/versão/adaptador: o modelo, a versão fixada e a cópia adaptada");
+        table_.explain("Motor", "programa TeX declarado na importação: pdflatex, xelatex ou lualatex");
+        table_.explain("Licença", "licença informada na importação; segue com o pacote exportado");
+        table_.explain("Situação", "última prova sintética: compatível, parcial (sem tabela) ou falhou");
         refresh();
     }
     int code() const override { return 185; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return table_.explained(); }
+    std::string help() const override {
+        if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
+        if (const std::string column = table_.column_help(); !column.empty()) return column;
+        if (entries_.empty()) return {};
+        const auto& e =
+            entries_[static_cast<size_t>(std::clamp(table_.cursor, 0, static_cast<int>(entries_.size()) - 1))];
+        if (!exemplaria::valid_selector(e.selector)) return text::clip(e.selector + ": " + e.state + ". a adapta.", 76);
+        return text::clip(e.selector + ": " + e.state + ". p prova; ← → explicam as colunas.", 76);
+    }
     std::string title() const override { return "Exemplaria — modelos de publicação"; }
     std::string status() const override { return "EXEMPLARES " + table_.position(); }
     std::vector<KeyHint> hints() const override {
@@ -1070,7 +1124,8 @@ public:
         return {{"F2 n", "instala generico, artigo ou academico"},
                 {"I", "importa arquivo .tex, diretório ou ZIP local; licença e origem obrigatórias"},
                 {"a", "confere o plano de adaptação declarativo de uma cópia .tex"},
-                {"c", "confere originais e dependências disponíveis"},
+                {"c", "confere originais, dependências e conflitos conhecidos do adaptador"},
+                {"p", "compila um documento sintético em isolamento e registra a situação"},
                 {"s Enter", "vincula uma revisão à obra; não autoriza executar o modelo"},
                 {"V", "prepara comando de prévia; acrescente --autorizar-modelo após conferir"},
                 {"r", "desvincula o exemplar da obra (sem apagar o modelo)"},
@@ -1083,7 +1138,7 @@ public:
             table_.rows.push_back({{{e.selector, Ink::Link},
                                     {e.engine, Ink::Text},
                                     {e.license, Ink::Label},
-                                    {e.state, e.state == "ilegível" ? Ink::Alert : Ink::Muted}},
+                                    {e.state, situation_ink(e.state)}},
                                    e.selector});
         table_.clamp();
     }
@@ -1116,6 +1171,8 @@ public:
             const bool ad = exemplaria::valid_selector(selector);
             if (op == 's' && ad)
                 run_command(app, "scriptorium composicao ficha", {}, {{"obra", slug_}, {"exemplar", selector}});
+            else if (op == 'p' && ad)
+                run_command(app, "scriptorium exemplaria confere", {selector}, {{"compilar", ""}});
             else if (op == 'a')
                 app.ask("scriptorium exemplaria adapta " + (ad ? selector.substr(0, selector.rfind('/')) : selector) +
                         "/");
@@ -1138,9 +1195,15 @@ public:
                           {"Palavras", 9, true, 3},
                           {"Prontos", 9, true, 4}};
         table_.operations = {{'s', "ler"}, {'e', "editar"}, {'d', "retirar", true}};
+        table_.explain("Obra", "a obra: um arquivo de chamadas em Scriptorium/Estrutura");
+        table_.explain("Tipo", "o que a obra é: livro espera capítulos; artigo, seções");
+        table_.explain("Textos", "textos de redação chamados pela obra");
+        table_.explain("Palavras", "palavras dos textos chamados, sem marcação");
+        table_.explain("Prontos", "textos chamados que estão marcados como prontos");
         refresh();
     }
     int code() const override { return 147; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return table_.explained(); }
     std::string title() const override { return "Obras do projeto"; }
     std::string status() const override { return "OBRAS " + table_.position(); }
     std::vector<KeyHint> hints() const override {
@@ -1157,6 +1220,7 @@ public:
     }
     std::string help() const override {
         if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
+        if (const std::string column = table_.column_help(); !column.empty()) return column;
         if (works_.empty()) return {};
         const Work& w = works_[static_cast<size_t>(table_.cursor)];
         return w.file + (w.slug == kMainWork ? "  obra principal" : "");

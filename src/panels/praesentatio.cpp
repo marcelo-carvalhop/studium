@@ -158,6 +158,12 @@ public:
     explicit Packages(App& a) : Panel(a) {
         table_.columns = {{"Pacote"},    {"Destino", 10, false, 3}, {"Formato", 16, false, 4}, {"Prazo", 10, false, 2},
                           {"Estado", 9}, {"Auditoria", 11}};
+        table_.explain("Pacote", "o pacote de comunicação, com os itens que reúne do projeto");
+        table_.explain("Destino", "para quem ou para quê: orientador, reunião, relatório ou portfólio");
+        table_.explain("Formato", "leiaute da publicação: Markdown, LaTeX relatório, Beamer ou HTML");
+        table_.explain("Prazo", "data combinada para entregar");
+        table_.explain("Estado", "privado, revisão, prévia ou publicado; c promove");
+        table_.explain("Auditoria", "resultado da auditoria: o que impede ou não publicar");
         table_.operations = {
             {'s', "abrir"}, {'p', "prévia"}, {'c', "promover"}, {'e', "editar"}, {'d', "remover", true}};
         table_.empty = "Nenhum pacote. Tecle n para compor um relatório, uma pauta de reunião ou um portfólio.";
@@ -165,6 +171,7 @@ public:
     }
 
     int code() const override { return 170; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return table_.explained(); }
     std::string title() const override { return "Praesentatio"; }
 
     std::vector<KeyHint> hints() const override {
@@ -190,6 +197,7 @@ public:
 
     std::string help() const override {
         if (const std::string pending = table_.pending_text(); !pending.empty()) return pending;
+        if (const std::string column = table_.column_help(); !column.empty()) return column;
         if (packages_.empty()) return "";
         const Package& p = packages_[static_cast<size_t>(table_.cursor)];
         const Compiled& c = audits_[static_cast<size_t>(table_.cursor)];
@@ -332,6 +340,7 @@ public:
     }
 
     int code() const override { return 171; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form_.explained(); }
     std::string title() const override { return "Novo pacote de comunicação"; }
     bool typing() const override { return true; }
     std::string status() const override { return "NOVO PACOTE"; }

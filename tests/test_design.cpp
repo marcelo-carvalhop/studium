@@ -4,6 +4,8 @@
 #include <cmath>
 #include <functional>
 
+#include <set>
+
 #include "check.hpp"
 #include "fixture.hpp"
 #include "ui/pager.hpp"
@@ -58,6 +60,7 @@ const std::vector<std::string> kAddresses = {"=000",
                                              "=035",
                                              "=036",
                                              "=090",
+                                             "=091",
                                              "tcc",
                                              "tcc/ficha",
                                              "tcc/contribuicoes",
@@ -331,16 +334,33 @@ TEST(ajuda_inteira_em_80_colunas) {
     }
 }
 
+// Section 8.1: F1 lists the commands of what each screen shows; every entry names commands that exist, and
+// every screen with an entry exists.
+TEST(comandos_de_cada_tela_existem) {
+    std::set<int> codes;
+    for (const PanelName& p : panel_names()) codes.insert(p.code);
+    for (const int code : codes)
+        for (const std::string_view entry : screen_commands(code)) {
+            bool found = false;
+            for (const Command& c : commands()) found = found || command_starts(c.name, entry);
+            if (!found) check::fail(std::string(entry).c_str(), code, "comando inexistente na tabela de telas");
+        }
+    for (int code = 0; code < 1000; ++code)
+        if (!screen_commands(code).empty() && !codes.count(code))
+            check::fail("screen_commands", code, "tela inexistente na tabela de telas");
+    CHECK(!commands_of_screen(185).empty() && commands_of_screen(185).front()->name == "scriptorium exemplaria lista");
+    CHECK(commands_of_screen(91).empty());
+}
 // Section 8.3: the code at the top of any screen, typed after "=", opens that kind of screen.
 TEST(todo_codigo_se_digita) {
     Space space;
     space.complete();
     seed_bibliotheca(space);
     for (const int code :
-         {0,   1,   8,   9,   10,  20,  25,  26,  27,  30,  31,  32,  33,  35,  36,  90,  100, 102, 103,
-          105, 107, 108, 110, 111, 112, 113, 114, 115, 116, 117, 118, 120, 121, 122, 123, 124, 125, 126,
-          127, 128, 130, 131, 132, 135, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 154,
-          155, 160, 161, 162, 164, 165, 170, 171, 172, 175, 180, 182, 184, 185, 186, 190}) {
+         {0,   1,   8,   9,   10,  20,  25,  26,  27,  30,  31,  32,  33,  35,  36,  90,  91,  100, 102,
+          103, 105, 107, 108, 110, 111, 112, 113, 114, 115, 116, 117, 118, 120, 121, 122, 123, 124, 125,
+          126, 127, 128, 130, 131, 132, 135, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151,
+          154, 155, 160, 161, 162, 164, 165, 170, 171, 172, 175, 180, 182, 184, 185, 186, 190}) {
         Screen s(space.ws, 100, 30, "tcc");
         char typed[8];
         std::snprintf(typed, sizeof typed, "=%03d", code);
@@ -359,8 +379,13 @@ TEST(guias_em_todos_os_paineis) {
         if (address[0] != '=') s.app.go("tcc");
         s.app.go(address);
         if (s.app.panel().guide().empty()) check::fail(address.c_str(), 0, "guia específico ausente");
-        s.press({"F1"});
-        EQUAL(s.code(), 90);
+        const int from = s.code();
+        s.press({"F1"});  // the help of the screen, then the whole reference (DESIGN 8.1)
+        EQUAL(s.code(), from == 91 || from == 90 ? 90 : 91);
+        if (from != 91 && from != 90) {
+            s.press({"F1"});
+            EQUAL(s.code(), 90);
+        }
     }
 }
 TEST(janela_pequena) {

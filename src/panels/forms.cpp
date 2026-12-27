@@ -92,6 +92,7 @@ public:
     std::vector<std::pair<std::string, std::string>> guide() const override {
         return form_guide("grava de qualquer campo");
     }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form_.explained(); }
     std::string status() const override {
         // Fixed fields are read, not filled: the count is of what can be answered.
         int here = 0, total = 0;

@@ -605,7 +605,7 @@ TEST(leitura_manual_e_compatibilidade) {
     screen.press({"esc", "A"});
     EQUAL(screen.code(), 117);
     screen.press({"F1"});
-    EQUAL(screen.code(), 90);
+    EQUAL(screen.code(), 91);  // the help of the screen; F1 again, the reference (STU090)
 }
 TEST(identificadores_e_unpaywall_simulados) {
     Space s;

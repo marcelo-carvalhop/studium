@@ -48,6 +48,14 @@ public:
         table_.columns = {{"ID", 17, false, 1},        {"Tipo", 15, false, 1},     {"Título", 0, false, 0, 18},
                           {"Formato", 8, false, 4},    {"Situação", 10, false, 0}, {"Estado", 17, false, 2},
                           {"Etiquetas", 19, false, 4}, {"Alterado", 10, false, 5}};
+        table_.explain("ID", "identificador da nota, usado nas chamadas {{notae:id}}");
+        table_.explain("Tipo", "tipo da nota, de que depende o modelo e a ficha; notae tipos lista");
+        table_.explain("Título", "título da nota");
+        table_.explain("Formato", "formato do arquivo da nota: Org, Markdown ou LaTeX");
+        table_.explain("Situação", "ativa, arquivada, ausente (arquivo sumiu), legada ou ilegível");
+        table_.explain("Estado", "estado epistêmico: o quanto a afirmação da nota foi verificada");
+        table_.explain("Etiquetas", "etiquetas da nota");
+        table_.explain("Alterado", "data da última alteração do arquivo");
         table_.operations = {
             {'s', "ler"}, {'e', "editar"}, {'f', "ficha"}, {'d', "arquivar", true}, {'r', "restaurar", true}};
         for (auto& [k, v] : initial.options) {
@@ -58,6 +66,7 @@ public:
         refresh();
     }
     int code() const override { return 120; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return table_.explained(); }
     std::string title() const override { return "Notae"; }
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"},  {"F3", "q", "Voltar"}, {"F2", "n", "Nova"},  {"F4", "e", "Editar"},
@@ -92,6 +101,7 @@ public:
     std::string help() const override {
         if (filtering_) return "Ex.: tipo=tecnica; etiqueta=CAN. Enter aplica; Esc limpa.";
         if (auto p = table_.pending_text(); !p.empty()) return p;
+        if (const std::string column = table_.column_help(); !column.empty()) return column;
         if (rows_.empty()) return "";
         const auto& n = rows_[static_cast<size_t>(table_.cursor)];
         if (!n.problem.empty())
@@ -350,6 +360,7 @@ public:
         }
     }
     int code() const override { return id_.empty() ? 121 : 123; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form_.explained(); }
     std::string title() const override { return id_.empty() ? "Nova nota" : "Alterar ficha da nota"; }
     std::vector<KeyHint> hints() const override { return form_hints("Gravar"); }
     std::vector<std::pair<std::string, std::string>> guide() const override {
@@ -405,6 +416,19 @@ class Detail : public Panel {
 public:
     Detail(App& a, std::string id) : Panel(a), id_(std::move(id)) { refresh(); }
     int code() const override { return 122; }
+    std::vector<std::pair<std::string, std::string>> fields() const override {
+        return {{"Tipo", "tipo da nota; decide o modelo e os campos da ficha"},
+                {"Formato", "Org, Markdown ou LaTeX: como o arquivo da nota se escreve"},
+                {"Arquivo", "onde a nota está, dentro de Notae; e edita no seu editor"},
+                {"Etiquetas", "palavras para filtrar e agrupar notas"},
+                {"Criação", "data e autoria da criação; não se alteram"},
+                {"Alterado", "última alteração do arquivo da nota"},
+                {"Chamada", "o que se escreve num texto para incluir esta nota"},
+                {"Estado epistêmico", "o quanto a afirmação foi verificada; S muda, com motivo"},
+                {"Evidência", "trecho da fonte a que a nota está ancorada, conferido por SHA-256"},
+                {"Notas vinculadas", "notas para as quais esta aponta; G abre os vínculos"},
+                {"Vínculos recebidos", "notas que apontam para esta"}};
+    }
     std::string title() const override { return "Ficha da nota"; }
     std::vector<KeyHint> hints() const override {
         return {{"F1", "?", "Ajuda"}, {"F3", "q", "Voltar"}, {"s", "", "Ler"},       {"F4", "e", "Editar"},

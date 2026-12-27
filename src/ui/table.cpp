@@ -116,8 +116,39 @@ Table::Outcome Table::handle(const Key& key) {
     return out;
 }
 
+void Table::explain(std::string_view title, std::string help) {
+    for (Column& c : columns)
+        if (c.title == title) c.help = std::move(help);
+}
+std::string Table::column_help() const {
+    if (column < 0 || column >= static_cast<int>(columns.size())) return {};
+    const Column& c = columns[static_cast<size_t>(column)];
+    return c.help.empty() ? std::string() : c.title + ": " + c.help;
+}
+std::vector<std::pair<std::string, std::string>> Table::explained() const {
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const Column& c : columns)
+        if (!c.help.empty() && !c.hidden) out.emplace_back(c.title, c.help);
+    return out;
+}
 Table::Outcome Table::handle_key(const Key& key) {
     Outcome out;
+    if (key.is(Key::Right) || key.is(Key::Left)) {
+        const int n = static_cast<int>(columns.size()), step = key.is(Key::Right) ? 1 : -1;
+        const auto told = [&](int i) {
+            const auto at = static_cast<size_t>(i);
+            return !columns[at].help.empty() && !columns[at].hidden && (shown_.size() <= at || shown_[at]);
+        };
+        bool any = false;
+        for (int i = 0; i < n; ++i) any = any || told(i);
+        if (!any) return out;
+        int to = column < 0 ? (step > 0 ? -1 : n) : column;
+        do to += step;
+        while (to >= 0 && to < n && !told(to));
+        column = to < 0 || to >= n ? -1 : to;
+        out.handled = true;
+        return out;
+    }
     const int last = static_cast<int>(rows.size()) - 1;
     const auto go = [&](int to) {
         cursor = std::clamp(to, 0, std::max(0, last));
@@ -268,13 +299,17 @@ void Table::draw(Area a, bool active, const std::function<void(int)>& on_click) 
             x += widths[i] + kGap;
         }
     };
+    shown_ = shown;
     if (!operations.empty()) a.put(0, 0, "Op", {Ink::Muted});
     line(0, [&](size_t i, int x, int width, int y) {
         const std::string title = text::clip(columns[i].title, width);
+        // The column being explained has the yellow of the current form label (DESIGN 6.7).
+        const Style style =
+            active && static_cast<int>(i) == column ? Style{Ink::Focus, Ink::Canvas, kBold} : Style{Ink::Muted};
         if (columns[i].right)
-            a.put_right(x + width, y, title, {Ink::Muted});
+            a.put_right(x + width, y, title, style);
         else
-            a.put(x, y, title, {Ink::Muted});
+            a.put(x, y, title, style);
     });
     if (rows.empty()) {
         const auto lines = text::wrap(empty, std::max(1, a.w() - left_edge));

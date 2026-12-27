@@ -464,6 +464,10 @@ void App::go(std::string_view raw) {
         open(panels::help(*this, panel().code(), panel().guide()));
         return;
     }
+    if (word == "ajuda-tela") {
+        open(panels::screen_help(*this, panel().code(), panel().title(), panel().guide(), panel().fields()));
+        return;
+    }
     if (word == "copias") {
         open(panels::copies(*this));
         return;
@@ -1181,7 +1185,7 @@ bool App::global(const Key& key) {
         return true;
     }
     if (key.is(Key::F1) || key.is(U'?')) {
-        go("ajuda");
+        go("ajuda-tela");  // the help of this screen (STU091); F1 there opens the whole reference (STU090)
         return true;
     }
     if (key.is(Key::F3) || key.is(U'q')) {

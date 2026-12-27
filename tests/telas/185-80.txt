@@ -3,8 +3,8 @@
   CATÁLOGO LOCAL ────────────────────────────────────────────────── 1 variante
   Obra  . . . : manuscrito
 
-  Op  Exemplar                                    Motor       Situação
-  __  generico/1/padrao                           pdflatex    não conferido
+  Op  Exemplar                              Motor       Situação
+  __  generico/1/padrao                     pdflatex    não conferido
 
 
 
@@ -18,7 +18,7 @@
 
 
 
-
+  generico/1/padrao: não conferido. p prova; ← → explicam as colunas.
   Comando ===> _______________________________________________________________
   F1=Ajuda  F2=Instalar  F3=Voltar
   tcc   sem histórico                                           EXEMPLARES 1/1

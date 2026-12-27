@@ -18,6 +18,10 @@ bool resource_path(std::string_view path);
 std::vector<Entry> list(const Workspace&);
 Choice choice(const Workspace&, std::string_view);
 std::vector<Command> commands();
+// What the model and the composition would both generate, or cannot combine (EXM-008):
+// `org` is the composed body, `cover` says a cover or title page was placed.
+std::vector<std::string> conflicts(const Choice&, std::string_view org, bool cover, bool abstract_in_body,
+                                   bool keywords_in_body);
 // Called only after the ordinary manuscript audit has prepared the same retained inputs.
 Result render(Context&, const Arguments&, edicoes::Capture&, const Choice&, const scriptorium::Work&,
               const scriptorium::Manuscript&, bool citations, bool references_placed, bool paged_index);

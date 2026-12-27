@@ -368,6 +368,7 @@ public:
     }
 
     int code() const override { return 31; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form_.explained(); }
     std::string title() const override { return "Nova entrada do diário"; }
     bool typing() const override { return true; }
     std::vector<KeyHint> hints() const override { return form_hints("Escrever"); }
@@ -729,6 +730,7 @@ public:
     }
 
     int code() const override { return 33; }
+    std::vector<std::pair<std::string, std::string>> fields() const override { return form_.explained(); }
     std::string title() const override { return "Levar ao projeto"; }
     bool typing() const override { return true; }
     std::vector<KeyHint> hints() const override { return form_hints("Levar"); }

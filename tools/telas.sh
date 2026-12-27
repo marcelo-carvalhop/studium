@@ -65,6 +65,7 @@ figure stu175-previa previa/relatorio-parcial-de-progresso 120x36
 figure stu180-versoes 180 120x36
 figure stu186-recentes 186 120x36
 figure stu090-ajuda 090 120x36
+figure stu091-ajuda-tela 143 120x36 F1
 first="$("$bin" versao lista -p tcc | awk -F'\t' '/efeito do período/{print $1}')"
 figure stu182-versao "versoes/$first" 120x36
 # Fora de um projeto
